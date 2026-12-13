@@ -540,3 +540,24 @@ body.title-mode #atkBtn{opacity:0;pointer-events:none;transition:opacity .3s}
 .big-btn.emerald{border:3px solid #090d16 !important;
   background:linear-gradient(180deg,#5EE9A8,#16A34A 60%,#0B6B33) !important;color:#04250F !important;
   box-shadow:0 5px 0 #090d16, inset 0 3px 0 rgba(255,255,255,.55) !important;text-shadow:0 1px 0 rgba(255,255,255,.35) !important}
+
+/* ================= 최종 미세 마감 ================= */
+/* 1) 가방 배지: 우측 빈 링 제거 */
+.bag-ring{display:none !important}
+.chip.bag{padding-right:10px !important;gap:7px}
+.chip.bag::after{display:none}
+
+/* 2) AUTO: 둥근 입체 청키 게임 버튼 */
+.auto-btn{width:auto;min-width:92px;height:38px;border-radius:999px !important;
+  padding:0 14px !important;gap:7px;
+  background:linear-gradient(180deg,#33465F,#0E1726) !important;
+  border:3px solid #090d16 !important;
+  box-shadow:0 4px 0 #090d16, inset 0 3px 0 rgba(255,255,255,.28) !important}
+.auto-btn .auto-label{font-size:10px;letter-spacing:1.2px;color:#DCE7FF !important;text-shadow:0 1px 0 #000}
+.auto-btn .led{width:9px;height:9px;border-radius:50%;background:#64748B;box-shadow:inset 0 0 3px #000, 0 0 0 2px rgba(0,0,0,.5)}
+.auto-btn.on{background:linear-gradient(180deg,#5EE9A8,#16A34A 62%,#0B6B33) !important}
+.auto-btn.on .auto-label{color:#04250F !important;text-shadow:0 1px 0 rgba(255,255,255,.45) !important}
+.auto-btn.on .led{background:#FFF7C2;box-shadow:0 0 8px #FFE066, 0 0 14px rgba(255,224,102,.8), 0 0 0 2px rgba(0,0,0,.45)}
+.auto-btn.on .auto-label::after{content:' ON'}
+.auto-btn:not(.on) .auto-label::after{content:' OFF'}
+.auto-btn:not(.on) .led{background:#475569}
