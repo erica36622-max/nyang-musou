@@ -404,6 +404,14 @@ NH.Enemy = class {
     const pos = this.pos.clone().add(new THREE.Vector3(0, 0.6, 0));
     NH.FX.spawnSparks(pos, this.def.color, this.isBoss ? 60 : this.isElite ? 30 : 16, { speed: this.isBoss ? 8 : 4, up: this.isBoss ? 8 : 4, life: this.isBoss ? 1.2 : 0.6 });
     NH.FX.spawnDebris(pos, this.def.color, this.isBoss ? 18 : 5, { size: this.isBoss ? 1.8 : 1 });
+    /* 8차: 장비 드롭 (일반 드물게 · 엘리트 종종 · 보스 확정) */
+    try {
+      if (NH.Gear){
+        const zone = this.pos.z > -34 ? 1 : this.pos.z > -68 ? 2 : 3;
+        if (this.isBoss || this.isElite){ NH.Gear.grant(zone, { silent: false }); }
+        else if (Math.random() < 0.03){ NH.Gear.grant(zone, { silent: false }); }
+      }
+    } catch (e){}
     /* 전리품 — 몬스터 종류별 1:1 드롭 출처 (6-2차) */
     const kd = this.def.kind || '';
     const gemSet = ['gem_ruby', 'gem_sapphire', 'gem_emerald'];
@@ -661,6 +669,7 @@ NH.Enemies = {
     NH.Hero.addUltCharge(25);
     NH.Progress.addGems(boss.def.gems);
     NH.Progress.addGold(boss.def.gold);
+    try { if (NH.Gear) NH.Gear.grant(zone, { slot: 'helmet' }); } catch (e) {}
     st.bossReadyAt[zone] = NH.Game.elapsed + boss.def.respawn;
     const nextZone = zone + 1;
     if (nextZone <= 3) NH.Progress.unlockZone(nextZone);
