@@ -482,9 +482,9 @@
 .boss-intro .bi-title{ font-size:9px !important; letter-spacing:2px !important; }
 .boss-intro.on{ animation:biShakeFast .3s !important; }
 @keyframes biShakeFast{
-  0%{ transform:translateX(-50%) scale(.86); opacity:0 }
-  60%{ transform:translateX(-50%) scale(1.03); opacity:1 }
-  100%{ transform:translateX(-50%) scale(1); opacity:1 }
+  0%{ transform:scale(.86); opacity:0 }
+  60%{ transform:scale(1.04); opacity:1 }
+  100%{ transform:scale(1); opacity:1 }
 }
 
 /* 토스트: 상단 안전 위치(중앙 상단) */
