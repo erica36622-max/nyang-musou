@@ -494,3 +494,13 @@
   z-index:72 !important;
 }
 .toast{ animation:toastIn .18s, toastOut .28s 1.35s forwards !important; }
+
+/* 장비 상세: 등급색 텍스트 크림 위 대비 보정 */
+.gear-detail .gd-sub{
+  color:#4A3418 !important;
+  text-shadow:0 1px 0 rgba(255,255,255,.85);
+  background:rgba(255,255,255,.55);
+  border-radius:6px; padding:1px 6px; display:inline-block; margin-top:3px;
+  filter:saturate(1.15);
+}
+.modal-card .wd-sub{ color:#7C2D12 !important; }
