@@ -164,7 +164,7 @@ NH.Pets = {
   spawnNest(){
     if (this.nest) return this.nest;
     const W = NH.World;
-    const cands = [[-4.6, 3.9], [4.9, 4.2], [-8.2, 2.6], [7.6, 2.4]];
+    const cands = [[4.6, 4.4], [-4.6, 4.4], [4.4, -4.4], [-4.4, -4.4]];
     let spot = cands[0];
     for (const c of cands){
       if (!W.blockedAt(c[0], c[1], 1.4) && !W.spawnBlocked(c[0], c[1])){ spot = c; break; }

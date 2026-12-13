@@ -250,8 +250,38 @@ NH.FX = {
     this.floaters.push(f);
   },
 
+  /* 같은 자리에서 연속으로 나는 획득 알림을 하나의 텍스트로 합친다 ("+1 밀" → "+7 밀") */
+  floatCount(key, pos, n, unit, cls, opts){
+    this._agg = this._agg || {};
+    const cur = this._agg[key];
+    if (cur && cur.life > 0.12 && cur.n > 0 && cur.f && cur.f.life > 0){
+      cur.n += n;
+      cur.life = Math.max(cur.life, 0.4);
+      cur.f.life = Math.max(cur.f.life, 0.42);
+      cur.f.max = Math.max(cur.f.max, 0.42);
+      cur.el.textContent = '+' + NH.Util.fmt(cur.n) + ' ' + unit;
+      return;
+    }
+    const before = this.floaters.length;
+    this.floatText(pos, '+' + n + ' ' + unit, cls, opts);
+    const f = this.floaters[this.floaters.length - 1];
+    if (this.floaters.length > before && f){
+      this._agg[key] = { el: f.el, f, life: f.life, n };
+    }
+  },
+
+  _aggTick(dt){
+    if (!this._agg) return;
+    for (const k in this._agg){
+      const a = this._agg[k];
+      a.life -= dt;
+      if (a.life <= 0) delete this._agg[k];
+    }
+  },
+
   update(dt){
     this.time += dt;
+    this._aggTick(dt);
     /* sparks */
     const sd = this.sparkData;
     let n = 0;

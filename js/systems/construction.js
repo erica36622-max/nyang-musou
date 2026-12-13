@@ -24,7 +24,7 @@ NH.Construction = {
           const b = NH.World.buildings.forge;
           if (b && b.mesh){
             b.mesh.scale.setScalar(0.01);
-            pad.bounce = { mesh: b.mesh, t: 0 };
+            pad.bounce = { mesh: b.mesh, t: 0, base: b.scale || 1 };
           }
           NH.World.spawnSmith();
           NH.Progress.questEvent('build', 1);
@@ -55,12 +55,12 @@ NH.Construction = {
           s.landmarks = s.landmarks || {};
           s.landmarks.wheatfield = 1;
           const f = NH.Farm && NH.Farm.spawnField();
-          if (f && f.patch){
-            f.patch.scale.setScalar(0.01);
-            pad.bounce = { mesh: f.patch, t: 0, dur: 0.75 };
+          if (f && f.tufts){
+            f.tufts.scale.setScalar(0.01);
+            pad.bounce = { mesh: f.tufts, t: 0, dur: 0.75 };
           }
           NH.Progress.questEvent('build', 1);
-          NH.UI.toast('🌾 밀밭 완공! 칼을 휘둘러 밀을 수확하세요 (10초마다 재생)', 'gold');
+          NH.UI.toast('밀밭 완공! 칼을 휘둘러 밀을 수확하세요 (10초마다 재생)', 'gold');
         }
       },
       {
@@ -77,7 +77,7 @@ NH.Construction = {
           const b = NH.Farm && NH.Farm.spawnBakery();
           if (b){
             b.group.scale.setScalar(0.01);
-            pad.bounce = { mesh: b.group, t: 0, dur: 0.8 };
+            pad.bounce = { mesh: b.group, t: 0, dur: 0.8, base: b.group.userData.baseScale || 1 };
           }
           NH.Progress.questEvent('build', 1);
           NH.UI.toast('🍞 빵집 완공! 투입존에 서면 밀 3개로 빵 1개를 구워요', 'gold');
@@ -91,7 +91,7 @@ NH.Construction = {
           const s = NH.Progress.state;
           s.landmarks = s.landmarks || {}; s.landmarks.sawmill = 1;
           const b = NH.Factory && NH.Factory.spawn('sawmill');
-          if (b) { b.group.scale.setScalar(0.01); pad.bounce = { mesh: b.group, t: 0, dur: 0.8 }; }
+          if (b) { b.group.scale.setScalar(0.01); pad.bounce = { mesh: b.group, t: 0, dur: 0.8, base: b.group.userData.baseScale || 1 }; }
           NH.Progress.questEvent('build', 1);
           NH.UI.toast('제재소 완공! 목재 3개 → 목재 판자 1개', 'gold');
         }
@@ -103,7 +103,7 @@ NH.Construction = {
           const s = NH.Progress.state;
           s.landmarks = s.landmarks || {}; s.landmarks.brickkiln = 1;
           const b = NH.Factory && NH.Factory.spawn('brickkiln');
-          if (b) { b.group.scale.setScalar(0.01); pad.bounce = { mesh: b.group, t: 0, dur: 0.8 }; }
+          if (b) { b.group.scale.setScalar(0.01); pad.bounce = { mesh: b.group, t: 0, dur: 0.8, base: b.group.userData.baseScale || 1 }; }
           NH.Progress.questEvent('build', 1);
           NH.UI.toast('벽돌공장 완공! 돌 3개 → 벽돌 1개', 'gold');
         }
@@ -115,7 +115,7 @@ NH.Construction = {
           const s = NH.Progress.state;
           s.landmarks = s.landmarks || {}; s.landmarks.smelter = 1;
           const b = NH.Factory && NH.Factory.spawn('smelter');
-          if (b) { b.group.scale.setScalar(0.01); pad.bounce = { mesh: b.group, t: 0, dur: 0.8 }; }
+          if (b) { b.group.scale.setScalar(0.01); pad.bounce = { mesh: b.group, t: 0, dur: 0.8, base: b.group.userData.baseScale || 1 }; }
           NH.Progress.questEvent('build', 1);
           NH.UI.toast('용광로 완공! 광석 3 + 목재 1 → 강철 괴 1', 'gold');
         }
@@ -208,11 +208,16 @@ NH.Construction = {
         pos = p ? { x: p.x, z: p.z } : { x: 2.55, z: -4.35 };
       }
       const y = NH.World.getGroundHeight(pos.x, pos.z);
-      const mesh = NH.Props.buildPad(def.color, def.icon);
-      mesh.position.set(pos.x, y + 0.02, pos.z);
-      if (def.id === 'wheatfield' || def.id === 'bakery') mesh.scale.setScalar(1.9 / 1.35);
-      else if (def.id.indexOf('hut_') === 0) mesh.scale.setScalar(0.82);
-      NH.World.scene.add(mesh);
+      /* 9-1차: 밀밭 부지는 밀밭 흙바닥이 그대로 보이도록 홀로그램 판을 만들지 않는다 */
+      const isWheat = def.id === 'wheatfield';
+      let mesh = null;
+      if (!isWheat){
+        mesh = NH.Props.buildPad(def.color, def.icon);
+        mesh.position.set(pos.x, y + 0.02, pos.z);
+        if (def.id === 'bakery') mesh.scale.setScalar(1.9 / 1.35);
+        else if (def.id.indexOf('hut_') === 0) mesh.scale.setScalar(0.82);
+        NH.World.scene.add(mesh);
+      }
       /* 진행 게이지 링 */
       const arcMat = new THREE.MeshBasicMaterial({ color: def.color, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
       const arcGeo = new THREE.RingGeometry(1.5, 1.72, 48, 1);
@@ -220,8 +225,52 @@ NH.Construction = {
       arc.rotation.x = -Math.PI / 2;
       arc.position.set(pos.x, y + 0.06, pos.z);
       NH.World.scene.add(arc);
+      /* 9-1차: 부지 앞쪽(광장 쪽) 납품 존 + 뒤쪽 차단 더미
+         — 별빛 석상(광장 중앙 소품)과 밀밭은 더미 없이 기존 방식대로 */
+      const fx = -pos.x, fz = -pos.z;
+      const fl = Math.hypot(fx, fz) || 1;
+      const dir = { x: fx / fl, z: fz / fl };
+      const isStatue = def.id === 'statue';
+      const isWheat2 = def.id === 'wheatfield';
+      const front = isStatue ? { x: pos.x, z: pos.z, r: def.r } : {
+        x: pos.x + dir.x * (def.r + 0.5),
+        z: pos.z + dir.z * (def.r + 0.5),
+        r: Math.max(1.5, def.r * 0.62)
+      };
+      let mark = null;
+      if (!isStatue){
+        mark = NH.Props.depositMark(def.color);
+        mark.position.set(front.x, NH.World.getGroundHeight(front.x, front.z) + 0.02, front.z);
+        NH.World.scene.add(mark);
+      }
+      /* 안쪽 진입 차단 충돌체 */
+      let blockObs = null;
+      if (!isStatue){
+        const blockR = Math.max(0.85, def.r - 0.65);
+        blockObs = { type: 'circle', x: pos.x, z: pos.z, r: blockR, _pad: def.id };
+        NH.World.obstacles.push(blockObs);
+      }
+      /* 더미 4개: 앞쪽 납품 존을 비우고 뒤/옆을 막는다 (건물 부지만) */
+      const pileAngles = [70, 140, 220, 290];
+      const piles = [];
+      if (!isStatue && !isWheat2){
+        for (let i = 0; i < pileAngles.length; i++){
+          const a = Math.atan2(dir.x, dir.z) + pileAngles[i] * Math.PI / 180;
+          const rr = def.r + 0.5;
+          const px = pos.x + Math.sin(a) * rr, pz = pos.z + Math.cos(a) * rr;
+          const pile = NH.Props.plotPile(i);
+          pile.position.set(px, NH.World.getGroundHeight(px, pz), pz);
+          pile.rotation.y = a + Math.PI / 2 + (Math.random() - 0.5) * 0.3;
+          pile.scale.setScalar(def.r > 2.6 ? 1.1 : 0.9);
+          NH.World.scene.add(pile);
+          const obs = { type: 'circle', x: px, z: pz, r: def.r > 2.6 ? 0.85 : 0.66, _pad: def.id };
+          NH.World.obstacles.push(obs);
+          piles.push({ mesh: pile, obs, t: 0 });
+        }
+      }
       const pad = {
-        def, x: pos.x, z: pos.z, y, mesh, arc, arcGeo,
+        def, x: pos.x, z: pos.z, y, mesh, arc, arcGeo, dir, front, mark,
+        blockObs, piles,
         acc: 0, bump: 0, bounce: null, done: false
       };
       this.pads.push(pad);
@@ -310,12 +359,33 @@ NH.Construction = {
     NH.Audio.wood && NH.Audio.wood();
   },
 
+  /* 부지 앞쪽(광장 쪽) 납품 존 안에 있는지 */
+  inFront(pad, x, z){
+    if (!pad || !pad.front) return false;
+    return Math.hypot(x - pad.front.x, z - pad.front.z) < pad.front.r;
+  },
+
   complete(pad){
     if (pad.done) return;
     pad.done = true;
     /* 부지 흔적 제거 */
-    NH.World.scene.remove(pad.mesh);
+    if (pad.mesh) NH.World.scene.remove(pad.mesh);
     NH.World.scene.remove(pad.arc);
+    if (pad.mark) NH.World.scene.remove(pad.mark);
+    /* 9-1차: 캐릭터가 건물 안에 갇히지 않게 앞쪽 안전 좌표로 부드럽게 밀어낸 뒤 '뿅!' 등장 */
+    const hero = NH.Hero;
+    const inside = hero && Math.hypot(hero.pos.x - pad.x, hero.pos.z - pad.z) < pad.def.r + 0.9;
+    const strip = (obs) => {
+      const i = NH.World.obstacles.indexOf(obs);
+      if (i >= 0) NH.World.obstacles.splice(i, 1);
+    };
+    for (const pl of pad.piles){
+      NH.FX.spawnDebris(new THREE.Vector3(pl.obs.x, pad.y + 0.4, pl.obs.z), '#B07D4F', 6, { size: 1.0 });
+      NH.World.scene.remove(pl.mesh);
+      strip(pl.obs);
+    }
+    pad.piles = [];
+    if (pad.blockObs) strip(pad.blockObs);
     /* 연출 */
     const c = new THREE.Vector3(pad.x, pad.y + 0.2, pad.z);
     NH.FX.beam(c, '#FFFFFF', { height: 14, life: 1.1, r0: 0.6, r1: 2.8 });
@@ -326,6 +396,13 @@ NH.Construction = {
     NH.Audio.levelUp();
     NH.World.shake(0.3);
     pad.def.onComplete(pad);
+    /* 건물 '뿅!' 등장은 0.12초 뒤 시작 (밀어내기 후) */
+    pad.popDelay = inside ? 0.26 : 0.12;
+    if (pad.bounce) pad.bounce.delay = pad.popDelay;
+    if (inside && hero){
+      const sx = pad.front.x, sz = pad.front.z;
+      pad.pushHero = { t: 0, dur: 0.34, from: hero.pos.clone(), to: new THREE.Vector3(sx, NH.World.getGroundHeight(sx, sz), sz) };
+    }
     pad.bounceT = 0;
     NH.Progress.save();
   },
@@ -336,19 +413,26 @@ NH.Construction = {
     for (const pad of this.pads){
       if (pad.done) continue;
       /* 홀로그램 애니메이션 */
-      const u = pad.mesh.userData || {};
+      const u = (pad.mesh && pad.mesh.userData) || {};
       if (u.holo){ u.holo.rotation.y += dt * 0.8; u.holo.position.y = 1.05 + Math.sin(t * 1.7) * 0.08; }
       if (u.rim) u.rim.material.opacity = 0.6 + Math.sin(t * 2.4) * 0.25;
       if (u.disc) u.disc.material.opacity = 0.16 + Math.sin(t * 2) * 0.06;
+      /* 납품 존 링 펄스 */
+      if (pad.mark){
+        const m = pad.mark.userData;
+        m.ring.material.opacity = 0.35 + Math.abs(Math.sin(t * 2.2)) * 0.25;
+        m.arrow.position.y = 0.55 + Math.sin(t * 2.6) * 0.12;
+        m.arrow.rotation.y = t * 1.1;
+      }
       /* 스케일 범프 */
-      if (pad.bump > 0){
+      if (pad.bump > 0 && pad.mesh){
         pad.bump = Math.max(0, pad.bump - dt * 4);
         const k = 1 + Math.sin((1 - pad.bump) * Math.PI) * 0.06 * pad.bump;
         pad.mesh.scale.setScalar(k);
       }
-      /* 플레이어가 부지 안 → 자동 납품 */
+      /* 플레이어가 부지 앞쪽 납품 존 안 → 자동 납품 (안쪽은 더미가 막는다) */
       const inside = hero && !hero.dead && NH.Game.started &&
-        Math.hypot(hero.pos.x - pad.x, hero.pos.z - pad.z) < pad.def.r - 0.1;
+        this.inFront(pad, hero.pos.x, hero.pos.z);
       if (inside){
         pad.acc += dt;
         if (pad.acc >= 0.08){
@@ -365,17 +449,42 @@ NH.Construction = {
     this.fly = [];
     /* 완공 바운스 */
     for (const pad of this.pads){
-      if (!pad.bounce) continue;
-      pad.bounce.t += dt;
-      const dur = pad.bounce.dur || 0.75;
-      const k = Math.min(1, pad.bounce.t / dur);
-      let sc;
-      if (k < 0.55) sc = 1.15 * (k / 0.55);
-      else sc = 1.15 - 0.15 * ((k - 0.55) / 0.45);
-      const base = pad.bounce.base == null ? 1 : pad.bounce.base;
-      pad.bounce.mesh.scale.setScalar(Math.max(0.01, sc * base));
-      if (k >= 1){ pad.bounce.mesh.scale.setScalar(base); pad.bounce = null; }
+      if (pad.bounce) this._bounce(pad, dt);
+      if (pad.pushHero) this._push(pad, dt);
     }
+  },
+
+  /* 완공 시 캐릭터를 부지 앞쪽 안전 좌표로 부드럽게 밀어내기 */
+  _push(pad, dt){
+    const ph = pad.pushHero, hero = NH.Hero;
+    if (!ph || !hero) return;
+    ph.t += dt;
+    const k = Math.min(1, ph.t / ph.dur);
+    const e = k * k * (3 - 2 * k);
+    hero.pos.x = ph.from.x + (ph.to.x - ph.from.x) * e;
+    hero.pos.z = ph.from.z + (ph.to.z - ph.from.z) * e;
+    hero.pos.y = NH.World.getGroundHeight(hero.pos.x, hero.pos.z);
+    hero.vel.set(0, 0, 0);
+    if (hero.rig && hero.rig.root) hero.rig.root.position.set(hero.pos.x, hero.pos.y, hero.pos.z);
+    if (k >= 1){
+      pad.pushHero = null;
+      NH.FX.ring(new THREE.Vector3(hero.pos.x, hero.pos.y + 0.08, hero.pos.z), '#FFFDF7', { to: 3, life: 0.45, from: 0.2 });
+    }
+  },
+
+  _bounce(pad, dt){
+    const b = pad.bounce;
+    if (b.delay > 0){ b.delay -= dt; return; }
+    b.t += dt;
+    const dur = b.dur || 0.75;
+    const k = Math.min(1, b.t / dur);
+    let sc;
+    /* 0 → 1.15 → 1.0 '뿅!' */
+    if (k < 0.55) sc = 1.15 * (k / 0.55);
+    else sc = 1.15 - 0.15 * ((k - 0.55) / 0.45);
+    const base = b.base == null ? 1 : b.base;
+    b.mesh.scale.setScalar(Math.max(0.01, sc * base));
+    if (k >= 1){ b.mesh.scale.setScalar(base); pad.bounce = null; }
   },
 
   reset(){

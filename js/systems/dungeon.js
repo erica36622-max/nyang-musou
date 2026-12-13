@@ -369,7 +369,7 @@ NH.Dungeon = {
     gate:     { z: 300, half: 3.0 },
     boss:     { x: 0, z: 281.5 },
     portal:   { x: 0, z: 272.6 },
-    town:     { x: 0, z: -3.4 }
+    town:     { x: 0, z: -5.8 }
   },
 
   BUFFS: [
@@ -1311,7 +1311,7 @@ NH.Dungeon = {
     if (!h || h.dead) return;
     if (NH.Game.elapsed < this.promptCd) return;
     const d = Math.hypot(h.pos.x - this.L.town.x, h.pos.z - this.L.town.z);
-    if (d < 2.3){
+    if (d < 1.9){
       this.promptCd = NH.Game.elapsed + 7;
       this.openEnterModal();
     }

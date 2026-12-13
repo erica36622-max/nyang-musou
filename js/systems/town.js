@@ -184,11 +184,26 @@ NH.Town = {
     for (const f of r.from) if (this.countBag(f[0]) < f[1]) return false;
     return true;
   },
+  convLack(r){
+    const out = [];
+    for (const f of r.from){
+      const have = this.countBag(f[0]);
+      if (have < f[1]) out.push(this.merchName(f[0]) + ' ' + have + '/' + f[1] + ' 부족');
+    }
+    return out.join(' · ');
+  },
   convert(id){
     const r = this.recipes.find(x => x.id === id);
     if (!r) return;
-    if (!this.canConvert(r)){ NH.Audio.error(); NH.UI.toast('재료가 부족합니다', 'warn'); return; }
+    if (!this.canConvert(r)){ NH.Audio.error(); NH.UI.toast('재료가 부족합니다 · ' + this.convLack(r), 'warn'); return; }
     /* 재료 제거 */
+    const before = NH.Loot.bag.length;
+    const outN = r.from.reduce((a, f) => a + f[1], 0);
+    if (before - outN + 1 > NH.Progress.bagCap()){
+      NH.Audio.error();
+      NH.UI.toast('가방 ' + NH.Loot.bag.length + ' / ' + NH.Progress.bagCap() + ' · 공간이 부족해 변환할 수 없어요 (재료를 납품·판매하세요)', 'warn');
+      return;
+    }
     for (const f of r.from){
       let need = f[1];
       for (let i = NH.Loot.bag.length - 1; i >= 0 && need > 0; i--){
@@ -196,14 +211,11 @@ NH.Town = {
       }
     }
     /* 결과물 */
-    if (NH.Loot.bag.length >= NH.Progress.bagCap()){
-      NH.Loot.bag.push({ type: r.give, value: 1, bag: r.give === 'elixir' ? 'elixir' : 'orb' });
-    } else {
-      NH.Loot.bag.push({ type: r.give, value: 1, bag: r.give === 'elixir' ? 'elixir' : 'orb' });
-    }
+    NH.Loot.bag.push({ type: r.give, value: 1, bag: r.give === 'elixir' ? 'elixir' : 'orb' });
     const c = NH.World.town ? NH.World.town.converter : null;
     if (c){
-      const base = c.position.clone();
+      const cy = NH.World.getGroundHeight(c.x, c.z);
+      const base = new THREE.Vector3(c.x, cy, c.z);
       NH.FX.ring(new THREE.Vector3(base.x, base.y + 0.08, base.z), '#C084FC', { to: 4.2, life: 0.7, from: 0.3 });
       NH.FX.beam(new THREE.Vector3(base.x, base.y + 0.1, base.z), r.icon, { height: 7, life: 0.8, r0: 0.35, r1: 1.4 });
       NH.FX.spawnSparks(new THREE.Vector3(base.x, base.y + 1.2, base.z), r.icon, 22, { speed: 4, up: 5, life: 0.7 });
@@ -283,6 +295,182 @@ NH.Town = {
   },
   merchName(t){ return (NH.UI && NH.UI.itemName) ? NH.UI.itemName(t) : t; },
 
+  /* ============================================================
+   * 9-1차: 조합·승급 (하위 재료 → 상위 재료/오브/회복 아이템)
+   * ============================================================ */
+  crafts: [
+    { id: 'c_plank',  give: 'plank',      n: 1, from: [['wood', 3]],                          color: '#D9A05B', desc: '통나무 3 → 목재 판자 1' },
+    { id: 'c_brick',  give: 'brick',      n: 1, from: [['stone', 3]],                         color: '#C0563F', desc: '돌 3 → 벽돌 1' },
+    { id: 'c_ingot',  give: 'iron_ingot', n: 1, from: [['ore', 3], ['wood', 1]],              color: '#CBD5E1', desc: '광석 3 + 통나무 1 → 강철 괴 1' },
+    { id: 'c_bread',  give: 'bread',      n: 1, from: [['wheat', 3]],                        color: '#E09F3E', desc: '밀 3 → 빵 1 (체력 회복 아이템)' },
+    { id: 'c_elixir', give: 'elixir',     n: 1, from: [['berry', 3], ['shell', 2]],          color: '#F59E0B', desc: '베리 3 + 조개 2 → 영웅 엘릭서' },
+    { id: 'c_orb_red', give: 'orb_red',   n: 1, from: [['orb_orange', 5]],                   color: '#EF4444', desc: '주황 오브 5 → 붉은 오브 1 (XP 2배)' },
+    { id: 'c_orb_soul', give: 'orb_soul', n: 1, from: [['orb_red', 3]],                      color: '#10B981', desc: '붉은 오브 3 → 소울 오브 1' },
+    { id: 'c_gem_pink', give: 'gem_pink', n: 1, from: [['gem_ruby', 1], ['gem_sapphire', 1], ['gem_emerald', 1]], color: '#EC4899', desc: '루비+사파이어+에메랄드 각 1 → 핑크 원석 1' }
+  ],
+
+  /* 보유량 (창고 재료 + 가방 아이템) */
+  craftHave(k){
+    return NH.Progress.matCount(k) + this.countBag(k);
+  },
+  canCraft(r){
+    for (const f of r.from) if (this.craftHave(f[0]) < f[1]) return false;
+    return true;
+  },
+  /* 부족 사유 문구 (어느 재료가 몇 개 모자란지) */
+  lackText(r){
+    const out = [];
+    for (const f of r.from){
+      const have = this.craftHave(f[0]);
+      if (have < f[1]) out.push(this.merchName(f[0]) + ' ' + have + '/' + f[1] + ' 부족');
+    }
+    return out.join(' · ');
+  },
+  _takeAny(k, n){
+    /* 창고 재료 우선, 모자라면 가방에서 */
+    let need = n;
+    const inStore = Math.min(need, NH.Progress.matCount(k));
+    if (inStore > 0){ NH.Progress.takeMat(k, inStore); need -= inStore; }
+    if (need > 0){
+      const bag = NH.Loot.bag;
+      for (let i = bag.length - 1; i >= 0 && need > 0; i--){
+        if (bag[i].type === k){ bag.splice(i, 1); need--; }
+      }
+    }
+    return need === 0;
+  },
+  _giveAny(k, n){
+    if (k === 'elixir' || k.indexOf('orb_') === 0){
+      for (let i = 0; i < n; i++) NH.Loot.bag.push({ type: k, value: 1, bag: k === 'elixir' ? 'elixir' : 'orb' });
+    } else if (k === 'wood' || k === 'stone' || k === 'ore' || k === 'wheat' || k === 'bread' || k === 'apple' || k === 'coconut'){
+      NH.Progress.addResource(k, n);
+    } else {
+      NH.Progress.addMat(k, n);
+    }
+  },
+  craft(id){
+    const r = this.crafts.find(x => x.id === id);
+    if (!r) return;
+    if (!this.canCraft(r)){ NH.Audio.error(); NH.UI.toast(this.lackText(r) || '재료가 부족합니다', 'warn'); return; }
+    for (const f of r.from) this._takeAny(f[0], f[1]);
+    this._giveAny(r.give, r.n);
+    NH.Audio.buy();
+    const c = NH.World.town ? NH.World.town.delivery.stand : null;
+    if (c){
+      NH.FX.ring(new THREE.Vector3(c.x, NH.World.getGroundHeight(c.x, c.z) + 0.08, c.z), r.color, { to: 3.4, life: 0.55, from: 0.25 });
+      NH.FX.spawnSparks(new THREE.Vector3(c.x, NH.World.getGroundHeight(c.x, c.z) + 1.0, c.z), r.color, 10, { speed: 2.2, up: 3, life: 0.45 });
+    }
+    NH.UI.toast(this.merchName(r.give) + ' ×' + r.n + ' 조합 완료', 'good');
+    NH.UI.updateBag(); NH.UI.updateAll();
+    NH.Progress.save();
+  },
+
+  /* ---------- 구매 (골드 → 재료) ---------- */
+  buys: ['wood', 'stone', 'ore', 'wheat', 'plank', 'brick', 'iron_ingot'],
+  buyPrice(k){
+    return Math.max(8, Math.round(this.sellPrice(k) * 3));
+  },
+  buy(k, n){
+    n = n || 1;
+    const price = this.buyPrice(k) * n;
+    const s = NH.Progress.state;
+    if ((s.gold || 0) < price){ NH.Audio.error(); NH.UI.toast('골드 ' + NH.Util.fmt(price) + ' 필요 (보유 ' + NH.Util.fmt(s.gold || 0) + ')', 'warn'); return; }
+    s.gold -= price;
+    if (k === 'wood' || k === 'stone' || k === 'ore' || k === 'wheat' || k === 'bread') NH.Progress.addResource(k, n);
+    else NH.Progress.addMat(k, n);
+    NH.Audio.coin(1.1);
+    NH.UI.toast(this.merchName(k) + ' ×' + n + ' 구매 (' + NH.Util.fmt(price) + ' 골드)', 'good');
+    NH.UI.updateWallet(); NH.UI.updateAll();
+    NH.Progress.save();
+  },
+
+
+  /* ============================================================
+   * 9-1차: 상점 진열대 — 보유 자원을 3D 실물로 1:1 진열
+   * ============================================================ */
+  initShelf(){
+    const shop = NH.World.buildings.warehouse;
+    if (!shop || this.shelf) return;
+    const rot = shop.rot;
+    const tx = Math.cos(rot), tz = -Math.sin(rot);       /* 건물 앞 가로 방향 */
+    const fx = Math.sin(rot), fz = Math.cos(rot);        /* 정면 방향 */
+    const cx = shop.x + fx * 3.4 - tx * 3.0;
+    const cz = shop.z + fz * 3.4 - tz * 3.0;
+    const gy = NH.World.getGroundHeight(cx, cz);
+    const g = new THREE.Group();
+    const wood = NH.Parts.clay('#8D5B4C', { roughness: 0.88 });
+    const woodD = NH.Parts.clay('#6F4518', { roughness: 0.9 });
+    const top = NH.Parts.box(2.2, 0.12, 0.9, wood); top.position.y = 0.86; g.add(top);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]){
+      const leg = NH.Parts.cyl(0.06, 0.075, 0.84, woodD, 6);
+      leg.position.set(sx * 0.95, 0.42, sz * 0.32); g.add(leg);
+    }
+    const back = NH.Parts.box(2.2, 0.6, 0.08, woodD); back.position.set(0, 1.15, -0.4); g.add(back);
+    const shelf2 = NH.Parts.box(2.2, 0.1, 0.5, wood); shelf2.position.set(0, 1.32, -0.18); g.add(shelf2);
+    g.position.set(cx, gy, cz);
+    g.rotation.y = rot;
+    NH.Parts.addOutline(g, 0.14, 1.02);
+    NH.World.scene.add(g);
+    NH.World.obstacles.push({ type: 'circle', x: cx, z: cz, r: 0.95 });
+    /* 슬롯: 앞줄 3 + 뒤(선반) 3 = 6 */
+    g.updateMatrixWorld(true);
+    const slots = [];
+    for (let i = 0; i < 6; i++){
+      const col = i % 3, row = Math.floor(i / 3);
+      const local = new THREE.Vector3(-0.7 + col * 0.7, row ? 1.5 : 1.0, row ? -0.18 : 0.05);
+      slots.push({ pos: g.localToWorld(local), mesh: null });
+    }
+    this.shelf = { group: g, x: cx, z: cz, slots, key: '' };
+    this.updateShelf(true);
+  },
+
+  shelfStock(){
+    /* 진열할 완성품/보관품 (빵 · 밀 · 판자 · 벽돌 · 강철 괴 · 물고기) */
+    const s = NH.Progress.state;
+    const rows = [
+      ['bread', s.bread || 0], ['wheat', s.wheat || 0], ['plank', NH.Progress.matCount('plank')],
+      ['brick', NH.Progress.matCount('brick')], ['iron_ingot', NH.Progress.matCount('iron_ingot')], ['fish', s.fish || 0]
+    ];
+    return rows;
+  },
+  updateShelf(force){
+    const sh = this.shelf;
+    if (!sh) return;
+    const rows = this.shelfStock();
+    const key = rows.map(r => r[0] + ':' + Math.min(3, r[1])).join(',');
+    if (!force && key === sh.key) return;
+    sh.key = key;
+    for (const sl of sh.slots){ if (sl.mesh){ NH.World.scene.remove(sl.mesh); sl.mesh = null; } }
+    let idx = 0;
+    for (const r of rows){
+      const kind = r[0], n = Math.min(3, r[1]);
+      if (n <= 0 || idx >= sh.slots.length) continue;
+      let mesh = null;
+      try { mesh = NH.Loot.defs[kind] && NH.Loot.defs[kind].build ? NH.Loot.defs[kind].build() : null; } catch (e){ mesh = null; }
+      if (!mesh){
+        mesh = NH.Parts.box(0.2, 0.2, 0.2, NH.Parts.clay('#B98A5E', { roughness: 0.9 }));
+      }
+      mesh.scale.setScalar(0.42 + n * 0.05);
+      mesh.position.copy(sh.slots[idx].pos);
+      mesh.rotation.y = sh.group.rotation.y + idx * 0.3;
+      NH.World.scene.add(mesh);
+      sh.slots[idx].mesh = mesh;
+      idx++;
+      /* 같은 물건이 2~3개면 쌓아서 표시 */
+      for (let k = 1; k < n && idx < sh.slots.length; k++){
+        let m2 = null;
+        try { m2 = NH.Loot.defs[kind] && NH.Loot.defs[kind].build ? NH.Loot.defs[kind].build() : null; } catch (e){ m2 = null; }
+        if (!m2) break;
+        m2.scale.setScalar(0.4);
+        m2.position.copy(sh.slots[idx - 1].pos).add(new THREE.Vector3(0, 0.18 * k, 0));
+        m2.rotation.y = sh.group.rotation.y + k * 0.7;
+        NH.World.scene.add(m2);
+        sh.slots[idx].mesh = m2;
+        idx++;
+      }
+    }
+  },
+
   /* ---------- 청사진 건설 부지 ---------- */
   padCost(){ return { blue: 30, wood: 15, ore: 8 }; },
   padReady(){
@@ -345,6 +533,9 @@ NH.Town = {
 
   /* ---------- 매 프레임 ---------- */
   update(dt, t){
+    /* 상점 진열대 동기화 (0.4초 간격) */
+    this.shelfT = (this.shelfT || 0) + dt;
+    if (this.shelfT > 0.4){ this.shelfT = 0; this.updateShelf(); }
     /* 납품 대기열 */
     if (this.delivering){
       this.deliverT += dt;

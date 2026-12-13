@@ -69,16 +69,16 @@ NH.Labels = {
     const forge = NH.World.buildings.forge;
 
     if (forge && forge.mesh) list.push({ key: 'forge', pos: new THREE.Vector3(forge.x, G(forge.x, forge.z) + 2.6, forge.z), kind: 'hammer', color: '#FFB454', text: '대장간' });
-    if (T) list.push({ key: 'delivery', pos: new THREE.Vector3(T.delivery.x, G(T.delivery.x, T.delivery.z) + 2.4, T.delivery.z), kind: 'shop', color: '#5FF0C6', text: '납품소' });
+    if (T) list.push({ key: 'delivery', pos: new THREE.Vector3(T.delivery.x, G(T.delivery.x, T.delivery.z) + 2.4, T.delivery.z), kind: 'shop', color: '#5FF0C6', text: '상점 · 납품소' });
     if (T) list.push({ key: 'converter', pos: new THREE.Vector3(T.converter.x, G(T.converter.x, T.converter.z) + 2.2, T.converter.z), kind: 'orb', color: '#C084FC', text: '오브 변환기' });
-    list.push({ key: 'portal', pos: new THREE.Vector3(0, G(0, -5.4) + 3.6, -5.4), kind: 'portal', color: '#A794FF', text: '던전 포털' });
+    if (T && T.portal) list.push({ key: 'portal', pos: new THREE.Vector3(T.portal.x, G(T.portal.x, T.portal.z) + 4.2, T.portal.z), kind: 'portal', color: '#A794FF', text: '던전 포털' });
     /* 별빛 석상 */
     if (NH.World.statue && T && T.pad) list.push({ key: 'statue', pos: new THREE.Vector3(T.pad.x, G(T.pad.x, T.pad.z) + 2.9, T.pad.z), kind: 'statue', color: '#60A5FA', text: '별빛 석상' });
     /* 밀밭 · 빵집 */
     if (NH.Farm){
       if (NH.Farm.field){
         const f = NH.Farm.field;
-        list.push({ key: 'wheatfield', pos: new THREE.Vector3(f.x, G(f.x, f.z) + 1.6, f.z), kind: 'wheat', color: '#F2CE5A', text: '밀밭', sub: '밀 ' + NH.Farm.standingCount() + '/30' });
+        list.push({ key: 'wheatfield', pos: new THREE.Vector3(f.x, G(f.x, f.z) + 1.6, f.z), kind: 'wheat', color: '#F2CE5A', text: '밀밭', sub: '밀 ' + NH.Farm.standingCount() + '/' + f.plants.length });
       }
       if (NH.Farm.bake){
         const b = NH.Farm.bake;

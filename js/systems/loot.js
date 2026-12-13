@@ -46,7 +46,7 @@ NH.Loot = {
       /* --- 3종 나무 · 밀밭 · 빵집 자원 --- */
       hardwood: { free: false, res: 'hardwood', val: 1, beam: '#C79A5B', size: 1.8, build: () => this._hardwood() },
       coconut: { free: false, res: 'coconut', val: 1, size: 1.7, build: () => this._coconut() },
-      wheat: { free: false, res: 'wheat', val: 1, beam: '#F2CE5A', size: 1.7, build: () => this._wheatBundle() },
+      wheat: { free: false, res: 'wheat', val: 1, size: 1.7, build: () => this._wheatBundle() },
       bread: { free: false, res: 'bread', val: 4, beam: '#FFB347', size: 1.75, build: () => this._bread() },
       berry: { free: false, res: 'berry', val: 1, size: 1.55, build: () => this._berry() },
       shell: { free: false, bag: 'shell', val: 1, size: 1.55, build: () => this._shell() },
@@ -1113,7 +1113,13 @@ NH.Loot = {
       this.bag.push({ type: it.type, value: it.value, bag: def.bag || 'stone' });
       label = '+' + it.value + ' ' + (icon || '');
     }
-    NH.FX.floatText(it.pos.clone().add(new THREE.Vector3(0, 0.25, 0)), label, it.type === 'gold' ? 'wood' : it.type === 'xp_gem' ? 'gain' : 'ore', { life: 0.7 });
+    const cls = it.type === 'gold' ? 'wood' : it.type === 'xp_gem' ? 'gain' : 'ore';
+    if (def.res){
+      /* 밀·열매 같은 자원 획득은 하나의 숫자로 합쳐 텍스트가 겹치지 않게 한다 */
+      NH.FX.floatCount('res_' + def.res, it.pos.clone().add(new THREE.Vector3(0, 0.25, 0)), it.value, icon, cls, { life: 0.7 });
+    } else {
+      NH.FX.floatText(it.pos.clone().add(new THREE.Vector3(0, 0.25, 0)), label, cls, { life: 0.7 });
+    }
     NH.FX.spawnSparks(it.pos.clone(), it.beam || '#ffe066', 4, { speed: 1.4, up: 2, life: 0.3 });
     NH.UI.updateBag();
     NH.UI.bumpBag();

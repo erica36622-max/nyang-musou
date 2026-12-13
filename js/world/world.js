@@ -20,34 +20,47 @@ NH.World = {
     { fog: '#4a3f6e', sky: '#c8b4ff', hemi: '#b09cff', ground: '#3a2f4d' }
   ],
   bounds: { minX: -76, maxX: 58, minZ: -112, maxZ: 34 },
-  camp: { x: 0, z: 0, radius: 6.2 },
+  /* 9-1차: 마을 세이프 존 = 광장 + 5대 거점 전체를 감싼다 */
+  camp: { x: 0, z: 0, radius: 15.2 },
+  /* 광장(돌바닥·경계석) 반경 — 세이프 존과 분리 */
+  plazaR: 6.9,
   /* 5차: 마을 절대 안전구역 (마을 반경 + 1.5m) */
-  SAFE_R: 7.7,
+  SAFE_R: 16.7,
+  /* 9-1차: 마을 5대 거점 좌표 (원점 광장 기준) */
+  hubs: {
+    shop:    { x: -11, z: -9 },   /* 상점/교환소 */
+    forge:   { x:  11, z: -9 },   /* 대장간 */
+    barn:    { x: -13, z:  3 },   /* 수거 창고 */
+    factory: { x:  13, z:  3 },   /* 가공 공장 */
+    wheat:   { x:   0, z: 13 }    /* 밀밭 */
+  },
   /* ---------- 지형 ---------- */
   tiers: [
-    { z: -15, y0: 0.0, y1: 1.8, ramps: [[-7, -0.5], [16, 23]] },
+    /* 북쪽 계단/포털 출구를 10.6m로 확장 (기존 6.5m) */
+    { z: -15, y0: 0.0, y1: 1.8, ramps: [[-8.8, 1.8], [16, 23]] },
     { z: -29, y0: 1.8, y1: 3.6, ramps: [[-19, -12.5], [5, 12]] }
   ],
   /* 5차: 곡선 해안선 · 바다 · 무인도 */
   beach: { baseX: -43, waterY: -0.35, sandEnd: 5.0, shelfEnd: 7.0, minX: -61.5, curveAmp: 5.5, curveAmp2: 2.5 },
   island: { x: -57.5, z: -9.5, r: 5.0, y: 0.5 },
-  /* 6-1차: 마을 외곽 평지 — 밀밭 부지 / 빵집 부지 */
+  /* 6-1차: 마을 외곽 평지 — 밀밭 부지 / 빵집 부지 (9-1차: 남쪽 거점으로 이동) */
   farm: {
-    wheat: { x: 13.4, z: 2.4, w: 5.2, d: 6.4, r: 3.5 },
-    bakery: { x: 13.6, z: -7.6, r: 2.7 }
+    wheat: { x: 0, z: 13, w: 6.8, d: 7.6, r: 4.0 },
+    bakery: { x: -8.8, z: 11.4, r: 2.7 }
   },
-  /* 6-2차: 2차 가공 공장 3종 · 일꾼 오두막 3종 · 수거 창고 · 무역선 */
+  /* 6-2차: 2차 가공 공장 3종 · 일꾼 오두막 3종 · 수거 창고 · 무역선
+     9-1차: 가공 공장 거점(+13,+3) 안쪽 클러스터로 재배치 */
   factoryPos: {
-    sawmill: { x: 8.8, z: 8.2, r: 2.2 },
-    brickkiln: { x: 13.8, z: 9.2, r: 2.2 },
-    smelter: { x: 19.2, z: 6.4, r: 2.2 }
+    sawmill: { x: 17.8, z: 0.8, r: 2.2 },
+    brickkiln: { x: 18.3, z: 6.5, r: 2.2 },
+    smelter: { x: 12.2, z: 8.9, r: 2.2 }
   },
   hutPos: {
-    lumber: { x: 6.4, z: -4.6, r: 2.0 },
-    miner: { x: 17.4, z: -11.4, r: 2.0 },
-    farmer: { x: 10.2, z: 7.4, r: 2.0 }
+    lumber: { x: -20.6, z: -2.2, r: 2.0 },
+    miner: { x: 20.8, z: -4.8, r: 2.0 },
+    farmer: { x: 7.4, z: 18.2, r: 2.0 }
   },
-  barnPos: { x: -6.6, z: -2.2, r: 1.7 },
+  barnPos: { x: -13, z: 3, r: 2.3 },
   shipPos: { x: -49.2, z: 16.0, rot: Math.PI / 2, deck: { x: -45.8, z: 16.0, r: 2.1 } },
   water: null, foam: null, foamMesh: null, pathMesh: null, fishZones: [],
 
@@ -186,6 +199,7 @@ NH.World = {
     this._hazards();
     this._buildings();
     this._town();
+    this._hubSigns();
     this._fish();
     if (NH.Farm && NH.Farm.init) NH.Farm.init();
     if (NH.Factory && NH.Factory.init) NH.Factory.init();
@@ -354,14 +368,27 @@ NH.World = {
 
     /* ---------- 곡선 흙길 (마을 ↔ 무리 거점) ---------- */
     const MAIN = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(1.0, 0, 32), new THREE.Vector3(-1.4, 0, 20), new THREE.Vector3(0.9, 0, 8),
-      new THREE.Vector3(0.2, 0, 0), new THREE.Vector3(-2.8, 0, -9), new THREE.Vector3(1.6, 0, -18),
+      new THREE.Vector3(1.6, 0, 32), new THREE.Vector3(7.2, 0, 24), new THREE.Vector3(7.6, 0, 18),
+      new THREE.Vector3(4.9, 0, 13.4), new THREE.Vector3(2.0, 0, 7.6),
+      new THREE.Vector3(0.2, 0, 0), new THREE.Vector3(-2.0, 0, -6), new THREE.Vector3(1.6, 0, -18),
       new THREE.Vector3(-1.0, 0, -25), new THREE.Vector3(2.2, 0, -33), new THREE.Vector3(-2.6, 0, -43),
       new THREE.Vector3(1.4, 0, -54), new THREE.Vector3(-1.8, 0, -64), new THREE.Vector3(2.6, 0, -74),
       new THREE.Vector3(-2.0, 0, -84), new THREE.Vector3(1.8, 0, -95), new THREE.Vector3(0, 0, -106)
     ]);
     this.mainPath = MAIN;
     const curves = [MAIN];
+    /* 9-1차: 광장 → 5대 거점 길 */
+    const hubPaths = [
+      [[-4.6, -3.9], [-6.6, -5.6], [-8.4, -7.2]],       /* 상점 */
+      [[4.6, -3.9], [6.6, -5.6], [8.4, -7.2]],          /* 대장간 */
+      [[-5.3, 1.0], [-8.2, 1.8], [-10.6, 2.7]],         /* 수거 창고 */
+      [[5.3, 1.0], [8.2, 1.8], [10.6, 2.7]],            /* 가공 공장 */
+      [[0.9, 5.6], [1.4, 7.6], [1.2, 9.0]],             /* 밀밭 */
+      [[-3.9, 4.6], [-6.0, 6.6], [-7.4, 9.4]]           /* 빵집 */
+    ];
+    for (const hp of hubPaths){
+      curves.push(new THREE.CatmullRomCurve3(hp.map(p => new THREE.Vector3(p[0], 0, p[1]))));
+    }
     /* 무리 거점으로 이어지는 가지길 */
     for (const zi of [1, 2, 3]){
       for (const c of (NH_DATA.CAMPS[zi] || [])){
@@ -372,7 +399,7 @@ NH.World = {
         curves.push(new THREE.CatmullRomCurve3([p.clone(), mid, new THREE.Vector3(c.x, 0, c.z)]));
       }
     }
-    const path = NH.Props.pathRibbon(curves, 1.7);
+    const path = NH.Props.pathRibbon(curves, 2.4);
     this.scene.add(path);
     this.pathMesh = path;
 
@@ -751,6 +778,14 @@ NH.World = {
       if (Math.hypot(x - h.x, z - h.z) < 2.9 + p) return true;
     }
     if (Math.hypot(x - this.barnPos.x, z - this.barnPos.z) < 3.0 + p) return true;
+    /* 9-1차: 5대 거점 건물·광장·거점 길 예약 구역 */
+    if (Math.hypot(x, z) < this.plazaR + 1.2 + p) return true;
+    if (this.hubs){
+      for (const k in this.hubs){
+        const h = this.hubs[k];
+        if (Math.hypot(x - h.x, z - h.z) < 4.6 + p) return true;
+      }
+    }
     return false;
   },
 
@@ -934,7 +969,7 @@ NH.World = {
   },
 
   _camp(){
-    const R = this.camp.radius;
+    const R = this.plazaR;
     const ringMat = new THREE.MeshBasicMaterial({ color: '#5ff0c6', transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
     const ring = new THREE.Mesh(new THREE.RingGeometry(R - 0.22, R - 0.02, 72), ringMat);
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.105;
@@ -952,15 +987,17 @@ NH.World = {
     this.obstacles.push({ type: 'circle', x: 0, z: 0.7, r: 0.55 });
 
     const totem = NH.Props.totem();
-    totem.position.set(-2.4, 0, -1.6); totem.scale.setScalar(0.9);
+    totem.position.set(-5.95, 0, 3.15); totem.scale.setScalar(0.9);
     this.scene.add(totem);
     this.campItems.totem = totem;
-    this.obstacles.push({ type: 'circle', x: -2.4, z: -1.6, r: 0.45 });
+    this.obstacles.push({ type: 'circle', x: -5.95, z: 3.15, r: 0.45 });
 
-    for (let i = 0; i < 6; i++){
-      const a = (i / 6) * Math.PI * 2;
+    /* 등불은 거점 길(5개 출구) 사이에만 세운다 */
+    const lanternA = [-1.800, -0.672, 0.672, 1.800, 2.699, 3.584];
+    for (let i = 0; i < lanternA.length; i++){
+      const a = lanternA[i];
       const l = NH.Props.lantern();
-      l.position.set(Math.cos(a) * 5.3, 0, Math.sin(a) * 5.3);
+      l.position.set(Math.sin(a) * 6.15, 0, Math.cos(a) * 6.15);
       l.rotation.y = -a - Math.PI / 2;
       this.scene.add(l);
       if (i === 0) this.campItems.lantern = l;
@@ -994,26 +1031,26 @@ NH.World = {
     this.scene.add(floor);
     this.campItems.floor = floor;
 
-    /* 마을 경계석 + 입구 횃불 */
-    const border = NH.Props.campBorder(6.9, [Math.PI / 2, -Math.PI / 2]);
+    /* 마을 경계석 + 입구 횃불 — 5대 거점 길 + 북쪽 포털 출구 */
+    const border = NH.Props.campBorder(this.plazaR, [Math.PI, -2.257, -1.344, 0, 1.344, 2.257], { northWide: true });
     this.scene.add(border);
     this.campItems.border = border;
 
     /* 마당 소품 */
     const woodpile = NH.Props.woodpile();
-    woodpile.position.set(3.0, 0, -1.9); woodpile.rotation.y = -0.6;
+    woodpile.position.set(5.9, 0, -2.1); woodpile.rotation.y = -0.6;
     this.scene.add(woodpile);
-    this.obstacles.push({ type: 'circle', x: 3.0, z: -1.9, r: 0.5 });
+    this.obstacles.push({ type: 'circle', x: 5.9, z: -2.1, r: 0.5 });
 
-    const cr = NH.Props.crate(0.42); cr.position.set(-3.1, 0, -2.0); cr.rotation.y = 0.4; this.scene.add(cr);
-    const cr2 = NH.Props.crate(0.32); cr2.position.set(-3.0, 0.42, -2.05); cr2.rotation.y = -0.2; this.scene.add(cr2);
-    const br = NH.Props.barrel(); br.position.set(-3.8, 0, -1.2); this.scene.add(br);
-    this.obstacles.push({ type: 'circle', x: -3.5, z: -1.9, r: 0.6 });
+    const cr = NH.Props.crate(0.42); cr.position.set(6.1, 0, -0.9); cr.rotation.y = 0.4; this.scene.add(cr);
+    const cr2 = NH.Props.crate(0.32); cr2.position.set(5.8, 0.42, -1.0); cr2.rotation.y = -0.2; this.scene.add(cr2);
+    const br = NH.Props.barrel(); br.position.set(6.4, 0, 0.1); this.scene.add(br);
+    this.obstacles.push({ type: 'circle', x: 6.1, z: -0.9, r: 0.55 });
 
     for (let i = 0; i < 5; i++){
-      const a = (i / 5) * Math.PI * 2 + 0.9;
+      const a = [2.95, 3.3, -2.85, -2.55, 0.45][i];
       const rk = NH.Props.rock(0.18 + Math.random() * 0.12);
-      rk.position.set(Math.cos(a) * 6.5, 0, Math.sin(a) * 6.5);
+      rk.position.set(Math.sin(a) * 7.9, 0, Math.cos(a) * 7.9);
       rk.rotation.y = Math.random() * 6;
       this.scene.add(rk);
     }
@@ -1077,7 +1114,7 @@ NH.World = {
 
   _nodes(){
     const treePos = [
-      [-9, -12], [10, -16], [-15, -22], [16, -26], [-6, -28], [12, -6], [-18, -8],
+      [-9, -12], [15.2, -13.2], [-15, -22], [16, -26], [-6, -28], [16.2, -4.6], [-18, -8],
       [-11, -44], [9, -50], [-20, -56], [18, -60], [-7, -64], [13, -40],
       [-14, -76], [11, -82], [-19, -92], [17, -96], [-5, -102]
     ];
@@ -1096,10 +1133,10 @@ NH.World = {
       this.addNode('palm', x, z, i % 2);
     }
     /* 베리 덤불 */
-    const berryPos = [[-6.5, 5.5], [8.5, 8.0], [-11.5, -3.0], [-8.0, -20.0], [7.2, -24.0], [-16, -46], [5.5, -56]];
+    const berryPos = [[-6.5, 5.5], [7.2, 7.6], [-11.5, -3.0], [-8.0, -20.0], [7.2, -24.0], [-16, -46], [5.5, -56]];
     berryPos.forEach((p, i) => this.addNode('berry', p[0], p[1], i % 2));
     /* 바위 (돌 자원) */
-    const rockPos = [[-10.5, 5.2], [16.5, -9.5], [-16.5, -12.5], [15.5, -21.5], [-5.5, -31.0], [19.5, -35.0], [-13.5, -63.0], [8.5, -76.0]];
+    const rockPos = [[-10.5, 5.2], [19.6, -13.6], [-16.5, -12.5], [15.5, -21.5], [-5.5, -31.0], [19.5, -35.0], [-13.5, -63.0], [8.5, -76.0]];
     rockPos.forEach((p, i) => this.addNode('rock', p[0], p[1], i % 2));
     const orePos = [
       [-13, -18], [14, -30], [-17, -36],
@@ -1147,7 +1184,7 @@ NH.World = {
 
   _chests(){
     const spots = [
-      [-6, -8, 'pot'], [7, -14, 'chest'], [-12, -33, 'pot'], [11, -42, 'chest'],
+      [-4.6, -11.4, 'pot'], [4.6, -11.2, 'chest'], [-12, -33, 'pot'], [11, -42, 'chest'],
       [-9, -58, 'pot'], [15, -66, 'chest'], [-15, -74, 'chest'], [8, -86, 'pot'], [-4, -96, 'chest']
     ];
     for (const s of spots){
@@ -1186,41 +1223,45 @@ NH.World = {
   },
 
   _buildings(){
-    const spots = { forge: [-3.9, 2.7], warehouse: [3.9, 2.7], altar: [0, -5.4] };
+    /* 9-1차: 5대 거점 배치 — 상점(-11,-9) · 대장간(+11,-9) · 포털 북쪽 */
+    const spots = { forge: [11, -9], warehouse: [-11, -9], altar: [0, -7.6] };
+    const SCALE = { forge: 1.78, warehouse: 1.78, altar: 1.12 };
     for (const id in spots){
       const b = NH.Props.building(id, (NH.Progress && NH.Progress.state && NH.Progress.state.buildings[id]) || 0);
       b.position.set(spots[id][0], this.getGroundHeight(spots[id][0], spots[id][1]), spots[id][1]);
       b.rotation.y = Math.atan2(-spots[id][0], -spots[id][1]);
+      b.scale.setScalar(SCALE[id] || 1);
       this.scene.add(b);
-      this.buildings[id] = { mesh: b, x: spots[id][0], z: spots[id][1], id, rot: b.rotation.y };
+      this.buildings[id] = { mesh: b, x: spots[id][0], z: spots[id][1], id, rot: b.rotation.y, scale: SCALE[id] || 1 };
       if (id === 'altar'){
         const a = b.rotation.y;
         for (const s of [-1, 1]){
-          this.obstacles.push({ type: 'circle', x: spots[id][0] + Math.cos(a) * s * 0.95, z: spots[id][1] - Math.sin(a) * s * 0.95, r: 0.4 });
+          this.obstacles.push({ type: 'circle', x: spots[id][0] + Math.cos(a) * s * 1.1, z: spots[id][1] - Math.sin(a) * s * 1.1, r: 0.45 });
         }
       } else {
-        this.obstacles.push({ type: 'circle', x: spots[id][0], z: spots[id][1], r: 1.35 });
+        this.obstacles.push({ type: 'circle', x: spots[id][0], z: spots[id][1], r: 2.3 });
       }
     }
   },
 
-  /* ================= 5차: 마을 제작소·NPC·라벨 앵커 ================= */
+  /* ================= 5차: 마을 제작소·NPC·라벨 앵커 (9-1차: 5대 거점) ================= */
   _town(){
     const bForge = this.buildings.forge, bShop = this.buildings.warehouse;
     const front = (b, d) => ({ x: b.x + Math.sin(b.rot) * d, z: b.z + Math.cos(b.rot) * d });
-    const fz = bForge ? front(bForge, 1.9) : { x: -2.2, z: 1.6 };
-    const dz = bShop ? front(bShop, 2.0) : { x: 2.2, z: 1.6 };
+    const fz = bForge ? front(bForge, 3.3) : { x: 8.5, z: -7.0 };
+    const dz = bShop ? front(bShop, 3.4) : { x: -8.4, z: -6.9 };
 
-    /* 오브 변환기 (크리스탈 기둥 + 회전 마법진) */
+    /* 오브 변환기 (광장 서쪽 · 거점 길과 겹치지 않게) */
     const conv = NH.Props.converter();
-    const convPos = { x: -2.35, z: -4.35 };
+    const convPos = { x: -5.1, z: -1.2 };
     conv.position.set(convPos.x, this.getGroundHeight(convPos.x, convPos.z), convPos.z);
+    conv.rotation.y = Math.atan2(convPos.x, convPos.z) + Math.PI;
     this.scene.add(conv);
     this.converter = conv;
-    this.obstacles.push({ type: 'circle', x: convPos.x, z: convPos.z, r: 0.55 });
+    this.obstacles.push({ type: 'circle', x: convPos.x, z: convPos.z, r: 0.7 });
 
-    /* 청사진 건설 부지 (Construction 모듈이 배치) */
-    const padPos = { x: 2.55, z: -4.35 };
+    /* 청사진 건설 부지 (광장 남서 · 밀밭 길 밖) */
+    const padPos = { x: -3.4, z: 4.3 };
     this.buildPadMesh = null;
     this.statue = null;
     if (NH.Progress && NH.Progress.state){
@@ -1228,59 +1269,87 @@ NH.World = {
       if (NH.Progress.state.landmarks.statue) this.spawnStatue();
     }
 
-    /* 상점 진열대(납품소) 타겟 위치 */
-    const stand = bShop ? front(bShop, 0.55) : { x: 3.9, z: 3.0 };
+    /* 상점 진열대(납품소) 타겟 — 상점 앞 */
+    const stand = bShop ? front(bShop, 2.4) : { x: -9.1, z: -7.5 };
+    const portalPos = this.buildings.altar ? { x: this.buildings.altar.x, z: this.buildings.altar.z } : { x: 0, z: -7.6 };
     this.town = {
-      forge: { x: fz.x, z: fz.z, r: 2.0, label: '대장간', color: '#FFB454', y: 2.9 },
-      delivery: { x: dz.x, z: dz.z, r: 1.75, label: '납품소', color: '#5FF0C6', y: 2.9, stand },
-      converter: { x: convPos.x, z: convPos.z, r: 1.9, label: '오브 변환기', color: '#C084FC', y: 2.35 },
+      forge: { x: fz.x, z: fz.z, r: 2.4, label: '대장간', color: '#FFB454', y: 3.4 },
+      delivery: { x: dz.x, z: dz.z, r: 1.9, label: '상점 · 납품소', color: '#5FF0C6', y: 3.4, stand },
+      converter: { x: convPos.x, z: convPos.z, r: 2.0, label: '오브 변환기', color: '#C084FC', y: 2.35 },
       pad: { x: padPos.x, z: padPos.z, r: 1.7, label: '건설 부지', color: '#60A5FA', y: 1.6 },
-      portal: { x: 0, z: -5.4, r: 2.0, label: '던전 포털', color: '#A794FF', y: 4.1 }
+      portal: { x: portalPos.x, z: portalPos.z, r: 2.2, label: '던전 포털', color: '#A794FF', y: 4.4 }
     };
     /* 납품소 반짝이 링 */
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(1.25, 1.5, 40),
+      new THREE.RingGeometry(1.35, 1.65, 40),
       new THREE.MeshBasicMaterial({ color: '#5FF0C6', transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(dz.x, this.getGroundHeight(dz.x, dz.z) + 0.06, dz.z);
     this.scene.add(ring);
     this.deliveryRing = ring;
+    /* 9-1차: 상점 진열대 (보유 자원 3D 진열) */
+    if (NH.Town && NH.Town.initShelf) setTimeout(() => NH.Town.initShelf(), 0);
 
     /* NPC 배치 */
     if (NH.Npc){
       this.npcs = [];
       const gy = (x, z) => this.getGroundHeight(x, z);
       const faceTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
+      const addNpc = (npc, pos, lookAt) => {
+        npc.group.position.set(pos.x, gy(pos.x, pos.z), pos.z);
+        npc.group.rotation.y = faceTo(pos, lookAt || { x: 0, z: 0 });
+        npc.pos = pos;
+        this.scene.add(npc.group);
+        this.npcs.push(npc);
+      };
       /* 대장장이: 모루 옆 (대장간 완공 후) */
       if ((NH.Progress.state.buildings.forge || 0) > 0) this.spawnSmith();
-      /* 상인: 천막 카운터 앞 */
-      const merchPos = bShop ? { x: bShop.x + Math.sin(bShop.rot) * 1.55 - Math.cos(bShop.rot) * 0.6,
-                                z: bShop.z + Math.cos(bShop.rot) * 1.55 + Math.sin(bShop.rot) * 0.6 } : { x: 2.9, z: 1.5 };
+      /* 상인: 상점 카운터 앞 */
+      const merchPos = bShop ? { x: bShop.x + Math.sin(bShop.rot) * 1.7 - Math.cos(bShop.rot) * 1.15,
+                                z: bShop.z + Math.cos(bShop.rot) * 1.7 + Math.sin(bShop.rot) * 1.15 } : { x: -9.2, z: -6.4 };
       const merch = NH.Npc.make('merchant');
-      merch.group.position.set(merchPos.x, gy(merchPos.x, merchPos.z), merchPos.z);
-      merch.group.rotation.y = faceTo(merchPos, { x: bShop ? bShop.x : 3.9, z: bShop ? bShop.z : 2.7 });
-      merch.pos = merchPos;
-      this.scene.add(merch.group);
-      this.npcs.push(merch);
+      addNpc(merch, merchPos, { x: bShop ? bShop.x : -11, z: bShop ? bShop.z : -9 });
       /* 연금술사: 변환기 옆 */
-      const alchPos = { x: convPos.x + 1.05, z: convPos.z + 0.75 };
+      const alchPos = { x: convPos.x + 1.15, z: convPos.z + 0.85 };
       const alch = NH.Npc.make('alchemist');
-      alch.group.position.set(alchPos.x, gy(alchPos.x, alchPos.z), alchPos.z);
-      alch.group.rotation.y = faceTo(alchPos, convPos);
-      alch.pos = alchPos;
-      this.scene.add(alch.group);
-      this.npcs.push(alch);
-      /* 주민 2명: 광장 순찰 */
-      for (let i = 0; i < 2; i++){
-        const v = NH.Npc.make('villager', i);
-        const a = 1.2 + i * 3.1;
-        v.group.position.set(Math.cos(a) * 3.4, 0, Math.sin(a) * 3.4);
-        v.home = { x: Math.cos(a) * 3.4, z: Math.sin(a) * 3.4 };
-        v.seed = i * 2.3;
-        this.scene.add(v.group);
-        this.npcs.push(v);
+      addNpc(alch, alchPos, convPos);
+      /* 9-1차: 상주 주민 고양이 9명 — 5대 거점 앞에서 대기·순찰 */
+      const residents = [
+        { pos: { x: -9.3, z: -5.9 },  seed: 0, opts: { apron: '#3D5A80', hat: '#F2CC8F', tool: 'basket' } },
+        { pos: { x: -12.4, z: -5.4 }, seed: 1, opts: { apron: '#E07A5F', tool: 'basket' } },
+        { pos: { x: 8.6, z: -5.9 },   seed: 2, opts: { apron: '#E07A5F', hat: '#84A98C' } },
+        { pos: { x: 12.6, z: -5.0 },  seed: 3, opts: { apron: '#3D5A80', tool: 'broom' } },
+        { pos: { x: -10.6, z: 4.4 },  seed: 1, opts: { apron: '#84A98C', hat: '#F2CC8F', tool: 'basket' } },
+        { pos: { x: 10.4, z: 4.9 },   seed: 2, opts: { apron: '#E07A5F', tool: 'basket' } },
+        { pos: { x: 14.6, z: 6.0 },   seed: 0, opts: { apron: '#3D5A80', hat: '#F2CC8F', tool: 'broom' } },
+        { pos: { x: 2.7, z: 16.6 },   seed: 3, opts: { apron: '#84A98C', hat: '#F2CC8F', tool: 'basket' } },
+        { pos: { x: -6.4, z: 9.4 },   seed: 0, opts: { apron: '#E07A5F', tool: 'basket' } }
+      ];
+      for (const r of residents){
+        const v = NH.Npc.make('villager', r.seed, r.opts);
+        v.home = { x: r.pos.x, z: r.pos.z };
+        v.seed = r.seed * 2.3;
+        addNpc(v, r.pos, { x: 0, z: 0 });
       }
+    }
+  },
+
+  /* ================= 9-1차: 5대 거점 표지판 ================= */
+  _hubSigns(){
+    const signs = [
+      { x: -8.85, z: -11.6, text: '상점 · 교환소', color: '#FFB703' },
+      { x: 13.15, z: -11.6, text: '대장장이', color: '#E63946' },
+      { x: -12.2, z: 6.5, text: '수거 창고', color: '#CCD5AE' },
+      { x: 14.7, z: 6.1, text: '가공 공장', color: '#E09F3E' },
+      { x: -2.9, z: 9.0, text: '밀밭', color: '#F2CC8F' }
+    ];
+    for (const s of signs){
+      const g = NH.Props.hubSign(s.text, s.color);
+      g.position.set(s.x, this.getGroundHeight(s.x, s.z), s.z);
+      g.rotation.y = Math.atan2(-s.x, -s.z);
+      this.scene.add(g);
+      this.obstacles.push({ type: 'circle', x: s.x, z: s.z, r: 0.45 });
     }
   },
 
@@ -1416,13 +1485,14 @@ NH.World = {
     if (b.mesh) this.scene.remove(b.mesh);
     const nm = NH.Props.building(id, level);
     nm.position.copy(pos); nm.rotation.y = rot;
+    nm.scale.setScalar(b.scale || 1);
     this.scene.add(nm);
     b.mesh = nm;
     if (level === 1){
       NH.FX.ring(new THREE.Vector3(pos.x, 0.1, pos.z), '#5ff0c6', { to: 5, life: 0.7 });
       /* 건물 충돌체 추가 (건설 부지였을 때는 없었음) */
       if (!this.obstacles.some(o => Math.abs(o.x - b.x) < 0.01 && Math.abs(o.z - b.z) < 0.01)){
-        this.obstacles.push({ type: 'circle', x: b.x, z: b.z, r: 1.35 });
+        this.obstacles.push({ type: 'circle', x: b.x, z: b.z, r: 2.3 });
       }
     }
   },
@@ -1433,9 +1503,10 @@ NH.World = {
     if (this.npcs && this.npcs.some(n => n.kind === 'smith')) return this.npcs.find(n => n.kind === 'smith');
     const b = this.buildings.forge;
     if (!b || !b.mesh) return null;
-    const smithPos = { x: b.x + Math.sin(b.rot) * 0.9 + Math.cos(b.rot) * 0.9,
-                       z: b.z + Math.cos(b.rot) * 0.9 - Math.sin(b.rot) * 0.9 };
-    const anvil = { x: b.x + Math.sin(b.rot) * 0.9, z: b.z + Math.cos(b.rot) * 0.9 };
+    const k = b.scale || 1;
+    const smithPos = { x: b.x + Math.sin(b.rot) * 1.6 * k + Math.cos(b.rot) * 1.6 * k,
+                       z: b.z + Math.cos(b.rot) * 1.6 * k - Math.sin(b.rot) * 1.6 * k };
+    const anvil = { x: b.x + Math.sin(b.rot) * 1.5 * k, z: b.z + Math.cos(b.rot) * 1.5 * k };
     const smith = NH.Npc.make('smith');
     smith.group.position.set(smithPos.x, this.getGroundHeight(smithPos.x, smithPos.z), smithPos.z);
     smith.group.rotation.y = Math.atan2(anvil.x - smithPos.x, anvil.z - smithPos.z);

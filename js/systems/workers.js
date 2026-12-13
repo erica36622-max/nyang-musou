@@ -29,12 +29,49 @@ NH.Workers = {
     const P = NH.World.barnPos;
     const gy = NH.World.getGroundHeight(P.x, P.z);
     const g = NH.Props.barn();
+    const SCALE = 2.0;
+    g.scale.setScalar(SCALE);
     g.position.set(P.x, gy, P.z);
     g.rotation.y = Math.atan2(-P.x, -P.z);
     NH.World.scene.add(g);
-    NH.World.obstacles.push({ type: 'circle', x: P.x, z: P.z, r: 1.35 });
-    this.barn = { group: g, x: P.x, z: P.z, r: 2.5, y: gy };
+    NH.World.obstacles.push({ type: 'circle', x: P.x, z: P.z, r: 2.4 });
+    g.updateMatrixWorld(true);
+    /* 진열대(상차 발판) 위 3D 보관품 슬롯 8칸 */
+    const slots = [];
+    for (let i = 0; i < 8; i++){
+      const col = i % 4, row = Math.floor(i / 4);
+      const local = new THREE.Vector3(0.46 + col * 0.42, 0.3 + row * 0.34, 1.02 + (col % 2) * 0.22);
+      slots.push({ idx: i, local, pos: g.localToWorld(local.clone()), mesh: null });
+    }
+    this.barn = { group: g, x: P.x, z: P.z, r: 3.0, y: gy, scale: SCALE, slots, shown: -1 };
+    this.updateBarnShelf(true);
     return this.barn;
+  },
+
+  /* 보관 수량에 1:1로 3D 상자 적재 (수거하면 즉시 줄어든다) */
+  updateBarnShelf(force){
+    const b = this.barn;
+    if (!b) return;
+    const total = this.barnTotal();
+    if (!force && b.shown === total) return;
+    b.shown = total;
+    for (const s of b.slots){
+      if (s.mesh){ NH.World.scene.remove(s.mesh); s.mesh = null; }
+    }
+    const kinds = Object.keys((NH.Progress.state.barn && NH.Progress.state.barn.stored) || {}).filter(k => NH.Progress.state.barn.stored[k] > 0);
+    const n = Math.min(b.slots.length, total);
+    for (let i = 0; i < n; i++){
+      const s = b.slots[i];
+      const kind = kinds.length ? kinds[i % kinds.length] : 'wood';
+      const col = kind === 'stone' ? '#9AA3B2' : kind === 'ore' ? '#8B8178' : kind === 'plank' ? '#D9A05B'
+        : kind === 'brick' ? '#C0563F' : kind === 'iron_ingot' ? '#CBD5E1' : kind === 'wheat' ? '#E6C047'
+        : kind === 'bread' ? '#C98A3E' : '#B07D4F';
+      const box = NH.Parts.box(0.34, 0.3, 0.34, NH.Parts.clay(col, { roughness: 0.88 }));
+      box.position.copy(s.pos);
+      box.rotation.y = b.group.rotation.y + (i % 3) * 0.12;
+      NH.World.scene.add(box);
+      s.mesh = box;
+    }
   },
 
   barnCap(){
@@ -77,6 +114,7 @@ NH.Workers = {
     const cap = this.barnCap();
     if (this.barnTotal() >= cap) return false;
     s.barn.stored[kind] = (s.barn.stored[kind] || 0) + n;
+    this.updateBarnShelf();
     return true;
   },
   takeStoredKind(){
@@ -93,10 +131,11 @@ NH.Workers = {
     if (!H) return null;
     const gy = NH.World.getGroundHeight(H.x, H.z);
     const g = NH.Props.hut(kind);
+    g.scale.setScalar(1.15);
     g.position.set(H.x, gy, H.z);
     g.rotation.y = Math.atan2(-H.x, -H.z);
     NH.World.scene.add(g);
-    NH.World.obstacles.push({ type: 'circle', x: H.x, z: H.z, r: 1.2 });
+    NH.World.obstacles.push({ type: 'circle', x: H.x, z: H.z, r: 1.5 });
     const hut = { kind, group: g, x: H.x, z: H.z, y: gy };
     this.huts.push(hut);
     this.spawnWorker(kind);
@@ -362,6 +401,7 @@ NH.Workers = {
             NH.Fly.add(mesh, from, to, { dur: 0.26, spin: 7, arcK: 0.3, pop: true });
           }
           NH.Progress.addMat(kind, 1);
+          this.updateBarnShelf();
           NH.UI.floatText && NH.UI.floatText(new THREE.Vector3(hero.pos.x, (hero.pos.y || 0) + 1.5, hero.pos.z), '+1 ' + NH.UI.itemName(kind), '#FFE9B0');
         }
       }
@@ -370,12 +410,14 @@ NH.Workers = {
         this.hintT = 0.6;
         NH.UI.hint('수거 창고 · ' + total + ' / ' + this.barnCap() + ' 개 적재됨', 1200);
       }
+      this.updateBarnShelf();
     } else if (inRange){
       this.hintT -= dt;
       if (this.hintT <= 0){
         this.hintT = 2;
         NH.UI.hint('수거 창고 · 비어 있음 (일꾼이 채워 옵니다)', 1600);
       }
+      this.updateBarnShelf();
     }
   },
 

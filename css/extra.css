@@ -298,6 +298,15 @@ button{font-family:inherit}
 @font-face{font-family:'JuaFallback';src:local('Jua')}
 :root{--game-font:'Jua','Black Han Sans','Pretendard','Apple SD Gothic Neo',sans-serif;--num-font:'Fredoka',Jua,sans-serif}
 #hud,#nav,#sheet,#modal,#toastWrap,.title-screen{font-family:var(--game-font)}
+/* 9-1차: HP바 슬래시 구분자를 선명하게 (i 태그가 채움 바 스타일을 물려받지 않게) */
+.bar span i{
+  position:static !important; inset:auto !important; width:auto !important; height:auto !important;
+  transform:none !important; background:none !important; display:inline-block;
+  margin:0 2px; font-style:normal; font-weight:900; color:rgba(255,255,255,.72);
+  text-shadow:0 1px 2px rgba(0,0,0,.9);
+}
+.bar span b{ font-weight:900; letter-spacing:.2px; }
+.inv-hp span{ letter-spacing:.6px; }
 .dmg,.oarrow span,.cd-num,.hpb .nm,.coin span{font-family:var(--num-font);font-weight:700}
 /* 8방향 두꺼운 검은 외곽선 */
 .ui-out,.dmg,.oarrow span,.chip,.bar span,.quest-pill,.bag-full-banner,.auto-label,.dash-label,.ult-label,.atk-label,.nav-btn em,.hpb .nm,.bag-title,.sheet-head h2{

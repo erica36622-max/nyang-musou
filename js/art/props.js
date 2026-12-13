@@ -768,19 +768,26 @@ NH.Props = {
     return g;
   },
 
-  /* --- 대장간: 모루 · 화덕 · 지붕 --- */
+  /* --- 대장간: 모루 · 화덕 · 지붕 (9-1차: #E63946/#495057 팔레트) --- */
   _forge(g, lv){
-    const wood = NH.Parts.clay('#8a6a45', { roughness: 0.85 });
-    const woodDark = NH.Parts.clay('#5c4229', { roughness: 0.9 });
-    const stone = NH.Parts.clay('#7b839f', { roughness: 0.82, map: NH.Parts.tex('rock') });
-    const roofMat = NH.Parts.clay('#a8463c', { roughness: 0.72 });
-    const roofDark = NH.Parts.clay('#7d302a', { roughness: 0.7 });
+    const wood = NH.Parts.clay('#8D5B4C', { roughness: 0.85 });
+    const woodDark = NH.Parts.clay('#6F4518', { roughness: 0.9 });
+    const stone = NH.Parts.clay('#495057', { roughness: 0.82, map: NH.Parts.tex('rock') });
+    const roofMat = NH.Parts.clay('#E63946', { roughness: 0.72 });
+    const roofDark = NH.Parts.clay('#B72433', { roughness: 0.7 });
+    const plaster = NH.Parts.clay('#F4EAD5', { roughness: 0.88 });
     const metal = NH.Parts.clay('#9aa3c4', { roughness: 0.38, metalness: 0.6 });
     const iron = NH.Parts.clay('#5a6076', { roughness: 0.5, metalness: 0.45 });
     const emberMat = NH.Parts.clay('#ff7a2a', { emissive: '#ff5a0a', emissiveIntensity: 1.4, roughness: 0.5 });
 
     const base = NH.Parts.box(2.5, 0.3, 2.0, stone); base.position.y = 0.15; g.add(base);
-    const back = NH.Parts.box(2.3, 1.25, 0.18, woodDark); back.position.set(0, 1.0, -0.88); g.add(back);
+    const back = NH.Parts.box(2.3, 1.25, 0.18, plaster); back.position.set(0, 1.0, -0.88); g.add(back);
+    /* 목재 프레임 */
+    for (const sx of [-1, 1]){
+      const beam = NH.Parts.box(0.12, 1.28, 0.2, woodDark);
+      beam.position.set(sx * 1.08, 1.0, -0.88); g.add(beam);
+    }
+    const beamH = NH.Parts.box(2.3, 0.12, 0.2, woodDark); beamH.position.set(0, 1.58, -0.88); g.add(beamH);
     for (const s of [-1, 1]){
       const side = NH.Parts.box(0.18, 1.1, 1.55, woodDark);
       side.position.set(s * 1.15, 0.92, -0.12); g.add(side);
@@ -838,23 +845,34 @@ NH.Props = {
         const ingot = NH.Parts.box(0.14, 0.08, 0.22, metal);
         ingot.position.set(-0.9 + i * 0.2, 0.34, 0.72); g.add(ingot);
       }
-      const sign = NH.Parts.box(0.7, 0.36, 0.06, wood);
-      sign.position.set(0, 2.5, 0.2); sign.rotation.y = 0; g.add(sign);
+      const sign = NH.Parts.box(0.82, 0.4, 0.07, NH.Parts.clay('#F4EAD5', { roughness: 0.85 }));
+      sign.position.set(0, 2.5, 0.2); g.add(sign);
+      const signFace = NH.Parts.box(0.66, 0.26, 0.03, NH.Parts.clay('#E63946', { roughness: 0.6 }));
+      signFace.position.set(0, 2.5, 0.25); g.add(signFace);
     }
     NH.Parts.addOutline(g, 0.5, 1.03);
   },
 
-  /* --- 상점(창고): 천막 · 진열대 --- */
+  /* --- 상점(창고): 천막 · 진열대 (9-1차: #F4EAD5 벽 + #FFB703 간판) --- */
   _shop(g, lv){
-    const wood = NH.Parts.clay('#8a6a45', { roughness: 0.85 });
-    const woodLight = NH.Parts.clay('#c8a06a', { roughness: 0.8 });
-    const woodDark = NH.Parts.clay('#5c4229', { roughness: 0.9 });
-    const stone = NH.Parts.clay('#7b839f', { roughness: 0.85, map: NH.Parts.tex('rock') });
+    const wood = NH.Parts.clay('#8D5B4C', { roughness: 0.85 });
+    const woodLight = NH.Parts.clay('#C8A06A', { roughness: 0.8 });
+    const woodDark = NH.Parts.clay('#6F4518', { roughness: 0.9 });
+    const plaster = NH.Parts.clay('#F4EAD5', { roughness: 0.88 });
+    const stone = NH.Parts.clay('#8F8B82', { roughness: 0.85, map: NH.Parts.tex('rock') });
     const fruit = ['#e8503f', '#ffb03a', '#7fd06a', '#c86fd6'];
     const awMat = new THREE.MeshStandardMaterial({ map: this.awningTex(), roughness: 0.8, side: THREE.DoubleSide });
 
     /* 바닥 + 카운터 */
     const floor = NH.Parts.box(2.6, 0.18, 1.9, stone); floor.position.y = 0.09; g.add(floor);
+    /* 뒤판 벽 (크림 회벽 + 목재 프레임) */
+    const wall = NH.Parts.box(2.6, 1.9, 0.16, plaster); wall.position.set(0, 1.0, -0.72); g.add(wall);
+    for (const sx of [-1, 1]){
+      const frame = NH.Parts.box(0.12, 1.94, 0.2, woodDark); frame.position.set(sx * 1.24, 1.0, -0.72); g.add(frame);
+    }
+    const frameTop = NH.Parts.box(2.6, 0.12, 0.2, woodDark); frameTop.position.set(0, 1.94, -0.72); g.add(frameTop);
+    const shelf1 = NH.Parts.box(2.2, 0.1, 0.34, woodLight); shelf1.position.set(0, 1.5, -0.6); g.add(shelf1);
+    const shelf2 = NH.Parts.box(2.2, 0.1, 0.34, woodLight); shelf2.position.set(0, 1.05, -0.6); g.add(shelf2);
     const counter = NH.Parts.box(2.4, 0.72, 0.72, wood); counter.position.set(0, 0.45, 0.42); g.add(counter);
     const counterTop = NH.Parts.box(2.6, 0.12, 0.92, woodLight); counterTop.position.set(0, 0.87, 0.42); g.add(counterTop);
     /* 카운터 앞 장식판 */
@@ -901,8 +919,9 @@ NH.Props = {
     sack.position.set(0.55, 0.42, -0.5); sack.scale.set(1, 0.9, 1); g.add(sack);
     /* 간판 */
     const signBoard = new THREE.Group(); signBoard.position.set(0, 2.62, 0.5);
-    const sb = NH.Parts.box(0.96, 0.42, 0.08, woodDark); signBoard.add(sb);
-    const face = NH.Parts.box(0.82, 0.3, 0.02, NH.Parts.clay('#ffd166', { emissive: '#c8941a', emissiveIntensity: 0.35, roughness: 0.6 }));
+    const sb = NH.Parts.box(1.04, 0.46, 0.08, NH.Parts.clay('#FFB703', { roughness: 0.6 }));
+    signBoard.add(sb);
+    const face = NH.Parts.box(0.86, 0.32, 0.02, NH.Parts.clay('#FFFDF7', { roughness: 0.8 }));
     face.position.z = 0.05; signBoard.add(face);
     g.add(signBoard);
     /* 등불 */
@@ -1186,11 +1205,17 @@ NH.Props = {
   },
 
   /* ---------- 마을 경계석 + 입구 횃불 ---------- */
-  campBorder(radius, gaps){
+  campBorder(radius, gaps, opts){
+    opts = opts || {};
     const g = new THREE.Group();
     const stone = NH.Parts.clay('#8b8478', { map: NH.Parts.tex('rock'), roughness: 0.95 });
     const stone2 = NH.Parts.clay('#6f6a5f', { map: NH.Parts.tex('rock'), roughness: 0.96 });
-    const N = 46;
+    /* 9-1차: 거점 길 폭에 맞춰 틈을 넓힌다 (북쪽 포털 출구는 4.5m+) */
+    const gapHalf = (a) => {
+      if (opts.northWide && Math.abs(Math.abs(a) - Math.PI) < 0.4) return 0.62;
+      return 0.34;
+    };
+    const N = 56;
     const geo = new THREE.BoxGeometry(0.52, 0.3, 0.36);
     const inst = new THREE.InstancedMesh(geo, stone, N);
     const inst2 = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.22, 0), stone2, 40);
@@ -1201,7 +1226,7 @@ NH.Props = {
     const inGap = (a) => {
       for (const gp of (gaps || [])){
         const dd = Math.abs(((a - gp) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
-        if (dd < 0.3) return true;
+        if (dd < gapHalf(gp)) return true;
       }
       return false;
     };
@@ -1226,7 +1251,7 @@ NH.Props = {
     const wood = NH.Parts.clay('#6b4620', { roughness: 0.9 });
     for (const gp of (gaps || [])){
       for (const s of [-1, 1]){
-        const a = gp + s * 0.34;
+        const a = gp + s * (gapHalf(gp) + 0.04);
         const px = Math.cos(a) * (radius + 0.15), pz = Math.sin(a) * (radius + 0.15);
         const post = NH.Parts.cyl(0.09, 0.12, 1.7, wood, 6);
         post.position.set(px, 0.85, pz);
@@ -1463,19 +1488,23 @@ NH.Props = {
   /* 밭이랑 (갈색 흙 + 이랑 골 + 나무 테두리) */
   wheatPatch(w, d){
     const g = new THREE.Group();
-    const soil = NH.Parts.clay('#8B5E3C', { map: NH.Parts.tex('soil'), roughness: 0.96 });
-    const soilDark = NH.Parts.clay('#6E4529', { map: NH.Parts.tex('soil'), roughness: 0.97 });
-    const wood = NH.Parts.clay('#9a7040', { roughness: 0.88, map: NH.Parts.tex('bark') });
+    const soil = NH.Parts.clay('#A47148', { map: NH.Parts.tex('soil'), roughness: 0.96 });
+    const soilDark = NH.Parts.clay('#7F4F24', { map: NH.Parts.tex('soil'), roughness: 0.97 });
+    const wood = NH.Parts.clay('#9A7040', { roughness: 0.88, map: NH.Parts.tex('bark') });
     const bed = NH.Parts.box(w, 0.16, d, soilDark);
     bed.position.y = 0.08; bed.receiveShadow = true; g.add(bed);
     /* 이랑 ridges */
     const rows = 6;
     const step = d / rows;
     for (let i = 0; i < rows; i++){
-      const ridge = NH.Parts.box(w - 0.34, 0.12, step * 0.62, soil);
-      ridge.position.set(0, 0.19, -d / 2 + step * (i + 0.5));
+      const ridge = NH.Parts.box(w - 0.34, 0.14, step * 0.62, soil);
+      ridge.position.set(0, 0.2, -d / 2 + step * (i + 0.5));
       ridge.receiveShadow = true;
       g.add(ridge);
+      /* 이랑 사이 그늘 골 */
+      const furrow = NH.Parts.box(w - 0.3, 0.03, step * 0.16, NH.Parts.clay('#6B4220', { roughness: 0.98 }));
+      furrow.position.set(0, 0.14, -d / 2 + step * (i + 0.83));
+      g.add(furrow);
     }
     /* 나무 테두리 */
     for (const s of [-1, 1]){
@@ -1503,6 +1532,136 @@ NH.Props = {
     }
     NH.Parts.addOutline(g, 0.2, 1.03);
     g.userData = { mats: NH.Parts.collectMats(g) };
+    return g;
+  },
+
+  /* 밀밭 바탕 — 빽빽한 밀 이삭 (InstancedMesh 1드로우, 상호작용 없음) */
+  wheatTufts(n, w, d){
+    const geo = new THREE.ConeGeometry(0.075, 1.06, 4, 1, true);
+    geo.translate(0, 0.53, 0);
+    const mat = NH.Parts.clay('#F2CC8F', { roughness: 0.82, side: THREE.DoubleSide });
+    const inst = new THREE.InstancedMesh(geo, mat, n);
+    const dummy = new THREE.Object3D();
+    const cols = [new THREE.Color('#F2CC8F'), new THREE.Color('#E6C047'), new THREE.Color('#D9AE3F'), new THREE.Color('#F7D96B')];
+    for (let i = 0; i < n; i++){
+      const x = (Math.random() - 0.5) * (w - 0.5);
+      const z = (Math.random() - 0.5) * (d - 0.5);
+      dummy.position.set(x, 0.2, z);
+      dummy.rotation.set((Math.random() - 0.5) * 0.16, Math.random() * 6, (Math.random() - 0.5) * 0.16);
+      const s = 0.82 + Math.random() * 0.42;
+      dummy.scale.set(s, s, s);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+      inst.setColorAt(i, cols[i % cols.length]);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    inst.castShadow = false;
+    inst.receiveShadow = false;
+    return inst;
+  },
+
+  /* ============================================================
+   * 9-1차: 거점 표지판 (나무 기둥 + 크림 팻말)
+   * ============================================================ */
+  hubSign(text, color){
+    const g = new THREE.Group();
+    const wood = NH.Parts.clay('#8D5B4C', { roughness: 0.9, map: NH.Parts.tex('bark') });
+    const woodD = NH.Parts.clay('#6F4518', { roughness: 0.92 });
+    for (const s of [-1, 1]){
+      const post = NH.Parts.cyl(0.09, 0.11, 2.1, wood, 7);
+      post.position.set(s * 0.78, 1.05, 0); g.add(post);
+      const cap = NH.Parts.cone(0.12, 0.18, woodD, 5);
+      cap.position.set(s * 0.78, 2.2, 0); g.add(cap);
+    }
+    const beam = NH.Parts.box(1.9, 0.16, 0.18, woodD); beam.position.set(0, 1.95, 0); g.add(beam);
+    /* 팻말 (캔버스 텍스처) */
+    const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+    const x = c.getContext('2d');
+    x.fillStyle = '#FFFDF7'; x.fillRect(0, 0, 512, 160);
+    x.strokeStyle = '#92400E'; x.lineWidth = 10; x.strokeRect(6, 6, 500, 148);
+    x.fillStyle = color || '#FFB703';
+    x.fillRect(14, 96, 484, 44);
+    x.fillStyle = '#4A3418';
+    x.font = 'bold 74px Jua, Pretendard, sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(text, 256, 66);
+    const tex = new THREE.CanvasTexture(c);
+    if ('encoding' in tex) tex.encoding = THREE.sRGBEncoding;
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.56), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, side: THREE.DoubleSide }));
+    board.position.set(0, 1.5, 0.1);
+    board.castShadow = false;
+    g.add(board);
+    const back = NH.Parts.box(1.86, 0.6, 0.08, woodD); back.position.set(0, 1.5, 0.02); g.add(back);
+    NH.Parts.addOutline(g, 0.16, 1.02);
+    g.userData = { mats: NH.Parts.collectMats(g) };
+    return g;
+  },
+
+  /* ============================================================
+   * 9-1차: 미해금 부지 차단 더미 (통나무 · 밧줄 · 건설 자재)
+   * ============================================================ */
+  plotPile(kind){
+    const g = new THREE.Group();
+    const logA = NH.Parts.clay('#B07D4F', { map: NH.Parts.tex('bark'), roughness: 0.9 });
+    const logB = NH.Parts.clay('#7F5539', { roughness: 0.92 });
+    const rope = NH.Parts.clay('#DDA15E', { roughness: 0.95 });
+    const tool = NH.Parts.clay('#BC4749', { roughness: 0.8 });
+    const metal = NH.Parts.clay('#6C757D', { roughness: 0.5, metalness: 0.4 });
+    const cream = NH.Parts.clay('#F4EAD5', { roughness: 0.9 });
+    const t = kind == null ? 0 : kind;
+
+    /* 통나무 단 — 가로로 3개씩 2단 */
+    for (let i = 0; i < 3; i++){
+      const log = NH.Parts.cyl(0.17, 0.17, 1.0, i % 2 ? logA : logB, 8);
+      log.rotation.z = Math.PI / 2;
+      log.position.set(0, 0.2, -0.22 + i * 0.22);
+      g.add(log);
+      const end = NH.Parts.cyl(0.175, 0.175, 0.04, cream, 8);
+      end.rotation.z = Math.PI / 2; end.position.set(0.5, 0.2, -0.22 + i * 0.22); g.add(end);
+    }
+    for (let i = 0; i < 2; i++){
+      const log = NH.Parts.cyl(0.16, 0.16, 0.92, logA, 8);
+      log.rotation.z = Math.PI / 2;
+      log.position.set(0, 0.52, -0.12 + i * 0.24);
+      g.add(log);
+    }
+    /* 밧줄 코일 */
+    for (let i = 0; i < 3; i++){
+      const c = NH.Parts.torus(0.26 - i * 0.03, 0.045, rope, 16);
+      c.rotation.x = Math.PI / 2; c.position.set(0.55, 0.05 + i * 0.07, 0.42); g.add(c);
+    }
+    /* 건설 자재 상자 + 도구 */
+    const crate = NH.Parts.box(0.44, 0.36, 0.4, NH.Parts.clay('#B98A5E', { roughness: 0.9 }));
+    crate.position.set(-0.55, 0.18, 0.42); crate.rotation.y = 0.3; g.add(crate);
+    const lid = NH.Parts.box(0.46, 0.05, 0.42, logB); lid.position.set(-0.55, 0.38, 0.42); lid.rotation.y = 0.3; g.add(lid);
+    /* 망치/삽 */
+    const handle = NH.Parts.cyl(0.028, 0.032, 0.66, logB, 6);
+    handle.position.set(0.1, 0.34, 0.5); handle.rotation.z = 0.9; g.add(handle);
+    const head = NH.Parts.box(0.2, 0.12, 0.1, metal);
+    head.position.set(-0.18, 0.62, 0.5); head.rotation.z = 0.9; g.add(head);
+    if (t % 2 === 0){
+      const spade = NH.Parts.box(0.18, 0.3, 0.04, metal);
+      spade.position.set(0.42, 0.5, 0.32); spade.rotation.z = -0.4; g.add(spade);
+    } else {
+      const bucket = NH.Parts.cyl(0.16, 0.13, 0.22, tool, 10);
+      bucket.position.set(0.6, 0.12, -0.5); g.add(bucket);
+    }
+    NH.Parts.addOutline(g, 0.18, 1.04);
+    g.userData = { mats: NH.Parts.collectMats(g) };
+    return g;
+  },
+
+  /* 납품 존 표시 (노란 링 + 화살표) */
+  depositMark(color){
+    const g = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.25, 32),
+      new THREE.MeshBasicMaterial({ color: color || '#FFD166', transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 4),
+      new THREE.MeshBasicMaterial({ color: color || '#FFD166', transparent: true, opacity: 0.75, depthWrite: false }));
+    arrow.rotation.x = Math.PI; arrow.position.y = 0.62; g.add(arrow);
+    g.userData = { ring, arrow };
     return g;
   },
 
@@ -1734,12 +1893,13 @@ NH.Props = {
     const g = new THREE.Group();
     const stone = NH.Parts.clay('#8F8B82', { map: NH.Parts.tex('rock'), roughness: 0.92 });
     const stoneD = NH.Parts.clay('#6E6A62', { map: NH.Parts.tex('rock'), roughness: 0.94 });
-    const wood = NH.Parts.clay('#9A7040', { map: NH.Parts.tex('bark'), roughness: 0.88 });
-    const woodD = NH.Parts.clay('#6E4A28', { roughness: 0.9 });
+    const wood = NH.Parts.clay('#8D5B4C', { map: NH.Parts.tex('bark'), roughness: 0.88 });
+    const woodD = NH.Parts.clay('#6F4518', { roughness: 0.9 });
     const brickM = NH.Parts.clay('#C0563F', { map: NH.Parts.tex('brick'), roughness: 0.88 });
     const iron = NH.Parts.clay('#94A3B8', { roughness: 0.35, metalness: 0.5 });
-    const roof = NH.Parts.clay(kind === 'sawmill' ? '#5C2E14' : kind === 'brickkiln' ? '#8B4A32' : '#3F4756', { roughness: 0.9 });
-    const cream = NH.Parts.clay('#FFF3DC', { roughness: 0.8 });
+    const roof = NH.Parts.clay(kind === 'brickkiln' ? '#C85A32' : '#4A6B5D', { roughness: 0.9 });
+    const cream = NH.Parts.clay('#F4EAD5', { roughness: 0.8 });
+    const accent = NH.Parts.clay('#E09F3E', { roughness: 0.75 });
     const wheels = [];
     let fire = null, glowMat = null, blade = null;
 
@@ -1754,11 +1914,12 @@ NH.Props = {
 
     if (kind === 'sawmill'){
       /* 제재소 — 나무 작업장 + 물레방아 + 톱날 */
-      const body = NH.Parts.box(1.7, 1.1, 1.4, wood); body.position.y = 0.75; g.add(body);
+      const body = NH.Parts.box(1.7, 1.1, 1.4, cream); body.position.y = 0.75; g.add(body);
       for (let i = 0; i < 4; i++){
         const beam = NH.Parts.box(0.09, 1.2, 0.09, woodD);
         beam.position.set(-0.78 + i * 0.52, 0.72, 0.72); g.add(beam);
       }
+      const sill = NH.Parts.box(1.78, 0.14, 1.46, wood); sill.position.y = 0.16; g.add(sill);
       /* 박공 지붕 */
       const roofA = NH.Parts.box(2.2, 0.13, 0.95, roof); roofA.position.set(0, 1.45, -0.42); roofA.rotation.x = -0.55; g.add(roofA);
       const roofB = NH.Parts.box(2.2, 0.13, 0.95, roof); roofB.position.set(0, 1.45, 0.42); roofB.rotation.x = 0.55; g.add(roofB);
@@ -1875,9 +2036,9 @@ NH.Props = {
       const leg = NH.Parts.cyl(0.06, 0.075, 0.86, woodD, 6);
       leg.position.set(sx * 0.58, 0.44, sz * 0.48); table.add(leg);
     }
-    const label = NH.Parts.box(0.9, 0.28, 0.06, cream);
+    const label = NH.Parts.box(1.0, 0.3, 0.06, accent);
     label.position.set(0, 1.72, -0.5); g.add(label);
-    const badge = NH.Parts.box(0.3, 0.3, 0.08, kind === 'sawmill' ? NH.Parts.clay('#D9A05B') : kind === 'brickkiln' ? brickM : iron);
+    const badge = NH.Parts.box(0.32, 0.32, 0.08, cream);
     badge.position.set(0, 1.72, -0.46); g.add(badge);
 
     NH.Parts.addOutline(g, 0.26, 1.03);
@@ -1949,32 +2110,37 @@ NH.Props = {
     return g;
   },
 
-  /* 수거 창고 (Storage Barn) */
+  /* 수거 창고 (Storage Barn) — 9-1차: #D4A373 벽 · #4A6B5D 지붕 · #CCD5AE 트림 */
   barn(){
     const g = new THREE.Group();
-    const wood = NH.Parts.clay('#B08048', { map: NH.Parts.tex('bark'), roughness: 0.88 });
-    const woodD = NH.Parts.clay('#7A5027', { roughness: 0.9 });
-    const roof = NH.Parts.clay('#B23A2E', { roughness: 0.85 });
-    const cream = NH.Parts.clay('#FFF3DC', { roughness: 0.8 });
-    const base = NH.Parts.box(2.0, 0.16, 1.6, woodD); base.position.y = 0.08; g.add(base);
-    const body = NH.Parts.box(1.8, 1.15, 1.35, wood); body.position.y = 0.7; g.add(body);
+    const wood = NH.Parts.clay('#D4A373', { map: NH.Parts.tex('bark'), roughness: 0.88 });
+    const woodD = NH.Parts.clay('#8D5B4C', { roughness: 0.9 });
+    const roof = NH.Parts.clay('#4A6B5D', { roughness: 0.85 });
+    const cream = NH.Parts.clay('#F4EAD5', { roughness: 0.8 });
+    const trim = NH.Parts.clay('#CCD5AE', { roughness: 0.85 });
+    const base = NH.Parts.box(2.6, 0.2, 2.1, NH.Parts.clay('#8F8B82', { map: NH.Parts.tex('rock'), roughness: 0.92 })); base.position.y = 0.1; g.add(base);
+    const body = NH.Parts.box(2.3, 1.5, 1.7, wood); body.position.y = 0.9; g.add(body);
     for (let i = 0; i < 4; i++){
-      const plank = NH.Parts.box(0.12, 1.1, 1.38, woodD);
-      plank.position.set(-0.7 + i * 0.46, 0.7, 0); g.add(plank);
+      const plank = NH.Parts.box(0.12, 1.44, 1.74, woodD);
+      plank.position.set(-0.88 + i * 0.58, 0.9, 0); g.add(plank);
     }
     /* 박공 지붕 */
-    const r1 = NH.Parts.box(2.1, 0.12, 0.9, roof); r1.position.set(0, 1.42, -0.4); r1.rotation.x = -0.6; g.add(r1);
-    const r2 = NH.Parts.box(2.1, 0.12, 0.9, roof); r2.position.set(0, 1.42, 0.4); r2.rotation.x = 0.6; g.add(r2);
-    const ridge = NH.Parts.box(2.15, 0.1, 0.14, cream); ridge.position.y = 1.72; g.add(ridge);
-    const door = NH.Parts.box(0.8, 0.8, 0.1, woodD); door.position.set(0, 0.55, 0.69); g.add(door);
-    const cross = NH.Parts.box(0.9, 0.09, 0.04, cream); cross.position.set(0, 0.55, 0.74); g.add(cross);
-    const cross2 = NH.Parts.box(0.09, 0.9, 0.04, cream); cross2.position.set(0, 0.55, 0.74); g.add(cross2);
+    const r1 = NH.Parts.box(2.7, 0.14, 1.15, roof); r1.position.set(0, 1.86, -0.5); r1.rotation.x = -0.6; g.add(r1);
+    const r2 = NH.Parts.box(2.7, 0.14, 1.15, roof); r2.position.set(0, 1.86, 0.5); r2.rotation.x = 0.6; g.add(r2);
+    const ridge = NH.Parts.box(2.75, 0.12, 0.16, trim); ridge.position.y = 2.22; g.add(ridge);
+    const door = NH.Parts.box(1.0, 1.0, 0.12, woodD); door.position.set(0, 0.65, 0.87); g.add(door);
+    const cross = NH.Parts.box(1.06, 0.1, 0.05, trim); cross.position.set(0, 0.65, 0.93); g.add(cross);
+    const cross2 = NH.Parts.box(0.1, 1.06, 0.05, trim); cross2.position.set(0, 0.65, 0.93); g.add(cross2);
     /* 지붕 위 건초 */
     for (let i = 0; i < 3; i++){
-      const hay = NH.Parts.box(0.4, 0.16, 0.3, NH.Parts.clay('#FACC15', { roughness: 0.9 }));
-      hay.position.set(-0.4 + i * 0.4, 1.8 + (i % 2) * 0.1, 0); hay.rotation.y = i * 0.4; g.add(hay);
+      const hay = NH.Parts.box(0.5, 0.18, 0.36, NH.Parts.clay('#F2CC8F', { roughness: 0.9 }));
+      hay.position.set(-0.5 + i * 0.5, 2.32 + (i % 2) * 0.1, 0); hay.rotation.y = i * 0.4; g.add(hay);
     }
-    NH.Parts.addOutline(g, 0.24, 1.04);
+    /* 창고 표지 + 상차 발판 */
+    const post = NH.Parts.cyl(0.06, 0.07, 1.9, woodD, 6); post.position.set(-1.35, 0.95, 0.78); g.add(post);
+    const sign = NH.Parts.box(0.9, 0.42, 0.07, NH.Parts.clay('#CCD5AE', { roughness: 0.8 })); sign.position.set(-1.35, 1.75, 0.78); g.add(sign);
+    const dock = NH.Parts.box(2.4, 0.22, 0.8, NH.Parts.clay('#B98A5E', { roughness: 0.9 })); dock.position.set(1.1, 0.11, 1.1); dock.rotation.y = 0.1; g.add(dock);
+    NH.Parts.addOutline(g, 0.26, 1.03);
     g.userData = { mats: NH.Parts.collectMats(g) };
     return g;
   },

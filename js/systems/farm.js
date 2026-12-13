@@ -16,12 +16,27 @@ NH.Farm = {
     this.bake = null;
     this.flyWheat = [];
     this.prods = [];
+    this.soil = null;
     this._gc = [new THREE.Color('#6FCB5C'), new THREE.Color('#8FE07A'), new THREE.Color('#BFD96A')];
     this._gd = [new THREE.Color('#E6C047'), new THREE.Color('#D9AE3F'), new THREE.Color('#F7D96B')];
     const s = NH.Progress.state;
     s.landmarks = s.landmarks || {};
+    /* 9-1차: 해금 전에도 빈 밭(나무 프레임 + 흙이랑)은 보인다 */
+    this.spawnSoil();
     if (s.landmarks.wheatfield) this.spawnField();
     if (s.landmarks.bakery) this.spawnBakery();
+  },
+
+  /* -------------------- 빈 밭 (흙이랑 + 나무 프레임) -------------------- */
+  spawnSoil(){
+    if (this.soil) return this.soil;
+    const W = NH.World.farm.wheat;
+    const gy = NH.World.getGroundHeight(W.x, W.z);
+    const patch = NH.Props.wheatPatch(W.w, W.d);
+    patch.position.set(W.x, gy + 0.02, W.z);
+    NH.World.scene.add(patch);
+    this.soil = patch;
+    return patch;
   },
 
   /* ============================================================
@@ -31,12 +46,14 @@ NH.Farm = {
     if (this.field) return this.field;
     const W = NH.World.farm.wheat;
     const gy = NH.World.getGroundHeight(W.x, W.z);
-    const patch = NH.Props.wheatPatch(W.w, W.d);
-    patch.position.set(W.x, gy + 0.02, W.z);
-    NH.World.scene.add(patch);
+    const patch = this.spawnSoil();
+    /* 해금 후: 바닥을 빽빽한 밀 이삭으로 깔아 풍성하게 */
+    const tufts = NH.Props.wheatTufts(420, W.w, W.d);
+    tufts.position.set(W.x, gy + 0.06, W.z);
+    NH.World.scene.add(tufts);
 
     const plants = [];
-    const cols = 5, rows = 6;
+    const cols = 6, rows = 7;
     const sx = W.w / cols, sz = W.d / rows;
     for (let r = 0; r < rows; r++){
       for (let c = 0; c < cols; c++){
@@ -53,7 +70,7 @@ NH.Farm = {
         });
       }
     }
-    this.field = { x: W.x, z: W.z, w: W.w, d: W.d, plants, patch };
+    this.field = { x: W.x, z: W.z, w: W.w, d: W.d, plants, patch, tufts };
     return this.field;
   },
 
@@ -187,7 +204,10 @@ NH.Farm = {
     const B = NH.World.farm.bakery;
     const gy = NH.World.getGroundHeight(B.x, B.z);
     const g = NH.Props.bakery();
-    const rot = -Math.PI / 2;          /* 국소 +z(입구)가 마을 쪽(서쪽)을 향한다 */
+    /* 9-1차: 입구(국소 +z)가 마을 광장을 향한다 */
+    const rot = Math.atan2(-B.x, -B.z);
+    g.scale.setScalar(1.12);
+    g.userData.baseScale = 1.12;
     g.position.set(B.x, gy, B.z);
     g.rotation.y = rot;
     NH.World.scene.add(g);
@@ -209,7 +229,7 @@ NH.Farm = {
     }
 
     /* 투입존 / 진열대 충돌체 (건물 몸체) */
-    NH.World.obstacles.push({ type: 'circle', x: B.x, z: B.z, r: 1.5 });
+    NH.World.obstacles.push({ type: 'circle', x: B.x, z: B.z, r: 1.9 });
 
     this.bake = {
       group: g, u, x: B.x, z: B.z, y: gy, rot,
@@ -401,9 +421,10 @@ NH.Farm = {
   reset(){
     if (this.field){
       for (const p of this.field.plants) NH.World.scene.remove(p.group);
-      NH.World.scene.remove(this.field.patch);
+      if (this.field.tufts) NH.World.scene.remove(this.field.tufts);
       this.field = null;
     }
+    if (this.soil){ NH.World.scene.remove(this.soil); this.soil = null; }
     if (this.bake){
       for (const s of this.bake.slots) if (s.mesh) NH.World.scene.remove(s.mesh);
       NH.World.scene.remove(this.bake.group);

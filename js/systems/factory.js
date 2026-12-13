@@ -29,7 +29,8 @@ NH.Factory = {
     const gy = NH.World.getGroundHeight(P.x, P.z);
     const g = NH.Props.factory(kind);
     g.position.set(P.x, gy, P.z);
-    g.scale.setScalar(1.28);
+    g.scale.setScalar(1.45);
+    g.userData.baseScale = 1.45;
     /* 국소 +z(입구)가 마을 중앙을 향한다 */
     const rot = Math.atan2(-P.x, -P.z);
     g.rotation.y = rot;
@@ -50,7 +51,7 @@ NH.Factory = {
       slots.push({ idx: i, pos: toWorld(lx, 1.0, lz), mesh: null });
     }
 
-    NH.World.obstacles.push({ type: 'circle', x: P.x, z: P.z, r: 1.35 });
+    NH.World.obstacles.push({ type: 'circle', x: P.x, z: P.z, r: 2.1 });
     const b = {
       kind, recipe: R, group: g, u,
       x: P.x, z: P.z, y: gy, rot,

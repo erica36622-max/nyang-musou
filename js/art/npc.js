@@ -51,7 +51,8 @@ NH.Npc = {
     return sp;
   },
 
-  make(kind, seed){
+  make(kind, seed, opts){
+    opts = opts || {};
     const P = {
       /* 치즈태비 대장장이 · 크림 삼색 상인 · 연금술사 · 러시안블루/턱시도 주민 */
       smith:     { fur: '#F59E0B', furDark: '#C2760B' },
@@ -59,8 +60,10 @@ NH.Npc = {
       alchemist: { fur: '#B9BED8', furDark: '#9AA0BF' },
       villager:  [
         { fur: '#94A3B8', furDark: '#6B7688' },
-        { fur: '#3F4657', furDark: '#F1F5F9' }
-      ][(seed || 0) % 2]
+        { fur: '#3F4657', furDark: '#F1F5F9' },
+        { fur: '#E7C9A0', furDark: '#B98C55' },
+        { fur: '#A8B5A0', furDark: '#6E7B66' }
+      ][(seed || 0) % 4]
     }[kind];
     const m = this._catBody(P);
     const rig = {
@@ -148,7 +151,41 @@ NH.Npc = {
       rig.staff = staff;
       rig.orb = orb;
     } else {
-      /* 주민: 밀짚모자(0) / 파란 목도리(1) */
+      /* 주민: 앞치마 · 모자/두건 · 도구·바구니 (9-1차 상주 주민 복장) */
+      if (opts.apron){
+        const apron = NH.Parts.box(0.4, 0.46, 0.05, NH.Parts.clay(opts.apron, { roughness: 0.85 }));
+        apron.position.set(0, -0.04, 0.3); m.bodyG.add(apron);
+        const strap = NH.Parts.box(0.055, 0.28, 0.04, NH.Parts.clay('#8D5B4C', { roughness: 0.85 }));
+        strap.position.set(0, 0.2, 0.31); m.bodyG.add(strap);
+        const hem = NH.Parts.box(0.4, 0.06, 0.06, NH.Parts.clay('#FFFDF7', { roughness: 0.9 }));
+        hem.position.set(0, -0.26, 0.31); m.bodyG.add(hem);
+      }
+      if (opts.hat){
+        const brim = NH.Parts.cyl(0.38, 0.38, 0.04, NH.Parts.clay(opts.hat, { roughness: 0.88 }), 16);
+        brim.position.y = 0.3; m.headG.add(brim);
+        const crown = NH.Parts.cyl(0.19, 0.22, 0.14, NH.Parts.clay(opts.hat, { roughness: 0.88 }), 14);
+        crown.position.y = 0.38; m.headG.add(crown);
+      } else {
+        /* 두건 */
+        const hood = NH.Parts.sph(0.3, NH.Parts.clay(opts.apron || '#84A98C', { roughness: 0.88 }), 16);
+        hood.scale.set(1.04, 0.72, 1.04);
+        hood.position.y = 0.42; m.headG.add(hood);
+      }
+      if (opts.tool === 'basket'){
+        const basket = NH.Parts.cyl(0.14, 0.11, 0.16, NH.Parts.clay('#C08552', { roughness: 0.88 }), 10);
+        basket.position.set(0, -0.34, 0.1); m.armL.add(basket);
+        const handle = NH.Parts.torus(0.12, 0.018, NH.Parts.clay('#8D5B4C', { roughness: 0.9 }), 10);
+        handle.position.set(0, -0.26, 0.1); handle.rotation.x = 0.2; m.armL.add(handle);
+        for (let i = 0; i < 3; i++){
+          const berry = NH.Parts.sph(0.035, NH.Parts.clay(i ? '#E8503F' : '#F2CC8F', { roughness: 0.6 }), 8);
+          berry.position.set((i - 1) * 0.05, -0.28, 0.1); m.armL.add(berry);
+        }
+      } else if (opts.tool === 'broom'){
+        const stick = NH.Parts.cyl(0.022, 0.026, 0.7, NH.Parts.clay('#8D5B4C', { roughness: 0.9 }), 6);
+        stick.position.set(0, -0.1, 0.12); stick.rotation.z = 0.24; m.armR.add(stick);
+        const head = NH.Parts.box(0.16, 0.14, 0.08, NH.Parts.clay('#D9B45C', { roughness: 0.95 }));
+        head.position.set(0.12, -0.44, 0.12); m.armR.add(head);
+      }
       if ((seed || 0) % 2 === 0){
         const brim = NH.Parts.cyl(0.4, 0.4, 0.03, NH.Parts.clay('#E8C874', { roughness: 0.85 }), 16);
         brim.position.y = 0.3; m.headG.add(brim);
@@ -230,7 +267,7 @@ NH.Npc = {
           NH.FX.spawnSparks(p, '#C084FC', 1, { speed: 0.5, up: 1.4, life: 0.7, gravity: -1 });
         }
       } else {
-        /* 주민: 광장 순찰 */
+        /* 주민: 자기 자리(거점 앞) 주변 순찰 */
         const home = rig.home || { x: 0, z: 0 };
         if (!rig.target) rig.target = { x: home.x, z: home.z };
         const dx = rig.target.x - rig.group.position.x, dz = rig.target.z - rig.group.position.z;
@@ -256,8 +293,8 @@ NH.Npc = {
           m.armL.rotation.x *= 0.85; m.armR.rotation.x *= 0.85;
           if (rig.waitT <= 0){
             rig.waitT = 1.6 + Math.random() * 2.4;
-            const a = Math.random() * Math.PI * 2, r = 1.4 + Math.random() * 2.2;
-            rig.target = { x: Math.cos(a) * r, z: Math.sin(a) * r * 0.9 };
+            const a = Math.random() * Math.PI * 2, r = 0.8 + Math.random() * 1.2;
+            rig.target = { x: home.x + Math.cos(a) * r, z: home.z + Math.sin(a) * r };
           }
           rig.waitT -= dt;
           m.headG.rotation.y = Math.sin(tt * 1.1 + (rig.seed || 0)) * 0.55;

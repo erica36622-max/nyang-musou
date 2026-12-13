@@ -524,17 +524,21 @@ NH.UI = {
 
   /* ================= 오브 변환기 ================= */
   showConverter(){
+    this._modalSource = 'converter';
     const recipes = NH.Town.recipes;
     let html = '<h2>오브 변환기</h2><p>가방 속 오브와 열매를 상위 아이템으로 변환합니다.</p>';
     for (const r of recipes){
       const can = NH.Town.canConvert(r);
+      const lacks = [];
       const from = r.from.map(f => {
         const nm = f[0] === 'orb_orange' ? '주황 오브' : f[0] === 'orb_red' ? '붉은 오브' : f[0] === 'orb_soul' ? '소울 오브' : f[0] === 'berry' ? '베리' : f[0] === 'shell' ? '조개' : f[0];
         const have = NH.Town.countBag(f[0]);
+        if (have < f[1]) lacks.push(nm + ' ' + have + '/' + f[1] + ' 부족');
         return '<span class="' + (have >= f[1] ? 'ok' : 'no') + '">' + nm + ' ' + have + '/' + f[1] + '</span>';
       }).join('');
       html += '<div class="conv-row"><div class="conv-dot" style="background:' + r.icon + '"></div>' +
-        '<div class="conv-info"><b>' + r.name + '</b><small>' + r.desc + '</small><div class="conv-cost">' + from + '</div></div>' +
+        '<div class="conv-info"><b>' + r.name + '</b><small>' + r.desc + '</small><div class="conv-cost">' + from + '</div>' +
+        (can ? '' : '<small style="color:#9F1239">' + lacks.join(' · ') + '</small>') + '</div>' +
         '<button class="big-btn ' + (can ? 'alt' : '') + '" data-act="convert" data-v="' + r.id + '" ' + (can ? '' : 'disabled') + ' style="width:74px;margin:0;height:38px;font-size:11px">변환</button></div>';
     }
     html += '<button class="big-btn" data-act="openConverter" style="margin-top:6px">새로고침</button>';
@@ -544,13 +548,17 @@ NH.UI = {
 
   /* ================= 6-2차: 상인 — 재료 판매 / 자원 교환 ================= */
   showMerchant(tab){
+    this._modalSource = 'merchant';
     tab = tab || this.merchTab || 'sell';
     this.merchTab = tab;
     const P = NH.Progress;
-    let html = '<h2>재료 판매 · 자원 교환</h2><p>가방과 창고의 재료를 골드로 바꾸거나, 다른 자원으로 순환하세요.</p>';
+    const S = P.state;
+    let html = '<h2>상점 · 교환소</h2><p>판매 · 교환 · 구매 · 조합·승급을 한 곳에서 처리합니다.</p>';
     html += '<div class="bag-tabs">' +
-      '<button class="bag-tab' + (tab === 'sell' ? ' on' : '') + '" data-act="merchTab" data-v="sell">재료 판매</button>' +
-      '<button class="bag-tab' + (tab === 'ex' ? ' on' : '') + '" data-act="merchTab" data-v="ex">자원 교환</button>' +
+      '<button class="bag-tab' + (tab === 'sell' ? ' on' : '') + '" data-act="merchTab" data-v="sell">판매</button>' +
+      '<button class="bag-tab' + (tab === 'ex' ? ' on' : '') + '" data-act="merchTab" data-v="ex">교환</button>' +
+      '<button class="bag-tab' + (tab === 'buy' ? ' on' : '') + '" data-act="merchTab" data-v="buy">구매</button>' +
+      '<button class="bag-tab' + (tab === 'craft' ? ' on' : '') + '" data-act="merchTab" data-v="craft">조합·승급</button>' +
       '</div>';
     if (tab === 'sell'){
       /* 가방 속 아이템 + 무한 적재 재료 */
@@ -582,6 +590,29 @@ NH.UI = {
           '<button class="buy can" data-act="sell" data-v="' + t + '" data-n="all" style="margin-left:4px">전부</button></div>';
       }
       html += mrows || '<div class="bag-empty">가공·전리품 재료가 없어요</div>';
+    } else if (tab === 'buy'){
+      html += '<div class="sec-title">재료 구매 · 보유 골드 ' + NH.Util.fmt(S.gold || 0) + '</div>';
+      for (const k of NH.Town.buys){
+        const price = NH.Town.buyPrice(k);
+        const can = (S.gold || 0) >= price;
+        const have = P.matCount(k);
+        html += '<div class="conv-row"><div class="conv-dot" style="background:#D97706"></div>' +
+          '<div class="conv-info"><b>' + this.itemName(k) + ' ×1</b><small>보유 ' + NH.Util.fmt(have) + ' · ' + NH.Util.fmt(price) + ' 골드</small>' +
+          (can ? '' : '<div class="conv-cost"><span class="no">골드 ' + NH.Util.fmt(price - (S.gold || 0)) + ' 부족</span></div>') + '</div>' +
+          '<button class="big-btn ' + (can ? 'alt' : '') + '" data-act="buy" data-v="' + k + '" ' + (can ? '' : 'disabled') + ' style="width:74px;margin:0;height:38px;font-size:11px">구매</button></div>';
+      }
+    } else if (tab === 'craft'){
+      html += '<div class="sec-title">조합·승급 레시피</div>';
+      for (const r of NH.Town.crafts){
+        const can = NH.Town.canCraft(r);
+        const from = r.from.map(f => {
+          const have = NH.Town.craftHave(f[0]);
+          return '<span class="' + (have >= f[1] ? 'ok' : 'no') + '">' + this.itemName(f[0]) + ' ' + have + '/' + f[1] + '</span>';
+        }).join('');
+        html += '<div class="conv-row"><div class="conv-dot" style="background:' + r.color + '"></div>' +
+          '<div class="conv-info"><b>' + this.itemName(r.give) + ' ×' + r.n + '</b><small>' + r.desc + '</small><div class="conv-cost">' + from + '</div></div>' +
+          '<button class="big-btn ' + (can ? 'alt' : '') + '" data-act="craft" data-v="' + r.id + '" ' + (can ? '' : 'disabled') + ' style="width:74px;margin:0;height:38px;font-size:11px">조합</button></div>';
+      }
     } else {
       html += '<div class="sec-title">교환 레시피</div>';
       for (const r of NH.Town.exchanges){
@@ -595,7 +626,78 @@ NH.UI = {
           '<button class="big-btn ' + (can ? 'alt' : '') + '" data-act="exchange" data-v="' + r.id + '" ' + (can ? '' : 'disabled') + ' style="width:74px;margin:0;height:38px;font-size:11px">교환</button></div>';
       }
     }
-    this.openModal(html, '상인 · 재료 순환');
+    this.openModal(html, '상점 · 교환소');
+  },
+
+  /* ================= 9-1차: 가공 공장 (제작 현황 + 조합·승급) ================= */
+  showFactory(kind){
+    this._modalSource = 'factory';
+    this.facKind = kind;
+    const list = NH.Factory.list;
+    const b = kind ? list.find(x => x.kind === kind) : null;
+    let html = '<h2>가공 공장</h2><p>재료를 넣으면 자동 제작되고, 진열대 위 완성품은 다가가면 수거됩니다.</p>';
+    const names = { sawmill: '제재소', brickkiln: '벽돌공장', smelter: '용광로' };
+    if (!list.length){
+      html += '<div class="note">아직 지어진 가공 공장이 없어요. [건설]에서 부지를 완공하세요.</div>';
+    }
+    for (const f of list){
+      const rec = f.recipe;
+      const have = rec.in.map(i => this.itemName(i.k) + ' ' + (f.have[i.k] || 0) + '/' + i.n).join(' · ');
+      const need = rec.in.map(i => this.itemName(i.k) + ' ' + NH.Progress.matCount(i.k) + '/' + i.n).join(' · ');
+      const n = NH.Factory.count(f);
+      const ready = rec.in.every(i => (f.have[i.k] || 0) >= i.n);
+      const missing = rec.in.filter(i => (f.have[i.k] || 0) < i.n);
+      let why = '', whyCls = '';
+      if (!ready){
+        const lack = missing.filter(i => NH.Progress.matCount(i.k) < i.n - (f.have[i.k] || 0));
+        if (lack.length){ why = '재료 부족 · ' + lack.map(i => this.itemName(i.k) + ' ' + NH.Progress.matCount(i.k) + '/' + i.n).join(' · '); whyCls = 'no'; }
+        else { why = '납품존(노란 링)에 서면 자동 투입'; whyCls = ''; }
+      } else if (n >= 10){
+        why = '진열대 10/10 가득 · 수거 후 제작 재개'; whyCls = 'no';
+      }
+      html += '<div class="conv-row"><div class="conv-dot" style="background:' + rec.color + '"></div>' +
+        '<div class="conv-info"><b>' + names[f.kind] + ' · ' + rec.name + '</b><small>투입 ' + have + ' · 진열대 ' + n + '/10</small>' +
+        '<div class="conv-cost"><span class="' + (ready ? 'ok' : 'no') + '">보유 ' + need + '</span>' + (why ? '<span class="' + whyCls + '">' + why + '</span>' : '') + '</div></div></div>';
+    }
+    /* 조합·승급 */
+    html += '<div class="sec-title">조합·승급</div>';
+    for (const r of NH.Town.crafts){
+      const can = NH.Town.canCraft(r);
+      const from = r.from.map(f => {
+        const have = NH.Town.craftHave(f[0]);
+        return '<span class="' + (have >= f[1] ? 'ok' : 'no') + '">' + this.itemName(f[0]) + ' ' + have + '/' + f[1] + '</span>';
+      }).join('');
+      html += '<div class="conv-row"><div class="conv-dot" style="background:' + r.color + '"></div>' +
+        '<div class="conv-info"><b>' + this.itemName(r.give) + ' ×' + r.n + '</b><small>' + r.desc + '</small><div class="conv-cost">' + from + '</div></div>' +
+        '<button class="big-btn ' + (can ? 'alt' : '') + '" data-act="craft" data-v="' + r.id + '" ' + (can ? '' : 'disabled') + ' style="width:74px;margin:0;height:38px;font-size:11px">조합</button></div>';
+    }
+    this.openModal(html, '가공 공장');
+  },
+  reopenFactory(){ if (this.modalOpen) this.showFactory(this.facKind); },
+
+  /* ================= 9-1차: 수거 창고 ================= */
+  showBarn(){
+    this._modalSource = 'barn';
+    const W = NH.Workers;
+    const st = (NH.Progress.state.barn && NH.Progress.state.barn.stored) || {};
+    const total = W.barnTotal();
+    const cap = W.barnCap();
+    const lv = (NH.Progress.state.barn && NH.Progress.state.barn.lv) || 1;
+    let html = '<h2>수거 창고</h2><p>일꾼이 모아 온 자원이 쌓입니다. 다가가면 자동으로 흡수되고, 부족한 재료는 바로 꺼낼 수 있어요.</p>';
+    html += '<div class="note">적재 ' + total + ' / ' + cap + ' · Lv.' + lv + (total >= cap ? ' · <b>가득 참</b>' : '') + '</div>';
+    for (const k in st){
+      if (!(st[k] > 0)) continue;
+      html += '<div class="row"><div class="ico">' + this.itemIcon(k) + '</div><div class="mid"><b>' + this.itemName(k) + ' ×' + NH.Util.fmt(st[k]) + '</b><small>창고 적재</small></div>' +
+        '<button class="buy can" data-act="barnTake" data-v="' + k + '">꺼내기</button></div>';
+    }
+    if (!Object.keys(st).length) html += '<div class="bag-empty">비어 있어요 · 일꾼이 자원을 모아 오면 채워집니다</div>';
+    const c = W.barnUpCost();
+    const canUp = lv < 5 && (NH.Progress.state.wood || 0) >= c.wood && NH.Progress.matCount('plank') >= c.plank;
+    html += '<div class="sec-title">창고 확장</div>';
+    html += '<div class="row"><div class="ico">' + this.itemIcon('wood') + '</div><div class="mid"><b>' + (lv >= 5 ? '최대 Lv.5' : 'Lv.' + lv + ' → Lv.' + (lv + 1)) + '</b><small>' +
+      (lv >= 5 ? '더 확장할 수 없습니다' : '목재 ' + (NH.Progress.state.wood || 0) + '/' + c.wood + ' · 판자 ' + NH.Progress.matCount('plank') + '/' + c.plank) + '</small></div>' +
+      '<button class="buy ' + (canUp ? 'can' : 'cant') + '" data-act="barnup" ' + (canUp ? '' : 'disabled') + '>확장</button></div>';
+    this.openModal(html, '수거 창고');
   },
 
   /* ================= 전체 지도 ================= */
@@ -1068,7 +1170,8 @@ NH.UI = {
       const res = NH.Progress.pull(n);
       if (res) this.showGachaResult(res);
     } else if (act === 'buy'){
-      this.buyShop(b.dataset.id);
+      if (b.dataset && b.dataset.id) this.buyShop(b.dataset.id);
+      else { NH.Town.buy(b.dataset.v, 1); this.showMerchant('buy'); }
       this.renderPanel();
     } else if (act === 'bagTab'){
       this.bagTab = b.dataset.v;
@@ -1095,6 +1198,27 @@ NH.UI = {
     } else if (act === 'exchange'){
       NH.Town.exchange(b.dataset.v);
       this.showMerchant('ex');
+    } else if (act === 'craft'){
+      NH.Town.craft(b.dataset.v);
+      /* 모달을 닫지 않고 수량·버튼 즉시 갱신 */
+      if (this._modalSource === 'factory') this.showFactory();
+      else this.showMerchant('craft');
+    } else if (act === 'buy'){
+      NH.Town.buy(b.dataset.v, 1);
+      this.showMerchant('buy');
+    } else if (act === 'barnTake'){
+      const k = b.dataset.v;
+      const st = (NH.Progress.state.barn && NH.Progress.state.barn.stored) || {};
+      const n = st[k] || 0;
+      if (n > 0){
+        delete NH.Progress.state.barn.stored[k];
+        NH.Progress.addMat(k, n);
+        if (NH.Workers) NH.Workers.updateBarnShelf(true);
+        this.toast(this.itemName(k) + ' ×' + NH.Util.fmt(n) + ' 꺼냈습니다', 'good');
+        NH.UI.updateAll();
+        NH.Progress.save();
+      }
+      this.showBarn();
     } else if (act === 'openConverter'){
       this.showConverter();
     } else if (act === 'worldMapClose'){
@@ -1325,7 +1449,8 @@ NH.UI = {
     }
     const act = b.dataset.act;
     /* 모달에서도 쓰는 시트 액션은 시트 핸들러로 위임 */
-    if (act === 'convert' || act === 'openConverter' || act === 'toolup' || act === 'sell' || act === 'merchTab' || act === 'exchange' || act === 'bagTab' || act === 'barnup'){
+    if (act === 'convert' || act === 'openConverter' || act === 'toolup' || act === 'sell' || act === 'merchTab' || act === 'exchange' || act === 'bagTab' || act === 'barnup'
+        || act === 'craft' || act === 'buy' || act === 'barnTake'){
       this.onSheetClick(e);
       return;
     }
@@ -1459,8 +1584,11 @@ NH.UI = {
     const targets = [];
     const hero = NH.Hero;
     const cam = NH.World.camera;
-    /* 가방 가득 → 캠프 */
-    if (NH.Loot.isFull()) targets.push({ pos: new THREE.Vector3(0, 1, 0), label: '마을 납품소', color: '#5ff0c6', cam: true });
+    /* 가방 가득 → 상점 납품소 */
+    if (NH.Loot.isFull()){
+      const st = NH.World.town && NH.World.town.delivery ? NH.World.town.delivery : { x: -8.8, z: -7.2 };
+      targets.push({ pos: new THREE.Vector3(st.x, 1, st.z), label: '상점 납품소', color: '#5ff0c6', cam: true });
+    }
     /* 보스 */
     if (NH.Enemies.boss && NH.Enemies.boss.alive) targets.push({ pos: NH.Enemies.boss.pos.clone().setY(2), label: '보스', color: '#ff5d78' });
     /* 퀘스트 대상 (노란색 유도 화살표) */

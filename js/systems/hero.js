@@ -478,11 +478,13 @@ NH.Hero = {
         const b = NH.World.buildings[id];
         if (!b || !b.mesh) continue;
         const d = Math.hypot(b.x - this.pos.x, b.z - this.pos.z);
-        if (d < 2.4 && !this.moving){
+        const reach = 2.2 + (b.scale || 1);
+        if (d < reach && !this.moving){
           this.buildDwell[id] = (this.buildDwell[id] || 0) + dt;
           if (this.buildDwell[id] > 0.5){
             this.buildDwell[id] = 0;
             if (id === 'forge') NH.UI.showForge();
+            else if (id === 'warehouse') NH.UI.showMerchant('sell');
             else NH.UI.openSheet('build');
             NH.UI.hint('');
           }
@@ -492,7 +494,7 @@ NH.Hero = {
       if (NH.World.town && NH.World.town.converter){
         const cv = NH.World.town.converter;
         const dc = Math.hypot(cv.x - this.pos.x, cv.z - this.pos.z);
-        if (dc < 1.9 && !this.moving){
+        if (dc < 2.1 && !this.moving){
           this.convDwell = (this.convDwell || 0) + dt;
           if (this.convDwell > 0.5){
             this.convDwell = 0;
@@ -500,6 +502,32 @@ NH.Hero = {
             NH.UI.hint('');
           }
         } else this.convDwell = 0;
+      }
+      /* 수거 창고: 다가가면 적재품 수거 + 창고 관리 모달 */
+      if (NH.Workers && NH.Workers.barn){
+        const b = NH.Workers.barn;
+        if (Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < 3.4 && !this.moving){
+          this.barnDwell = (this.barnDwell || 0) + dt;
+          if (this.barnDwell > 0.9){
+            this.barnDwell = 0;
+            NH.UI.showBarn();
+            NH.UI.hint('');
+          }
+        } else this.barnDwell = 0;
+      }
+      /* 가공 공장 3종: 다가가면 제작·조합 모달 */
+      if (NH.Factory && NH.Factory.list){
+        for (const b of NH.Factory.list){
+          const key = 'fic_' + b.kind;
+          if (Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < 3.1 && !this.moving){
+            this.buildDwell[key] = (this.buildDwell[key] || 0) + dt;
+            if (this.buildDwell[key] > 0.9){
+              this.buildDwell[key] = 0;
+              NH.UI.showFactory(b.kind);
+              NH.UI.hint('');
+            }
+          } else this.buildDwell[key] = 0;
+        }
       }
       /* 상인: 재료 판매 / 자원 교환 */
       const merch = (NH.World.npcs || []).find(n => n.kind === 'merchant');
@@ -514,10 +542,10 @@ NH.Hero = {
           }
         } else this.merchDwell = 0;
       }
-      /* 수거 창고: 가득 찼을 때 바로 정리 */
+      /* 수거 창고 안내 */
       if (NH.Workers && NH.Workers.barn && NH.Loot.isFull()){
         const b = NH.Workers.barn;
-        if (Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < 3.2) NH.UI.hint('수거 창고 앞 · 일꾼 자원을 흡수하고 있어요', 1200);
+        if (Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < 3.4) NH.UI.hint('수거 창고 앞 · 일꾼 자원을 흡수하고 있어요', 1200);
       }
     }
 
