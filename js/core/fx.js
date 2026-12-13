@@ -42,6 +42,7 @@ NH.FX = {
   },
   spawnSparks(at, color, count, opts){
     opts = opts || {};
+    if (NH.Progress && NH.Progress.state && NH.Progress.state.lowFx) count = Math.max(1, Math.ceil(count * 0.35));
     const c = new THREE.Color(color || '#ffffff');
     const spd = opts.speed || 4.2, up = opts.up || 2.6, life = opts.life || 0.55;
     for (let i = 0; i < count; i++){
@@ -73,6 +74,7 @@ NH.FX = {
   },
   spawnDebris(at, color, count, opts){
     opts = opts || {};
+    if (NH.Progress && NH.Progress.state && NH.Progress.state.lowFx) count = Math.max(1, Math.ceil(count * 0.4));
     const c = new THREE.Color(color || '#c8a06a');
     const size = opts.size || 1;
     for (let i = 0; i < count; i++){
