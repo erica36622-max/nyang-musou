@@ -83,7 +83,7 @@ NH.FX = {
         v: new THREE.Vector3(Math.cos(a) * (1.5 + Math.random() * 3.2), 3 + Math.random() * 4, Math.sin(a) * (1.5 + Math.random() * 3.2)),
         rot: new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6),
         rv: new THREE.Vector3((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12),
-        life: 0.8 + Math.random() * 0.5, max: 1.3, s: (0.7 + Math.random() * 0.8) * size, c: c
+        life: 0.55 + Math.random() * 0.35, max: 0.9, s: (0.6 + Math.random() * 0.7) * size, c: c
       };
       this.debrisData.push(d);
     }
@@ -201,8 +201,8 @@ NH.FX = {
     el.style.display = 'block';
     const f = {
       el, pos: pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.4 + Math.random() * 0.4, 0)),
-      life: opts.life || 0.85, max: opts.life || 0.85,
-      vy: opts.vy || 1.5, scale: opts.scale || 1
+      life: opts.life || 0.7, max: opts.life || 0.7,
+      vy: opts.vy || 1.2, scale: opts.scale || 1
     };
     this.floaters.push(f);
   },
@@ -316,7 +316,7 @@ NH.FX = {
       f.vy *= 0.96;
       const v = f.pos.clone().project(cam);
       if (v.z > 1){ f.el.style.opacity = '0'; continue; }
-      const x = (v.x * 0.5 + 0.5) * 100, y = (-v.y * 0.5 + 0.5) * 100;
+      const x = NH.Util.clamp((v.x * 0.5 + 0.5) * 100, 6, 94), y = NH.Util.clamp((-v.y * 0.5 + 0.5) * 100, 12, 88);
       const k = 1 - f.life / f.max;
       const s = f.scale * (1 + 0.25 * Math.max(0, 0.35 - k) * 3 - 0.1 * k);
       f.el.style.left = x.toFixed(2) + '%';

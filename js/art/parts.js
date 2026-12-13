@@ -4,22 +4,56 @@
 window.NH = window.NH || {};
 
 NH.Parts = {
-  /* 점토/무광 플라스틱 — 낮은 metalness, roughness ~0.55 */
+  /* 툰 셰이딩 그라디언트 (3~4단) */
+  gradientMap(){
+    if (this._grad) return this._grad;
+    const data = new Uint8Array([70, 125, 190, 255]);
+    const tex = new THREE.DataTexture(data, 4, 1, THREE.RedFormat);
+    tex.minFilter = THREE.NearestFilter;
+    tex.magFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.needsUpdate = true;
+    this._grad = tex;
+    return tex;
+  },
+  /* 카툰(툰) 재질 — 낮은 금속감의 매끈한 장난감 느낌 */
   clay(color, opts){
     opts = opts || {};
-    const m = new THREE.MeshStandardMaterial({
+    const m = new THREE.MeshToonMaterial({
       color: new THREE.Color(color),
-      roughness: opts.roughness == null ? 0.55 : opts.roughness,
-      metalness: opts.metalness == null ? 0.06 : opts.metalness,
-      flatShading: !!opts.flat,
+      gradientMap: this.gradientMap(),
       transparent: !!opts.transparent,
       opacity: opts.opacity == null ? 1 : opts.opacity
     });
+    if (opts.map) m.map = opts.map;
     if (opts.emissive){
       m.emissive = new THREE.Color(opts.emissive);
       m.emissiveIntensity = opts.emissiveIntensity == null ? 0.6 : opts.emissiveIntensity;
     }
     return m;
+  },
+  /* 인버티드 헐 외곽선: 큰 메쉬에만 덧씌워 카툰 실루엣 */
+  outlineMat(){
+    if (!this._outlineMat) this._outlineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#14101c'), side: THREE.BackSide });
+    return this._outlineMat;
+  },
+  addOutline(root, minRadius, scale){
+    const mat = this.outlineMat();
+    const list = [];
+    root.traverse(o => { if (o.isMesh && o.geometry && !o.userData.isOutline) list.push(o); });
+    for (const mesh of list){
+      if (mesh.userData.noOutline) continue;
+      if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+      const r = mesh.geometry.boundingSphere ? mesh.geometry.boundingSphere.radius : 0;
+      if (r < (minRadius == null ? 0.18 : minRadius)) continue;
+      const o = new THREE.Mesh(mesh.geometry, mat);
+      o.userData.isOutline = true;
+      o.scale.setScalar(scale == null ? 1.055 : scale);
+      o.castShadow = false;
+      o.receiveShadow = false;
+      mesh.add(o);
+    }
+    return root;
   },
   glowMat(color, opacity){
     return new THREE.MeshBasicMaterial({
@@ -57,6 +91,62 @@ NH.Parts = {
   torus(r, tube, mat, seg){
     const m = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 10, seg || 28), mat);
     return m;
+  },
+
+  /* 절차적 텍스처 (나무껍질·수관·바위·흙길) */
+  tex(kind){
+    this._tex = this._tex || {};
+    if (this._tex[kind]) return this._tex[kind];
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    if (kind === 'bark'){
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 46; i++){
+        g.strokeStyle = 'rgba(70,40,20,' + (0.06 + Math.random() * 0.18) + ')';
+        g.lineWidth = 1 + Math.random() * 3;
+        const x = Math.random() * 128;
+        g.beginPath(); g.moveTo(x, 0);
+        g.bezierCurveTo(x + 6, 40, x - 6, 80, x + 3, 128); g.stroke();
+      }
+      for (let i = 0; i < 20; i++){
+        g.fillStyle = 'rgba(255,255,255,' + (0.1 + Math.random() * 0.2) + ')';
+        g.fillRect(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 5, 1 + Math.random() * 3);
+      }
+    } else if (kind === 'leaf'){
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 220; i++){
+        const x = Math.random() * 128, y = Math.random() * 128, r = 2 + Math.random() * 7;
+        g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.35)' : 'rgba(40,90,50,0.22)';
+        g.beginPath(); g.ellipse(x, y, r, r * 0.6, Math.random() * 3, 0, Math.PI * 2); g.fill();
+      }
+    } else if (kind === 'rock'){
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 40; i++){
+        g.strokeStyle = 'rgba(55,60,80,' + (0.08 + Math.random() * 0.22) + ')';
+        g.lineWidth = 1 + Math.random() * 2;
+        let x = Math.random() * 128, y = Math.random() * 128;
+        g.beginPath(); g.moveTo(x, y);
+        for (let k = 0; k < 4; k++){ x += (Math.random() - 0.5) * 34; y += (Math.random() - 0.5) * 34; g.lineTo(x, y); }
+        g.stroke();
+      }
+      for (let i = 0; i < 60; i++){
+        g.fillStyle = 'rgba(255,255,255,' + (0.1 + Math.random() * 0.25) + ')';
+        g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 3, 0, 6.3); g.fill();
+      }
+    } else {
+      /* 흙길 */
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 400; i++){
+        g.fillStyle = Math.random() > 0.5 ? 'rgba(90,70,40,0.18)' : 'rgba(255,255,255,0.25)';
+        g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 3, 0, 6.3); g.fill();
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if ('encoding' in t) t.encoding = THREE.sRGBEncoding;
+    this._tex[kind] = t;
+    return t;
   },
 
   /* 부드러운 원형 발광 텍스처 */

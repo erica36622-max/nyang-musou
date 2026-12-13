@@ -17,10 +17,10 @@ NH.Props = {
   /* ================= 채집: 나무 ================= */
   tree(variant){
     const g = new THREE.Group();
-    const barkMat = NH.Parts.clay(variant === 1 ? '#8a5a34' : '#7a4e2e', { roughness: 0.85, metalness: 0.02 });
+    const barkMat = NH.Parts.clay(variant === 1 ? '#8a5a34' : '#7a4e2e', { map: NH.Parts.tex('bark') });
     const leafCol = variant === 2 ? '#4fd6a8' : variant === 1 ? '#63c98a' : '#6fe0a0';
-    const leafMat = NH.Parts.clay(leafCol, { roughness: 0.7, metalness: 0.02 });
-    const leafMat2 = NH.Parts.clay(variant === 2 ? '#37b490' : '#4fbf7d', { roughness: 0.72 });
+    const leafMat = NH.Parts.clay(leafCol, { map: NH.Parts.tex('leaf') });
+    const leafMat2 = NH.Parts.clay(variant === 2 ? '#37b490' : '#4fbf7d', { map: NH.Parts.tex('leaf') });
 
     const trunk = NH.Parts.cyl(0.16, 0.26, 1.0, barkMat, 10);
     trunk.position.y = 0.5; g.add(trunk);
@@ -59,7 +59,7 @@ NH.Props = {
   /* ================= 채집: 광석 ================= */
   ore(variant){
     const g = new THREE.Group();
-    const rockMat = NH.Parts.clay('#6b7490', { roughness: 0.8, metalness: 0.15 });
+    const rockMat = NH.Parts.clay('#6b7490', { map: NH.Parts.tex('rock') });
     const gemCol = variant === 1 ? '#8fb3ff' : variant === 2 ? '#c8a2ff' : '#7df9ff';
     const gemMat = NH.Parts.clay(gemCol, { roughness: 0.25, metalness: 0.25, emissive: gemCol, emissiveIntensity: 0.75 });
     const rock = new THREE.Group();
@@ -172,7 +172,7 @@ NH.Props = {
   /* ================= 장식 ================= */
   rock(size){
     const g = new THREE.Group();
-    const m = NH.Parts.clay('#77809c', { roughness: 0.85, metalness: 0.1 });
+    const m = NH.Parts.clay('#77809c', { map: NH.Parts.tex('rock') });
     const r = NH.Parts.sph(size, m, 6); r.position.y = size * 0.6; r.scale.set(1.2, 0.85, 1); r.rotation.y = Math.random() * 3; g.add(r);
     const r2 = NH.Parts.sph(size * 0.55, m, 6); r2.position.set(size * 0.7, size * 0.35, size * 0.3); g.add(r2);
     g.add(this.blob(size * 1.1, 0.2));
@@ -366,7 +366,7 @@ NH.Props = {
     const inst = new THREE.InstancedMesh(geo, mat, count);
     inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const dummy = new THREE.Object3D();
-    const colors = ['#7fe0a8', '#6fd09a', '#5fc48e', '#8fe8b8', '#63d6c0', '#a794ff', '#8f7ad6'];
+    const colors = ['#4f8f63', '#447f57', '#3d7550', '#57996b', '#3d7a72', '#6b5fae', '#574b8f'];
     for (let i = 0; i < count; i++){
       const x = (Math.random() - 0.5) * area, z = (Math.random() - 0.5) * area;
       dummy.position.set(x, 0, z);

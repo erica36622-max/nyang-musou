@@ -71,26 +71,33 @@
 
   <button id="ultBtn" class="ult-btn" aria-label="궁극기">
     <svg viewBox="0 0 100 100" class="ult-sweep"><circle cx="50" cy="50" r="44" id="ultArc"/></svg>
-    <span class="ult-ico">💥</span>
+    <i class="cd-mask"></i>
+    <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2l2.3 5.9 6.3.5-4.8 4.1 1.5 6.2-5.3-3.3-5.3 3.3 1.5-6.2L3.4 8.6l6.3-.5z"/></svg>
+    <span class="cd-num" id="ultCd"></span>
     <span class="ult-label">궁극기</span>
   </button>
 
   <button id="dashBtn" class="dash-btn" aria-label="대시">
     <svg viewBox="0 0 100 100" class="dash-sweep"><circle cx="50" cy="50" r="44" id="dashArc"/></svg>
-    <span class="dash-ico">💨</span>
+    <i class="cd-mask"></i>
+    <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M3 7.5h8M3 12h11.5M3 16.5h7"/>
+      <path fill="currentColor" d="M14.4 7.2l6.2 4.8-6.2 4.8z"/>
+    </svg>
+    <span class="cd-num" id="dashCd"></span>
     <span class="dash-label">대시</span>
   </button>
 
   <button id="autoBtn" class="auto-btn on" aria-label="자동 사냥">
-    <span class="dot"></span><span>자동사냥 <b id="autoState">ON</b></span>
+    <span class="led"></span><span class="auto-label">AUTO</span>
   </button>
 
   <div id="nav">
-    <button class="nav-btn" data-panel="stats"><span>⚔️</span><em>성장</em><i class="reddot hidden"></i></button>
-    <button class="nav-btn" data-panel="weapons"><span>🗡️</span><em>무기</em><i class="reddot hidden"></i></button>
-    <button class="nav-btn" data-panel="traits"><span>✨</span><em>특성</em><i class="reddot hidden"></i></button>
-    <button class="nav-btn" data-panel="build"><span>🏗️</span><em>건설</em><i class="reddot hidden"></i></button>
-    <button class="nav-btn" data-panel="shop"><span>🛒</span><em>상점</em><i class="reddot hidden"></i></button>
+    <button class="nav-btn" data-panel="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M4 19V11M9.5 19V6M15 19v-5.5M20.5 19V8.5"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M3 20.5h18"/></svg><em>성장</em><i class="reddot hidden"></i></button>
+    <button class="nav-btn" data-panel="weapons"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M14 3h7v7l-9 9-7-7 9-9z"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M4 20l4-4M3 17.5l3.5 3.5"/></svg><em>무기</em><i class="reddot hidden"></i></button>
+    <button class="nav-btn" data-panel="traits"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2.5l1.7 4.4 4.4 1.7-4.4 1.7L10 14.7 8.3 10.3 3.9 8.6l4.4-1.7z"/><path fill="currentColor" d="M17.4 14l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z"/></svg><em>특성</em><i class="reddot hidden"></i></button>
+    <button class="nav-btn" data-panel="build"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M3.5 21l7.2-7.2"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M8.5 3.5l12 12-3.2 3.2-12-12z"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M14 10l2.5-2.5"/></svg><em>건설</em><i class="reddot hidden"></i></button>
+    <button class="nav-btn" data-panel="shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M4.6 8h14.8l-1.3 12.4H5.9z"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M9 8V6.2a3 3 0 016 0V8"/></svg><em>상점</em><i class="reddot hidden"></i></button>
   </div>
 
   <!-- ================= PANEL ================= -->

@@ -198,6 +198,19 @@ NH.Loot = {
     const sums = { xp: 0, gold: 0, blue: 0 };
     const list = this.bag.slice();
     this.bag = [];
+    /* 재화는 즉시 적립 (연출과 분리해 저사양에서도 정산 누락 없음) */
+    for (const item of list){
+      if (item.type === 'gem') sums.xp += item.value;
+      else if (item.type === 'coin') sums.gold += item.value;
+      else sums.blue += item.value;
+    }
+    const goldGain = Math.round(sums.gold * NH.Progress.goldMul());
+    const xpGain = Math.round(sums.xp * NH.Progress.xpMul());
+    NH.Progress.addGold(goldGain, true);
+    NH.Progress.addBlue(sums.blue);
+    NH.Progress.addXp(xpGain);
+    NH.Progress.questEvent('settle', 1);
+    NH.UI.updateWallet();
     list.forEach((item, i) => {
       const mesh = new THREE.Mesh(this.geo[item.type], this.mats[item.type]);
       mesh.position.copy(hero.pos).add(new THREE.Vector3((Math.random() - 0.5) * 0.8, 1.0, (Math.random() - 0.5) * 0.8));
@@ -209,9 +222,6 @@ NH.Loot = {
         progress: 0, from, to, dur: 0.38 + Math.random() * 0.12, arc: 2.2 + Math.random(),
         color: item.type === 'gem' ? '#5de3ff' : item.type === 'coin' ? '#ffd166' : '#8fb3ff',
         onArrive: () => {
-          if (item.type === 'gem'){ sums.xp += item.value; }
-          else if (item.type === 'coin'){ sums.gold += item.value; }
-          else { sums.blue += item.value; }
           NH.Audio.coin(1 + Math.min(0.9, (i / Math.max(1, total)) * 0.9));
         }
       };
@@ -229,18 +239,11 @@ NH.Loot = {
     const dur = 0.55 + total * 0.012 + 0.45;
     setTimeout(() => {
       this.settling = false;
-      const goldMul = NH.Progress.goldMul();
-      const xpMul = NH.Progress.xpMul();
-      const g = Math.round(sums.gold * goldMul);
-      const xp = Math.round(sums.xp * xpMul);
-      NH.Progress.addGold(g, true);
-      NH.Progress.addBlue(sums.blue);
-      NH.Progress.addXp(xp);
-      NH.Progress.questEvent('settle', 1);
-      NH.UI.toast('🎒 정산 완료!  +' + NH.Util.fmt(g) + ' 골드 · +' + NH.Util.fmt(xp) + ' EXP' + (sums.blue ? ' · 🔷+' + sums.blue : ''), 'gold');
-      NH.FX.floatText(new THREE.Vector3(0, 2.2, 0), '+' + NH.Util.fmt(g) + '🪙', 'gain', { life: 1.1, vy: 2 });
+      NH.UI.toast('🎒 정산 완료!  +' + NH.Util.fmt(goldGain) + ' 골드 · +' + NH.Util.fmt(xpGain) + ' EXP' + (sums.blue ? ' · 🔷+' + sums.blue : ''), 'gold');
+      NH.FX.floatText(new THREE.Vector3(0, 2.2, 0), '+' + NH.Util.fmt(goldGain) + '🪙', 'gain', { life: 1.1, vy: 2 });
       NH.FX.spawnSparks(new THREE.Vector3(0, 1.5, 0), '#ffd166', 26, { speed: 4, up: 5, life: 0.8 });
       NH.UI.updateAll();
+      NH.Progress.save();
     }, dur * 1000);
   },
 

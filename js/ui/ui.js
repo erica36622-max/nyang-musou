@@ -100,7 +100,7 @@ NH.UI = {
       NH.Input.autoHunt = s.autoHunt;
       this.el.auto.classList.toggle('on', s.autoHunt);
       this.el.auto.classList.toggle('off', !s.autoHunt);
-      this.el.autoState.textContent = s.autoHunt ? 'ON' : 'OFF';
+      const as = this.q('autoState'); if (as) as.textContent = s.autoHunt ? 'ON' : 'OFF';
       NH.Audio.ui();
       NH.Progress.save();
     });
@@ -253,9 +253,15 @@ NH.UI = {
     const k = NH.Util.clamp(1 - h.dashCd / cd, 0, 1);
     this.el.dashArc.style.strokeDashoffset = String(276 * (1 - k));
     this.el.dash.classList.toggle('cool', k < 1);
+    this.el.dash.style.setProperty('--cd', String(1 - k));
+    const dnum = this.q('dashCd');
+    if (dnum) dnum.textContent = k < 1 ? Math.max(0, h.dashCd).toFixed(1) : '';
     const uk = NH.Util.clamp(h.ultCharge / 100, 0, 1);
     this.el.ultArc.style.strokeDashoffset = String(276 * (1 - uk));
     this.el.ult.classList.toggle('ready', uk >= 1);
+    this.el.ult.style.setProperty('--cd', String(1 - uk));
+    const unum = this.q('ultCd');
+    if (unum) unum.textContent = (uk <= 0.02 || uk >= 1) ? '' : Math.round(uk * 100) + '%';
     /* 보스 바 */
     if (NH.Enemies.boss && NH.Enemies.boss.alive){
       const b = NH.Enemies.boss;
@@ -904,8 +910,11 @@ NH.UI = {
       if (onScreen) continue;
       const dx = v.x, dy = -v.y;
       const ang = Math.atan2(dy, dx);
-      const rad = Math.min(W, H) * 0.32;
-      const cx = W / 2 + Math.cos(ang) * rad, cy = H * 0.48 + Math.sin(ang) * rad;
+      /* 화면 가장자리(안전 여백)에 배치 */
+      const rx = W / 2 - 46, ry = H / 2 - 120;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const tt = Math.min(Math.abs(rx / (ca || 1e-4)), Math.abs(ry / (sa || 1e-4)));
+      const cx = W / 2 + ca * tt, cy = H * 0.5 + sa * tt;
       const dist = Math.round(Math.hypot(t.pos.x - NH.Hero.pos.x, t.pos.z - NH.Hero.pos.z));
       html.push('<div class="oarrow" style="left:' + cx.toFixed(0) + 'px;top:' + cy.toFixed(0) + 'px;transform:translate(-50%,-50%) rotate(' + ang.toFixed(2) + 'rad);border-color:' + t.color + '">' +
         '<span style="transform:rotate(' + (-ang).toFixed(2) + 'rad);color:' + t.color + '">' + t.label + ' ' + dist + 'm</span></div>');

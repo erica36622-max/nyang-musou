@@ -264,6 +264,8 @@ NH.Monsters = {
 
     if (scale && scale !== 1) root.scale.setScalar(scale);
     parts.mat = bodyMat; parts.darkMat = darkMat;
+    parts.bodyG = parts.body;
+    if (parts.bodyG) NH.Parts.addOutline(parts.bodyG, 0.3, 1.06);
     const mats = NH.Parts.collectMats(root);
     parts.mats = mats;
     root.userData.mats = mats;

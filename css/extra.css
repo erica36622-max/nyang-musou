@@ -174,3 +174,88 @@ body.title-mode #ultBtn,
 body.title-mode #autoBtn,
 body.title-mode #minimapWrap,
 body.title-mode #arrows{opacity:0;pointer-events:none;transition:opacity .3s}
+
+/* ---------- 인라인 SVG 아이콘 ---------- */
+.nav-btn svg{width:20px;height:20px;display:block}
+.nav-btn.active svg{color:#ffe9b0;filter:drop-shadow(0 0 6px rgba(255,209,102,.45))}
+.btn-svg{width:26px;height:26px;color:#fff;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.ult-btn .btn-svg{width:24px;height:24px}
+.ult-btn.ready .btn-svg{color:#fff6d8;filter:drop-shadow(0 0 8px rgba(255,209,102,.9))}
+
+/* ---------- 우측 손 클러스터: 대시 + 궁극기 ---------- */
+.ult-btn{left:auto;right:96px;bottom:calc(var(--nav-h) + var(--safe-b) + 82px);width:66px;height:66px}
+@media (max-height:700px){
+  .ult-btn{right:84px;bottom:calc(var(--nav-h) + var(--safe-b) + 74px);width:58px;height:58px}
+}
+
+/* ================= 다크 판타지 아케이드 UI (최종) ================= */
+button{font-family:inherit}
+.dash-btn,.ult-btn,.auto-btn,.nav-btn,.icon-btn,.big-btn,.mini-btn,.buy,.pull,.cta,.ghost-btn,.slot,.inv,.lock,.close-btn{
+  font-weight:800;text-shadow:0 2px 2px rgba(0,0,0,.9);
+  border-width:2px;border-style:solid;border-color:#475569;
+  box-shadow:0 4px 0 #090d16, inset 0 1.5px 0 rgba(255,255,255,.25);
+  transition:transform .07s ease, box-shadow .07s ease;
+}
+.dash-btn:active,.ult-btn:active,.auto-btn:active,.nav-btn:active,.icon-btn:active,.big-btn:active,.mini-btn:active,.buy:active,.pull:active,.cta:active,.slot:active,.inv:active,.lock:active{
+  transform:translateY(3px) scale(.96);box-shadow:0 1px 0 #090d16, inset 0 1px 0 rgba(255,255,255,.15);
+}
+
+/* 대시: 시안 금속 */
+.dash-btn{background:linear-gradient(180deg,#1b2432,#0b1220);border:2px solid #06b6d4;
+  box-shadow:0 4px 0 #06202a, inset 0 1.5px 0 rgba(140,240,255,.35), 0 0 14px rgba(6,182,212,.28);width:74px;height:74px}
+.dash-btn .btn-svg{color:#7ff0ff;width:30px;height:30px}
+.dash-btn .dash-label{color:#a9f4ff}
+
+/* 궁극기: 황금 테두리 */
+.ult-btn{background:linear-gradient(180deg,#241d12,#100d08);border:3px solid #f59e0b;
+  box-shadow:0 4px 0 #2a1a00, inset 0 1.5px 0 rgba(255,210,120,.35), 0 0 12px rgba(245,158,11,.25)}
+.ult-btn.ready{border-color:#ffd166;box-shadow:0 0 22px #f59e0b, 0 0 42px rgba(245,158,11,.55), inset 0 1.5px 0 rgba(255,235,180,.5) inset;
+  animation:ultHeart 1.05s ease-in-out infinite}
+@keyframes ultHeart{0%,100%{transform:scale(1);box-shadow:0 0 18px #f59e0b,0 0 30px rgba(245,158,11,.4)}
+  50%{transform:scale(1.045);box-shadow:0 0 26px #ffd166,0 0 52px rgba(245,158,11,.7)}}
+.ult-btn .btn-svg{color:#ffd166}
+
+/* 쿨타임 conic 부채꼴 + 남은 초 */
+.cd-mask{position:absolute;inset:-2px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(rgba(0,0,0,.66) calc(var(--cd,0) * 360deg), rgba(0,0,0,0) 0deg)}
+.cd-num{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;font-weight:900;
+  color:#fff;text-shadow:0 2px 4px #000;letter-spacing:.2px;pointer-events:none}
+.dash-btn.cool .btn-svg,.dash-btn.cool .dash-label{opacity:.35}
+
+/* AUTO: 각진 금속 스위치 + LED */
+.auto-btn{padding:0 9px;height:30px;gap:6px;border-radius:6px;background:linear-gradient(180deg,#1e293b,#0f172a);
+  border:2px solid #475569;color:#94a3b8;bottom:calc(var(--nav-h) + var(--safe-b) + 170px)}
+.auto-btn .auto-label{font-size:9.5px;letter-spacing:1.4px}
+.auto-btn .led{width:6px;height:6px;border-radius:2px;background:#334155;box-shadow:inset 0 0 3px #000}
+.auto-btn.on{border-color:#10b981;color:#b9ffe8;box-shadow:0 4px 0 #05291f, 0 0 12px rgba(16,185,129,.45), inset 0 1.5px 0 rgba(180,255,230,.25)}
+.auto-btn.on .led{background:#10b981;box-shadow:0 0 8px #10b981, 0 0 14px rgba(16,185,129,.8)}
+.auto-btn.on .auto-label::after{content:' ON'}
+
+/* 하단 5분할 도크 */
+#nav{left:0;right:0;bottom:0;height:calc(58px + var(--safe-b));padding:4px 4px calc(4px + var(--safe-b));
+  gap:4px;border-radius:0;border-left:0;border-right:0;border-bottom:0;
+  background:linear-gradient(180deg,#0f172a 0%,#080d16 100%);
+  border-top:2px solid #475569;box-shadow:0 -6px 20px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.08)}
+.nav-btn{border-radius:8px;border:2px solid #334155;background:linear-gradient(180deg,#1e293b 0%,#0f172a 100%);
+  color:#93a4c4;box-shadow:0 3px 0 #05080f, inset 0 1.5px 0 rgba(255,255,255,.14);transition:transform .12s, box-shadow .12s}
+.nav-btn svg{width:19px;height:19px;color:#cfe0ff}
+.nav-btn.active{transform:translateY(-4px);border-color:#fbbf24;color:#ffe9b0;
+  background:linear-gradient(180deg,#2b3a52 0%,#16202f 100%);
+  box-shadow:0 0 0 1px rgba(251,191,36,.35), 0 0 14px rgba(251,191,36,.3), inset 0 1.5px 0 rgba(255,240,190,.3)}
+.nav-btn.active::before{display:none}
+.nav-btn .reddot{top:3px;right:8px;width:8px;height:8px;border-radius:50%;background:#ef4444;border:1.5px solid #fff;
+  box-shadow:0 0 6px rgba(239,68,68,.9);animation:redPulse 1.4s infinite}
+.nav-btn em{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.2px;color:#b9c6e2}
+.nav-btn.active em{color:#ffe9b0}
+
+/* 스킬 버튼 우측 클러스터 (삼각 배치) */
+.dash-btn{right:12px;bottom:calc(var(--nav-h) + var(--safe-b) + 74px)}
+.ult-btn{right:96px;bottom:calc(var(--nav-h) + var(--safe-b) + 96px)}
+.auto-btn{right:12px;bottom:calc(var(--nav-h) + var(--safe-b) + 160px)}
+@media (max-height:720px){
+  .dash-btn{width:64px;height:64px;right:10px;bottom:calc(var(--nav-h) + var(--safe-b) + 66px)}
+  .ult-btn{right:84px;bottom:calc(var(--nav-h) + var(--safe-b) + 84px);width:58px;height:58px}
+  .auto-btn{bottom:calc(var(--nav-h) + var(--safe-b) + 142px)}
+}
+/* 힌트 위치를 버튼과 겹치지 않게 */
+.hint{bottom:calc(var(--nav-h) + var(--safe-b) + 206px);max-width:76%}

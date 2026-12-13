@@ -269,7 +269,7 @@ NH.Enemies = {
   list: [],
   boss: null,
   spawnTimer: 1.2,
-  MAX: 26,
+  MAX: 22,
   lastZone: 1,
 
   spawnTimerInit(){ this.spawnTimer = 1.0; },
@@ -303,13 +303,17 @@ NH.Enemies = {
     /* 카메라 시야 밖 + 장애물 없는 곳 */
     for (let tries = 0; tries < 12; tries++){
       const ang = Math.random() * Math.PI * 2;
-      const r = 15 + Math.random() * 12;
+      const r = 7 + Math.random() * 6.5;
       const x = hero.pos.x + Math.cos(ang) * r;
       const z = hero.pos.z + Math.sin(ang) * r;
       if (x < NH.World.bounds.minX + 3 || x > NH.World.bounds.maxX - 3) continue;
       if (z < NH.World.bounds.minZ + 3 || z > NH.World.bounds.maxZ - 3) continue;
       if (Math.hypot(x, z) < 12) continue;
       if (NH.World.blockedAt(x, z, def.radius + 0.6)) continue;
+      /* 카메라 뒤(플레이어 뒤쪽) 스폰 금지 — 화면에 갑자기 크게 보임 */
+      if (z > hero.pos.z + 4.5) continue;
+      const camP = NH.World.camera.position;
+      if (Math.hypot(x - camP.x, z - camP.z) < 7) continue;
       /* 잠긴 장벽 반대편 금지 */
       for (const b of NH.World.barriers){
         if (b.locked && (z < b.z) !== (hero.pos.z < b.z)) { continue; }

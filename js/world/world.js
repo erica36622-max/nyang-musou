@@ -8,7 +8,7 @@ NH.World = {
   obstacles: [], nodes: [], chests: [], teleports: [], hazards: [],
   buildings: {}, barriers: [], campItems: {},
   hero: null,
-  CAM: { pitch: 55 * Math.PI / 180, yaw: 0, dist: 18, fov: 35, smooth: 0.12, lead: 0.12, ahead: 0.9 },
+  CAM: { pitch: 47 * Math.PI / 180, yaw: 0, dist: 14.8, fov: 36, smooth: 0.12, lead: 0.12, ahead: 1.0 },
   camState: { pos: new THREE.Vector3(), target: new THREE.Vector3(), dist: 18, shake: 0, shakeT: 0 },
   shakeEnabled: true,
   zoneFog: [
@@ -17,7 +17,7 @@ NH.World = {
     { fog: '#4a3f6e', sky: '#c8b4ff', hemi: '#b09cff', ground: '#3a2f4d' }
   ],
   bounds: { minX: -58, maxX: 58, minZ: -112, maxZ: 34 },
-  camp: { x: 0, z: 0, radius: 5.8 },
+  camp: { x: 0, z: 0, radius: 4.5 },
 
   init(container){
     this.container = container;
@@ -83,7 +83,7 @@ NH.World = {
     this.scene.add(hemi);
     this.hemi = hemi;
 
-    const dir = new THREE.DirectionalLight('#fff0cc', 0.5);
+    const dir = new THREE.DirectionalLight('#fff0cc', 0.6);
     dir.position.set(14, 26, 12);
     dir.castShadow = true;
     dir.shadow.mapSize.set(2048, 2048);
@@ -98,7 +98,7 @@ NH.World = {
     this.scene.add(dir.target);
     this.sun = dir;
 
-    const fill = new THREE.DirectionalLight('#9fb4ff', 0.09);
+    const fill = new THREE.DirectionalLight('#8fb0ff', 0.34);
     fill.position.set(-12, 10, -14);
     this.scene.add(fill);
   },
@@ -129,9 +129,9 @@ NH.World = {
     geo.rotateX(-Math.PI / 2);
     const colors = [];
     const zoneColors = [
-      new THREE.Color('#54b878'), new THREE.Color('#3d9463'),   /* 1구역 초원 */
-      new THREE.Color('#357066'), new THREE.Color('#26504f'),   /* 2구역 늪/묘지 */
-      new THREE.Color('#342a4e'), new THREE.Color('#241d38')    /* 3구역 화산 폐허 */
+      new THREE.Color('#3f7d55'), new THREE.Color('#326347'),   /* 1구역 초원 */
+      new THREE.Color('#2b544e'), new THREE.Color('#203e3c'),   /* 2구역 늪/묘지 */
+      new THREE.Color('#2a2340'), new THREE.Color('#1e1830')    /* 3구역 화산 폐허 */
     ];
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++){
@@ -140,7 +140,10 @@ NH.World = {
       /* 가장자리 언덕 */
       const edge = Math.max(0, Math.abs(x) - 46) / 14;
       const edgeZ = Math.max(0, z - 22) / 14;
-      const h = Math.pow(Math.max(edge, edgeZ), 2) * 5.2 + Math.sin(x * 0.35) * Math.cos(z * 0.3) * 0.18 * (1 - Math.min(1, edge));
+      const rr = Math.hypot(x, z);
+      const flat = rr < 13 ? 0 : Math.min(1, (rr - 13) / 8);
+      const ripple = Math.sin(x * 0.35) * Math.cos(z * 0.3) * 0.16 * (1 - Math.min(1, edge));
+      const h = Math.pow(Math.max(edge, edgeZ), 2) * 5.2 + ripple * flat;
       pos.setY(i, h);
       const t = z > -30 ? 0 : z > -36 ? (z + 36) / 6 : z > -62 ? 1 : z > -68 ? (-62 - z) / 6 : 2;
       let c;
@@ -153,25 +156,44 @@ NH.World = {
     }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.02 });
+    /* 잔디 텍스처 (회색조 → 버텍스 컬러로 착색) */
+    const gc = document.createElement('canvas'); gc.width = gc.height = 256;
+    const gx = gc.getContext('2d');
+    gx.fillStyle = '#d9d9d9'; gx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++){
+      const x = Math.random() * 256, y = Math.random() * 256;
+      const v = Math.random();
+      gx.fillStyle = v > 0.5 ? 'rgba(255,255,255,' + (0.06 + Math.random() * 0.16) + ')' : 'rgba(0,0,0,' + (0.05 + Math.random() * 0.14) + ')';
+      gx.beginPath(); gx.ellipse(x, y, 2 + Math.random() * 9, 1 + Math.random() * 4, Math.random() * 3, 0, Math.PI * 2); gx.fill();
+    }
+    for (let i = 0; i < 900; i++){
+      const x = Math.random() * 256, y = Math.random() * 256;
+      gx.strokeStyle = 'rgba(255,255,255,' + (0.05 + Math.random() * 0.12) + ')';
+      gx.lineWidth = 1;
+      gx.beginPath(); gx.moveTo(x, y); gx.lineTo(x + (Math.random() - 0.5) * 3, y - 3 - Math.random() * 5); gx.stroke();
+    }
+    const gtex = new THREE.CanvasTexture(gc);
+    gtex.wrapS = gtex.wrapT = THREE.RepeatWrapping;
+    gtex.repeat.set(26, 32);
+    if ('encoding' in gtex) gtex.encoding = THREE.sRGBEncoding;
+    if (this.renderer) gtex.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0.0, map: gtex });
     const ground = new THREE.Mesh(geo, mat);
     ground.receiveShadow = true;
     this.scene.add(ground);
     this.ground = ground;
 
-    /* 길 (캠프 → 3구역) */
-    const pathMat = new THREE.MeshStandardMaterial({ color: '#b8a887', roughness: 0.95, transparent: true, opacity: 0.38 });
-    const path = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 130, 1, 20), pathMat);
+    /* 길: 얇은 흙길 */
+    const pathMat = new THREE.MeshStandardMaterial({ color: '#8d8068', roughness: 1, transparent: true, opacity: 0.22, map: NH.Parts.tex('dirt') });
+    const path = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 132, 1, 30), pathMat);
     path.rotation.x = -Math.PI / 2;
-    path.position.set(0, 0.03, -50);
+    path.position.set(0, 0.06, -52);
     path.receiveShadow = true;
     this.scene.add(path);
+    this.pathMesh = path;
 
     /* 잔디 */
-    const fl = NH.Props.flowers(420, 110);
-    fl.position.z = -34;
-    this.scene.add(fl);
-    const grass = NH.Props.grass(2600, 118, z => z > -34 ? 0 : z > -68 ? 1 : 2);
+    const grass = NH.Props.grass(3200, 118, z => (z - 32) > -34 ? 0 : (z - 32) > -68 ? 1 : 2);
     grass.position.z = -32;
     this.scene.add(grass);
     this.grass = grass;
@@ -235,13 +257,38 @@ NH.World = {
         this.obstacles.push({ type: 'circle', x, z, r: 0.7 });
       }
     }
-    /* 캠프 입구 표지 기둥 */
-    for (const s of [-1, 1]){
-      const f = NH.Props.fence();
-      f.position.set(s * 1.9, 0, 5.6);
-      f.rotation.y = 0;
-      f.scale.setScalar(1.2);
-      this.scene.add(f);
+
+    /* 길가 나무·바위 (시야 채우기) */
+    const nearTrees = [[-7.5,-14],[8.2,-20],[-9,-26],[7.6,-30],[-8, -44],[9.5,-48],[-7.2,-56],[8.4,-62],[-8.6,-76],[9,-84],[-7.8,-92],[8.2,-100]];
+    nearTrees.forEach((p2, i) => {
+      const t = NH.Props.tree(i % 3);
+      t.position.set(p2[0], 0, p2[1]);
+      t.scale.setScalar(0.85 + (i % 3) * 0.16);
+      t.rotation.y = i * 1.7;
+      this.scene.add(t);
+      this.obstacles.push({ type: 'circle', x: p2[0], z: p2[1], r: 0.45 });
+    });
+    for (let i = 0; i < 26; i++){
+      const z = -10 - Math.random() * 96;
+      const x = (Math.random() > 0.5 ? 1 : -1) * (2.6 + Math.random() * 9);
+      const r = NH.Props.rock(0.22 + Math.random() * 0.36);
+      r.position.set(x, 0, z);
+      r.rotation.y = Math.random() * 6;
+      this.scene.add(r);
+    }
+    /* 길가 덤불 */
+    const bushMat1 = NH.Parts.clay('#3f9463', { map: NH.Parts.tex('leaf') });
+    const bushMat2 = NH.Parts.clay('#2f7c50', { map: NH.Parts.tex('leaf') });
+    for (let i = 0; i < 34; i++){
+      const z = -10 - Math.random() * 96;
+      const x = (Math.random() > 0.5 ? 1 : -1) * (3.4 + Math.random() * 4.2);
+      const g = new THREE.Group();
+      const b1 = NH.Parts.sph(0.24 + Math.random() * 0.14, bushMat1, 10);
+      b1.position.y = 0.26; b1.scale.set(1.2, 0.8, 1); g.add(b1);
+      const b2 = NH.Parts.sph(0.17, bushMat2, 8);
+      b2.position.set(0.22, 0.2, 0.1); g.add(b2);
+      g.position.set(x, 0, z);
+      this.scene.add(g);
     }
     /* 캠프 근처 나무 몇 그루 */
     for (let i = 0; i < 6; i++){
@@ -257,31 +304,31 @@ NH.World = {
   _camp(){
     /* 마을 안전지대 링 */
     const ringMat = new THREE.MeshBasicMaterial({ color: '#5ff0c6', transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(5.55, 5.75, 64), ringMat);
-    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(4.25, 4.45, 64), ringMat);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.105;
     this.scene.add(ring);
     this.campItems.ring = ring;
-    const ring2 = new THREE.Mesh(new THREE.RingGeometry(2.5, 2.62, 48), ringMat.clone());
-    ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.055; ring2.material.opacity = 0.22;
+    const ring2 = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.0, 48), ringMat.clone());
+    ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.1; ring2.material.opacity = 0.22;
     this.scene.add(ring2);
     this.campItems.ring2 = ring2;
 
     const fire = NH.Props.campfire();
-    fire.position.set(0, 0, -1.8);
+    fire.position.set(0, 0, -1.5); fire.scale.setScalar(0.85);
     this.scene.add(fire);
     this.campItems.fire = fire;
-    this.obstacles.push({ type: 'circle', x: 0, z: -1.8, r: 0.6 });
+    this.obstacles.push({ type: 'circle', x: 0, z: -1.5, r: 0.5 });
 
     const totem = NH.Props.totem();
-    totem.position.set(-2.9, 0, 0.2);
+    totem.position.set(-2.3, 0, 0.4); totem.scale.setScalar(0.85);
     this.scene.add(totem);
     this.campItems.totem = totem;
-    this.obstacles.push({ type: 'circle', x: -2.9, z: 0.2, r: 0.5 });
+    this.obstacles.push({ type: 'circle', x: -2.3, z: 0.4, r: 0.4 });
 
     for (let i = 0; i < 4; i++){
       const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
       const l = NH.Props.lantern();
-      l.position.set(Math.cos(a) * 4.6, 0, Math.sin(a) * 4.6);
+      l.position.set(Math.cos(a) * 3.7, 0, Math.sin(a) * 3.7);
       l.rotation.y = -a + Math.PI / 2;
       this.scene.add(l);
       if (i === 0) this.campItems.lantern = l;
@@ -289,7 +336,7 @@ NH.World = {
     /* 캠프 바닥 (돌 광장) */
     const fc = document.createElement('canvas'); fc.width = fc.height = 256;
     const fx = fc.getContext('2d');
-    fx.fillStyle = '#a9a49b'; fx.beginPath(); fx.arc(128, 128, 128, 0, Math.PI * 2); fx.fill();
+    fx.fillStyle = '#8f8b82'; fx.beginPath(); fx.arc(128, 128, 128, 0, Math.PI * 2); fx.fill();
     for (let r = 1; r <= 4; r++){
       fx.strokeStyle = 'rgba(255,255,255,' + (0.05 + r * 0.03) + ')'; fx.lineWidth = 3;
       fx.beginPath(); fx.arc(128, 128, r * 30, 0, Math.PI * 2); fx.stroke();
@@ -307,10 +354,10 @@ NH.World = {
     const ftex = new THREE.CanvasTexture(fc);
     if ('encoding' in ftex) ftex.encoding = THREE.sRGBEncoding;
     const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(5.7, 48),
-      new THREE.MeshStandardMaterial({ map: ftex, color: '#f2efe6', roughness: 0.9 })
+      new THREE.CircleGeometry(4.4, 48),
+      new THREE.MeshStandardMaterial({ map: ftex, color: '#d9d4c8', roughness: 0.9 })
     );
-    floor.rotation.x = -Math.PI / 2; floor.position.y = 0.045; floor.receiveShadow = true;
+    floor.rotation.x = -Math.PI / 2; floor.position.y = 0.085; floor.receiveShadow = true;
     this.scene.add(floor);
     this.campItems.floor = floor;
   },
@@ -426,7 +473,7 @@ NH.World = {
   },
 
   _buildings(){
-    const spots = { forge: [-3.9, 2.7], warehouse: [3.9, 2.7], altar: [2.6, -2.4] };
+    const spots = { forge: [-3.1, 2.1], warehouse: [3.1, 2.1], altar: [2.0, -1.9] };
     for (const id in spots){
       const b = NH.Props.building(id, 0);
       b.position.set(spots[id][0], 0, spots[id][1]);
@@ -528,7 +575,7 @@ NH.World = {
 
     /* 카메라: 투영 카메라 고정 각도 + 부드러운 추적 + 선행 */
     const lead = h.vel ? h.vel.clone().multiplyScalar(this.CAM.lead) : new THREE.Vector3();
-    const focus = new THREE.Vector3(h.pos.x + lead.x, 0.9, h.pos.z + lead.z);
+    const focus = new THREE.Vector3(h.pos.x + lead.x, 0.85, h.pos.z + lead.z);
     focus.z -= this.CAM.ahead;
     const bossZoom = (NH.Enemies && NH.Enemies.boss && NH.Enemies.boss.alive) ? 6.5 : 0;
     this.camState.dist = NH.Util.damp(this.camState.dist, this.CAM.dist - bossZoom, 0.5, dt);

@@ -138,6 +138,13 @@ NH.Cat = {
     badge.position.set(0, 0.2, 0.27);
     bodyG.add(badge);
 
+    /* 허리 벨트 + 금 버클 */
+    const belt = NH.Parts.torus(0.3, 0.035, NH.Parts.clay('#4a3b2a', { roughness: 0.8 }), 20);
+    belt.position.y = 0.02; belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.9, 1);
+    bodyG.add(belt);
+    const buckle = NH.Parts.box(0.11, 0.1, 0.05, goldMat);
+    buckle.position.set(0, 0.02, 0.29); bodyG.add(buckle);
+
     /* ---- 머리 ---- */
     const headG = new THREE.Group();
     headG.position.set(0, 0.6, 0);
@@ -217,7 +224,7 @@ NH.Cat = {
 
     /* 무기 소켓 (오른손) */
     const socket = new THREE.Group();
-    socket.position.set(0.46, -0.36, 0.16);
+    socket.position.set(0.5, -0.34, 0.2);
     socket.rotation.set(-0.9, 0.25, -0.28);
     armR.add(socket);
 
@@ -232,7 +239,7 @@ NH.Cat = {
     root.add(legR);
 
     /* ---- 망토 ---- */
-    const capeGeo = new THREE.PlaneGeometry(0.92, 0.86, 9, 8);
+    const capeGeo = new THREE.PlaneGeometry(0.84, 0.8, 9, 8);
     const capeMat = new THREE.MeshStandardMaterial({
       map: this.capeTexture(), roughness: 0.82, metalness: 0.02, side: THREE.DoubleSide
     });
@@ -262,16 +269,28 @@ NH.Cat = {
 
     /* ---- 서브 무기 궤도 ---- */
     const orbit = new THREE.Group();
-    orbit.position.set(0, 1.02, -0.62);
+    orbit.position.set(0, 1.12, -0.5);
     root.add(orbit);
 
     /* ---- 사거리 링 ---- */
+    const ringCanvas = document.createElement('canvas');
+    ringCanvas.width = ringCanvas.height = 256;
+    const rx2 = ringCanvas.getContext('2d');
+    rx2.clearRect(0, 0, 256, 256);
+    rx2.strokeStyle = 'rgba(255,255,255,0.95)';
+    rx2.lineWidth = 9;
+    rx2.lineCap = 'round';
+    for (let i = 0; i < 26; i++){
+      const a0 = (i / 26) * Math.PI * 2;
+      rx2.beginPath(); rx2.arc(128, 128, 120, a0, a0 + 0.11); rx2.stroke();
+    }
+    const ringTex = new THREE.CanvasTexture(ringCanvas);
     const rangeRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.96, 1.0, 48),
-      new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.CircleGeometry(1, 40),
+      new THREE.MeshBasicMaterial({ map: ringTex, color: 0x9fe8ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
     );
     rangeRing.rotation.x = -Math.PI / 2;
-    rangeRing.position.y = 0.04;
+    rangeRing.position.y = 0.05;
     root.add(rangeRing);
 
     const rig = {
@@ -280,14 +299,19 @@ NH.Cat = {
       walk: 0, t: 0, squash: 0, attackT: -1, attackKind: 'slash', gatherT: -1,
       subWeapons: [], weaponMesh: null
     };
+    /* 카툰 외곽선 (큰 파츠만) */
+    NH.Parts.addOutline(bodyG, 0.22, 1.07);
+    NH.Parts.addOutline(legL, 0.12, 1.08);
+    NH.Parts.addOutline(legR, 0.12, 1.08);
     const mats = NH.Parts.collectMats(root);
 
     return {
       rig, mats,
       setWeapon(famId, gradeId, level, animate){
         if (rig.weaponMesh){ socket.remove(rig.weaponMesh); }
-        const w = NH.Cat.buildWeapon(famId, gradeId, level, 1.05);
-        w.rotation.x = 0.1;
+        const w = NH.Cat.buildWeapon(famId, gradeId, level, 1.55);
+        NH.Parts.addOutline(w, 0.1, 1.06);
+        w.rotation.set(0.12, 0.75, 0);
         w.position.y = 0.12;
         w.userData.scaleBase = w.scale.x;
         rig.weaponMesh = w;
@@ -303,7 +327,7 @@ NH.Cat = {
         rig.subWeapons = [];
         list.forEach((inst, i) => {
           if (!inst) return;
-          const mesh = NH.Cat.buildWeapon(inst.baseId, inst.grade, inst.level, 0.46);
+          const mesh = NH.Cat.buildWeapon(inst.baseId, inst.grade, inst.level, 0.62);
           mesh.userData.slot = i;
           orbit.add(mesh);
           rig.subWeapons.push({ mesh, slot: i, lunge: 0, angle: 0 });
@@ -379,7 +403,7 @@ NH.Cat = {
         const n = rig.subWeapons.length;
         rig.subWeapons.forEach((s, i) => {
           const ang = rig.t * 0.85 + (i / Math.max(1, n)) * Math.PI * 2;
-          const r = 1.02;
+          const r = 1.18;
           const lunge = s.lunge;
           const dirA = s.dir || 0;
           s.mesh.position.set(
@@ -402,7 +426,7 @@ NH.Cat = {
           if (k >= 1){ w.userData.popT = null; w.scale.setScalar(w.userData.scaleBase || 1); }
         }
         /* 사거리 링 */
-        rangeRing.material.opacity = 0.16 + Math.sin(rig.t * 2.6) * 0.05;
+        rangeRing.material.opacity = 0.2 + Math.sin(rig.t * 2.6) * 0.04;
       },
       attack(kind){
         rig.attackT = 0; rig.attackKind = kind || 'slash';

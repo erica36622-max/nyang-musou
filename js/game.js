@@ -42,7 +42,7 @@ NH.Game = {
       NH.UI.el.mute.classList.toggle('off', !!NH.Progress.state.muted);
       NH.UI.el.auto.classList.toggle('on', NH.Input.autoHunt);
       NH.UI.el.auto.classList.toggle('off', !NH.Input.autoHunt);
-      NH.UI.el.autoState.textContent = NH.Input.autoHunt ? 'ON' : 'OFF';
+      const ast = document.getElementById('autoState'); if (ast) ast.textContent = NH.Input.autoHunt ? 'ON' : 'OFF';
       document.getElementById('title').classList.remove('hidden');
       document.body.classList.add('title-mode');
       document.getElementById('loading').classList.add('hidden');
