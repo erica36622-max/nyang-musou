@@ -37,7 +37,7 @@ html,body{height:100%;margin:0;background:#05060f;color:var(--txt);
   font-size:8px;letter-spacing:.6px;color:#cfd3ff;background:#241c5e;padding:0 4px;border-radius:6px}
 .bars{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
 .bar{position:relative;height:15px;border-radius:9px;background:rgba(6,8,24,.78);
-  border:1px solid rgba(255,255,255,.14);overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+  border:1px solid rgba(255,255,255,.14);overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.4);max-width:150px}
 .bar i{position:absolute;inset:0;width:100%;transform-origin:left;border-radius:9px;display:block;
   transition:transform .16s ease-out}
 .bar.hp i{background:linear-gradient(90deg,#ff4d6d,#ff86a3)}
@@ -157,8 +157,7 @@ html,body{height:100%;margin:0;background:#05060f;color:var(--txt);
   box-shadow:0 -14px 44px rgba(0,0,0,.7);animation:sheetIn .22s ease-out;padding-bottom:calc(var(--safe-b) + 2px)}
 @keyframes sheetIn{from{transform:translateY(30px);opacity:.4}to{transform:translateY(0);opacity:1}}
 .sheet-head{display:flex;align-items:center;gap:8px;padding:12px 14px 10px;border-bottom:1px solid var(--line)}
-.sheet-head h2{margin:0;font-family:Jua;font-size:19px;letter-spacing:.4px;flex:none}
-.sheet-wallet{display:flex;gap:8px;flex:1;justify-content:flex-end;font-size:11px;color:var(--dim);padding-right:4px}
+.sheet-head h2{margin:0;font-family:Jua;font-size:19px;letter-spacing:.4px;flex:none}.sheet-wallet{display:flex;gap:8px;flex:1;justify-content:flex-end;font-size:11px;color:var(--dim);padding-right:4px}
 .sheet-wallet b{color:#fff;font-size:11.5px}
 .close-btn{width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid var(--line);
   color:#fff;font-size:13px;display:grid;place-items:center;padding:0}

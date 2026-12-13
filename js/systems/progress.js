@@ -17,6 +17,7 @@ NH.Progress = {
     }
     return {
       v: 2, level: 1, xp: 0, gold: 120, blue: 3, gems: 300, wood: 0, ore: 0, apple: 0,
+      stone: 0, hardwood: 0, coconut: 0, wheat: 0, bread: 0,
       stats: { atk:1, hp:1, aspd:1, crit:1, critDmg:1, lifesteal:1, speed:1, bag:1, magnet:1, gold:1 },
       weapons: [starter], equipped: [starter.uid, null, null, null, null, null],
       traits,
@@ -54,6 +55,12 @@ NH.Progress = {
     s.blue = NH.Util.safeNum(raw.blue, 0);
     s.gems = NH.Util.safeNum(raw.gems, 300);
     s.wood = NH.Util.safeNum(raw.wood, 0);    s.ore = NH.Util.safeNum(raw.ore, 0);
+    s.stone = NH.Util.safeNum(raw.stone, 0);
+    s.hardwood = NH.Util.safeNum(raw.hardwood, 0);
+    s.coconut = NH.Util.safeNum(raw.coconut, 0);
+    s.wheat = NH.Util.safeNum(raw.wheat, 0);
+    s.bread = NH.Util.safeNum(raw.bread, 0);
+    s.apple = NH.Util.safeNum(raw.apple, 0);
     s.pity = NH.Util.safeInt(raw.pity, 0, 0, 999);
     s.pulls = NH.Util.safeInt(raw.pulls, 0, 0, 999999);
     /* 스탯 */
@@ -255,6 +262,11 @@ NH.Progress = {
     if (type === 'wood'){ s.wood += v; s.counters.wood += v; this.questEvent('wood', v); }
     else if (type === 'ore'){ s.ore += v; s.counters.ore += v; this.questEvent('ore', v); }
     else if (type === 'apple'){ s.apple = (s.apple || 0) + v; }
+    else if (type === 'stone'){ s.stone = (s.stone || 0) + v; }
+    else if (type === 'hardwood'){ s.hardwood = (s.hardwood || 0) + v; s.counters.wood += v; this.questEvent('wood', v); }
+    else if (type === 'coconut'){ s.coconut = (s.coconut || 0) + v; }
+    else if (type === 'wheat'){ s.wheat = (s.wheat || 0) + v; }
+    else if (type === 'bread'){ s.bread = (s.bread || 0) + v; }
     else s.gold += v;
     NH.UI.updateWallet();
   },

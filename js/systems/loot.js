@@ -41,9 +41,14 @@ NH.Loot = {
       /* --- 필드 채집물 --- */
       apple: { free: false, res: 'apple', val: 1, build: () => this._apple() },
       wood: { free: false, res: 'wood', val: 1, build: () => this._wood() },
-      stone: { free: false, bag: 'stone', val: 1, build: () => this._stone() },
+      stone: { free: false, res: 'stone', val: 1, build: () => this._stone() },
       ore: { free: false, res: 'ore', val: 1, build: () => this._ore() },
-      berry: { free: false, bag: 'berry', val: 1, build: () => this._berry() },
+      /* --- 6-1차: 3종 나무 · 밀밭 · 빵집 자원 --- */
+      hardwood: { free: false, res: 'hardwood', val: 1, beam: '#C79A5B', build: () => this._hardwood() },
+      coconut: { free: false, res: 'coconut', val: 1, build: () => this._coconut() },
+      wheat: { free: false, res: 'wheat', val: 1, beam: '#F2CE5A', build: () => this._wheatBundle() },
+      bread: { free: false, res: 'bread', val: 4, beam: '#FFB347', build: () => this._bread() },
+      berry: { free: false, res: 'berry', val: 1, build: () => this._berry() },
       shell: { free: false, bag: 'shell', val: 1, build: () => this._shell() },
       /* --- 성장 오브 --- */
       orb_orange: { free: false, bag: 'orb', val: 8, build: () => this._orb('#F97316', '#FDE68A', 1) },
@@ -98,6 +103,112 @@ NH.Loot = {
     twig.position.set(0.02, 0.11, 0); twig.rotation.z = 0.5; g.add(twig);
     return g;
   },
+  _hardwood(){
+    const g = new THREE.Group();
+    const bark = new THREE.Mesh(this._geo('hlog', () => new THREE.CylinderGeometry(0.13, 0.135, 0.5, 9)),
+      this._mat('#4E342E', { rough: 0.88, map: NH.Parts.tex('bark') }));
+    bark.rotation.z = Math.PI / 2; bark.castShadow = true; g.add(bark);
+    for (const s of [-1, 1]){
+      const face = new THREE.Mesh(this._geo('hlogFace', () => new THREE.CylinderGeometry(0.125, 0.125, 0.024, 12)),
+        this._mat('#C08A5A', { rough: 0.75 }));
+      face.rotation.z = Math.PI / 2; face.position.x = s * 0.256; g.add(face);
+      for (let i = 1; i <= 2; i++){
+        const ring = new THREE.Mesh(this._geo('hlogRing', () => new THREE.TorusGeometry(0.06, 0.008, 4, 12)), this._mat('#8D5A34'));
+        ring.rotation.y = Math.PI / 2; ring.position.x = s * 0.27;
+        ring.scale.setScalar(i);
+        g.add(ring);
+      }
+    }
+    /* 고급 목재 표시: 금속 띠 */
+    const band = new THREE.Mesh(this._geo('hlogBand', () => new THREE.TorusGeometry(0.145, 0.018, 5, 14)),
+      this._mat('#F0B429', { rough: 0.35, metal: 0.6, emissive: '#7a4a00', ei: 0.3 }));
+    band.rotation.y = Math.PI / 2; g.add(band);
+    const chip = new THREE.Mesh(this._geo('hchip', () => new THREE.BoxGeometry(0.1, 0.03, 0.05)), this._mat('#A9713F'));
+    chip.position.set(0.04, 0.14, 0.02); chip.rotation.y = 0.6; g.add(chip);
+    return g;
+  },
+
+  _coconut(){
+    const g = new THREE.Group();
+    const shell = new THREE.Mesh(this._geo('coco', () => new THREE.SphereGeometry(0.16, 12, 10)),
+      this._mat('#6D4322', { rough: 0.86, map: NH.Parts.tex('palmbark') }));
+    shell.position.y = 0.16; shell.scale.set(1, 1.05, 1); shell.castShadow = true; g.add(shell);
+    for (let i = 0; i < 3; i++){
+      const a = (i / 3) * Math.PI * 2;
+      const hole = new THREE.Mesh(this._geo('cocoHole', () => new THREE.SphereGeometry(0.028, 6, 5)), this._mat('#38200F'));
+      hole.position.set(Math.cos(a) * 0.05, 0.2, 0.145);
+      g.add(hole);
+    }
+    /* 섬유 다발 */
+    for (let i = 0; i < 4; i++){
+      const f = new THREE.Mesh(this._geo('cocoFiber', () => new THREE.ConeGeometry(0.02, 0.1, 4)), this._mat('#B08B5A'));
+      const a = (i / 4) * Math.PI * 2;
+      f.position.set(Math.cos(a) * 0.06, 0.32, Math.sin(a) * 0.06);
+      f.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5);
+      g.add(f);
+    }
+    /* 짚 받침 */
+    const bed = new THREE.Mesh(this._geo('cocoBed', () => new THREE.TorusGeometry(0.13, 0.022, 4, 12)), this._mat('#D9B36A', { rough: 0.8 }));
+    bed.position.y = 0.03; bed.rotation.x = Math.PI / 2; g.add(bed);
+    return g;
+  },
+
+  /* 3D 밀 다발 (노란 원기둥 묶음 + 빨간 끈) */
+  _wheatBundle(){
+    const g = new THREE.Group();
+    const stalkMat = this._mat('#EFC94C', { rough: 0.72, map: NH.Parts.tex('grain') });
+    const earMat = this._mat('#F7D96B', { rough: 0.68, emissive: '#7a5a10', ei: 0.08 });
+    const stalks = [[0, 0, 0, 0.1], [0.07, 0.02, 0.3, -0.12], [-0.07, -0.01, -0.24, 0.14], [0.02, 0.06, -0.1, 0.05]];
+    for (const s of stalks){
+      const st = new THREE.Mesh(this._geo('wheatStalk', () => new THREE.CylinderGeometry(0.022, 0.03, 0.52, 5)), stalkMat);
+      st.position.set(s[0], 0.26, s[1]); st.rotation.z = s[3]; st.rotation.x = s[2];
+      st.castShadow = true; g.add(st);
+      const ear = new THREE.Mesh(this._geo('wheatEar', () => new THREE.ConeGeometry(0.055, 0.19, 6)), earMat);
+      ear.position.set(s[0] - Math.sin(s[3]) * 0.28, 0.55, s[1] - Math.sin(s[2]) * 0.28);
+      ear.rotation.z = s[3]; ear.rotation.x = s[2];
+      g.add(ear);
+      for (let k = 0; k < 3; k++){
+        const awn = new THREE.Mesh(this._geo('wheatAwn', () => new THREE.BoxGeometry(0.007, 0.13, 0.007)), earMat);
+        const aa = (k / 3) * Math.PI * 2;
+        awn.position.set(s[0] - Math.sin(s[3]) * 0.36 + Math.cos(aa) * 0.03, 0.65, s[1] + Math.sin(aa) * 0.03);
+        awn.rotation.set(Math.sin(aa) * 0.3, 0, Math.cos(aa) * 0.3);
+        g.add(awn);
+      }
+    }
+    /* 빨간 끈 */
+    const tie = new THREE.Mesh(this._geo('wheatTie', () => new THREE.TorusGeometry(0.075, 0.018, 5, 12)),
+      this._mat('#DC2626', { rough: 0.6 }));
+    tie.position.y = 0.24; tie.rotation.x = Math.PI / 2; g.add(tie);
+    const knot = new THREE.Mesh(this._geo('wheatKnot', () => new THREE.BoxGeometry(0.05, 0.05, 0.03)), this._mat('#B91C1C'));
+    knot.position.set(0.08, 0.24, 0); g.add(knot);
+    return g;
+  },
+
+  /* 3D 식빵/바게트 (노릇한 껍질 + 윗면 칼집) */
+  _bread(){
+    const g = new THREE.Group();
+    const crust = this._mat('#C98A3E', { rough: 0.7, map: NH.Parts.tex('breadcrust') });
+    const crustTop = this._mat('#E0A657', { rough: 0.66, map: NH.Parts.tex('breadcrust') });
+    const body = new THREE.Mesh(this._geo('breadBody', () => new THREE.SphereGeometry(0.19, 14, 11)), crust);
+    body.position.y = 0.16; body.scale.set(1.45, 0.82, 1.0); body.castShadow = true; g.add(body);
+    const top = new THREE.Mesh(this._geo('breadTop', () => new THREE.SphereGeometry(0.17, 12, 9)), crustTop);
+    top.position.y = 0.22; top.scale.set(1.4, 0.55, 0.94); g.add(top);
+    /* 칼집 3줄 */
+    for (let i = 0; i < 3; i++){
+      const cut = new THREE.Mesh(this._geo('breadCut', () => new THREE.BoxGeometry(0.028, 0.03, 0.2)), this._mat('#F6DFAF', { rough: 0.6 }));
+      cut.position.set(-0.09 + i * 0.09, 0.27, 0);
+      cut.rotation.y = 0.5; cut.rotation.z = 0.1;
+      g.add(cut);
+    }
+    /* 밀가루 */
+    for (let i = 0; i < 3; i++){
+      const fl = new THREE.Mesh(this._geo('breadFlour', () => new THREE.SphereGeometry(0.022, 5, 4)), this._mat('#FFF6E0', { rough: 0.8 }));
+      fl.position.set((Math.random() - 0.5) * 0.2, 0.27, (Math.random() - 0.5) * 0.08);
+      g.add(fl);
+    }
+    return g;
+  },
+
   _stone(){
     const g = new THREE.Group();
     const m = this._mat('#94A3B8', { rough: 0.9 });
@@ -336,11 +447,15 @@ NH.Loot = {
     if (!this.defs[type]) type = 'stone';
     const mesh = this._make(type);
     mesh.position.set(pos.x + (Math.random() - 0.5) * 0.5, (pos.y || 0) + 0.9, pos.z + (Math.random() - 0.5) * 0.5);
-    mesh.rotation.set(Math.random(), Math.random() * 6, Math.random());
+    /* 수직 빛기둥(beam)이 기울지 않도록 Y축 회전만 준다 */
+    mesh.rotation.set(0, Math.random() * 6, 0);
+    /* 바닥 드롭 아이템을 1.55배 키워 멀리서도 또렷하게 */
+    mesh.scale.setScalar(1.55);
     if (mesh.parent) mesh.parent.remove(mesh);
     this.scene.add(mesh);
     const shadow = new THREE.Mesh(this.shadowGeo, this.shadowMat);
     shadow.rotation.x = -Math.PI / 2;
+    shadow.scale.setScalar(1.5);
     this.scene.add(shadow);
     const it = {
       type, value: value == null ? (this.defs[type].val || 1) : value,
@@ -350,11 +465,18 @@ NH.Loot = {
       free: !!this.defs[type].free, beam: this.defs[type].beam, extra: extra || null
     };
     if (it.beam){
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 3.2, 10, 1, true),
-        new THREE.MeshBasicMaterial({ color: it.beam, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-      beam.position.y = 1.4;
+      /* 수직 빛기둥 + 발밑 링 (바닥을 쓸지 않게 부모 회전과 분리) */
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 3.0, 10, 1, true),
+        new THREE.MeshBasicMaterial({ color: it.beam, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+      beam.position.y = 1.32;
+      beam.rotation.set(0, 0, 0);
       mesh.add(beam);
       it.beamMesh = beam;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.42, 16),
+        new THREE.MeshBasicMaterial({ color: it.beam, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = -0.18;
+      mesh.add(ring);
+      it.ringMesh = ring;
     }
     this.items.push(it);
     return it;
@@ -434,7 +556,7 @@ NH.Loot = {
       const gy = G(it.pos.x, it.pos.z);
       it.shadow.position.set(it.pos.x, gy + 0.03, it.pos.z);
       const h = Math.max(0, it.pos.y - gy);
-      it.shadow.scale.setScalar(Math.max(0.4, 1 - h * 0.5));
+      it.shadow.scale.setScalar(Math.max(0.55, 1.5 - h * 0.7));
       it.shadow.material.opacity = 0.3;
       if (it.beamMesh) it.beamMesh.material.opacity = 0.2 + Math.sin(it.t * 4) * 0.08;
       if (it.t > 60) this.remove(i);
@@ -445,7 +567,7 @@ NH.Loot = {
     if (performance.now() - this.lastFullWarn > 3500){
       this.lastFullWarn = performance.now();
       NH.Audio.bagFull();
-      NH.UI.toast('🎒 가방 가득 참! 마을에서 비우세요', 'warn');
+      /* 가방 가득 배너가 이미 떠 있으므로 토스트는 중복 생성하지 않는다 */
       NH.UI.bumpBag();
     }
   },
@@ -462,9 +584,9 @@ NH.Loot = {
     else if (it.type === 'gem_pink'){ NH.Progress.addGems(it.value); label = '+' + it.value + ' 보석'; }
     else if (it.type === 'blueprint'){ NH.Progress.addBlue(it.value); label = '+' + it.value + ' 청사진'; }
     else if (it.type === 'key_dungeon'){ st.keys = (st.keys || 0) + 1; label = '던전 열쇠'; }
-    else if (it.type === 'apple' || it.type === 'wood' || it.type === 'ore'){
-      /* 사과·목재·광석은 가방 칸을 쓰지 않고 자원창에 바로 쌓인다 (만땅이어도 획득) */
-      NH.Progress.addResource(it.type, it.value);
+    else if (def.res){
+      /* 사과·목재·단단한 목재·돌·광석·코코넛·밀·빵은 가방 칸을 쓰지 않고 자원창에 바로 쌓인다 */
+      NH.Progress.addResource(def.res, it.value);
       label = '+' + it.value + ' ' + (icon || '');
     } else if (it.extra && it.extra.heal){
       NH.Hero.heal(NH.Hero.maxHp * 0.15); label = '+HP';
@@ -481,7 +603,7 @@ NH.Loot = {
   },
 
   _icon(t){
-    const m = { apple: '🍎', wood: '🪵', ore: '🪨', stone: '🪨', berry: '🍒', shell: '🐚', gold: '🪙',
+    const m = { apple: '🍎', wood: '🪵', hardwood: '🪵', ore: '🪨', stone: '🪨', coconut: '🥥', wheat: '🌾', bread: '🍞', berry: '🍒', shell: '🐚', gold: '🪙',
       xp_gem: '✨', gem_pink: '💎', blueprint: '📜', key_dungeon: '🗝', jelly: '🫧', meat: '🍖',
       boss_core: '🔮', scroll_wpn: '📜', stone_blue: '🔷', crystal_green: '💚', trait_stone: '🧩',
       elixir: '🧪', hero_shard: '🏅', orb_orange: '🔸', orb_red: '🔴', orb_soul: '🟢', orb_white: '⚪' };

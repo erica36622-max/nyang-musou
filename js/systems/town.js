@@ -81,14 +81,57 @@ NH.Town = {
     const sy = NH.World.getGroundHeight(sx, sz) + 1.05;
     const mesh = this._meshFor(item.type);
     mesh.scale.setScalar(0.85);
-    mesh.position.set(hero.pos.x, (hero.pos.y || 0) + 1.0, hero.pos.z);
+    const from = new THREE.Vector3(hero.pos.x, (hero.pos.y || 0) + 1.0, hero.pos.z);
+    const to = new THREE.Vector3(sx, sy, sz);
+    mesh.traverse(o => { if (o.isMesh) o.castShadow = false; });
     NH.World.scene.add(mesh);
-    this.flying.push({
-      mesh, t: 0, dur: 0.42 + Math.random() * 0.12,
-      from: mesh.position.clone(), to: new THREE.Vector3(sx, sy, sz),
-      spin: (Math.random() - 0.5) * 10, type: item.type
+    /* 공통 2차 베지어 납품 비행 (0.28초 · bounceScale 1.18 · playPop) */
+    NH.Fly.add(mesh, from, to, {
+      dur: 0.28 + Math.random() * 0.06, spin: 9, pop: true,
+      bounce: NH.World.buildings.warehouse && NH.World.buildings.warehouse.mesh,
+      onArrive: () => {
+        mesh.scale.setScalar(0.6);
+        mesh.position.copy(to);
+        mesh.rotation.set(0, Math.random() * 6, 0);
+        NH.World.scene.add(mesh);
+        this.standItems.push({ mesh, t: 0 });
+        if (this.standItems.length > 7){
+          const old = this.standItems.shift();
+          NH.World.scene.remove(old.mesh);
+        }
+        NH.FX.spawnSparks(to.clone(), '#FFD166', 3, { speed: 1.4, up: 1.6, life: 0.3 });
+        this.spillCoins(to);
+      }
     });
     NH.Audio.pickup(1.1 + Math.random() * 0.3);
+  },
+
+  /* 빵 고가 정산 (납품소에서 bread → 골드) */
+  deliverBread(dt){
+    const s = NH.Progress.state;
+    if ((s.bread || 0) <= 0) return;
+    this.breadT = (this.breadT || 0) + dt;
+    if (this.breadT < 0.14) return;
+    this.breadT = 0;
+    s.bread--;
+    const gold = Math.round(45 * NH.Progress.goldMul());
+    NH.Progress.addGold(gold, true);
+    const st = NH.World.town.delivery.stand;
+    const to = new THREE.Vector3(st.x + (Math.random() - 0.5) * 1.2, NH.World.getGroundHeight(st.x, st.z) + 1.05, st.z + (Math.random() - 0.5) * 0.5);
+    let mesh;
+    try { mesh = NH.Loot.defs.bread.build(); } catch (e) { mesh = null; }
+    if (mesh){
+      mesh.scale.setScalar(0.8);
+      NH.World.scene.add(mesh);
+      const from = new THREE.Vector3(NH.Hero.pos.x, (NH.Hero.pos.y || 0) + 1.0, NH.Hero.pos.z);
+      NH.Fly.add(mesh, from, to, {
+        dur: 0.28, spin: 7,
+        onArrive: () => { NH.FX.spawnSparks(to.clone(), '#FFD166', 4, { speed: 1.6, up: 2, life: 0.3 }); }
+      });
+    }
+    NH.UI.floatText && NH.UI.floatText(new THREE.Vector3(NH.Hero.pos.x, (NH.Hero.pos.y || 0) + 1.6, NH.Hero.pos.z), '+' + gold + ' 골드', '#FFD166');
+    NH.UI.updateWallet();
+    NH.Audio.coin(1.15);
   },
 
   /* 납품 완료 정산 */
@@ -245,38 +288,8 @@ NH.Town = {
       if (!NH.Loot.bag.length && !this.flying.length && !this.doneT){ this.doneT = t; }
       if (this.doneT && t - this.doneT > 0.35){ this.doneT = 0; this.finishDelivery(); }
     }
-    /* 날아가는 물품 */
-    for (let i = this.flying.length - 1; i >= 0; i--){
-      const f = this.flying[i];
-      f.t += dt;
-      const k = Math.min(1, f.t / f.dur);
-      const ease = k * k * (3 - 2 * k);
-      f.mesh.position.x = f.from.x + (f.to.x - f.from.x) * ease;
-      f.mesh.position.z = f.from.z + (f.to.z - f.from.z) * ease;
-      f.mesh.position.y = f.from.y + (f.to.y - f.from.y) * ease + Math.sin(Math.PI * k) * 1.1;
-      f.mesh.rotation.y += f.spin * dt;
-      f.mesh.rotation.x += f.spin * 0.6 * dt;
-      if (k >= 1){
-        /* 진열대에 꽂힘 */
-        const m = f.mesh;
-        NH.World.scene.remove(m);
-        this.flying.splice(i, 1);
-        if (f.type !== 'build'){
-          m.scale.setScalar(0.6);
-          m.position.copy(f.to);
-          m.rotation.set(0, Math.random() * 6, 0);
-          NH.World.scene.add(m);
-          this.standItems.push({ mesh: m, t: 0 });
-          if (this.standItems.length > 7){
-            const old = this.standItems.shift();
-            NH.World.scene.remove(old.mesh);
-          }
-          NH.FX.spawnSparks(f.to.clone(), '#FFD166', 3, { speed: 1.4, up: 1.6, life: 0.3 });
-          /* 동전이 쏟아짐 */
-          this.spillCoins(f.to);
-        }
-      }
-    }
+    /* 날아가는 물품 — NH.Fly 공용 베지어가 처리 (안전용 정리만) */
+    this.flying = [];
     /* 진열대 물품 수명 */
     for (let i = this.standItems.length - 1; i >= 0; i--){
       const s = this.standItems[i];
@@ -305,6 +318,10 @@ NH.Town = {
     /* 납품소 존 진입 시 자동 납품 */
     if (!this.delivering && NH.Hero && !NH.Hero.dead && NH.Game.started){
       if (this.inZone(NH.World.town.delivery, 0) && NH.Loot.bag.length > 0) this.tryDelivery();
+    }
+    /* 빵 고가 정산 */
+    if (NH.Hero && !NH.Hero.dead && NH.Game.started && this.inZone(NH.World.town.delivery, 0.3)){
+      this.deliverBread(dt);
     }
   },
 

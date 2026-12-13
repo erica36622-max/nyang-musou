@@ -206,8 +206,16 @@ NH.FX = {
     const f = {
       el, pos: pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.4 + Math.random() * 0.4, 0)),
       life: opts.life || 0.7, max: opts.life || 0.7,
-      vy: opts.vy || 1.2, scale: opts.scale || 1
+      vy: opts.vy || 1.2, scale: opts.scale || 1, stackY: 0
     };
+    /* 같은 자리 알림이 뭉개지지 않게 기존 텍스트를 위로 밀어 올린다 */
+    for (const o of this.floaters){
+      if (Math.hypot(o.pos.x - f.pos.x, o.pos.z - f.pos.z) < 1.2 && o.life > 0.1){
+        o.stackY += 0.42;
+        o.life = Math.min(o.life, 0.5);
+        o.max = Math.max(0.12, o.max);
+      }
+    }
     this.floaters.push(f);
   },
 
@@ -320,7 +328,7 @@ NH.FX = {
       f.vy *= 0.96;
       const v = f.pos.clone().project(cam);
       if (v.z > 1){ f.el.style.opacity = '0'; continue; }
-      const x = NH.Util.clamp((v.x * 0.5 + 0.5) * 100, 6, 94), y = NH.Util.clamp((-v.y * 0.5 + 0.5) * 100, 12, 88);
+      const x = NH.Util.clamp((v.x * 0.5 + 0.5) * 100, 6, 94), y = NH.Util.clamp((-v.y * 0.5 + 0.5) * 100, 12, 88) - (f.stackY || 0) * 4;
       const k = 1 - f.life / f.max;
       const s = f.scale * (1 + 0.25 * Math.max(0, 0.35 - k) * 3 - 0.1 * k);
       f.el.style.left = x.toFixed(2) + '%';

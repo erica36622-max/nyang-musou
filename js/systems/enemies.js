@@ -474,8 +474,13 @@ NH.Enemies = {
       for (let i = 0; i < m.n; i++){
         const a = (idx / total) * Math.PI * 2 + Math.random() * 0.5;
         const rr = d.r * (0.35 + Math.random() * 0.5);
-        const x = d.x + Math.cos(a) * rr;
-        const z = d.z + Math.sin(a) * rr;
+        let x = d.x + Math.cos(a) * rr;
+        let z = d.z + Math.sin(a) * rr;
+        /* 계단·진입로 구역에는 몹을 세우지 않는다 */
+        if (NH.World.isInStairZone(x, z)){
+          x += (x >= (d.x) ? 1 : -1) * 4.2;
+          z += (z >= d.z ? 1 : -1) * 1.6;
+        }
         const e = new NH.Enemy(def, camp.zone, x, z, {
           isElite: !!m.elite, hpMul: m.hp, dmgMul: m.dmg, camp
         });

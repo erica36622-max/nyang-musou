@@ -42,6 +42,46 @@ NH.Construction = {
           NH.Town.unlockStatue();
           NH.Progress.questEvent('build', 1);
         }
+      },
+      {
+        id: 'wheatfield',
+        label: '밀밭 부지',
+        color: '#F2CE5A',
+        r: 3.5,
+        cost: [['wood', 10]],
+        icon: 'wheat',
+        onComplete: (pad) => {
+          const s = NH.Progress.state;
+          s.landmarks = s.landmarks || {};
+          s.landmarks.wheatfield = 1;
+          const f = NH.Farm && NH.Farm.spawnField();
+          if (f && f.patch){
+            f.patch.scale.setScalar(0.01);
+            pad.bounce = { mesh: f.patch, t: 0, dur: 0.75 };
+          }
+          NH.Progress.questEvent('build', 1);
+          NH.UI.toast('🌾 밀밭 완공! 칼을 휘둘러 밀을 수확하세요 (10초마다 재생)', 'gold');
+        }
+      },
+      {
+        id: 'bakery',
+        label: '빵집 부지',
+        color: '#FFB347',
+        r: 2.7,
+        cost: [['wood', 15], ['stone', 10]],
+        icon: 'bread',
+        onComplete: (pad) => {
+          const s = NH.Progress.state;
+          s.landmarks = s.landmarks || {};
+          s.landmarks.bakery = 1;
+          const b = NH.Farm && NH.Farm.spawnBakery();
+          if (b){
+            b.group.scale.setScalar(0.01);
+            pad.bounce = { mesh: b.group, t: 0, dur: 0.8 };
+          }
+          NH.Progress.questEvent('build', 1);
+          NH.UI.toast('🍞 빵집 완공! 투입존에 서면 밀 3개로 빵 1개를 구워요', 'gold');
+        }
       }
     ];
   },
@@ -68,6 +108,8 @@ NH.Construction = {
   isComplete(def){
     if (def.id === 'forge') return (NH.Progress.state.buildings.forge || 0) > 0;
     if (def.id === 'statue') return !!(NH.Progress.state.landmarks && NH.Progress.state.landmarks.statue);
+    if (def.id === 'wheatfield') return !!(NH.Progress.state.landmarks && NH.Progress.state.landmarks.wheatfield);
+    if (def.id === 'bakery') return !!(NH.Progress.state.landmarks && NH.Progress.state.landmarks.bakery);
     return false;
   },
 
@@ -80,6 +122,10 @@ NH.Construction = {
       if (def.id === 'forge'){
         const b = NH.World.buildings.forge;
         pos = b ? { x: b.x, z: b.z } : { x: -3.9, z: 2.7 };
+      } else if (def.id === 'wheatfield'){
+        pos = { x: NH.World.farm.wheat.x, z: NH.World.farm.wheat.z };
+      } else if (def.id === 'bakery'){
+        pos = { x: NH.World.farm.bakery.x, z: NH.World.farm.bakery.z };
       } else {
         const p = NH.World.town && NH.World.town.pad;
         pos = p ? { x: p.x, z: p.z } : { x: 2.55, z: -4.35 };
@@ -87,6 +133,7 @@ NH.Construction = {
       const y = NH.World.getGroundHeight(pos.x, pos.z);
       const mesh = NH.Props.buildPad(def.color, def.icon);
       mesh.position.set(pos.x, y + 0.02, pos.z);
+      if (def.id === 'wheatfield' || def.id === 'bakery') mesh.scale.setScalar(1.9 / 1.35);
       NH.World.scene.add(mesh);
       /* 진행 게이지 링 */
       const arcMat = new THREE.MeshBasicMaterial({ color: def.color, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -129,7 +176,7 @@ NH.Construction = {
     }
     return '완료';
   },
-  resName(k){ return k === 'wood' ? '통나무' : k === 'blue' ? '청사진' : k === 'ore' ? '광석' : k; },
+  resName(k){ return k === 'wood' ? '통나무' : k === 'blue' ? '청사진' : k === 'ore' ? '광석' : k === 'stone' ? '돌' : k; },
 
   /* 재료 1개 납품 */
   step(pad){
@@ -157,20 +204,25 @@ NH.Construction = {
     const hero = NH.Hero;
     let mesh;
     try {
-      const type = kind === 'wood' ? 'wood' : kind === 'blue' ? 'stone_blue' : 'ore';
+      const type = kind === 'wood' ? 'wood' : kind === 'blue' ? 'stone_blue' : kind === 'stone' ? 'stone' : 'ore';
       mesh = NH.Loot.defs[type].build();
     } catch (e){
       mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.42, 8), NH.Parts.clay('#8B5A2B'));
     }
     mesh.traverse(o => { if (o.isMesh) o.castShadow = false; });
-    mesh.position.set(hero.pos.x, (hero.pos.y || 0) + 1.0, hero.pos.z);
     mesh.scale.setScalar(0.9);
+    const from = new THREE.Vector3(hero.pos.x, (hero.pos.y || 0) + 1.0, hero.pos.z);
+    const to = new THREE.Vector3(pad.x + (Math.random() - 0.5) * 0.9, pad.y + 0.5, pad.z + (Math.random() - 0.5) * 0.9);
     NH.World.scene.add(mesh);
-    this.fly.push({
-      mesh, t: 0, dur: 0.42,
-      from: mesh.position.clone(),
-      to: new THREE.Vector3(pad.x + (Math.random() - 0.5) * 0.9, pad.y + 0.5, pad.z + (Math.random() - 0.5) * 0.9),
-      pad, kind
+    /* 공통 2차 베지어 · 0.28초 · 도착 시 bounceScale 1.18 + playPop */
+    NH.Fly.add(mesh, from, to, {
+      dur: 0.28, spin: 9, bounce: pad.mesh,
+      onArrive: () => {
+        const at = new THREE.Vector3(to.x, pad.y + 0.15, to.z);
+        NH.FX.spawnSparks(at, kind === 'wood' ? '#C8A06A' : kind === 'blue' ? '#93C5FD' : '#CBD5E1', 6, { speed: 2.2, up: 2.6, life: 0.4 });
+        NH.FX.spawnDebris(at, kind === 'wood' ? '#8B5A2B' : '#94A3B8', 3, { size: 0.7 });
+        pad.bump = 1;
+      }
     });
     pad.sndN = (pad.sndN || 0) + 1;
     NH.Audio.wood && NH.Audio.wood();
@@ -227,37 +279,20 @@ NH.Construction = {
       }
       if (!pad.done && this.delivered(pad.def) >= this.total(pad.def)) this.complete(pad);
     }
-    /* 날아가는 통나무 */
-    for (let i = this.fly.length - 1; i >= 0; i--){
-      const f = this.fly[i];
-      f.t += dt;
-      const k = Math.min(1, f.t / f.dur);
-      const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      f.mesh.position.x = f.from.x + (f.to.x - f.from.x) * ease;
-      f.mesh.position.z = f.from.z + (f.to.z - f.from.z) * ease;
-      f.mesh.position.y = f.from.y + (f.to.y - f.from.y) * ease + Math.sin(Math.PI * k) * 1.6;
-      f.mesh.rotation.x += dt * 9;
-      f.mesh.rotation.y += dt * 5;
-      if (k >= 1){
-        NH.World.scene.remove(f.mesh);
-        this.fly.splice(i, 1);
-        /* 착지: 먼지 + 별빛 */
-        const at = new THREE.Vector3(f.to.x, f.pad.y + 0.15, f.to.z);
-        NH.FX.spawnSparks(at, f.kind === 'wood' ? '#C8A06A' : f.kind === 'blue' ? '#93C5FD' : '#CBD5E1', 6, { speed: 2.2, up: 2.6, life: 0.4 });
-        NH.FX.spawnDebris(at, f.kind === 'wood' ? '#8B5A2B' : '#94A3B8', 3, { size: 0.7 });
-        f.pad.bump = 1;
-      }
-    }
+    /* 날아가는 통나무 — NH.Fly 공용 베지어가 처리 (여기는 안전용 정리만) */
+    this.fly = [];
     /* 완공 바운스 */
     for (const pad of this.pads){
       if (!pad.bounce) continue;
       pad.bounce.t += dt;
-      const k = Math.min(1, pad.bounce.t / 0.75);
+      const dur = pad.bounce.dur || 0.75;
+      const k = Math.min(1, pad.bounce.t / dur);
       let sc;
       if (k < 0.55) sc = 1.15 * (k / 0.55);
       else sc = 1.15 - 0.15 * ((k - 0.55) / 0.45);
-      pad.bounce.mesh.scale.setScalar(Math.max(0.01, sc));
-      if (k >= 1){ pad.bounce.mesh.scale.setScalar(1); pad.bounce = null; }
+      const base = pad.bounce.base == null ? 1 : pad.bounce.base;
+      pad.bounce.mesh.scale.setScalar(Math.max(0.01, sc * base));
+      if (k >= 1){ pad.bounce.mesh.scale.setScalar(base); pad.bounce = null; }
     }
   },
 

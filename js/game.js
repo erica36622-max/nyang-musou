@@ -188,7 +188,19 @@ NH.Game = {
     bossNow(){ const z = NH.Hero.pos.z > -34 ? 1 : NH.Hero.pos.z > -68 ? 2 : 3; return NH.Enemies.spawnBoss(z); },
     teleport(x, z){ NH.Hero.pos.set(x, NH.World.getGroundHeight(x, z), z); NH.Hero.rig.root.position.set(x, NH.Hero.pos.y, z); },
     fillBag(){ const cap = NH.Progress.bagCap(); while (NH.Loot.bag.length < cap) NH.Loot.bag.push({ type: 'stone', value: 5, bag: 'stone' }); NH.UI.updateBag(); },
-    state(){ return NH.Progress.state; }
+    state(){ return NH.Progress.state; },
+    give(k, n){ NH.Progress.addResource(k, n == null ? 20 : n); },
+    buildFarm(){
+      const s = NH.Progress.state;
+      s.landmarks = s.landmarks || {};
+      s.landmarks.wheatfield = 1; s.landmarks.bakery = 1;
+      NH.Farm.spawnField(); NH.Farm.spawnBakery();
+      NH.Construction.init();
+      NH.Progress.save();
+      return { field: !!NH.Farm.field, bakery: !!NH.Farm.bake };
+    },
+    goFarm(x, z){ this.teleport(x == null ? NH.World.farm.wheat.x - 5 : x, z == null ? NH.World.farm.wheat.z : z); },
+    nodeAt(kind){ return NH.World.nodes.filter(n => !kind || n.kind === kind).map(n => ({ kind: n.kind, x: n.x, z: n.z, state: n.state, prog: n.growthProgress })); }
   }
 };
 

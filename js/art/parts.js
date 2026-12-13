@@ -147,6 +147,91 @@ NH.Parts = {
         g.fillStyle = 'rgba(255,255,255,' + (0.1 + Math.random() * 0.25) + ')';
         g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 3, 0, 6.3); g.fill();
       }
+    } else if (kind === 'brick'){
+      /* 벽돌 줄눈 */
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+      const bh = 20, bw = 42;
+      for (let row = 0; row < 8; row++){
+        const y = row * bh;
+        const off = (row % 2) * (bw / 2);
+        for (let col = -1; col < 5; col++){
+          const x = col * bw + off;
+          g.fillStyle = row % 2 ? 'rgba(120,70,45,0.10)' : 'rgba(255,236,214,0.18)';
+          g.fillRect(x + 2, y + 2, bw - 4, bh - 4);
+          g.strokeStyle = 'rgba(70,40,25,0.30)';
+          g.lineWidth = 2.4;
+          g.strokeRect(x + 1, y + 1, bw - 2, bh - 2);
+        }
+      }
+      for (let i = 0; i < 90; i++){
+        g.fillStyle = 'rgba(60,35,20,' + (0.03 + Math.random() * 0.09) + ')';
+        g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 3, 0, 6.3); g.fill();
+      }
+    } else if (kind === 'pine'){
+      /* 솔잎 결 (가는 바늘선) */
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 240; i++){
+        const x = Math.random() * 128, y = Math.random() * 128;
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
+        const len = 6 + Math.random() * 12;
+        g.strokeStyle = Math.random() > 0.5 ? 'rgba(20,60,45,0.22)' : 'rgba(255,255,255,0.28)';
+        g.lineWidth = 1 + Math.random() * 1.4;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke();
+      }
+    } else if (kind === 'palmbark'){
+      /* 야자수 둥근 마디 결 */
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+      for (let row = 0; row < 9; row++){
+        const y = row * 15 + 4;
+        g.strokeStyle = 'rgba(80,50,25,' + (0.16 + Math.random() * 0.14) + ')';
+        g.lineWidth = 2 + Math.random() * 2;
+        g.beginPath();
+        for (let x = 0; x <= 128; x += 8) g.lineTo(x, y + Math.sin(x * 0.16 + row) * 1.8);
+        g.stroke();
+      }
+      for (let i = 0; i < 40; i++){
+        g.fillStyle = 'rgba(255,240,210,' + (0.08 + Math.random() * 0.16) + ')';
+        g.fillRect(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 6, 1 + Math.random() * 2);
+      }
+    } else if (kind === 'grain'){
+      /* 밀 이삭 결 */
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 130; i++){
+        const x = Math.random() * 128, y = Math.random() * 128;
+        g.strokeStyle = Math.random() > 0.5 ? 'rgba(190,140,40,0.22)' : 'rgba(255,255,255,0.35)';
+        g.lineWidth = 1 + Math.random();
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 5, y + 7 + Math.random() * 9); g.stroke();
+      }
+      for (let i = 0; i < 60; i++){
+        g.fillStyle = 'rgba(120,85,25,' + (0.06 + Math.random() * 0.1) + ')';
+        g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 2.4, 0, 6.3); g.fill();
+      }
+    } else if (kind === 'breadcrust'){
+      /* 식빵 노릇한 껍질 */
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 260; i++){
+        g.fillStyle = Math.random() > 0.5 ? 'rgba(150,90,30,0.14)' : 'rgba(255,240,200,0.22)';
+        g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 3.2, 0, 6.3); g.fill();
+      }
+    } else if (kind === 'soil'){
+      /* 밭이랑 흙 결 */
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+      for (let row = 0; row < 6; row++){
+        const y = row * 22 + 8;
+        g.strokeStyle = 'rgba(70,45,25,0.30)';
+        g.lineWidth = 5;
+        g.beginPath();
+        for (let x = 0; x <= 128; x += 10) g.lineTo(x, y + Math.sin(x * 0.1 + row * 1.7) * 2.4);
+        g.stroke();
+        g.strokeStyle = 'rgba(255,230,190,0.16)'; g.lineWidth = 1.6;
+        g.beginPath();
+        for (let x = 0; x <= 128; x += 10) g.lineTo(x, y - 4 + Math.sin(x * 0.1 + row * 1.7) * 2.4);
+        g.stroke();
+      }
+      for (let i = 0; i < 200; i++){
+        g.fillStyle = Math.random() > 0.6 ? 'rgba(40,25,12,0.22)' : 'rgba(255,235,200,0.14)';
+        g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 2.6, 0, 6.3); g.fill();
+      }
     } else {
       /* 흙길 */
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);

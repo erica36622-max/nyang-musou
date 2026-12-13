@@ -153,15 +153,17 @@ NH.Cat = {
     return g;
   },
 
-  build(){
+  build(opts){
+    const o = opts || {};
+    const NPC = !!o.npc;
     const root = new THREE.Group();
-    const cream = '#FFF0D9', shade = '#F4D6B6', inner = '#FFC6D4', pink = '#FF9EC0';
+    const cream = o.fur || '#FFF0D9', shade = o.furDark || '#F4D6B6', inner = '#FFC6D4', pink = '#FF9EC0';
     const creamMat = NH.Parts.clay(cream, { roughness: 0.62, metalness: 0.03 });
     const shadeMat = NH.Parts.clay(shade, { roughness: 0.66 });
     const navyMat = NH.Parts.clay('#2c3163', { roughness: 0.72 });
     const goldMat = NH.Parts.clay('#ffcf5c', { roughness: 0.42, metalness: 0.35 });
     const eyeMat = NH.Parts.clay('#2a2440', { roughness: 0.32 });
-    const whiteMat = NH.Parts.clay('#ffffff', { roughness: 0.4, emissive: '#ffffff', emissiveIntensity: 0.15 });
+    const whiteMat = NH.Parts.clay('#ffffff', { roughness: 0.4, emissive: '#ffffff', emissiveIntensity: NPC ? 0 : 0.15 });
     const pinkMat = NH.Parts.clay(inner, { roughness: 0.6 });
     const starMat = NH.Parts.clay('#ffd166', { roughness: 0.35, metalness: 0.4, emissive: '#ffd166', emissiveIntensity: 0.35 });
 
@@ -187,17 +189,21 @@ NH.Cat = {
     hip.position.set(0, -0.2, 0); hip.scale.set(1.02, 0.7, 0.96);
     bodyG.add(hip);
 
-    /* 가슴 별 배지 */
-    const badge = NH.Parts.star(0.09, starMat, 0.03);
-    badge.position.set(0, 0.21, 0.27);
-    bodyG.add(badge);
+    /* 가슴 별 배지 (플레이어 전용) */
+    if (!NPC){
+      const badge = NH.Parts.star(0.09, starMat, 0.03);
+      badge.position.set(0, 0.21, 0.27);
+      bodyG.add(badge);
+    }
 
-    /* 허리 벨트 + 금 버클 */
-    const belt = NH.Parts.torus(0.305, 0.038, NH.Parts.clay('#4a3b2a', { roughness: 0.8 }), 20);
-    belt.position.y = -0.02; belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.94, 1);
-    bodyG.add(belt);
-    const buckle = NH.Parts.box(0.115, 0.1, 0.05, goldMat);
-    buckle.position.set(0, -0.02, 0.29); bodyG.add(buckle);
+    /* 허리 벨트 + 금 버클 (플레이어 전용) */
+    if (!NPC){
+      const belt = NH.Parts.torus(0.305, 0.038, NH.Parts.clay('#4a3b2a', { roughness: 0.8 }), 20);
+      belt.position.y = -0.02; belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.94, 1);
+      bodyG.add(belt);
+      const buckle = NH.Parts.box(0.115, 0.1, 0.05, goldMat);
+      buckle.position.set(0, -0.02, 0.29); bodyG.add(buckle);
+    }
 
     /* ---- 목 털 (머리-몸통 이음새 가림) ---- */
     const ruff = NH.Parts.sph(0.27, creamMat, 16);
@@ -262,9 +268,11 @@ NH.Cat = {
     const earRi = NH.Parts.cone(0.085, 0.18, pinkMat, 10); earRi.position.set(0, 0.1, 0.055); earR.add(earRi);
     earR.rotation.z = -0.24; headG.add(earR);
 
-    /* 왕관 장식(작은 별) */
-    const halo = NH.Parts.torus(0.2, 0.018, goldMat, 20);
-    halo.position.set(0, 0.24, -0.02); halo.rotation.x = 1.25; headG.add(halo);
+    /* 왕관 장식(작은 별) — 플레이어 전용 */
+    if (!NPC){
+      const halo = NH.Parts.torus(0.2, 0.018, goldMat, 20);
+      halo.position.set(0, 0.24, -0.02); halo.rotation.x = 1.25; headG.add(halo);
+    }
 
     /* ---- 팔 (캡슐 3단 + 둥근 앞발) ---- */
     const armL = new THREE.Group(); armL.position.set(-0.31, 0.2, 0.02);
@@ -282,9 +290,11 @@ NH.Cat = {
     const pawR = NH.Parts.capsule(0.098, 0.05, creamMat, 10);
     pawR.position.set(0, -0.32, 0.05); pawR.rotation.x = Math.PI / 2; armR.add(pawR);
     armR.rotation.z = -0.24; bodyG.add(armR);
-    /* 어깨 갑옷 */
-    const padL = NH.Parts.sph(0.12, goldMat, 12); padL.position.set(-0.28, 0.22, 0); padL.scale.set(1, 0.68, 1); bodyG.add(padL);
-    const padR = NH.Parts.sph(0.12, goldMat, 12); padR.position.set(0.28, 0.22, 0); padR.scale.set(1, 0.68, 1); bodyG.add(padR);
+    /* 어깨 갑옷 (플레이어 전용) */
+    if (!NPC){
+      const padL = NH.Parts.sph(0.12, goldMat, 12); padL.position.set(-0.28, 0.22, 0); padL.scale.set(1, 0.68, 1); bodyG.add(padL);
+      const padR = NH.Parts.sph(0.12, goldMat, 12); padR.position.set(0.28, 0.22, 0); padR.scale.set(1, 0.68, 1); bodyG.add(padR);
+    }
 
     /* 무기 소켓 (오른손) — 앞발 위치에 고정 */
     const socket = new THREE.Group();
@@ -306,8 +316,10 @@ NH.Cat = {
     footR.position.set(0, -0.325, 0.055); footR.rotation.x = Math.PI / 2; legR.add(footR);
     root.add(legR);
 
-    /* ---- 망토 (목 뒤 바깥 피벗 · 항상 뒤쪽으로 기울어짐) ---- */
-    const capePivot = new THREE.Group();
+    /* ---- 망토 (목 뒤 바깥 피벗 · 항상 뒤쪽으로 기울어짐) — 플레이어 전용 ---- */
+    let cape = null, capeOutline = null, capePivot = null, capeBase = null, mantle = null;
+    if (!NPC){
+    capePivot = new THREE.Group();
     capePivot.position.set(0, 0.46, -0.36);
     bodyG.add(capePivot);
     const CAPE_W = 0.86, CAPE_H = 0.92;
@@ -337,27 +349,28 @@ NH.Cat = {
     const capeMat = new THREE.MeshStandardMaterial({
       map: this.capeTexture(), roughness: 0.82, metalness: 0.02, side: THREE.DoubleSide
     });
-    const cape = new THREE.Mesh(capeGeo, capeMat);
+    cape = new THREE.Mesh(capeGeo, capeMat);
     cape.castShadow = true;
     cape.userData.noOutline = true;
     capePivot.add(cape);
     /* 망토 검은 외곽선 (살짝 키운 백페이스) */
-    const capeOutline = new THREE.Mesh(capeGeo, NH.Parts.outlineMat());
+    capeOutline = new THREE.Mesh(capeGeo, NH.Parts.outlineMat());
     capeOutline.scale.set(1.035, 1.02, 1.0);
     capeOutline.position.z = -0.012;
     capeOutline.userData.noOutline = true;
     capePivot.add(capeOutline);
     capePivot.rotation.x = 0.44;
-    const capeBase = capeGeo.attributes.position.array.slice(0);
+    capeBase = capeGeo.attributes.position.array.slice(0);
     /* 망토 걸이 (어깨 망토 + 금 장식) */
     const mantleMat = NH.Parts.clay('#2b2f63', { roughness: 0.8 });
-    const mantle = NH.Parts.sph(0.335, mantleMat, 14);
+    mantle = NH.Parts.sph(0.335, mantleMat, 14);
     mantle.position.set(0, 0.42, -0.02); mantle.scale.set(1.02, 0.44, 1.0);
     mantle.userData.noOutline = true;
     bodyG.add(mantle);
     const clasp = NH.Parts.torus(0.11, 0.022, goldMat, 12);
     clasp.position.set(0, 0.5, -0.24); clasp.rotation.x = 1.2;
     bodyG.add(clasp);
+    }
 
     /* ---- 꼬리 (하나의 매끈한 곡선 튜브) ---- */
     const tailRoot = new THREE.Group();
@@ -526,19 +539,21 @@ NH.Cat = {
         tailRoot.rotation.y = Math.sin(rig.t * 1.7) * 0.09;
         tailRoot.rotation.x = 0.04 + Math.sin(rig.t * 1.35) * 0.06;
         /* 망토: 20~35° 범위에서만 기울고, 천은 항상 바깥(+z)으로만 부풀어 몸통을 뚫지 않음 */
-        const tilt = 0.44 + Math.sin(rig.t * 1.6) * 0.05 + sp * 0.06;
-        rig.capeTilt = Math.min(0.61, Math.max(0.36, tilt));
-        capePivot.rotation.x = rig.capeTilt;
-        const pos = cape.geometry.attributes.position;
-        const arr = pos.array;
-        for (let i = 0; i < arr.length; i += 3){
-          const bx = capeBase[i], by = capeBase[i + 1];
-          const fall = Math.max(0, -by) / 0.92;
-          const wave = Math.sin(rig.t * 5.2 + bx * 4.5 + fall * 3.2);
-          arr[i + 2] = (0.022 + 0.042 * wave) * (0.18 + fall) + sp * 0.05 * fall;
-          arr[i + 1] = by - Math.abs(wave) * 0.018 * fall;
+        if (capePivot && cape){
+          const tilt = 0.44 + Math.sin(rig.t * 1.6) * 0.05 + sp * 0.06;
+          rig.capeTilt = Math.min(0.61, Math.max(0.36, tilt));
+          capePivot.rotation.x = rig.capeTilt;
+          const pos = cape.geometry.attributes.position;
+          const arr = pos.array;
+          for (let i = 0; i < arr.length; i += 3){
+            const bx = capeBase[i], by = capeBase[i + 1];
+            const fall = Math.max(0, -by) / 0.92;
+            const wave = Math.sin(rig.t * 5.2 + bx * 4.5 + fall * 3.2);
+            arr[i + 2] = (0.022 + 0.042 * wave) * (0.18 + fall) + sp * 0.05 * fall;
+            arr[i + 1] = by - Math.abs(wave) * 0.018 * fall;
+          }
+          pos.needsUpdate = true;
         }
-        pos.needsUpdate = true;
         /* ---------- 수영 모션 (0.15초 부드럽게 전환) ---------- */
         rig.swimK = NH.Util.lerp(rig.swimK || 0, st.swimming ? 1 : 0, Math.min(1, dt / 0.15));
         const sk = rig.swimK;
@@ -558,7 +573,7 @@ NH.Cat = {
           legR.rotation.x = NH.Util.lerp(legR.rotation.x, 0.6 + Math.sin(ph) * kick, sk);
           tailRoot.rotation.y = Math.sin(ph * 0.8) * 0.45 * sk;
           tailRoot.rotation.x = NH.Util.lerp(tailRoot.rotation.x, -0.4, sk);
-          capePivot.rotation.x = NH.Util.lerp(rig.capeTilt, 1.15, sk);
+          if (capePivot) capePivot.rotation.x = NH.Util.lerp(rig.capeTilt, 1.15, sk);
         } else {
           headG.rotation.x = NH.Util.lerp(headG.rotation.x, 0, Math.min(1, dt * 8));
         }

@@ -225,8 +225,8 @@ NH.Hero = {
       }
     }
     if (this.slowT > 0) target.multiplyScalar(0.55);
-    /* 물속 이동 속도 */
-    if (this.swimming) target.multiplyScalar(0.78);
+    /* 물속 이동 속도 (기본의 80%) */
+    if (this.swimming) target.multiplyScalar(0.8);
     else if (this.wading) target.multiplyScalar(0.85);
 
     /* 대시 */
@@ -247,7 +247,11 @@ NH.Hero = {
     if (this.dashT > 0){
       this.dashT -= dt;
       target.copy(this.dashDir).multiplyScalar(this.speed * (this.swimming ? 2.4 : 3.2));
+      /* 대시 잔상 2~3개 */
+      this.ghostT = (this.ghostT || 0) - dt;
+      if (this.ghostT <= 0){ this.ghostT = 0.055; this.spawnGhost(); }
     }
+    this.updateGhosts(dt);
     NH.Input.dash = false;
 
     const accel = mag > 0.02 ? 18 : 22;
@@ -261,7 +265,6 @@ NH.Hero = {
     const stepX = this.vel.x * dt, stepZ = this.vel.z * dt;
     NH.World.resolve(this.pos, this.radius, stepX, stepZ);
     const gy = NH.World.getGroundHeight(this.pos.x, this.pos.z);
-    this.pos.y = gy;
 
     /* ---------- 바다: 물깊이 · 수영 3단계 ---------- */
     const W = NH.World;
@@ -276,15 +279,29 @@ NH.Hero = {
       NH.FX.ring(new THREE.Vector3(this.pos.x, waterY + 0.03, this.pos.z), '#d8f6ff', { to: 2.6, life: 0.5, from: 0.2 });
       NH.FX.spawnSparks(new THREE.Vector3(this.pos.x, waterY + 0.1, this.pos.z), '#ffffff', 16, { speed: 3, up: 4, life: 0.5 });
     }
+    /* 물에서 육지로 올라올 때 물방울 */
+    if (wasSwimming && !this.swimming){
+      NH.FX.spawnSparks(new THREE.Vector3(this.pos.x, waterY + 0.12, this.pos.z), '#e8fbff', 14, { speed: 3.2, up: 4.4, life: 0.55 });
+      NH.FX.ring(new THREE.Vector3(this.pos.x, waterY + 0.03, this.pos.z), '#d8f6ff', { to: 2.0, life: 0.45, from: 0.15 });
+      NH.FX.spawnDebris(new THREE.Vector3(this.pos.x, waterY + 0.1, this.pos.z), '#cfefff', 4, { size: 0.6 });
+    }
     if (this.swimming){
-      this.rig.root.position.y = waterY - 0.35 + Math.sin(elapsed * 3.8) * 0.06;
+      /* 수면에 뜨기: Y = WATER_Y - 0.15 로 부드럽게 고정 (해저면으로 가라앉지 않음) */
+      this.pos.y = NH.Util.lerp(this.pos.y, waterY - 0.15, Math.min(1, dt * 9));
+      this.rig.root.position.set(this.pos.x, this.pos.y + Math.sin(elapsed * 3.8) * 0.05, this.pos.z);
       this.wakeT = (this.wakeT || 0) - dt;
       if (this.wakeT <= 0){
         this.wakeT = this.moving ? 0.12 : 0.4;
         NH.FX.ring(new THREE.Vector3(this.pos.x, waterY + 0.02, this.pos.z), '#e8fbff', { to: this.moving ? 2.2 : 1.5, life: 0.55, from: 0.25, fade: 0.7 });
-        if (this.moving) NH.FX.spawnSparks(new THREE.Vector3(this.pos.x, waterY + 0.05, this.pos.z), '#ffffff', 3, { speed: 1.6, up: 2.2, life: 0.4 });
+        if (this.moving){
+          NH.FX.spawnSparks(new THREE.Vector3(this.pos.x, waterY + 0.05, this.pos.z), '#ffffff', 3, { speed: 1.6, up: 2.2, life: 0.4 });
+          /* 수면 파장 리플 */
+          NH.FX.ring(new THREE.Vector3(this.pos.x - this.vel.x * 0.06, waterY + 0.015, this.pos.z - this.vel.z * 0.06), '#bfe9ff', { to: 1.6, life: 0.7, from: 0.2, fade: 0.5 });
+          if (Math.random() < 0.5) NH.FX.spawnSparks(new THREE.Vector3(this.pos.x + (Math.random() - 0.5) * 0.4, waterY + 0.08, this.pos.z + (Math.random() - 0.5) * 0.4), '#ffffff', 1, { speed: 0.8, up: 2.4, life: 0.45 });
+        }
       }
     } else {
+      this.pos.y = gy;
       this.rig.root.position.set(this.pos.x, gy, this.pos.z);
       if (this.wading){
         this.wakeT = (this.wakeT || 0) - dt;
@@ -358,9 +375,9 @@ NH.Hero = {
     }
 
     /* ---------- 채집 (AUTO 상태에서 근접하면 무기를 휘둘러 직접 채집) ----------
-       - 자동사냥 OFF에서도 가까이 붙어 공격 버튼을 누르면 manualSwing이 처리한다 */
+       - 마을 경계 바로 옆 나무도 벨 수 있게 inCamp 여부와 무관하게 동작한다 */
     this.gatherCd -= dt;
-    if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt && !inCamp){
+    if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt){
       const near = this.nearestHarvest(3.4);
       let enemyNear = null;
       if (near){
@@ -390,6 +407,20 @@ NH.Hero = {
         this.model.attack('smash');
         NH.FX.slashArc(this.pos.clone(), this.facing, '#ffcf5c', { arc: 70, y: 0.7, size: 1.0, tilt: 0.2 });
         NH.Gather.hitChest(c);
+      }
+    }
+    /* 밀밭: 밭 안에 서 있으면 칼을 휘둘러 밀을 벨다 */
+    if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt && NH.Farm && NH.Farm.inField(this.pos)){
+      const w = NH.Farm.nearestWheat(this.pos, 3.2);
+      if (w && !NH.Enemies.nearest(this.pos, 2.6)){
+        this.gatherCd = 0.4;
+        const ang = Math.atan2(w.x - this.pos.x, w.z - this.pos.z);
+        this.targetFacing = ang; this.facing = ang;
+        this.rig.root.rotation.y = ang;
+        this.model.attack('smash');
+        NH.FX.slashArc(this.pos.clone(), ang, '#FFE082', { arc: 78, y: 0.72, size: 1.02, tilt: 0.24 });
+        NH.Farm.cutArc(this.pos, ang, (78 * Math.PI / 180) / 2, 3.0);
+        NH.Util.vibrate(10);
       }
     }
 
@@ -474,6 +505,48 @@ NH.Hero = {
     this.hazardTick(dt);
   },
 
+  spawnGhost(){
+    if (!this.ghosts){
+      this.ghosts = [];
+      const mat = new THREE.MeshBasicMaterial({ color: '#bfe9ff', transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending });
+      for (let i = 0; i < 3; i++){
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.3, 4, 10), mat.clone());
+        body.position.y = 0.72; g.add(body);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 9), mat.clone());
+        head.position.y = 1.3; g.add(head);
+        for (const s of [-1, 1]){
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.24, 8), mat.clone());
+          ear.position.set(s * 0.18, 1.55, 0); ear.rotation.z = -s * 0.24; g.add(ear);
+        }
+        g.userData.life = 0;
+        g.visible = false;
+        NH.World.scene.add(g);
+        this.ghosts.push(g);
+      }
+      this.ghostIdx = 0;
+    }
+    const g = this.ghosts[this.ghostIdx = (this.ghostIdx + 1) % this.ghosts.length];
+    g.position.set(this.pos.x, this.pos.y, this.pos.z);
+    g.rotation.y = this.rig.root.rotation.y;
+    g.scale.setScalar(0.95);
+    g.userData.life = 0.28;
+    g.visible = true;
+    g.children.forEach(c => { c.material.opacity = 0.42; });
+  },
+
+  updateGhosts(dt){
+    if (!this.ghosts) return;
+    for (const g of this.ghosts){
+      if (!g.visible) continue;
+      g.userData.life -= dt;
+      const k = Math.max(0, g.userData.life / 0.28);
+      g.children.forEach(c => { c.material.opacity = 0.42 * k; });
+      g.scale.setScalar(0.95 + (1 - k) * 0.12);
+      if (g.userData.life <= 0) g.visible = false;
+    }
+  },
+
   /* ---------- 수동 공격/채집 헬퍼 ---------- */
   nearestHarvest(range){
     let best = null, bd = range * range;
@@ -538,6 +611,10 @@ NH.Hero = {
     } else {
       NH.Audio.swing(0.92);
     }
+    /* 수동 공격도 검기 원호 안의 밀을 벤다 */
+    if (NH.Farm && NH.Farm.inField(this.pos)){
+      NH.Farm.cutArc(this.pos, ang, (smash ? 39 : (type.arc || 100) / 2) * Math.PI / 180 + 0.08, reach);
+    }
     NH.Util.vibrate(kind === 'air' ? 5 : 9);
     NH.World.shake(kind === 'air' ? 0 : 0.04);
     this.atkCdMax = Math.max(0.24, (type.interval || 0.55) / Math.max(0.5, NH.Progress.aspdMul() * (this.ultActive > 0 ? 2 : 1)));
@@ -569,6 +646,8 @@ NH.Hero = {
       for (const e of hitList){
         NH.Enemies.damage(e, dmgRoll.dmg, { crit: dmgRoll.crit, from: this.pos.clone() });
       }
+      /* 무기 휘두를 때 밀밭의 밀도 벤다 */
+      if (NH.Farm && NH.Farm.inField(this.pos)) NH.Farm.cutArc(this.pos, ang, half + 0.12, type.range);
       if (hitList.length && dmgRoll.hits > 1){
         for (let k = 1; k < dmgRoll.hits; k++){
           const delay = k * 0.07;
@@ -723,34 +802,34 @@ NH.Hero = {
 
 /* ---------------- 채집 ---------------- */
 NH.Gather = {
+  _fx(node, baseY){
+    const pos = new THREE.Vector3(node.x, baseY + 0.9, node.z);
+    const woody = node.kind === 'tree' || node.kind === 'apple' || node.kind === 'pine' || node.kind === 'palm';
+    NH.FX.spawnDebris(pos, woody ? '#8a5a34' : '#6b7490', node.kind === 'ore' ? 4 : 5, { size: 1 });
+    NH.FX.spawnSparks(pos, node.kind === 'ore' ? '#7df9ff' : node.kind === 'berry' ? '#ff6b8a' : '#c99a6a', 6, { speed: 2.4, up: 2, life: 0.35 });
+    NH.World.shake(0.055);
+    NH.Util.vibrate(15);
+    if (node.kind === 'ore') NH.Audio.ore();
+    else if (node.kind === 'rock') NH.Audio.ore();
+    else NH.Audio.wood();
+  },
+
   hit(node, opts){
-    if (!node.alive) return;
+    if (!node || !node.alive || node.state !== 'READY') return;
     node.hitsLeft--;
     node.wobble = 1;
     node.flash = 0.09;
     NH.Parts.flash(node.group.userData.mats, 0xffffff, 1.2);
     const baseY = NH.World.getGroundHeight(node.x, node.z);
-    const pos = new THREE.Vector3(node.x, baseY + 0.9, node.z);
-    NH.FX.spawnDebris(pos, node.kind === 'tree' || node.kind === 'apple' ? '#8a5a34' : '#6b7490', node.kind === 'ore' ? 4 : 5, { size: 1 });
-    NH.FX.spawnSparks(pos, node.kind === 'ore' ? '#7df9ff' : '#c99a6a', 6, { speed: 2.4, up: 2, life: 0.35 });
-    NH.World.shake(0.055);
-    NH.Util.vibrate(15);
-    if (node.kind === 'ore') NH.Audio.ore(); else NH.Audio.wood();
+    this._fx(node, baseY);
 
-    /* 단계별 크기 축소 */
-    const k = node.hitsLeft / node.maxHits;
-    const s = 0.62 + 0.38 * k;
-    node.group.scale.setScalar(Math.max(0.34, s));
-    node.group.userData.top.visible = node.hitsLeft > 0;
-    node.group.userData.stump.visible = node.hitsLeft <= 0;
-
-    /* 자원 드롭 */
+    /* 자원 드롭 (종류별) */
     if (node.kind === 'apple'){
-      const apples = node.group.userData.apples || [];
-      const live = apples.filter(a => a.visible);
+      const apples = node.fruits || [];
+      const live = apples.filter(a => !a.userData.taken);
       if (live.length){
         const a = live[Math.floor(Math.random() * live.length)];
-        a.visible = false;
+        a.userData.taken = true; a.visible = false;
         const wp = new THREE.Vector3(node.x, baseY + 2.2, node.z);
         a.getWorldPosition(wp);
         NH.Loot._add('apple', wp, 1);
@@ -758,9 +837,9 @@ NH.Gather = {
         NH.Loot._add('apple', new THREE.Vector3(node.x, baseY + 1.2, node.z), 1);
       }
       if (node.hitsLeft <= 0){
-        const left = (node.group.userData.apples || []).filter(a => a.visible);
+        const left = apples.filter(a => !a.userData.taken);
         left.forEach((a, i) => {
-          a.visible = false;
+          a.userData.taken = true; a.visible = false;
           NH.Game.schedule(i * 0.07, () => NH.Loot._add('apple', new THREE.Vector3(node.x, baseY + 1.4, node.z), 1));
         });
         for (let i = 0; i < 2; i++) NH.Loot._add('wood', new THREE.Vector3(node.x, baseY + 1.1, node.z), 1);
@@ -768,20 +847,62 @@ NH.Gather = {
     } else if (node.kind === 'tree'){
       for (let i = 0; i < 2; i++) NH.Loot._add('wood', new THREE.Vector3(node.x, baseY + 1.0, node.z), 1);
       if (Math.random() < 0.25) NH.Loot._add('berry', new THREE.Vector3(node.x, baseY + 0.9, node.z), 1);
+    } else if (node.kind === 'pine'){
+      /* 단단한 목재 */
+      NH.Loot._add('hardwood', new THREE.Vector3(node.x, baseY + 1.0, node.z), 1);
+      if (Math.random() < 0.5) NH.Loot._add('wood', new THREE.Vector3(node.x, baseY + 0.9, node.z), 1);
+    } else if (node.kind === 'palm'){
+      const coconuts = (node.fruits || []).filter(f => !f.userData.taken);
+      if (coconuts.length && (node.hitsLeft <= 0 || Math.random() < 0.6)){
+        const c = coconuts[Math.floor(Math.random() * coconuts.length)];
+        c.userData.taken = true; c.visible = false;
+        const wp = new THREE.Vector3(node.x, baseY + 3.0, node.z);
+        c.getWorldPosition(wp);
+        NH.Loot._add('coconut', wp, 1);
+      }
+      NH.Loot._add('wood', new THREE.Vector3(node.x, baseY + 1.0, node.z), 1);
+      if (node.hitsLeft <= 0){
+        (node.fruits || []).forEach((c, i) => {
+          if (c.userData.taken) return;
+          c.userData.taken = true; c.visible = false;
+          NH.Game.schedule(i * 0.08, () => NH.Loot._add('coconut', new THREE.Vector3(node.x, baseY + 2.6, node.z), 1));
+        });
+      }
+    } else if (node.kind === 'berry'){
+      const berries = (node.fruits || []).filter(f => !f.userData.taken);
+      const n = node.hitsLeft <= 0 ? berries.length : Math.min(2, berries.length);
+      for (let i = 0; i < n; i++){
+        const b = berries[i];
+        b.userData.taken = true; b.visible = false;
+        NH.Game.schedule(i * 0.07, () => NH.Loot._add('berry', new THREE.Vector3(node.x, baseY + 0.6, node.z), 1));
+      }
+    } else if (node.kind === 'rock'){
+      NH.Loot._add('stone', new THREE.Vector3(node.x, baseY + 0.7, node.z), 1);
+      if (Math.random() < 0.35) NH.Loot._add('stone', new THREE.Vector3(node.x, baseY + 0.5, node.z), 1);
     } else {
       NH.Loot._add('ore', new THREE.Vector3(node.x, baseY + 0.9, node.z), 1);
       if (Math.random() < 0.2) NH.Loot._add('stone', new THREE.Vector3(node.x, baseY + 0.8, node.z), 1);
     }
 
     if (node.hitsLeft <= 0){
+      /* READY → REGROWING: 그루터기부터 다시 자라남 */
+      node.state = 'REGROWING';
       node.alive = false;
-      node.respawnAt = NH.Game.elapsed + (node.kind === 'apple' ? 15 : NH.Util.rand(20, 28));
-      node.group.userData.top.visible = false;
-      node.group.userData.stump.visible = true;
-      node.group.scale.setScalar(1);
+      node.growthProgress = 0;
+      node.pulseT = 0;
+      node.crystalsShown = false;
+      if (node.fruits) for (const f of node.fruits) f.visible = false;
+      if (node.group.userData.crystals) node.group.userData.crystals.visible = false;
+      NH.World.syncNode(node, 0.016);
       NH.FX.ring(new THREE.Vector3(node.x, baseY + 0.08, node.z), '#7fe0a8', { to: 2.4, life: 0.4, from: 0.2 });
-      NH.UI.toast(node.kind === 'apple' ? '🍎 사과나무를 다 캤어요! 15초 뒤 다시 열려요'
-        : node.kind === 'tree' ? '🪵 나무를 다 캤어요! 20~28초 뒤 다시 자라요' : '🪨 광석을 캤어요! 리젠 대기', 'good');
+      const msg = node.kind === 'apple' ? '🍎 사과나무를 다 캴어요! 다시 자라는 중'
+        : node.kind === 'pine' ? '🌲 소나무를 벴어요! 단단한 목재 획득'
+        : node.kind === 'palm' ? '🌴 야자수를 벴어요! 코코넛 획득'
+        : node.kind === 'tree' ? '🪵 나무를 다 캴어요! 다시 자라는 중'
+        : node.kind === 'berry' ? '🫐 베리를 땄어요!'
+        : node.kind === 'rock' ? '🪨 바위를 캐서 돌을 얻었어요'
+        : '🪨 광석을 캐었어요! 다시 자라는 중';
+      NH.UI.toast(msg, 'good');
     }
   },
 

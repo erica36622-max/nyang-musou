@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Fredoka:wght@600;700&family=Black+Han+Sans&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/game.css?v=5">
-<link rel="stylesheet" href="css/extra.css?v=5">
+<link rel="stylesheet" href="css/game.css?v=6">
+<link rel="stylesheet" href="css/extra.css?v=6">
 </head>
 <body>
 <div id="app">
@@ -129,13 +129,13 @@
   <div id="sheet" class="sheet hidden">
     <div class="sheet-ribbon"><span id="sheetRibbon">성장</span></div>
     <div class="sheet-head">
-      <h2 id="sheetTitle">성장</h2>
+      <h2 id="sheetTitle" class="sr-only">성장</h2>
       <div class="sheet-wallet">
-        <span><i class="mini-ico coin-i"></i><b id="sheetGold">0</b></span>
-        <span><i class="mini-ico blue-i"></i><b id="sheetStone">0</b></span>
-        <span><i class="mini-ico wood-i"></i><b id="sheetWood">0</b></span>
-        <span><i class="mini-ico ore-i"></i><b id="sheetOre">0</b></span>
-        <span><i class="mini-ico gem-i"></i><b id="sheetGem">0</b></span>
+        <span class="sw-pill gold"><i class="sw-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="#FACC15" stroke="#090d16" stroke-width="2"/><circle cx="12" cy="12" r="4.8" fill="#FDE68A" stroke="#090d16" stroke-width="2"/></svg></i><b id="sheetGold">0</b></span>
+        <span class="sw-pill gem"><i class="sw-ico"><svg viewBox="0 0 24 24"><path d="M12 2.6l5.6 5.4L12 21.4 6.4 8z" fill="#67E8F9" stroke="#090d16" stroke-width="2" stroke-linejoin="round"/></svg></i><b id="sheetGem">0</b></span>
+        <span class="sw-pill blue"><i class="sw-ico"><svg viewBox="0 0 24 24"><path d="M12 3l6.4 6.2L12 21 5.6 9.2z" fill="#60A5FA" stroke="#090d16" stroke-width="2" stroke-linejoin="round"/></svg></i><b id="sheetStone">0</b></span>
+        <span class="sw-pill wood"><i class="sw-ico"><svg viewBox="0 0 24 24"><rect x="2.6" y="8.2" width="18.8" height="7.6" rx="3.8" fill="#8B5A2B" stroke="#090d16" stroke-width="2"/><ellipse cx="6.4" cy="12" rx="2.6" ry="3.1" fill="#D7B899" stroke="#090d16" stroke-width="2"/></svg></i><b id="sheetWood">0</b></span>
+        <span class="sw-pill ore"><i class="sw-ico"><svg viewBox="0 0 24 24"><path d="M4.4 15.4l3-7 5.2-2.4 5 3.4 1.8 6.6-4.6 3.4H8.6z" fill="#64748B" stroke="#090d16" stroke-width="2" stroke-linejoin="round"/></svg></i><b id="sheetOre">0</b></span>
       </div>
       <button id="sheetClose" class="close-btn corner-x" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg></button>
     </div>
@@ -193,26 +193,29 @@
 </div>
 
 <script src="assets/js/three.min.js"></script>
-<script src="js/data/weapons.js?v=5"></script>
-<script src="js/data/enemies.js?v=5"></script>
-<script src="js/data/content.js?v=5"></script>
-<script src="js/core/util.js?v=5"></script>
-<script src="js/core/audio.js?v=5"></script>
-<script src="js/core/fx.js?v=5"></script>
-<script src="js/art/parts.js?v=5"></script>
-<script src="js/art/cat.js?v=5"></script>
-<script src="js/art/monsters.js?v=5"></script>
-<script src="js/art/props.js?v=5"></script>
-<script src="js/art/npc.js?v=5"></script>
-<script src="js/world/world.js?v=5"></script>
-<script src="js/systems/hero.js?v=5"></script>
-<script src="js/systems/enemies.js?v=5"></script>
-<script src="js/systems/loot.js?v=5"></script>
-<script src="js/systems/progress.js?v=5"></script>
-<script src="js/systems/town.js?v=5"></script>
-<script src="js/systems/construction.js?v=5"></script>
-<script src="js/ui/labels.js?v=5"></script>
-<script src="js/ui/ui.js?v=5"></script>
-<script src="js/game.js?v=5"></script>
+<script src="js/data/weapons.js?v=6"></script>
+<script src="js/data/enemies.js?v=6"></script>
+<script src="js/data/content.js?v=6"></script>
+<script src="js/core/util.js?v=6"></script>
+<script src="js/core/audio.js?v=6"></script>
+<script src="js/core/fx.js?v=6"></script>
+<script src="js/core/fly.js?v=6"></script>
+<script src="js/art/parts.js?v=6"></script>
+<script src="js/art/cat.js?v=6"></script>
+<script src="js/art/monsters.js?v=6"></script>
+<script src="js/art/props.js?v=6"></script>
+<script src="js/art/npc.js?v=6"></script>
+<script src="js/world/world.js?v=6"></script>
+<script src="js/systems/hero.js?v=6"></script>
+<script src="js/systems/enemies.js?v=6"></script>
+<script src="js/systems/loot.js?v=6"></script>
+<script src="js/systems/progress.js?v=6"></script>
+<script src="js/systems/town.js?v=6"></script>
+<script src="js/systems/construction.js?v=6"></script>
+<script src="js/systems/farm.js?v=6"></script>
+<script src="js/ui/labels.js?v=6"></script>
+<script src="js/ui/icons.js?v=6"></script>
+<script src="js/ui/ui.js?v=6"></script>
+<script src="js/game.js?v=6"></script>
 </body>
 </html>

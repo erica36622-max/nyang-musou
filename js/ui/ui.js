@@ -20,8 +20,12 @@ NH.UI = {
     switch (t){
       case 'apple': return wrap('<path d="M12 7.4c-3.6-1.4-6 1.2-6 4.4 0 3.4 3 7.6 6 7.6s6-4.2 6-7.6c0-3.2-2.4-5.8-6-4.4z" fill="#EF4444" '+K+'/><path d="M12 7.4c0-2 1-3.2 2.6-3.8" fill="none" '+K+'/><path d="M12.6 4.4c2-.9 3.2-.4 3.2-.4s-.2 1.9-2.2 2.4z" fill="#4ADE80" '+K+'/>');
       case 'wood': return wrap('<rect x="2.6" y="8.2" width="18.8" height="7.6" rx="3.8" fill="#8B5A2B" '+K+'/><ellipse cx="6.4" cy="12" rx="2.6" ry="3.1" fill="#D7B899" '+K+'/><ellipse cx="6.4" cy="12" rx="1.1" ry="1.4" fill="#A1887F" '+K+'/><path d="M14 8.2v7.6" stroke="#5D4037" stroke-width="1.6"/>');
+      case 'hardwood': return wrap('<rect x="2.4" y="8" width="19.2" height="8" rx="4" fill="#4E342E" '+K+'/><ellipse cx="6.6" cy="12" rx="2.7" ry="3.3" fill="#C08A5A" '+K+'/><ellipse cx="6.6" cy="12" rx="1.2" ry="1.5" fill="#8D5A34" '+K+'/><path d="M13.6 7.6h1.6v8.8h-1.6z" fill="#F0B429" '+K+'/>');
+      case 'coconut': return wrap('<circle cx="12" cy="12.6" r="7.6" fill="#6D4322" '+K+'/><circle cx="9.6" cy="10.4" r="1.1" fill="#38200F"/><circle cx="14.4" cy="10.4" r="1.1" fill="#38200F"/><circle cx="12" cy="14" r="1.1" fill="#38200F"/><path d="M8.6 5.6l1.6 2.2M15.4 5.6l-1.6 2.2" stroke="#B08B5A" stroke-width="2" stroke-linecap="round"/>');
+      case 'wheat': return wrap('<path d="M12 21V8" stroke="#8A6A1E" stroke-width="2.4" stroke-linecap="round"/><path d="M12 6.4c-2.4 0-3.6 1.8-3.6 4 2.2 0 3.6-1.8 3.6-4zM12 6.4c2.4 0 3.6 1.8 3.6 4-2.2 0-3.6-1.8-3.6-4z" fill="#F7D96B" '+K+'/><path d="M12 11.8c-2.4 0-3.6 1.8-3.6 4 2.2 0 3.6-1.8 3.6-4zM12 11.8c2.4 0 3.6 1.8 3.6 4-2.2 0-3.6-1.8-3.6-4z" fill="#F7D96B" '+K+'/><path d="M8.4 17.6h7.2" stroke="#DC2626" stroke-width="2.4" stroke-linecap="round"/>');
+      case 'bread': return wrap('<path d="M3.6 14.4c0-3.4 3.4-5.8 8.4-5.8s8.4 2.4 8.4 5.8c0 1.4-1 2.4-2.6 2.4H6.2c-1.6 0-2.6-1-2.6-2.4z" fill="#C98A3E" '+K+'/><path d="M3.6 14.4c0-3.4 3.4-5.8 8.4-5.8s8.4 2.4 8.4 5.8" fill="#E0A657" '+K+'/><path d="M8.4 11.2l1 3.4M12 10.6v4M15.6 11.2l-1 3.4" stroke="#F6DFAF" stroke-width="1.8" stroke-linecap="round"/>');
       case 'ore': return wrap('<path d="M4.4 15.4l3-7 5.2-2.4 5 3.4 1.8 6.6-4.6 3.4H8.6z" fill="#64748B" '+K+'/><path d="M10 7.6l3 4.2 3.6-1.6" fill="none" stroke="#94A3B8" stroke-width="1.8"/><path d="M13 11.8l1.4 4.6" fill="none" stroke="#38BDF8" stroke-width="2.4"/>');
-      case 'stone': return wrap('<path d="M5 16.4l2.4-6 5-2.2 5 2.8 1.6 5.4-3.4 2.6H8z" fill="#94A3B8" '+K+'/>');
+      case 'stone': return wrap('<path d="M5 16.4l2.4-6 5-2.2 5 2.8 1.6 5.4-3.4 2.6H8z" fill="#94A3B8" '+K+'/><path d="M8.4 10.6l3.4 2.6 3-1.8" fill="none" stroke="#64748B" stroke-width="1.8"/>');
       case 'blue': return wrap('<path d="M12 3l6.4 6.2L12 21 5.6 9.2z" fill="#60A5FA" '+K+'/><path d="M12 6.4l3.4 3.4L12 16 8.6 9.8z" fill="#DBEAFE" opacity=".7"/>');
       case 'gem': return wrap('<path d="M12 2.8l5.6 5.4L12 21 6.4 8.2z" fill="#67E8F9" '+K+'/><path d="M12 5.6l2.8 2.8L12 15.4 9.2 8.4z" fill="#fff" opacity=".65"/>');
       case 'gold': return wrap('<circle cx="12" cy="12" r="8.4" fill="#FBBF24" '+K+'/><circle cx="12" cy="12" r="4.8" fill="#FDE68A" '+K+'/>');
@@ -44,7 +48,8 @@ NH.UI = {
   },
 
   itemName(t){
-    const m = { apple:'사과', wood:'목재', ore:'광석', stone:'돌', blue:'청사진', gem:'보석', gold:'골드',
+    const m = { apple:'사과', wood:'목재', hardwood:'단단한 목재', ore:'광석', stone:'돌', coconut:'코코넛', wheat:'밀', bread:'빵',
+      blue:'청사진', gem:'보석', gold:'골드',
       fish:'물고기', golden_fish:'황금 물고기', jelly:'젤리', meat:'고기', shell:'조개', berry:'베리',
       orb_orange:'주황 오브', orb_red:'붉은 오브', orb_soul:'소울 오브', orb_white:'백색 오브',
       elixir:'영웅 엘릭서', scroll_wpn:'무기 두루마리', blueprint:'청사진', crystal_green:'에메랄드 수정',
@@ -371,6 +376,16 @@ NH.UI = {
     }
   },
 
+  updateZone(){
+    if (!this.el.zone || !NH.Hero) return;
+    const z = NH.Hero.pos.z;
+    const zi = z > -34 ? 1 : z > -68 ? 2 : 3;
+    const name = zi === 1 ? '1구역 · 초원 숲' : zi === 2 ? '2구역 · 푸른 광산' : '3구역 · 별빛 동굴';
+    if (this.el.zone.textContent !== name) this.el.zone.textContent = name;
+    const st = NH.Progress.state;
+    this.el.zone.classList.toggle('locked', st.zoneMax < zi);
+  },
+
   updateBag(){
     const cap = NH.Progress.bagCap();
     const n = NH.Loot.bag.length;
@@ -517,7 +532,8 @@ NH.UI = {
       html += '<div class="bag-cap">적재 ' + bag.length + ' / ' + cap + ' · 납품소에 서면 자동 납품</div>';
     } else {
       const res = [
-        ['apple', s.apple || 0], ['wood', s.wood || 0], ['ore', s.ore || 0],
+        ['wood', s.wood || 0], ['hardwood', s.hardwood || 0], ['stone', s.stone || 0], ['ore', s.ore || 0],
+        ['apple', s.apple || 0], ['coconut', s.coconut || 0], ['wheat', s.wheat || 0], ['bread', s.bread || 0],
         ['blue', s.blue || 0], ['gem', s.gems || 0], ['gold', s.gold || 0]
       ];
       html += '<div class="bag-grid">';
@@ -559,8 +575,8 @@ NH.UI = {
     dots.stats = NH_DATA.STATS.some(st => s.stats[st.id] < st.cap && s.gold >= NH.Progress.statCost(st.id, s.stats[st.id]) * 3);
     /* 장비: 실제 합성 가능할 때만 */
     dots.weapons = NH.Progress.mergeCandidates().length > 0;
-    /* 특성: 리롤 2회분 이상 보유 */
-    dots.traits = s.blue >= NH_DATA.TRAITS.REROLL_COST * 2;
+    /* 특성: 지금 바로 리롤 1회 가능할 때만 */
+    dots.traits = s.blue >= NH_DATA.TRAITS.REROLL_COST;
     /* 건설: 대장간 부지에 납품할 통나무가 있거나, 다른 건물을 실제로 지을 수 있을 때 */
     let padReady = false;
     if (NH.Construction && (s.buildings.forge || 0) === 0){
@@ -581,8 +597,8 @@ NH.UI = {
     });
   },
 
-  showBoss(b){ this.bossRef = b; this.el.bossBar.classList.remove('hidden'); },
-  hideBoss(){ this.el.bossBar.classList.add('hidden'); this.bossRef = null; },
+  showBoss(b){ this.bossRef = b; this.el.bossBar.classList.remove('hidden'); document.body.classList.add('boss-on'); },
+  hideBoss(){ this.el.bossBar.classList.add('hidden'); this.bossRef = null; document.body.classList.remove('boss-on'); },
 
   /* ================= 토스트/힌트 ================= */
   /* 정산/획득: 어두운 박스 없이 캐릭터 위 컬러 플로팅 텍스트 (0.18초 시차) */
@@ -598,11 +614,22 @@ NH.UI = {
   },
 
   toast(msg, kind){
+    if (!msg) return;
+    /* 시스템 이모지 제거 — 컬러 SVG 아이콘 UI와 통일 */
+    msg = String(msg).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, '').replace(/\s{2,}/g, ' ').trim();
+    if (!msg) return;
+    const wrap = this.el.toastWrap;
+    /* 같은 문구 중복 금지 */
+    const same = Array.from(wrap.children).find(c => c.dataset.msg === msg);
+    if (same){ same.classList.remove('in'); void same.offsetWidth; same.classList.add('in'); return; }
+    /* 한 번에 최대 2개 */
+    while (wrap.children.length >= 2) wrap.removeChild(wrap.firstChild);
     const d = document.createElement('div');
     d.className = 'toast ' + (kind || '');
+    d.dataset.msg = msg;
     d.textContent = msg;
-    this.el.toastWrap.appendChild(d);
-    setTimeout(() => d.remove(), 1900);
+    wrap.appendChild(d);
+    setTimeout(() => d.remove(), 2100);
   },
   hint(msg, ms){
     if (!msg){ this.el.hint.classList.add('hidden'); return; }
@@ -683,37 +710,41 @@ NH.UI = {
   panelWeapons(){
     const s = NH.Progress.state;
     const WP = NH_DATA.WEAPON;
+    const IC = NH.Icons || { weapon: () => '', action: () => '' };
     let html = '';
     html += '<div class="row" style="background:linear-gradient(100deg,rgba(94,74,190,.4),rgba(255,255,255,.03))">' +
-      '<div class="ico">⚔️</div><div class="mid"><b>전투력 CP <span class="now">' + NH.Util.fmt(NH.Progress.cp()) + '</span></b>' +
+      '<div class="ico">' + IC.action('cp') + '</div><div class="mid"><b>전투력 CP <span class="now">' + NH.Util.fmt(NH.Progress.cp()) + '</span></b>' +
       '<small>장착 ' + s.equipped.filter(Boolean).length + '/6 · 보유 ' + s.weapons.length + '개 · 도감 ' + s.codex.length + '/' + WP.FAMILIES.length + '</small></div></div>';
-    /* 장착 6슬롯 */
+    /* 장착 6슬롯 (컴팩트 3×2) */
     html += '<div class="sec-title">장착 슬롯 (최대 6개 동시 공격)</div><div class="slot-grid">';
     for (let i = 0; i < 6; i++){
       const w = NH.Progress.weaponByUid(s.equipped[i]);
       const g = w ? WP.gradeById(w.grade) : null;
-      html += '<button class="slot' + (w ? ' filled' : ' empty') + '" data-act="slot" data-i="' + i + '" style="' + (g ? 'border-color:' + g.color : '') + '">' +
-        (w ? '<span class="sic">' + WP.familyById(w.baseId).icon + '</span><em>Lv.' + w.level + '</em>' : '<span class="sic">＋</span>') + '</button>';
+      const fam = w ? WP.familyById(w.baseId) : null;
+      const tint = fam ? fam.tint : null;
+      html += '<button class="slot' + (w ? ' filled' : ' empty') + '" data-act="slot" data-i="' + i + '" style="' + (g ? '--gc:' + g.color : '') + '">' +
+        (w ? '<span class="sic">' + IC.weapon(w.baseId, tint, w.grade, 26) + '</span><em>Lv.' + w.level + '</em>' : '<span class="sic">＋</span>') + '</button>';
     }
     html += '</div>';
     /* 버튼 */
     html += '<div class="btn-row">' +
-      '<button class="mini-btn" data-act="autoequip">✨ 최적 장착</button>' +
-      '<button class="mini-btn' + (NH.Progress.mergeCandidates().length ? ' glow' : '') + '" data-act="merge">🔮 일괄 합성</button>' +
-      '<button class="mini-btn' + (s.autoDisenchant ? ' on' : '') + '" data-act="autodis">🗑️ 자동 분해 ' + (s.autoDisenchant ? 'ON' : 'OFF') + '</button>' +
+      '<button class="mini-btn emerald" data-act="autoequip">' + IC.action('autoequip', 15) + '<span>최적 장착</span></button>' +
+      '<button class="mini-btn violet' + (NH.Progress.mergeCandidates().length ? ' glow' : '') + '" data-act="merge">' + IC.action('merge', 15) + '<span>일괄 합성</span></button>' +
+      '<button class="mini-btn gray' + (s.autoDisenchant ? ' orange' : '') + '" data-act="autodis">' + IC.action('trash', 15) + '<span>자동 분해 ' + (s.autoDisenchant ? 'ON' : 'OFF') + '</span></button>' +
       '</div>';
     /* 인벤토리 */
     html += '<div class="sec-title">보유 무기 (' + s.weapons.length + ') · 탭해서 강화/분해</div><div class="inv-grid">';
     const sorted = s.weapons.slice().sort((a, b) => WP.dps(b) - WP.dps(a));
     for (const w of sorted){
       const g = WP.gradeById(w.grade);
+      const fam = WP.familyById(w.baseId);
       const eq = s.equipped.indexOf(w.uid) >= 0;
-      html += '<button class="inv" data-act="wd" data-uid="' + w.uid + '" style="--gc:' + g.color + '">' +
-        '<span class="invic">' + WP.familyById(w.baseId).icon + '</span>' +
+      html += '<button class="inv" data-act="wd" data-uid="' + w.uid + '" style="--gc:' + g.color + '" title="' + fam.name + ' · ' + g.name + '">' +
+        '<span class="invic">' + IC.weapon(w.baseId, fam.tint, w.grade, 24) + '</span>' +
         '<span class="invg" style="background:' + g.color + '"></span>' +
         '<em>Lv.' + w.level + '</em>' + (eq ? '<i class="eqbadge">E</i>' : '') + '</button>';
     }
-    html += '</div>';
+    html += '</div><div class="inv-pad"></div>';
     return html;
   },
 
@@ -1179,6 +1210,7 @@ NH.UI = {
   tick(dt){
     this.updateBars();
     this.updateBag();
+    this.updateZone();
     /* 패널/모달이 열리면 수동 공격 입력을 놓는다 */
     if (this.sheetOpen || this.modalOpen) NH.Input.attackHeld = false;
     /* 미니맵 (약 8fps) */
@@ -1211,7 +1243,9 @@ NH.UI = {
       if (v.z > 1) continue;
       const x = (v.x * 0.5 + 0.5) * W;
       const y = (-v.y * 0.5 + 0.5) * H;
-      if (x < -50 || x > W + 50 || y < 0 || y > H) continue;
+      /* 화면 가장자리에서 이름표가 반쯤 잘리지 않게 안쪽 여백 확보 */
+      const MARGIN = (e.isElite || e.isBoss) ? 46 : 26;
+      if (x < MARGIN || x > W - MARGIN || y < 18 || y > H - 150) continue;
       let rec = this.hpMap.get(e);
       if (!rec){
         const d = document.createElement('div');

@@ -116,6 +116,14 @@ NH.Audio = {
     const p = NH.Util.clamp(pitch || 1, 0.9, 2.4);
     this.tone(560 * p, 0.06, 'triangle', 0.06, 0, 980 * p);
   },
+  /* 쇽쇽쇽 콤보 팝 — 440 * 1.059463^(combo%14) */
+  playPop(combo){
+    if (this.muted || !this.ctx) return;
+    if (this.voices >= this.MAX_VOICES) return;
+    const p = 440 * Math.pow(1.059463, ((combo || 0) % 14));
+    this.tone(p, 0.075, 'triangle', 0.055, 0, p * 1.7);
+    this.tone(p * 2, 0.05, 'sine', 0.022, 0.01, p * 2.4);
+  },
   wood(){
     if (!this._gate('wood')) return;
     this.noise(0.09, 700, 0.15, 'lowpass', 0, 1.2);
