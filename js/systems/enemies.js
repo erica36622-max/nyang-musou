@@ -144,24 +144,58 @@ NH.Enemy = class {
     let moving = false;
     const reach = this.isBoss ? 4.2 : (this.def.reach || 1.6);
 
-    /* 무리 리쉬 거리 */
+    /* 무리 리쉬 거리: 거점에서 9m 이상 벌어지면 즉시 복귀 */
     const leash = this.camp ? this.camp.def : null;
     if (leash && !this.isBoss){
       const dh = Math.hypot(this.pos.x - leash.x, this.pos.z - leash.z);
-      if (dh > 12 && this.state !== 'return'){ this.state = 'return'; this.aggro = false; }
+      if (dh > 9 && this.state !== 'return'){
+        this.state = 'return'; this.aggro = false;
+        this.invulnReturn = true;
+      }
     }
-    if (this.aggro && this.state === 'return') this.state = 'chase';
+    /* 플레이어가 마을 안전구역에 있으면 즉시 타겟 해제 */
+    const heroInSafe = Math.hypot(hero.pos.x, hero.pos.z) < NH.World.SAFE_R;
+    if (heroInSafe && !this.isBoss){
+      this.aggro = false;
+      if (this.state !== 'return'){ this.state = 'return'; }
+    }
+    if (this.aggro && this.state === 'return' && !heroInSafe) this.state = 'chase';
 
     if (hero.dead){
       this.state = 'idle';
     } else if (this.state === 'idle'){
       this.timer -= dt;
-      if (dist < (this.isBoss ? 18 : 13) || this.aggro){
+      /* 5.5m 안으로 들어왔을 때만 반응 (그 밖에서는 먼저 덤비지 않음) */
+      const aggroRange = this.isBoss ? 12 : 5.5;
+      if (!heroInSafe && dist < aggroRange){
         this.state = 'chase';
-        this.aggro = true;
+        if (!this.aggro){
+          this.aggro = true;
+          NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, this.topY + 0.5, 0)), '!', 'dmg', { color: '#FFE066', life: 0.8, size: 26, vy: 1.6 });
+        }
       } else if (this.timer <= 0){
-        this.timer = 2 + Math.random() * 2;
-        this.wander = new THREE.Vector3((Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 4);
+        this.timer = 2 + Math.random() * 2.6;
+        /* home 반경 3m 안에서만 서성거림 */
+        const a = Math.random() * Math.PI * 2, r = 0.6 + Math.random() * 2.4;
+        this.wander = new THREE.Vector3(this.home.x + Math.cos(a) * r, 0, this.home.z + Math.sin(a) * r);
+        this.wanderT = 2.4;
+      }
+      /* 서성거리기 이동 */
+      if (this.wanderT > 0 && !this.aggro){
+        this.wanderT -= dt;
+        const wx = this.wander.x - this.pos.x, wz = this.wander.z - this.pos.z;
+        const wd = Math.hypot(wx, wz);
+        if (wd > 0.2){
+          const sp = this.speed * 0.32;
+          this.pos.x += wx / wd * sp * dt;
+          this.pos.z += wz / wd * sp * dt;
+          this.facing = Math.atan2(wx, wz);
+          moving = true;
+        }
+        /* home 3m 클램프 */
+        const hx = this.pos.x - this.home.x, hz = this.pos.z - this.home.z;
+        const hd = Math.hypot(hx, hz);
+        if (hd > 3){ this.pos.x = this.home.x + hx / hd * 3; this.pos.z = this.home.z + hz / hd * 3; }
       }
     } else if (this.state === 'return'){
       const toHome = new THREE.Vector3(this.home.x - this.pos.x, 0, this.home.z - this.pos.z);
@@ -170,9 +204,11 @@ NH.Enemy = class {
         this.state = 'idle';
         this.hp = this.maxHp;
         this.aggro = false;
+        this.invulnReturn = false;
+        this.wanderT = 0;
       } else {
         toHome.normalize();
-        this.pos.addScaledVector(toHome, this.speed * 1.5 * dt);
+        this.pos.addScaledVector(toHome, this.speed * 2.6 * dt);
         this.facing = Math.atan2(toHome.x, toHome.z);
         moving = true;
       }
@@ -232,6 +268,22 @@ NH.Enemy = class {
     /* 경계 */
     this.pos.x = NH.Util.clamp(this.pos.x, NH.World.bounds.minX + 2, NH.World.bounds.maxX - 2);
     this.pos.z = NH.Util.clamp(this.pos.z, NH.World.bounds.minZ + 2, NH.World.bounds.maxZ - 2);
+    /* 마을 절대 안전구역: 어떤 몬스터도 들어올 수 없음 (밀어내기 + 리쉬) */
+    const dc0 = Math.hypot(this.pos.x, this.pos.z);
+    const safeR = NH.World.SAFE_R + this.radius;
+    if (dc0 < safeR && dc0 > 0.001){
+      const k = safeR / dc0;
+      this.pos.x *= k; this.pos.z *= k;
+      this.aggro = false;
+      if (this.state !== 'return') this.state = 'return';
+      if (this.pendingCircle) this.pendingCircle = null;
+      if (this.tg){ NH.World.scene.remove(this.tg); this.tg = null; }
+    }
+    /* 몬스터는 깊은 물에 들어가지 못한다 (얕은 물까지만 추격) */
+    if (!this.isBoss && NH.World.waterDepth(this.pos.x, this.pos.z) > 0.45){
+      const cx = NH.World.getCoastlineX(this.pos.z);
+      this.pos.x = Math.max(this.pos.x, cx - 5.0);
+    }
 
     /* 모델 */
     const gy = NH.World.getGroundHeight(this.pos.x, this.pos.z);
@@ -488,7 +540,8 @@ NH.Enemies = {
       const z = hero.pos.z + Math.sin(ang) * r;
       if (x < NH.World.bounds.minX + 3 || x > NH.World.bounds.maxX - 3) continue;
       if (z < NH.World.bounds.minZ + 3 || z > NH.World.bounds.maxZ - 3) continue;
-      if (Math.hypot(x, z) < 12) continue;
+      if (Math.hypot(x, z) < NH.World.SAFE_R + 5) continue;
+      if (NH.World.waterDepth(x, z) > 0.3) continue;
       if (NH.World.blockedAt(x, z, def.radius + 0.6)) continue;
       if (z > hero.pos.z + 4.5) continue;
       const camP = NH.World.camera.position;
@@ -565,6 +618,11 @@ NH.Enemies = {
 
   damage(e, dmg, opts){
     if (!e || !e.alive) return;
+    /* 리쉬 복귀 중에는 무적 */
+    if (!e.isBoss && (e.state === 'return' || e.invulnReturn)){
+      if (NH.FX) NH.FX.floatText(e.pos.clone().add(new THREE.Vector3(0, e.topY * 0.9, 0)), 'MISS', 'dmg', { color: '#9AA2C8', life: 0.4, size: 11 });
+      return;
+    }
     opts = opts || {};
     e.damage(dmg, opts);
     const ls = NH.Progress.lifesteal();
@@ -578,6 +636,8 @@ NH.Enemies = {
   },
 
   nearest(pos, range){
+    const h = NH.Hero;
+    if (h && Math.hypot(h.pos.x, h.pos.z) < NH.World.SAFE_R) return null;
     let best = null, bd = range * range;
     for (const e of this.list){
       if (!e.alive) continue;

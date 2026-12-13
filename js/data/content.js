@@ -81,7 +81,7 @@ NH_DATA.SHOP = [
 NH_DATA.QUESTS = [
   { id:'q1',  text:'슬라임·고블린 12마리 처치', type:'kill',  target:12, reward:{gold:150,gems:10} },
   { id:'q2',  text:'나무 8개 캐기 (다가가면 자동 채집)', type:'wood', target:8, reward:{blue:6,gold:80} },
-  { id:'q3',  text:'대장간 짓기 (건설 탭)',      type:'build', target:1,  reward:{gems:40} },
+  { id:'q3',  text:'대장간 부지에 통나무 납품', type:'supply', target:15, reward:{gems:40} },
   { id:'q4',  text:'전리품 가방 1회 정산 (마을 빛의 원)', type:'settle', target:1, reward:{gold:200} },
   { id:'q5',  text:'1구역 보스 「왕관 슬라임」 처치', type:'boss', target:1, reward:{gems:120,blue:15} },
   { id:'q6',  text:'광석 10개 캐기 (2구역)',     type:'ore',  target:10, reward:{gems:30,wood:30} },

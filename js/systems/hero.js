@@ -225,6 +225,9 @@ NH.Hero = {
       }
     }
     if (this.slowT > 0) target.multiplyScalar(0.55);
+    /* 물속 이동 속도 */
+    if (this.swimming) target.multiplyScalar(0.78);
+    else if (this.wading) target.multiplyScalar(0.85);
 
     /* 대시 */
     if (this.dashCd > 0) this.dashCd -= dt;
@@ -243,7 +246,7 @@ NH.Hero = {
     }
     if (this.dashT > 0){
       this.dashT -= dt;
-      target.copy(this.dashDir).multiplyScalar(this.speed * 3.2);
+      target.copy(this.dashDir).multiplyScalar(this.speed * (this.swimming ? 2.4 : 3.2));
     }
     NH.Input.dash = false;
 
@@ -259,7 +262,45 @@ NH.Hero = {
     NH.World.resolve(this.pos, this.radius, stepX, stepZ);
     const gy = NH.World.getGroundHeight(this.pos.x, this.pos.z);
     this.pos.y = gy;
-    this.rig.root.position.set(this.pos.x, gy, this.pos.z);
+
+    /* ---------- 바다: 물깊이 · 수영 3단계 ---------- */
+    const W = NH.World;
+    const waterY = W.beach.waterY;
+    const depth = waterY - gy;
+    this.depth = depth;
+    const wasSwimming = this.swimming;
+    this.wading = depth > 0.02 && depth <= 0.55;
+    this.swimming = depth > 0.55;
+    if (!wasSwimming && this.swimming){
+      NH.UI.hint('수영 시작! 앞발로 물고기를 잡아보세요', 2600);
+      NH.FX.ring(new THREE.Vector3(this.pos.x, waterY + 0.03, this.pos.z), '#d8f6ff', { to: 2.6, life: 0.5, from: 0.2 });
+      NH.FX.spawnSparks(new THREE.Vector3(this.pos.x, waterY + 0.1, this.pos.z), '#ffffff', 16, { speed: 3, up: 4, life: 0.5 });
+    }
+    if (this.swimming){
+      this.rig.root.position.y = waterY - 0.35 + Math.sin(elapsed * 3.8) * 0.06;
+      this.wakeT = (this.wakeT || 0) - dt;
+      if (this.wakeT <= 0){
+        this.wakeT = this.moving ? 0.12 : 0.4;
+        NH.FX.ring(new THREE.Vector3(this.pos.x, waterY + 0.02, this.pos.z), '#e8fbff', { to: this.moving ? 2.2 : 1.5, life: 0.55, from: 0.25, fade: 0.7 });
+        if (this.moving) NH.FX.spawnSparks(new THREE.Vector3(this.pos.x, waterY + 0.05, this.pos.z), '#ffffff', 3, { speed: 1.6, up: 2.2, life: 0.4 });
+      }
+    } else {
+      this.rig.root.position.set(this.pos.x, gy, this.pos.z);
+      if (this.wading){
+        this.wakeT = (this.wakeT || 0) - dt;
+        if (this.wakeT <= 0){
+          this.wakeT = this.moving ? 0.28 : 0.6;
+          NH.FX.ring(new THREE.Vector3(this.pos.x, waterY + 0.02, this.pos.z), '#e8fbff', { to: 1.3, life: 0.45, from: 0.18, fade: 0.6 });
+          NH.FX.spawnSparks(new THREE.Vector3(this.pos.x, waterY + 0.04, this.pos.z), '#ffffff', 2, { speed: 1.1, up: 1.8, life: 0.35 });
+        }
+      }
+    }
+    /* 수영 중 무기 숨김 */
+    if (this.rig){
+      if (this.rig.weaponMesh) this.rig.weaponMesh.visible = !this.swimming;
+      for (const sw of this.rig.subWeapons) sw.mesh.visible = !this.swimming;
+      if (this.rig.rangeRing) this.rig.rangeRing.visible = !this.swimming;
+    }
 
     /* 회전 720°/s */
     if (this.moving){
@@ -282,7 +323,7 @@ NH.Hero = {
       if (this.weaponTimers[i] == null) this.weaponTimers[i] = 0;
       this.weaponTimers[i] -= dt * aspdMult;
       if (this.weaponTimers[i] > 0) continue;
-      if (!NH.Input.autoHunt){ this.weaponTimers[i] = 0.08; continue; }
+      if (!NH.Input.autoHunt || this.swimming){ this.weaponTimers[i] = 0.08; continue; }
       const type = NH_DATA.WEAPON.typeOf(w);
       const range = type.range;
       const tgt = NH.Enemies.nearest(this.pos, range);
@@ -291,9 +332,27 @@ NH.Hero = {
       this.fireWeapon(w, i, tgt, type);
     }
 
+    /* ---------- 수중 보상: 물고기 잡기 ---------- */
+    if (this.swimming){
+      this.fishCd = (this.fishCd || 0) - dt;
+      const fish = NH.World.nearestFish ? NH.World.nearestFish(this.pos, 1.9) : null;
+      if (fish && (this.fishCd <= 0 || NH.Input.attackTap || NH.Input.attackHeld)){
+        this.fishCd = 0.55;
+        NH.Input.attackTap = false;
+        this.targetFacing = Math.atan2(fish.mesh.position.x - this.pos.x, fish.mesh.position.z - this.pos.z);
+        this.facing = this.targetFacing;
+        this.rig.root.rotation.y = this.facing;
+        this.model.attack('smash');
+        const fp = new THREE.Vector3(this.pos.x + Math.sin(this.facing) * 0.8, waterY + 0.1, this.pos.z + Math.cos(this.facing) * 0.8);
+        NH.FX.spawnSparks(fp, '#ffffff', 12, { speed: 3.4, up: 5, life: 0.55 });
+        NH.FX.ring(new THREE.Vector3(fp.x, waterY + 0.03, fp.z), '#d8f6ff', { to: 2.2, life: 0.5, from: 0.2 });
+        NH.World.catchFish(fish, this);
+      }
+    }
+
     /* ---------- 수동 공격 / 직접 채집 (공격 버튼) ---------- */
     if (this.atkCd > 0) this.atkCd -= dt;
-    if ((NH.Input.attackHeld || NH.Input.attackTap) && !NH.Input.locked && this.stunT <= 0 && this.atkCd <= 0){
+    if ((NH.Input.attackHeld || NH.Input.attackTap) && !NH.Input.locked && this.stunT <= 0 && this.atkCd <= 0 && !this.swimming){
       NH.Input.attackTap = false;
       this.manualSwing();
     }
@@ -302,8 +361,13 @@ NH.Hero = {
        - 자동사냥 OFF에서도 가까이 붙어 공격 버튼을 누르면 manualSwing이 처리한다 */
     this.gatherCd -= dt;
     if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt && !inCamp){
-      const near = this.nearestHarvest(2.9);
-      const enemyNear = NH.Enemies.nearest(this.pos, 3.4);
+      const near = this.nearestHarvest(3.4);
+      let enemyNear = null;
+      if (near){
+        const dn = Math.hypot(near.x - this.pos.x, near.z - this.pos.z);
+        /* 나무·광석에 바짝 붙었으면(2.3m) 아주 가까운 적(1.8m)만 방해 */
+        enemyNear = NH.Enemies.nearest(this.pos, dn < 2.3 ? 1.8 : 3.2);
+      }
       if (near && !enemyNear){
         this.gatherCd = Math.max(0.34, 0.52 / Math.max(0.6, NH.Progress.aspdMul()));
         this.targetFacing = Math.atan2(near.x - this.pos.x, near.z - this.pos.z);
@@ -329,29 +393,54 @@ NH.Hero = {
       }
     }
 
-    /* ---------- 건물 앞에서 0.5초 머무르면 건설 메뉴 ---------- */
+    /* ---------- 건물 앞에서 0.5초 머무르면 상호작용 ---------- */
     this.buildDwell = this.buildDwell || {};
-    for (const id in NH.World.buildings){
-      const b = NH.World.buildings[id];
-      const d = Math.hypot(b.x - this.pos.x, b.z - this.pos.z);
-      if (d < 2.4 && !this.moving && !NH.Input.locked && NH.Game.elapsed > (NH.UI.sheetCooldown || 0)){
-        this.buildDwell[id] = (this.buildDwell[id] || 0) + dt;
-        if (this.buildDwell[id] > 0.5){
-          this.buildDwell[id] = 0;
-          NH.UI.openSheet('build');
-          NH.UI.hint('');
-        }
-      } else this.buildDwell[id] = 0;
+    if (!NH.Input.locked && NH.Game.elapsed > (NH.UI.sheetCooldown || 0)){
+      for (const id in NH.World.buildings){
+        const b = NH.World.buildings[id];
+        if (!b || !b.mesh) continue;
+        const d = Math.hypot(b.x - this.pos.x, b.z - this.pos.z);
+        if (d < 2.4 && !this.moving){
+          this.buildDwell[id] = (this.buildDwell[id] || 0) + dt;
+          if (this.buildDwell[id] > 0.5){
+            this.buildDwell[id] = 0;
+            if (id === 'forge') NH.UI.showForge();
+            else NH.UI.openSheet('build');
+            NH.UI.hint('');
+          }
+        } else this.buildDwell[id] = 0;
+      }
+      /* 오브 변환기 */
+      if (NH.World.town && NH.World.town.converter){
+        const cv = NH.World.town.converter;
+        const dc = Math.hypot(cv.x - this.pos.x, cv.z - this.pos.z);
+        if (dc < 1.9 && !this.moving){
+          this.convDwell = (this.convDwell || 0) + dt;
+          if (this.convDwell > 0.5){
+            this.convDwell = 0;
+            NH.UI.showConverter();
+            NH.UI.hint('');
+          }
+        } else this.convDwell = 0;
+      }
     }
 
     /* ---------- 안전지대 ---------- */
     if (inCamp){
       this.campT += dt;
+      /* 안전구역: 초당 10% 빠른 회복 + 초록 회복 이펙트 */
       if (this.hp < this.maxHp){
-        this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.22 * dt);
+        this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.10 * dt);
+        this.regenT = (this.regenT || 0) - dt;
+        if (this.regenT <= 0){
+          this.regenT = 0.32;
+          const rp = this.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.7, 0.5 + Math.random() * 0.7, (Math.random() - 0.5) * 0.7));
+          NH.FX.spawnSparks(rp, '#5FF0A0', 2, { speed: 0.6, up: 2.2, life: 0.7, gravity: -1 });
+        }
       }
-      if (NH.Loot.bag.length > 0 && this.campT > 0.45){
-        NH.Loot.settle();
+      /* 가방이 만땅인데 납품소에 가지 않으면 자동 납품 (잠금 방지) */
+      if (NH.Loot.isFull() && this.campT > 3.0 && NH.Loot.bag.length > 0 && NH.Town && !NH.Town.delivering){
+        NH.Town.tryDelivery();
       }
     } else {
       this.campT = 0;
@@ -376,7 +465,7 @@ NH.Hero = {
     }
 
     /* 모델 애니메이션 */
-    this.model.update(dt, { speedRatio: this.speedRatio, moving: this.moving, dashing: this.dashT > 0 });
+    this.model.update(dt, { speedRatio: this.speedRatio, moving: this.moving, dashing: this.dashT > 0, swimming: this.swimming });
     /* 사거리 링 위치 */
     this.rig.rangeRing.position.set(0, 0.04, 0);
     this.rig.rangeRing.scale.setScalar(this.model.rig.rangeRing.scale.x);
@@ -412,15 +501,19 @@ NH.Hero = {
   manualSwing(){
     const w = (this.weaponList || [])[0];
     const type = w ? NH_DATA.WEAPON.typeOf(w) : { motion: 'slash', range: 2.7, arc: 100, interval: 0.5 };
-    const reach = Math.max(2.7, Math.min(3.3, type.range));
     const col = w ? NH_DATA.WEAPON.gradeById(w.grade).color : '#ffe066';
+    const reach = Math.max(3.4, Math.min(3.6, type.range));
     const enemy = NH.Enemies.nearest(this.pos, reach);
-    let node = null, chest = null;
-    if (!enemy) node = this.nearestHarvest(reach);
+    let node = this.nearestHarvest(reach);
+    let chest = null;
+    /* 바로 앞 노드(2.3m) + 아주 가까운 적(1.8m) 없음 → 채집 우선 */
+    const dNode = node ? Math.hypot(node.x - this.pos.x, node.z - this.pos.z) : 99;
+    const enemyVeryNear = NH.Enemies.nearest(this.pos, 1.8);
+    if (!(node && dNode < 2.3 && !enemyVeryNear)) node = null;
     if (!enemy && !node) chest = this.nearestChest(reach);
     let ang = this.facing, kind = 'air';
-    if (enemy){ ang = Math.atan2(enemy.pos.x - this.pos.x, enemy.pos.z - this.pos.z); kind = 'enemy'; }
-    else if (node){ ang = Math.atan2(node.x - this.pos.x, node.z - this.pos.z); kind = 'node'; }
+    if (node && (!enemy || dNode < 2.3)){ ang = Math.atan2(node.x - this.pos.x, node.z - this.pos.z); kind = 'node'; }
+    else if (enemy){ ang = Math.atan2(enemy.pos.x - this.pos.x, enemy.pos.z - this.pos.z); kind = 'enemy'; }
     else if (chest){ ang = Math.atan2(chest.x - this.pos.x, chest.z - this.pos.z); kind = 'chest'; }
     /* 즉시 그 방향으로 회전 */
     this.targetFacing = ang; this.facing = ang;

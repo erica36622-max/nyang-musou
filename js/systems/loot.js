@@ -66,7 +66,10 @@ NH.Loot = {
       xp_gem: { free: true, val: 5, build: () => this._xpGem() },
       gem_pink: { free: true, val: 2, build: () => this._pinkGem() },
       blueprint: { free: true, val: 6, beam: '#3b82f6', build: () => this._scroll('#2563EB', true) },
-      key_dungeon: { free: true, beam: '#fbbf24', val: 1, build: () => this._key() }
+      key_dungeon: { free: true, beam: '#fbbf24', val: 1, build: () => this._key() },
+      /* --- 바다 물고기 --- */
+      fish: { free: false, bag: 'fish', val: 3, beam: '#38BDF8', build: () => NH.Props.fishMesh('fish') },
+      golden_fish: { free: false, bag: 'fish', val: 12, beam: '#FACC15', build: () => NH.Props.fishMesh('golden') }
     };
   },
 
@@ -452,23 +455,23 @@ NH.Loot = {
     const st = NH.Progress.state;
     NH.Audio.pickup(1 + Math.min(0.9, this.pickCombo * 0.06));
     this.pickCombo++; this.comboT = 0.7;
-    const icon = this._icon(it.type);
+    const icon = (NH.UI && NH.UI.itemName) ? NH.UI.itemName(it.type) : '';
     let label = '';
-    if (it.type === 'gold'){ NH.Progress.addGold(it.value); label = '+' + it.value + '🪙'; }
+    if (it.type === 'gold'){ NH.Progress.addGold(it.value); label = '+' + it.value + ' 골드'; }
     else if (it.type === 'xp_gem'){ NH.Progress.addXp(Math.round(it.value * NH.Progress.xpMul())); label = '+' + it.value + ' EXP'; }
-    else if (it.type === 'gem_pink'){ NH.Progress.addGems(it.value); label = '+' + it.value + '💎'; }
-    else if (it.type === 'blueprint'){ NH.Progress.addBlue(it.value); label = '+' + it.value + '🔷'; }
-    else if (it.type === 'key_dungeon'){ st.keys = (st.keys || 0) + 1; label = '🗝 던전 열쇠'; }
+    else if (it.type === 'gem_pink'){ NH.Progress.addGems(it.value); label = '+' + it.value + ' 보석'; }
+    else if (it.type === 'blueprint'){ NH.Progress.addBlue(it.value); label = '+' + it.value + ' 청사진'; }
+    else if (it.type === 'key_dungeon'){ st.keys = (st.keys || 0) + 1; label = '던전 열쇠'; }
     else if (it.type === 'apple' || it.type === 'wood' || it.type === 'ore'){
-      if (this.isFull()){ this._fullWarn(); return; }
+      /* 사과·목재·광석은 가방 칸을 쓰지 않고 자원창에 바로 쌓인다 (만땅이어도 획득) */
       NH.Progress.addResource(it.type, it.value);
-      label = '+' + it.value + ' ' + icon;
+      label = '+' + it.value + ' ' + (icon || '');
     } else if (it.extra && it.extra.heal){
       NH.Hero.heal(NH.Hero.maxHp * 0.15); label = '+HP';
     } else {
       if (this.isFull()){ this._fullWarn(); return; }
       this.bag.push({ type: it.type, value: it.value, bag: def.bag || 'stone' });
-      label = '+' + it.value + ' ' + icon;
+      label = '+' + it.value + ' ' + (icon || '');
     }
     NH.FX.floatText(it.pos.clone().add(new THREE.Vector3(0, 0.25, 0)), label, it.type === 'gold' ? 'wood' : it.type === 'xp_gem' ? 'gain' : 'ore', { life: 0.7 });
     NH.FX.spawnSparks(it.pos.clone(), it.beam || '#ffe066', 4, { speed: 1.4, up: 2, life: 0.3 });
@@ -537,8 +540,12 @@ NH.Loot = {
     NH.UI.updateBag();
     setTimeout(() => {
       this.settling = false;
-      NH.UI.toast('🎒 정산 완료! +' + NH.Util.fmt(goldGain) + '골드 · +' + NH.Util.fmt(xpGain) + 'EXP' +
-        (sums.blue ? ' · 🔷+' + sums.blue : '') + (sums.weapon ? ' · 무기+' + sums.weapon : ''), 'gold');
+      const gains = [];
+      if (goldGain > 0) gains.push({ text: '+' + NH.Util.fmt(goldGain) + ' 골드', color: '#FFD166' });
+      if (xpGain > 0) gains.push({ text: '+' + NH.Util.fmt(xpGain) + ' EXP', color: '#7DE3FF' });
+      if (sums.blue > 0) gains.push({ text: '+' + sums.blue + ' 청사진', color: '#93C5FD' });
+      if (sums.weapon > 0) gains.push({ text: '무기 +' + sums.weapon, color: '#C084FC' });
+      NH.UI.floatGain(gains, hero.pos.clone().add(new THREE.Vector3(0, 1.4, 0)));
       NH.UI.updateAll();
       NH.Progress.save();
     }, 500 + total * 12);

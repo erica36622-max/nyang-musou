@@ -310,18 +310,29 @@ NH.Cat = {
     const capePivot = new THREE.Group();
     capePivot.position.set(0, 0.46, -0.36);
     bodyG.add(capePivot);
-    const capeGeo = new THREE.PlaneGeometry(0.8, 0.82, 10, 12);
-    capeGeo.translate(0, -0.41, 0);
-    /* 위는 좁고 아래로 퍼지는 망토 모양 (사각 판 제거) */
+    const CAPE_W = 0.86, CAPE_H = 0.92;
+    const capeGeo = new THREE.PlaneGeometry(CAPE_W, CAPE_H, 16, 18);
+    capeGeo.translate(0, -CAPE_H / 2, 0);
+    /* 사다리꼴(목 좁고 아래로 퍼짐) + 굴곡/주름이 있는 천 망토 */
     {
       const cp = capeGeo.attributes.position;
       for (let i = 0; i < cp.count; i++){
         const y = cp.getY(i);
-        const fall = Math.max(0, -y) / 0.82;
-        cp.setX(i, cp.getX(i) * (0.62 + 0.5 * fall));
-        cp.setZ(i, -Math.abs(cp.getX(i)) * 0.18 * fall);
+        const xn = cp.getX(i) / (CAPE_W / 2);
+        const fall = Math.max(0, -y) / CAPE_H;
+        /* 좌우 폭: 목 0.34 → 밑단 1.0 (아래로 갈수록 부드럽게 퍼짐) */
+        const widen = 0.34 + 0.66 * Math.pow(fall, 0.72);
+        /* 밑단 곡률: 양 끝이 살짝 들리는 둥근 천단 */
+        const hem = Math.pow(Math.abs(xn), 2.4) * 0.075 * Math.pow(fall, 3);
+        /* 세로 주름 + 바깥 굴곡 (몸통 쪽은 절대 침범하지 않음: z >= 0) */
+        const fold = Math.sin(xn * 5.2) * 0.016 * fall + Math.sin(fall * 6.5 + xn * 2.2) * 0.012 * fall;
+        const bow = Math.sin(Math.PI * Math.min(1, fall)) * 0.035;
+        cp.setX(i, cp.getX(i) * widen);
+        cp.setY(i, y + hem);
+        cp.setZ(i, bow + fold + Math.abs(xn) * 0.055 * fall);
       }
       cp.needsUpdate = true;
+      capeGeo.computeVertexNormals();
     }
     const capeMat = new THREE.MeshStandardMaterial({
       map: this.capeTexture(), roughness: 0.82, metalness: 0.02, side: THREE.DoubleSide
@@ -330,6 +341,12 @@ NH.Cat = {
     cape.castShadow = true;
     cape.userData.noOutline = true;
     capePivot.add(cape);
+    /* 망토 검은 외곽선 (살짝 키운 백페이스) */
+    const capeOutline = new THREE.Mesh(capeGeo, NH.Parts.outlineMat());
+    capeOutline.scale.set(1.035, 1.02, 1.0);
+    capeOutline.position.z = -0.012;
+    capeOutline.userData.noOutline = true;
+    capePivot.add(capeOutline);
     capePivot.rotation.x = 0.44;
     const capeBase = capeGeo.attributes.position.array.slice(0);
     /* 망토 걸이 (어깨 망토 + 금 장식) */
@@ -408,9 +425,10 @@ NH.Cat = {
 
     const rig = {
       root, bodyG, headG, armL, armR, legL, legR, tailG: tailRoot, tailMesh, tailTip,
-      cape, capePivot, capeBase, mantle, orbit, socket, rangeRing, earL, earR,
+      cape, capeOutline, capePivot, capeBase, mantle, orbit, socket, rangeRing, earL, earR,
       catHeight, capeTilt: 0.44,
       walk: 0, t: 0, squash: 0, attackT: -1, attackKind: 'slash', gatherT: -1,
+      swimK: 0, swimPhase: 0,
       subWeapons: [], weaponMesh: null
     };
     /* 카툰 외곽선 (큰 파츠만) */
@@ -515,12 +533,35 @@ NH.Cat = {
         const arr = pos.array;
         for (let i = 0; i < arr.length; i += 3){
           const bx = capeBase[i], by = capeBase[i + 1];
-          const fall = Math.max(0, -by) / 0.82;
+          const fall = Math.max(0, -by) / 0.92;
           const wave = Math.sin(rig.t * 5.2 + bx * 4.5 + fall * 3.2);
           arr[i + 2] = (0.022 + 0.042 * wave) * (0.18 + fall) + sp * 0.05 * fall;
           arr[i + 1] = by - Math.abs(wave) * 0.018 * fall;
         }
         pos.needsUpdate = true;
+        /* ---------- 수영 모션 (0.15초 부드럽게 전환) ---------- */
+        rig.swimK = NH.Util.lerp(rig.swimK || 0, st.swimming ? 1 : 0, Math.min(1, dt / 0.15));
+        const sk = rig.swimK;
+        if (sk > 0.002){
+          const moving = !!st.moving;
+          rig.swimPhase = (rig.swimPhase || 0) + dt * (moving ? 11 : 4.5);
+          const ph = rig.swimPhase;
+          const swing = moving ? 0.85 : 0.42;
+          const kick = moving ? 0.65 : 0.32;
+          bodyG.rotation.x = NH.Util.lerp(bodyG.rotation.x, 1.05, sk);
+          bodyG.rotation.z = NH.Util.lerp(bodyG.rotation.z, Math.sin(ph) * (moving ? 0.12 : 0.06), sk);
+          bodyG.position.y = NH.Util.lerp(bodyG.position.y, 0.42, sk);
+          headG.rotation.x = NH.Util.lerp(0, -0.95, sk);
+          armL.rotation.x = NH.Util.lerp(armL.rotation.x, -0.8 + Math.sin(ph) * swing, sk);
+          armR.rotation.x = NH.Util.lerp(armR.rotation.x, -0.8 + Math.sin(ph + Math.PI) * swing, sk);
+          legL.rotation.x = NH.Util.lerp(legL.rotation.x, 0.6 + Math.sin(ph + Math.PI) * kick, sk);
+          legR.rotation.x = NH.Util.lerp(legR.rotation.x, 0.6 + Math.sin(ph) * kick, sk);
+          tailRoot.rotation.y = Math.sin(ph * 0.8) * 0.45 * sk;
+          tailRoot.rotation.x = NH.Util.lerp(tailRoot.rotation.x, -0.4, sk);
+          capePivot.rotation.x = NH.Util.lerp(rig.capeTilt, 1.15, sk);
+        } else {
+          headG.rotation.x = NH.Util.lerp(headG.rotation.x, 0, Math.min(1, dt * 8));
+        }
         /* 서브 무기 궤도 + 돌진 후 복귀 */
         const n = rig.subWeapons.length;
         rig.subWeapons.forEach((s, i) => {

@@ -28,7 +28,8 @@ NH.Progress = {
       relics: [], pity: 0, pulls: 0, codex: [],
       muted: false, autoHunt: true, dmgNumbers: true, shake: true, lowFx: false,
       autoDisenchant: false, freePullDay: '', buffUntil: 0,
-      invincible: false, lastSave: Date.now(), statBulk: 1, seenIntro: false
+      invincible: false, lastSave: Date.now(), statBulk: 1, seenIntro: false,
+      pads: {}, landmarks: {}
     };
   },
 
@@ -97,6 +98,8 @@ NH.Progress = {
     s.dailies = Object.assign({}, d.dailies, raw.dailies || {});
     s.relics = Array.isArray(raw.relics) ? raw.relics.filter(x => typeof x === 'string') : [];
     s.codex = Array.isArray(raw.codex) ? raw.codex.filter(x => typeof x === 'string') : [];
+    s.pads = (raw.pads && typeof raw.pads === 'object') ? raw.pads : {};
+    s.landmarks = (raw.landmarks && typeof raw.landmarks === 'object') ? raw.landmarks : {};
     return s;
   },
 
@@ -155,7 +158,8 @@ NH.Progress = {
     const base = this.baseAtk();
     const mastery = 0.08 * (this.state.stats.atk - 1);
     const traitAtk = this.traitSum('atk');
-    const global = 0.06 * this.state.buildings.forge + 0.05 * this.state.buildings.altar + this.codexBonus() + this.relicEffect('dmg');
+    const statue = (this.state.landmarks && this.state.landmarks.statue) ? 0.08 : 0;
+    const global = 0.06 * this.state.buildings.forge + 0.05 * this.state.buildings.altar + this.codexBonus() + this.relicEffect('dmg') + statue;
     return base * (1 + mastery + traitAtk + global);
   },
   maxHp(){

@@ -13,6 +13,45 @@ NH.UI = {
 
   q(id){ return document.getElementById(id); },
 
+  /* 아이템 컬러 SVG 아이콘 (검은 외곽선) */
+  itemIcon(t){
+    const K = 'stroke="#090d16" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+    const wrap = (inner) => '<svg viewBox="0 0 24 24">' + inner + '</svg>';
+    switch (t){
+      case 'apple': return wrap('<path d="M12 7.4c-3.6-1.4-6 1.2-6 4.4 0 3.4 3 7.6 6 7.6s6-4.2 6-7.6c0-3.2-2.4-5.8-6-4.4z" fill="#EF4444" '+K+'/><path d="M12 7.4c0-2 1-3.2 2.6-3.8" fill="none" '+K+'/><path d="M12.6 4.4c2-.9 3.2-.4 3.2-.4s-.2 1.9-2.2 2.4z" fill="#4ADE80" '+K+'/>');
+      case 'wood': return wrap('<rect x="2.6" y="8.2" width="18.8" height="7.6" rx="3.8" fill="#8B5A2B" '+K+'/><ellipse cx="6.4" cy="12" rx="2.6" ry="3.1" fill="#D7B899" '+K+'/><ellipse cx="6.4" cy="12" rx="1.1" ry="1.4" fill="#A1887F" '+K+'/><path d="M14 8.2v7.6" stroke="#5D4037" stroke-width="1.6"/>');
+      case 'ore': return wrap('<path d="M4.4 15.4l3-7 5.2-2.4 5 3.4 1.8 6.6-4.6 3.4H8.6z" fill="#64748B" '+K+'/><path d="M10 7.6l3 4.2 3.6-1.6" fill="none" stroke="#94A3B8" stroke-width="1.8"/><path d="M13 11.8l1.4 4.6" fill="none" stroke="#38BDF8" stroke-width="2.4"/>');
+      case 'stone': return wrap('<path d="M5 16.4l2.4-6 5-2.2 5 2.8 1.6 5.4-3.4 2.6H8z" fill="#94A3B8" '+K+'/>');
+      case 'blue': return wrap('<path d="M12 3l6.4 6.2L12 21 5.6 9.2z" fill="#60A5FA" '+K+'/><path d="M12 6.4l3.4 3.4L12 16 8.6 9.8z" fill="#DBEAFE" opacity=".7"/>');
+      case 'gem': return wrap('<path d="M12 2.8l5.6 5.4L12 21 6.4 8.2z" fill="#67E8F9" '+K+'/><path d="M12 5.6l2.8 2.8L12 15.4 9.2 8.4z" fill="#fff" opacity=".65"/>');
+      case 'gold': return wrap('<circle cx="12" cy="12" r="8.4" fill="#FBBF24" '+K+'/><circle cx="12" cy="12" r="4.8" fill="#FDE68A" '+K+'/>');
+      case 'fish': return wrap('<path d="M14.6 12c0 3-3.2 4.8-6.2 4.2-2.4-.5-4-2.2-4-4.2s1.6-3.7 4-4.2c3-.6 6.2 1.2 6.2 4.2z" fill="#38BDF8" '+K+'/><path d="M14.6 12l4.6-3.4v6.8z" fill="#0EA5E9" '+K+'/><circle cx="8.4" cy="11" r="1" fill="#0B1220"/>');
+      case 'golden_fish': return wrap('<path d="M14.6 12c0 3-3.2 4.8-6.2 4.2-2.4-.5-4-2.2-4-4.2s1.6-3.7 4-4.2c3-.6 6.2 1.2 6.2 4.2z" fill="#FACC15" '+K+'/><path d="M14.6 12l4.6-3.4v6.8z" fill="#EF4444" '+K+'/><circle cx="8.4" cy="11" r="1" fill="#0B1220"/>');
+      case 'jelly': return wrap('<path d="M12 3.4c4.4 0 7.6 3.8 7 8.2-.4 3-3.2 5-7 5s-6.6-2-7-5c-.6-4.4 2.6-8.2 7-8.2z" fill="#7DD3FC" '+K+'/><circle cx="9.6" cy="10" r="1.3" fill="#0B1220"/><circle cx="14.4" cy="10" r="1.3" fill="#0B1220"/>');
+      case 'meat': return wrap('<path d="M16.6 4.6a5.2 5.2 0 00-7 7l-4 4 2.8 2.8 4-4a5.2 5.2 0 007-7l-2.8 2.8-2.8-2.8z" fill="#C2410C" '+K+'/>');
+      case 'shell': return wrap('<path d="M4 15.6c0-4.6 3.6-8.2 8-8.2s8 3.6 8 8.2c0 1.4-1.2 2.2-2.6 2.2H6.6C5.2 17.8 4 17 4 15.6z" fill="#FBCFE8" '+K+'/><path d="M12 7.4v10.4M8.2 8.6l2.4 9.2M15.8 8.6l-2.4 9.2" stroke="#BE185D" stroke-width="1.5"/>');
+      case 'orb_orange': return wrap('<circle cx="12" cy="12" r="7.4" fill="#F97316" '+K+'/><circle cx="10" cy="10" r="2.4" fill="#FDE68A" opacity=".85"/>');
+      case 'orb_red': return wrap('<circle cx="12" cy="12" r="7.4" fill="#EF4444" '+K+'/><circle cx="10" cy="10" r="2.4" fill="#FCA5A5" opacity=".85"/>');
+      case 'orb_soul': return wrap('<circle cx="12" cy="12" r="7.4" fill="#10B981" '+K+'/><circle cx="10" cy="10" r="2.4" fill="#D1FAE5" opacity=".85"/>');
+      case 'orb_white': return wrap('<circle cx="12" cy="12" r="7.4" fill="#F8FAFC" '+K+'/><circle cx="10" cy="10" r="2.4" fill="#FDE68A" opacity=".9"/>');
+      case 'elixir': return wrap('<path d="M10 3.4h4v3l3 6.4A4.4 4.4 0 0112.8 20h-1.6A4.4 4.4 0 017 12.8l3-6.4z" fill="#F59E0B" '+K+'/><path d="M8.6 14.4h6.8" stroke="#fff" stroke-width="1.6"/>');
+      case 'scroll_wpn': return wrap('<path d="M6 4.6h9.4a2.6 2.6 0 012.6 2.6v12.2H8.6A2.6 2.6 0 016 16.8z" fill="#FEF3C7" '+K+'/><path d="M9 8.4h5.4M9 11.4h5.4M9 14.4h3.4" stroke="#92400E" stroke-width="1.5"/>');
+      case 'blueprint': return wrap('<path d="M6 4.6h9.4a2.6 2.6 0 012.6 2.6v12.2H8.6A2.6 2.6 0 016 16.8z" fill="#3B82F6" '+K+'/><path d="M9 8.4h5.4M9 11.4h5.4M9 14.4h3.4" stroke="#DBEAFE" stroke-width="1.5"/>');
+      case 'berry': return wrap('<circle cx="9.4" cy="13.6" r="3.4" fill="#E11D48" '+K+'/><circle cx="14.8" cy="14.4" r="3" fill="#BE123C" '+K+'/><circle cx="12.2" cy="9.4" r="3" fill="#F43F5E" '+K+'/>');
+      case 'boss_core': return wrap('<path d="M12 2.8l6.4 4.8-2.4 9.6H8L5.6 7.6z" fill="#A855F7" '+K+'/><circle cx="12" cy="11" r="2.4" fill="#F5D0FE"/>');
+      default: return wrap('<rect x="5" y="5" width="14" height="14" rx="3" fill="#94A3B8" '+K+'/>');
+    }
+  },
+
+  itemName(t){
+    const m = { apple:'사과', wood:'목재', ore:'광석', stone:'돌', blue:'청사진', gem:'보석', gold:'골드',
+      fish:'물고기', golden_fish:'황금 물고기', jelly:'젤리', meat:'고기', shell:'조개', berry:'베리',
+      orb_orange:'주황 오브', orb_red:'붉은 오브', orb_soul:'소울 오브', orb_white:'백색 오브',
+      elixir:'영웅 엘릭서', scroll_wpn:'무기 두루마리', blueprint:'청사진', crystal_green:'에메랄드 수정',
+      trait_stone:'특성석', hero_shard:'영웅 조각', boss_core:'보스 코어', stone_blue:'푸른 강화석', key_dungeon:'던전 열쇠' };
+    return m[t] || t;
+  },
+
   init(){
     const $ = id => this.q(id);
     this.el = {
@@ -159,6 +198,16 @@ NH.UI = {
       if (e.target === this.el.modal) this.closeModal();
     });
     this.el.modalCard.addEventListener('click', (e) => this.onModalClick(e));
+    const mc = $('modalClose');
+    if (mc) mc.addEventListener('click', () => this.closeModal());
+    /* 미니맵 터치 → 전체 지도 */
+    const mm = $('minimapWrap');
+    if (mm){
+      mm.style.pointerEvents = 'auto';
+      mm.addEventListener('click', (e) => { e.preventDefault(); this.toggleWorldMap(); });
+    }
+    const wmClose = $('worldMapClose');
+    if (wmClose) wmClose.addEventListener('click', () => this.closeWorldMap());
 
     /* 레벨 배지: 1탭=스탯, 5연속=치트 */
     this.el.lvBadge.addEventListener('click', () => {
@@ -287,6 +336,7 @@ NH.UI = {
     this.el.ultArc.style.strokeDashoffset = String(276 * (1 - uk));
     this.el.ult.classList.toggle('ready', uk >= 1);
     this.el.ult.style.setProperty('--cd', String(1 - uk));
+    this.el.ult.style.setProperty('--chg', String(uk));
     const unum = this.q('ultCd');
     if (unum) unum.textContent = (uk <= 0.02 || uk >= 1) ? '' : Math.round(uk * 100) + '%';
     /* 공격 버튼 쿨타임 */
@@ -340,28 +390,145 @@ NH.UI = {
     el.classList.add('bump');
   },
 
-  /* 가방 상세 (사과·목재·광석 개별 수량) */
+  /* ================= 대장간 무기 제작 ================= */
+  forgeCraft(){
+    const s = NH.Progress.state;
+    const COST = { blue: 25, gold: 360 };
+    if (s.blue < COST.blue || s.gold < COST.gold){
+      NH.Audio.error();
+      this.toast('청사진(강화석) ' + COST.blue + ' · 골드 ' + COST.gold + ' 필요', 'warn');
+      return;
+    }
+    s.blue -= COST.blue;
+    s.gold -= COST.gold;
+    const fam = NH.Util.weighted(NH_DATA.WEAPON.FAMILIES.map(f => ({ id: f.id, w: 1 }))).id;
+    const w = NH.Progress.addWeapon(fam, 'RARE', true);
+    NH.Hero.refreshWeapons(true);
+    NH.Audio.levelUp();
+    NH.FX.beam(new THREE.Vector3(NH.Hero.pos.x, (NH.Hero.pos.y || 0) + 0.1, NH.Hero.pos.z), '#FFD166', { height: 8, life: 0.7, r0: 0.4, r1: 1.6 });
+    this.toast('🗡️ 대장간 제작 완료: ' + NH_DATA.WEAPON.displayName(w), 'gold');
+    this.updateAll();
+    NH.Progress.save();
+    this.showForge();
+  },
+
+  showForge(){
+    const s = NH.Progress.state;
+    const WP = NH_DATA.WEAPON;
+    const eq = s.equipped.map(uid => NH.Progress.weaponByUid(uid)).filter(Boolean);
+    const best = eq.slice().sort((a, b) => NH.Progress.weaponDps(b) - NH.Progress.weaponDps(a))[0];
+    const cost = best ? WP.upgradeCost(best) : null;
+    let html = '<h2>대장간</h2><p>청사진으로 무기를 제작하고, 장착 무기를 벼려 강화하세요.</p>';
+    html += '<div class="forge-row"><div class="forge-ico"><svg viewBox="0 0 24 24"><path d="M4 20l7-7 2.4 2.4-7 7z" fill="#C8A06A" stroke="#090d16" stroke-width="2" stroke-linejoin="round"/><path d="M12.5 3.2l8.3 8.3-3 3-8.3-8.3z" fill="#94A3B8" stroke="#090d16" stroke-width="2" stroke-linejoin="round"/></svg></div>' +
+      '<div class="forge-info"><b>청사진 무기 제작</b><small>청사진(강화석) ' + 25 + ' · 골드 ' + NH.Util.fmt(360) + ' → RARE 등급 무기 1개</small></div>' +
+      '<button class="big-btn alt" data-act="forgeCraft" style="width:96px;margin:0;height:38px;font-size:11px">제작</button></div>';
+    if (best){
+      html += '<div class="forge-row"><div class="forge-ico"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.4 6.2 6.6.5-5 4.2 1.6 6.5L12 16.6 6.4 20.2l1.6-6.5-5-4.2 6.6-.5z" fill="#FDE047" stroke="#090d16" stroke-width="2" stroke-linejoin="round"/></svg></div>' +
+        '<div class="forge-info"><b>' + WP.displayName(best) + ' Lv.' + best.level + '</b><small>강화 비용 · 골드 ' + NH.Util.fmt(cost.gold) + ' · 청사진 ' + cost.blue + '</small></div>' +
+        '<button class="big-btn" data-act="forgeUpgrade" style="width:96px;margin:0;height:38px;font-size:11px">강화</button></div>';
+    }
+    html += '<div class="note" style="margin-top:8px">청사진은 몬스터·상자에서 드롭되며, 납품 정산으로도 모입니다.</div>';
+    this.openModal(html, '대장간');
+  },
+
+  /* ================= 오브 변환기 ================= */
+  showConverter(){
+    const recipes = NH.Town.recipes;
+    let html = '<h2>오브 변환기</h2><p>가방 속 오브와 열매를 상위 아이템으로 변환합니다.</p>';
+    for (const r of recipes){
+      const can = NH.Town.canConvert(r);
+      const from = r.from.map(f => {
+        const nm = f[0] === 'orb_orange' ? '주황 오브' : f[0] === 'orb_red' ? '붉은 오브' : f[0] === 'orb_soul' ? '소울 오브' : f[0] === 'berry' ? '베리' : f[0] === 'shell' ? '조개' : f[0];
+        const have = NH.Town.countBag(f[0]);
+        return '<span class="' + (have >= f[1] ? 'ok' : 'no') + '">' + nm + ' ' + have + '/' + f[1] + '</span>';
+      }).join('');
+      html += '<div class="conv-row"><div class="conv-dot" style="background:' + r.icon + '"></div>' +
+        '<div class="conv-info"><b>' + r.name + '</b><small>' + r.desc + '</small><div class="conv-cost">' + from + '</div></div>' +
+        '<button class="big-btn ' + (can ? 'alt' : '') + '" data-act="convert" data-v="' + r.id + '" ' + (can ? '' : 'disabled') + ' style="width:74px;margin:0;height:38px;font-size:11px">변환</button></div>';
+    }
+    html += '<button class="big-btn" data-act="openConverter" style="margin-top:6px">새로고침</button>';
+    this.openModal(html, '오브 변환기');
+  },
+  reopenConverter(){ if (this.modalOpen) this.showConverter(); },
+
+  /* ================= 전체 지도 ================= */
+  toggleWorldMap(){
+    if (this.worldMapOpen) this.closeWorldMap();
+    else this.openWorldMap();
+  },
+  openWorldMap(){
+    if (this.worldMapOpen) return;
+    this.worldMapOpen = true;
+    NH.Input.locked = true;
+    const wrap = document.createElement('div');
+    wrap.id = 'worldMap';
+    wrap.innerHTML = '<div class="wm-frame"><div class="wm-ribbon">전체 지도</div>' +
+      '<button id="worldMapClose" class="corner-x" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg></button>' +
+      '<canvas id="worldMapCanvas" width="640" height="640"></canvas>' +
+      '<div class="wm-foot">바다 · 무인도 · 마을 · 절벽 · 던전 · 보스 거점</div></div>';
+    document.getElementById('app').appendChild(wrap);
+    const cv = wrap.querySelector('#worldMapCanvas');
+    const S = Math.min(window.innerWidth - 56, 400);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
+    cv.style.width = S + 'px'; cv.style.height = S + 'px';
+    this.wmCtx = cv.getContext('2d');
+    this.wmSize = S;
+    NH.World.drawWorldMap(this.wmCtx, S, dpr);
+    wrap.addEventListener('click', (e) => {
+      if (e.target === wrap) this.closeWorldMap();
+    });
+    wrap.querySelector('#worldMapClose').addEventListener('click', () => this.closeWorldMap());
+  },
+  closeWorldMap(){
+    const w = document.getElementById('worldMap');
+    if (w) w.remove();
+    this.worldMapOpen = false;
+    if (!this.sheetOpen && !this.modalOpen) NH.Input.locked = false;
+  },
+
+  /* 가방 상세: [현재 가방] / [전체 보유 자원] 2탭 */
   showBag(){
     const s = NH.Progress.state;
     const cap = NH.Progress.bagCap();
     const bag = NH.Loot.bag;
-    const count = {};
-    for (const it of bag) count[it.type] = (count[it.type] || 0) + 1;
-    let bagIcons = '';
-    for (const t in count) bagIcons += '<span class="bagit">' + NH.Loot._icon(t) + '<b>' + count[t] + '</b></span>';
-    if (!bagIcons) bagIcons = '<span class="bagempty">가방이 비어 있어요</span>';
-    this.openModal(
-      '<div class="bag-title">🎒 가방</div>' +
-      '<div class="bag-res">' +
-        '<div><span>🍎</span><b>' + (s.apple || 0) + '</b><em>사과</em></div>' +
-        '<div><span>🪵</span><b>' + (s.wood || 0) + '</b><em>목재</em></div>' +
-        '<div><span>🪨</span><b>' + (s.ore || 0) + '</b><em>광석</em></div>' +
-        '<div><span>🔷</span><b>' + (s.blue || 0) + '</b><em>강화석</em></div>' +
-      '</div>' +
-      '<div class="bag-cap">적재 ' + bag.length + ' / ' + cap + '</div>' +
-      '<div class="bag-list">' + bagIcons + '</div>' +
-      '<button class="big-btn alt" data-act="gotoCamp" style="margin-top:10px">🏕 마을로 귀환</button>'
-    );
+    const tab = this.bagTab || 'bag';
+    let html = '<h2>가방</h2>';
+    html += '<div class="bag-tabs">' +
+      '<button class="bag-tab' + (tab === 'bag' ? ' on' : '') + '" data-act="bagTab" data-v="bag">현재 가방 ' + bag.length + '/' + cap + '</button>' +
+      '<button class="bag-tab' + (tab === 'res' ? ' on' : '') + '" data-act="bagTab" data-v="res">전체 보유 자원</button>' +
+      '</div>';
+    if (tab === 'bag'){
+      const count = {};
+      const order = [];
+      for (const it of bag){
+        if (count[it.type] == null){ count[it.type] = 0; order.push(it.type); }
+        count[it.type] += (it.value && it.value > 1 ? it.value : 1);
+      }
+      if (!order.length){
+        html += '<div class="bag-empty">가방이 비어 있어요<br><small>필드에서 물품을 주우면 여기에 쌓이고, 납품소에서 비워집니다.</small></div>';
+      } else {
+        html += '<div class="bag-grid">';
+        for (const t of order){
+          html += '<div class="bag-cell"><i class="bc-ico">' + this.itemIcon(t) + '</i><b>' + count[t] + '</b><em>' + this.itemName(t) + '</em></div>';
+        }
+        html += '</div>';
+      }
+      html += '<div class="bag-cap">적재 ' + bag.length + ' / ' + cap + ' · 납품소에 서면 자동 납품</div>';
+    } else {
+      const res = [
+        ['apple', s.apple || 0], ['wood', s.wood || 0], ['ore', s.ore || 0],
+        ['blue', s.blue || 0], ['gem', s.gems || 0], ['gold', s.gold || 0]
+      ];
+      html += '<div class="bag-grid">';
+      for (const [t, n] of res){
+        html += '<div class="bag-cell' + (n > 0 ? '' : ' dim') + '"><i class="bc-ico">' + this.itemIcon(t) + '</i><b>' + NH.Util.fmt(n) + '</b><em>' + this.itemName(t) + '</em></div>';
+      }
+      html += '</div>';
+      html += '<div class="bag-cap">정산·채집으로 저장된 전체 자원</div>';
+    }
+    html += '<button class="big-btn alt emerald" data-act="gotoCamp">마을로 귀환</button>';
+    this.openModal(html, '가방');
   },
 
   updateQuest(){
@@ -387,15 +554,25 @@ NH.UI = {
   updateNavDots(){
     const s = NH.Progress.state;
     const dots = {};
-    /* 스탯: 강화 가능 */
-    dots.stats = NH_DATA.STATS.some(st => s.gold >= NH.Progress.statCost(st.id, s.stats[st.id]) && s.stats[st.id] < st.cap);
-    /* 장비: 합성 가능 / 빈 슬롯 */
-    dots.weapons = NH.Progress.mergeCandidates().length > 0 || s.equipped.indexOf(null) >= 0;
-    /* 특성: 리롤 가능 */
-    dots.traits = s.blue >= NH_DATA.TRAITS.REROLL_COST;
-    /* 건설 */
-    dots.build = NH_DATA.BUILDINGS.some(b => { const c = NH.Progress.buildingCost(b.id); return c && s.wood >= c.wood && s.ore >= (c.ore || 0); });
-    /* 상점: 무료 뽑기 */
+    /* 레드닷: '지금 당장 실제로 할 수 있는 핵심 행동'만 */
+    /* 스탯: 비용의 3배 이상 여유가 있을 때만 (사소한 알림 금지) */
+    dots.stats = NH_DATA.STATS.some(st => s.stats[st.id] < st.cap && s.gold >= NH.Progress.statCost(st.id, s.stats[st.id]) * 3);
+    /* 장비: 실제 합성 가능할 때만 */
+    dots.weapons = NH.Progress.mergeCandidates().length > 0;
+    /* 특성: 리롤 2회분 이상 보유 */
+    dots.traits = s.blue >= NH_DATA.TRAITS.REROLL_COST * 2;
+    /* 건설: 대장간 부지에 납품할 통나무가 있거나, 다른 건물을 실제로 지을 수 있을 때 */
+    let padReady = false;
+    if (NH.Construction && (s.buildings.forge || 0) === 0){
+      const def = NH.Construction.defs().find(d => d.id === 'forge');
+      padReady = NH.Construction.delivered(def) < NH.Construction.total(def) && s.wood >= 1;
+    }
+    dots.build = padReady || NH_DATA.BUILDINGS.some(b => {
+      if (b.id === 'forge' && !s.buildings.forge) return false;
+      const c = NH.Progress.buildingCost(b.id);
+      return c && s.wood >= c.wood && s.ore >= (c.ore || 0);
+    });
+    /* 상점: 오늘 무료 뽑기 미수령 */
     dots.shop = s.freePullDay !== NH.Progress.todayKey();
     document.querySelectorAll('.nav-btn').forEach(btn => {
       const dot = btn.querySelector('.reddot');
@@ -408,6 +585,18 @@ NH.UI = {
   hideBoss(){ this.el.bossBar.classList.add('hidden'); this.bossRef = null; },
 
   /* ================= 토스트/힌트 ================= */
+  /* 정산/획득: 어두운 박스 없이 캐릭터 위 컬러 플로팅 텍스트 (0.18초 시차) */
+  floatGain(items, pos){
+    const base = pos ? pos.clone() : NH.Hero.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
+    const list = (items || []).filter(it => it && it.text && !it.text.startsWith('+0') && !it.text.startsWith('0'));
+    list.forEach((it, i) => {
+      setTimeout(() => {
+        NH.FX.floatText(base.clone().add(new THREE.Vector3(0, 0.5 * i, 0)), it.text, 'gain',
+          { color: it.color || '#FFD166', life: 1.2, size: it.size || 17, vy: 1.4 });
+      }, i * 180);
+    });
+  },
+
   toast(msg, kind){
     const d = document.createElement('div');
     d.className = 'toast ' + (kind || '');
@@ -428,7 +617,10 @@ NH.UI = {
     this.panel = panel;
     this.sheetOpen = true;
     this.el.sheet.classList.remove('hidden');
-    this.el.sheetTitle.textContent = { stats:'스탯', weapons:'장비', traits:'영웅', build:'건설', shop:'상점' }[panel] || '메뉴';
+    const sheetName = { stats:'스탯', weapons:'장비', traits:'영웅', build:'건설', shop:'상점' }[panel] || '메뉴';
+    this.el.sheetTitle.textContent = sheetName;
+    const rb = this.q('sheetRibbon');
+    if (rb) rb.textContent = sheetName;
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.panel === panel));
     NH.Input.locked = true;
     this.el.joy.classList.add('hidden');
@@ -573,10 +765,19 @@ NH.UI = {
       const lv = s.buildings[b.id];
       const cost = NH.Progress.buildingCost(b.id);
       const can = cost && s.wood >= cost.wood && s.ore >= (cost.ore || 0);
+      const isPad = (b.id === 'forge' && lv === 0);
+      let padNote = '';
+      if (isPad && NH.Construction){
+        const def = NH.Construction.defs().find(d => d.id === 'forge');
+        padNote = NH.Construction.delivered(def) + ' / ' + NH.Construction.total(def);
+      }
       html += '<div class="bcard"><div class="bhead"><div class="bico">' + b.icon + '</div>' +
         '<div class="bname"><b>' + b.name + ' <span class="now">Lv.' + lv + '</span></b><small>' + b.effect + '</small>' +
         '<div class="pips">' + Array.from({ length: b.max }).map((_, i) => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</div></div></div>' +
-        (cost
+        (isPad
+          ? '<div class="pad-note"><b>건설 부지에서 직접 납품</b><span>통나무 ' + padNote + '</span></div>' +
+            '<div class="note" style="margin:6px 0 0">대장간 자리로 걸어가면 통나무가 자동으로 날아가 완공됩니다.</div>'
+          : cost
           ? '<div class="cost"><span class="' + (s.wood >= cost.wood ? 'ok' : 'no') + '">🪵 ' + cost.wood + '</span>' + (cost.ore ? '<span class="' + (s.ore >= cost.ore ? 'ok' : 'no') + '">🪨 ' + cost.ore + '</span>' : '') + '</div>' +
             '<button class="big-btn ' + (can ? 'alt' : '') + '" data-act="build" data-id="' + b.id + '" ' + (can ? '' : 'disabled') + '>' + (lv ? '업그레이드' : b.name + ' 짓기') + '</button>'
           : '<div class="note" style="margin:8px 0 0">최대 레벨 달성 ✓</div>') +
@@ -671,8 +872,23 @@ NH.UI = {
     } else if (act === 'buy'){
       this.buyShop(b.dataset.id);
       this.renderPanel();
+    } else if (act === 'bagTab'){
+      this.bagTab = b.dataset.v;
+      this.showBag();
     } else if (act === 'closeModal'){
       this.closeModal();
+    } else if (act === 'forgeCraft'){
+      this.forgeCraft();
+    } else if (act === 'forgeUpgrade'){
+      const eq = NH.Progress.state.equipped.map(uid => NH.Progress.weaponByUid(uid)).filter(Boolean);
+      const best = eq.sort((a, b) => NH.Progress.weaponDps(b) - NH.Progress.weaponDps(a))[0];
+      if (best) { NH.Progress.upgradeWeapon(best.uid); this.showForge(); }
+    } else if (act === 'convert'){
+      NH.Town.convert(b.dataset.v);
+    } else if (act === 'openConverter'){
+      this.showConverter();
+    } else if (act === 'worldMapClose'){
+      this.closeWorldMap();
     }
   },
 
@@ -860,8 +1076,19 @@ NH.UI = {
   },
 
   /* ---------- 모달 ---------- */
-  openModal(html, locked){
+  openModal(html, ribbonTitle){
     this.el.modalCard.innerHTML = html;
+    /* 리본 타이틀: 직접 지정이 없으면 <h2> 텍스트를 사용 */
+    let title = ribbonTitle;
+    if (!title){
+      const m = String(html).match(/<h2[^>]*>([\s\S]*?)<\/h2>/);
+      if (m) title = m[1].replace(/<[^>]+>/g, '').trim();
+    }
+    const rb = this.q('modalRibbon');
+    if (rb) rb.textContent = title || '냥이 무쌍';
+    /* 리본과 중복되는 h2는 숨긴다 */
+    const h2 = this.el.modalCard.querySelector('h2');
+    if (h2 && title && h2.textContent.trim() === title.trim()) h2.style.display = 'none';
     this.el.modal.classList.remove('hidden');
     this.modalOpen = true;
     NH.Input.locked = true;
@@ -873,6 +1100,8 @@ NH.UI = {
     this.modalOpen = false;
     clearTimeout(this._revealT);
     NH.Input.locked = this.sheetOpen;
+    /* 닫은 직후 같은 건물이 바로 다시 열지 않게 쿨타임 */
+    this.sheetCooldown = NH.Game.elapsed + 3.0;
   },
   onModalClick(e){
     const b = e.target.closest('[data-act]');
@@ -962,6 +1191,7 @@ NH.UI = {
     }
     this.updateArrows();
     this.updateHpBars();
+    if (NH.Labels && NH.Labels.update) NH.Labels.update();
   },
 
   /* ================= 몬스터 머리 위 HP바 (2D 오버레이) ================= */
@@ -1011,9 +1241,9 @@ NH.UI = {
     const hero = NH.Hero;
     const cam = NH.World.camera;
     /* 가방 가득 → 캠프 */
-    if (NH.Loot.isFull()) targets.push({ pos: new THREE.Vector3(0, 1, 0), label: '🏕 마을', color: '#5ff0c6', cam: true });
+    if (NH.Loot.isFull()) targets.push({ pos: new THREE.Vector3(0, 1, 0), label: '마을 납품소', color: '#5ff0c6', cam: true });
     /* 보스 */
-    if (NH.Enemies.boss && NH.Enemies.boss.alive) targets.push({ pos: NH.Enemies.boss.pos.clone().setY(2), label: '👑 보스', color: '#ff5d78' });
+    if (NH.Enemies.boss && NH.Enemies.boss.alive) targets.push({ pos: NH.Enemies.boss.pos.clone().setY(2), label: '보스', color: '#ff5d78' });
     /* 퀘스트 대상 (노란색 유도 화살표) */
     const q = NH.Progress.quest();
     if (q){
@@ -1025,7 +1255,7 @@ NH.UI = {
           const d = Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z);
           if (d < bd){ bd = d; best = n; }
         }
-        if (best) targets.push({ pos: new THREE.Vector3(best.x, 1.5, best.z), label: kind === 'tree' ? '🪵 나무' : '🪨 광석', color: '#ffd166' });
+        if (best) targets.push({ pos: new THREE.Vector3(best.x, 1.5, best.z), label: kind === 'tree' ? '나무' : '광석', color: '#ffd166' });
       } else if (q.type === 'kill'){
         let best = null, bd = 1e9;
         for (const e of NH.Enemies.list){
@@ -1033,14 +1263,20 @@ NH.UI = {
           const d = Math.hypot(e.pos.x - hero.pos.x, e.pos.z - hero.pos.z);
           if (d < bd){ bd = d; best = e; }
         }
-        if (best) targets.push({ pos: best.pos.clone().setY(1.6), label: '⚔️ 몬스터', color: '#ffd166' });
+        if (best) targets.push({ pos: best.pos.clone().setY(1.6), label: '몬스터', color: '#ffd166' });
+      } else if (q.type === 'supply'){
+        if (NH.Progress.state.wood >= 1 && NH.World.town){
+          targets.push({ pos: new THREE.Vector3(NH.World.town.forge.x, 1.8, NH.World.town.forge.z), label: '대장간 부지', color: '#ffd166', cam: true });
+        } else {
+          this._questWoodArrow = true;
+        }
       } else if (q.type === 'build'){
         const need = q.target === 1 ? 'forge' : q.target === 2 ? 'warehouse' : 'altar';
         const b = NH.World.buildings[need];
-        if (b) targets.push({ pos: new THREE.Vector3(b.x, 2.2, b.z), label: '🔨 건설', color: '#ffd166', cam: true });
+        if (b) targets.push({ pos: new THREE.Vector3(b.x, 2.2, b.z), label: '건설', color: '#ffd166', cam: true });
       } else if (q.type === 'boss' && NH.Progress.state.zoneMax >= q.target){
         const gate = new THREE.Vector3(0, 1.5, NH_DATA.ZONES[q.target - 1].gateZ);
-        targets.push({ pos: gate, label: '🎯 보스', color: '#ffd166' });
+        targets.push({ pos: gate, label: '보스', color: '#ffd166' });
       }
     }
     const W = this.el.arrows.clientWidth || 390, H = this.el.arrows.clientHeight || 844;
@@ -1060,9 +1296,13 @@ NH.UI = {
       const rx = W / 2 - 70, ry = H / 2 - 130;
       const ca = Math.cos(ang), sa = Math.sin(ang);
       const tt = Math.min(Math.abs(rx / (ca || 1e-4)), Math.abs(ry / (sa || 1e-4)));
-      const cx = W / 2 + ca * tt, cy = H * 0.5 + sa * tt;
+      let cx = W / 2 + ca * tt, cy = H * 0.5 + sa * tt;
+      /* 스킬 버튼과 겹치지 않게 하단 여유 확보 */
+      cy = Math.min(cy, H - 210);
+      cx = Math.max(70, Math.min(cx, W - 70));
+      const dock = !!item.t.cam;
       const deg = Math.round((ang * 180 / Math.PI) / 15) * 15;
-      html.push('<div class="oarrow" style="left:' + cx.toFixed(0) + 'px;top:' + cy.toFixed(0) + 'px;border-color:' + item.t.color + '">' +
+      html.push('<div class="oarrow' + (dock ? ' dock' : '') + '" style="' + (dock ? '' : 'left:' + cx.toFixed(0) + 'px;top:' + cy.toFixed(0) + 'px;') + 'border-color:' + item.t.color + '">' +
         '<svg class="oa-dir" viewBox="0 0 12 12" style="transform:rotate(' + deg + 'deg)"><path d="M2.4 1.4L10.4 6 2.4 10.6z" fill="currentColor"/></svg>' +
         '<span style="color:' + item.t.color + '">' + item.t.label + ' ' + item.dist + 'm</span></div>');
     }

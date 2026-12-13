@@ -120,7 +120,13 @@ NH.Game = {
         try { fn(); } catch (e){ console.warn(e); }
       }
     }
-    if (this.started){
+    /* 모달/시트/지도가 열려 있으면 전투 일시정지 */
+    const uiPause = !!(NH.UI && (NH.UI.modalOpen || NH.UI.sheetOpen || NH.UI.worldMapOpen));
+    if (this.started && uiPause){
+      NH.UI.tick(dt);
+      this.saveTimer += dt;
+      if (this.saveTimer > 6){ this.saveTimer = 0; NH.Progress.save(); }
+    } else if (this.started){
       NH.Hero.update(dt, this.elapsed);
       NH.Enemies.update(dt, this.elapsed);
       NH.Projectiles.update(dt);

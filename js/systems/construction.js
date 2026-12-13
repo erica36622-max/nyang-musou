@@ -1,0 +1,268 @@
+/* ============================================================
+ * 냥이 무쌍 · 공통 건설 부지 (Construction Pad)
+ * 3D 통나무/재료 '쇽쇽쇽' 포물선 납품 → 100% 시 건물 뿅! 완공
+ * ============================================================ */
+window.NH = window.NH || {};
+
+NH.Construction = {
+  pads: [],
+  fly: [],
+
+  defs(){
+    return [
+      {
+        id: 'forge',
+        label: '대장간 건설',
+        color: '#F59E0B',
+        r: 1.9,
+        cost: [['wood', 15]],
+        icon: 'hammer',
+        onComplete: (pad) => {
+          const s = NH.Progress.state;
+          s.buildings.forge = Math.max(1, s.buildings.forge || 0);
+          NH.World.refreshBuilding('forge', s.buildings.forge);
+          const b = NH.World.buildings.forge;
+          if (b && b.mesh){
+            b.mesh.scale.setScalar(0.01);
+            pad.bounce = { mesh: b.mesh, t: 0 };
+          }
+          NH.World.spawnSmith();
+          NH.Progress.questEvent('build', 1);
+          NH.UI.toast('⚒️ 대장간 완공! 대장간 앞에서 무기 제작·강화를 쓸 수 있어요', 'gold');
+        }
+      },
+      {
+        id: 'statue',
+        label: '별빛 석상 건설',
+        color: '#60A5FA',
+        r: 1.7,
+        cost: [['blue', 30], ['wood', 15], ['ore', 8]],
+        icon: 'house',
+        onComplete: () => {
+          NH.Town.unlockStatue();
+          NH.Progress.questEvent('build', 1);
+        }
+      }
+    ];
+  },
+
+  state(defId){
+    const s = NH.Progress.state;
+    s.pads = s.pads || {};
+    if (!s.pads[defId]) s.pads[defId] = { spent: {} };
+    if (!s.pads[defId].spent) s.pads[defId].spent = {};
+    return s.pads[defId];
+  },
+
+  total(def){
+    let n = 0;
+    for (const c of def.cost) n += c[1];
+    return n;
+  },
+  delivered(def){
+    const st = this.state(def.id);
+    let n = 0;
+    for (const k in st.spent) n += st.spent[k] || 0;
+    return Math.min(this.total(def), n);
+  },
+  isComplete(def){
+    if (def.id === 'forge') return (NH.Progress.state.buildings.forge || 0) > 0;
+    if (def.id === 'statue') return !!(NH.Progress.state.landmarks && NH.Progress.state.landmarks.statue);
+    return false;
+  },
+
+  init(){
+    this.pads = [];
+    for (const def of this.defs()){
+      if (this.isComplete(def)) continue;
+      /* 위치 */
+      let pos;
+      if (def.id === 'forge'){
+        const b = NH.World.buildings.forge;
+        pos = b ? { x: b.x, z: b.z } : { x: -3.9, z: 2.7 };
+      } else {
+        const p = NH.World.town && NH.World.town.pad;
+        pos = p ? { x: p.x, z: p.z } : { x: 2.55, z: -4.35 };
+      }
+      const y = NH.World.getGroundHeight(pos.x, pos.z);
+      const mesh = NH.Props.buildPad(def.color, def.icon);
+      mesh.position.set(pos.x, y + 0.02, pos.z);
+      NH.World.scene.add(mesh);
+      /* 진행 게이지 링 */
+      const arcMat = new THREE.MeshBasicMaterial({ color: def.color, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+      const arcGeo = new THREE.RingGeometry(1.5, 1.72, 48, 1);
+      const arc = new THREE.Mesh(arcGeo, arcMat);
+      arc.rotation.x = -Math.PI / 2;
+      arc.position.set(pos.x, y + 0.06, pos.z);
+      NH.World.scene.add(arc);
+      const pad = {
+        def, x: pos.x, z: pos.z, y, mesh, arc, arcGeo,
+        acc: 0, bump: 0, bounce: null, done: false
+      };
+      this.pads.push(pad);
+      this.updateArc(pad);
+    }
+  },
+
+  updateArc(pad){
+    const def = pad.def;
+    const p = this.delivered(def) / this.total(def);
+    const seg = 48;
+    const n = Math.max(0, Math.round(seg * p));
+    pad.arcGeo.setDrawRange(0, n * 6);
+    pad.arc.visible = n > 0;
+  },
+
+  padAt(x, z){
+    for (const p of this.pads){
+      if (Math.hypot(x - p.x, z - p.z) < p.def.r) return p;
+    }
+    return null;
+  },
+  labelText(pad){
+    const def = pad.def;
+    /* 지금 필요한(아직 못 채운) 재료 하나만 짧게 */
+    const st = this.state(def.id);
+    for (const c of def.cost){
+      const need = c[1], got = Math.min(need, st.spent[c[0]] || 0);
+      if (got < need) return this.resName(c[0]) + ' ' + got + '/' + need;
+    }
+    return '완료';
+  },
+  resName(k){ return k === 'wood' ? '통나무' : k === 'blue' ? '청사진' : k === 'ore' ? '광석' : k; },
+
+  /* 재료 1개 납품 */
+  step(pad){
+    const def = pad.def;
+    const s = NH.Progress.state;
+    const st = this.state(def.id);
+    let kind = null, need = 0;
+    for (const c of def.cost){
+      const got = st.spent[c[0]] || 0;
+      if (got < c[1] && (s[c[0]] || 0) > 0){ kind = c[0]; need = c[1]; break; }
+    }
+    if (!kind) return false;
+    s[kind]--;
+    st.spent[kind] = (st.spent[kind] || 0) + 1;
+    this.updateArc(pad);
+    NH.UI.updateWallet();
+    this.spawnFly(pad, kind);
+    /* 퀘스트 진행 */
+    if (kind === 'wood') NH.Progress.questEvent('supply', 1);
+    pad.bump = 1;
+    return true;
+  },
+
+  spawnFly(pad, kind){
+    const hero = NH.Hero;
+    let mesh;
+    try {
+      const type = kind === 'wood' ? 'wood' : kind === 'blue' ? 'stone_blue' : 'ore';
+      mesh = NH.Loot.defs[type].build();
+    } catch (e){
+      mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.42, 8), NH.Parts.clay('#8B5A2B'));
+    }
+    mesh.traverse(o => { if (o.isMesh) o.castShadow = false; });
+    mesh.position.set(hero.pos.x, (hero.pos.y || 0) + 1.0, hero.pos.z);
+    mesh.scale.setScalar(0.9);
+    NH.World.scene.add(mesh);
+    this.fly.push({
+      mesh, t: 0, dur: 0.42,
+      from: mesh.position.clone(),
+      to: new THREE.Vector3(pad.x + (Math.random() - 0.5) * 0.9, pad.y + 0.5, pad.z + (Math.random() - 0.5) * 0.9),
+      pad, kind
+    });
+    pad.sndN = (pad.sndN || 0) + 1;
+    NH.Audio.wood && NH.Audio.wood();
+  },
+
+  complete(pad){
+    if (pad.done) return;
+    pad.done = true;
+    /* 부지 흔적 제거 */
+    NH.World.scene.remove(pad.mesh);
+    NH.World.scene.remove(pad.arc);
+    /* 연출 */
+    const c = new THREE.Vector3(pad.x, pad.y + 0.2, pad.z);
+    NH.FX.beam(c, '#FFFFFF', { height: 14, life: 1.1, r0: 0.6, r1: 2.8 });
+    NH.FX.ring(c, '#FFD166', { to: 10, life: 0.9, from: 0.3 });
+    NH.FX.spawnSparks(c.clone().setY(pad.y + 1.2), '#FFD166', 46, { speed: 7, up: 8, life: 1.1 });
+    NH.FX.spawnSparks(c.clone().setY(pad.y + 0.6), '#FFFFFF', 26, { speed: 4, up: 5, life: 0.9 });
+    NH.FX.ring(c, '#FFFFFF', { to: 6, life: 0.6, from: 0.2 });
+    NH.Audio.levelUp();
+    NH.World.shake(0.3);
+    pad.def.onComplete(pad);
+    pad.bounceT = 0;
+    NH.Progress.save();
+  },
+
+  update(dt, t){
+    if (!this.pads.length) return;
+    const hero = NH.Hero;
+    for (const pad of this.pads){
+      if (pad.done) continue;
+      /* 홀로그램 애니메이션 */
+      const u = pad.mesh.userData || {};
+      if (u.holo){ u.holo.rotation.y += dt * 0.8; u.holo.position.y = 1.05 + Math.sin(t * 1.7) * 0.08; }
+      if (u.rim) u.rim.material.opacity = 0.6 + Math.sin(t * 2.4) * 0.25;
+      if (u.disc) u.disc.material.opacity = 0.16 + Math.sin(t * 2) * 0.06;
+      /* 스케일 범프 */
+      if (pad.bump > 0){
+        pad.bump = Math.max(0, pad.bump - dt * 4);
+        const k = 1 + Math.sin((1 - pad.bump) * Math.PI) * 0.06 * pad.bump;
+        pad.mesh.scale.setScalar(k);
+      }
+      /* 플레이어가 부지 안 → 자동 납품 */
+      const inside = hero && !hero.dead && NH.Game.started &&
+        Math.hypot(hero.pos.x - pad.x, hero.pos.z - pad.z) < pad.def.r - 0.1;
+      if (inside){
+        pad.acc += dt;
+        if (pad.acc >= 0.08){
+          pad.acc = 0;
+          const ok = this.step(pad);
+          if (!ok){ pad.acc = 0.08; }
+        }
+      } else {
+        pad.acc = 0;
+      }
+      if (!pad.done && this.delivered(pad.def) >= this.total(pad.def)) this.complete(pad);
+    }
+    /* 날아가는 통나무 */
+    for (let i = this.fly.length - 1; i >= 0; i--){
+      const f = this.fly[i];
+      f.t += dt;
+      const k = Math.min(1, f.t / f.dur);
+      const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      f.mesh.position.x = f.from.x + (f.to.x - f.from.x) * ease;
+      f.mesh.position.z = f.from.z + (f.to.z - f.from.z) * ease;
+      f.mesh.position.y = f.from.y + (f.to.y - f.from.y) * ease + Math.sin(Math.PI * k) * 1.6;
+      f.mesh.rotation.x += dt * 9;
+      f.mesh.rotation.y += dt * 5;
+      if (k >= 1){
+        NH.World.scene.remove(f.mesh);
+        this.fly.splice(i, 1);
+        /* 착지: 먼지 + 별빛 */
+        const at = new THREE.Vector3(f.to.x, f.pad.y + 0.15, f.to.z);
+        NH.FX.spawnSparks(at, f.kind === 'wood' ? '#C8A06A' : f.kind === 'blue' ? '#93C5FD' : '#CBD5E1', 6, { speed: 2.2, up: 2.6, life: 0.4 });
+        NH.FX.spawnDebris(at, f.kind === 'wood' ? '#8B5A2B' : '#94A3B8', 3, { size: 0.7 });
+        f.pad.bump = 1;
+      }
+    }
+    /* 완공 바운스 */
+    for (const pad of this.pads){
+      if (!pad.bounce) continue;
+      pad.bounce.t += dt;
+      const k = Math.min(1, pad.bounce.t / 0.75);
+      let sc;
+      if (k < 0.55) sc = 1.15 * (k / 0.55);
+      else sc = 1.15 - 0.15 * ((k - 0.55) / 0.45);
+      pad.bounce.mesh.scale.setScalar(Math.max(0.01, sc));
+      if (k >= 1){ pad.bounce.mesh.scale.setScalar(1); pad.bounce = null; }
+    }
+  },
+
+  reset(){
+    for (const f of this.fly) NH.World.scene.remove(f.mesh);
+    this.fly = [];
+  }
+};

@@ -1,0 +1,335 @@
+/* ============================================================
+ * 냥이 무쌍 · 마을 제작소 (납품소 · 오브 변환기 · 청사진 건설)
+ * ============================================================ */
+window.NH = window.NH || {};
+
+NH.Town = {
+  delivering: false,
+  queue: [],
+  flying: [],
+  coins: [],
+  standItems: [],
+  standSlot: 0,
+  acc: null,
+  padProg: 0,
+  padAccT: 0,
+  convertFly: [],
+
+  /* ---------- 납품소 ---------- */
+  inZone(zone, pad){
+    if (!zone || !NH.Hero) return false;
+    const p = NH.Hero.pos;
+    return Math.hypot(p.x - zone.x, p.z - zone.z) < (zone.r + (pad || 0));
+  },
+
+  tryDelivery(){
+    if (!NH.World.town || !NH.World.town.delivery) return;
+    if (NH.Loot.bag.length === 0) return;
+    this.startDelivery();
+  },
+
+  startDelivery(){
+    if (this.delivering) return;
+    if (!NH.Loot.bag.length) return;
+    this.delivering = true;
+    NH.Loot.settling = true;
+    this.queue = NH.Loot.bag.slice();
+    this.acc = { gold: 0, blue: 0, xp: 0, weapon: 0 };
+    this.deliverT = 0;
+    this.deliverIdx = 0;
+    this.doneT = 0;
+    NH.Audio.settle();
+    const st = NH.World.town.delivery.stand;
+    for (let i = 0; i < 3; i++){
+      NH.FX.ring(new THREE.Vector3(st.x, (NH.Hero.pos.y || 0) + 0.1, st.z), '#FFD166', { to: 3.6, life: 0.5, from: 0.3 });
+    }
+  },
+
+  /* 한 물품 3D 메시 생성 */
+  _meshFor(type){
+    const def = NH.Loot.defs[type];
+    let mesh;
+    try { mesh = def && def.build ? def.build() : null; } catch (e) { mesh = null; }
+    if (!mesh){
+      mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.12, 0), NH.Parts.clay('#9AA3C4'));
+    }
+    mesh.traverse(o => { if (o.isMesh) o.castShadow = false; });
+    return mesh;
+  },
+
+  _rewardFor(bagType, value){
+    const a = this.acc;
+    if (bagType === 'orb') a.xp += value * 3;
+    else if (bagType === 'blue') a.blue += value;
+    else if (bagType === 'stone') a.blue += value * 2;
+    else if (bagType === 'scroll') a.weapon++;
+    else if (bagType === 'core'){ a.blue += value; a.xp += value * 8; }
+    else if (bagType === 'meat' || bagType === 'jelly' || bagType === 'berry' || bagType === 'shell' || bagType === 'fish') a.gold += value * 4;
+    else a.blue += value;
+  },
+
+  deliverStep(){
+    const item = NH.Loot.bag.shift();
+    if (!item) return;
+    NH.UI.updateBag();
+    this._rewardFor(item.bag || item.type, item.value || 1);
+    const hero = NH.Hero;
+    const zone = NH.World.town.delivery;
+    const st = zone.stand;
+    const sx = st.x + (Math.random() - 0.5) * 1.5;
+    const sz = st.z + (Math.random() - 0.5) * 0.6;
+    const sy = NH.World.getGroundHeight(sx, sz) + 1.05;
+    const mesh = this._meshFor(item.type);
+    mesh.scale.setScalar(0.85);
+    mesh.position.set(hero.pos.x, (hero.pos.y || 0) + 1.0, hero.pos.z);
+    NH.World.scene.add(mesh);
+    this.flying.push({
+      mesh, t: 0, dur: 0.42 + Math.random() * 0.12,
+      from: mesh.position.clone(), to: new THREE.Vector3(sx, sy, sz),
+      spin: (Math.random() - 0.5) * 10, type: item.type
+    });
+    NH.Audio.pickup(1.1 + Math.random() * 0.3);
+  },
+
+  /* 납품 완료 정산 */
+  finishDelivery(){
+    const a = this.acc;
+    const goldGain = Math.round(a.gold * NH.Progress.goldMul());
+    const xpGain = Math.round(a.xp * NH.Progress.xpMul());
+    if (goldGain) NH.Progress.addGold(goldGain, true);
+    if (a.blue) NH.Progress.addBlue(a.blue);
+    if (xpGain) NH.Progress.addXp(xpGain);
+    for (let i = 0; i < a.weapon; i++){
+      const fam = NH.Util.weighted(NH_DATA.WEAPON.FAMILIES.map(f => ({ id: f.id, w: 1 }))).id;
+      NH.Progress.addWeapon(fam, 'RARE', true);
+    }
+    NH.Progress.questEvent('settle', 1);
+    NH.UI.updateWallet();
+    NH.UI.updateBag();
+    NH.UI.updateAll();
+    NH.Audio.coin(1.1);
+    NH.FX.ring(new THREE.Vector3(NH.Hero.pos.x, (NH.Hero.pos.y || 0) + 0.1, NH.Hero.pos.z), '#5ff0c6', { to: 6, life: 0.7, from: 0.4 });
+    /* 컬러 플로팅 텍스트 (검은 배너 없음 · 0 항목 제외) */
+    const gains = [];
+    if (goldGain > 0) gains.push({ text: '+' + NH.Util.fmt(goldGain) + ' 골드', color: '#FFD166' });
+    if (xpGain > 0) gains.push({ text: '+' + NH.Util.fmt(xpGain) + ' EXP', color: '#7DE3FF' });
+    if (a.blue > 0) gains.push({ text: '+' + a.blue + ' 청사진', color: '#93C5FD' });
+    if (a.weapon > 0) gains.push({ text: '무기 +' + a.weapon, color: '#C084FC' });
+    const stand = NH.World.town.delivery.stand;
+    NH.UI.floatGain(gains, new THREE.Vector3(stand.x, NH.World.getGroundHeight(stand.x, stand.z) + 1.9, stand.z));
+    NH.Progress.save();
+    this.delivering = false;
+    NH.Loot.settling = false;
+    /* 진열대 물품 정리 */
+    this.standT = 0;
+  },
+
+  /* ---------- 오브 변환기 ---------- */
+  recipes: [
+    { id: 'orb_red', name: '붉은 오브', icon: '#EF4444', from: [['orb_orange', 5]], give: 'orb_red', desc: '주황 오브 5개 → 붉은 오브 1개 (XP 2배)' },
+    { id: 'orb_soul', name: '소울 오브', icon: '#10B981', from: [['orb_red', 3]], give: 'orb_soul', desc: '붉은 오브 3개 → 소울 오브 1개' },
+    { id: 'elixir', name: '영웅 엘릭서', icon: '#F59E0B', from: [['berry', 3], ['shell', 2]], give: 'elixir', desc: '베리 3 + 조개 2 → 영웅 엘릭서' },
+    { id: 'orb_white', name: '백색 오브', icon: '#F8FAFC', from: [['orb_soul', 2], ['orb_red', 1]], give: 'orb_white', desc: '소울 오브 2 + 붉은 오브 1 → 백색 오브' }
+  ],
+
+  countBag(type){
+    let n = 0;
+    for (const it of NH.Loot.bag) if (it.type === type) n++;
+    return n;
+  },
+  canConvert(r){
+    for (const f of r.from) if (this.countBag(f[0]) < f[1]) return false;
+    return true;
+  },
+  convert(id){
+    const r = this.recipes.find(x => x.id === id);
+    if (!r) return;
+    if (!this.canConvert(r)){ NH.Audio.error(); NH.UI.toast('재료가 부족합니다', 'warn'); return; }
+    /* 재료 제거 */
+    for (const f of r.from){
+      let need = f[1];
+      for (let i = NH.Loot.bag.length - 1; i >= 0 && need > 0; i--){
+        if (NH.Loot.bag[i].type === f[0]){ NH.Loot.bag.splice(i, 1); need--; }
+      }
+    }
+    /* 결과물 */
+    if (NH.Loot.bag.length >= NH.Progress.bagCap()){
+      NH.Loot.bag.push({ type: r.give, value: 1, bag: r.give === 'elixir' ? 'elixir' : 'orb' });
+    } else {
+      NH.Loot.bag.push({ type: r.give, value: 1, bag: r.give === 'elixir' ? 'elixir' : 'orb' });
+    }
+    const c = NH.World.town ? NH.World.town.converter : null;
+    if (c){
+      const base = c.position.clone();
+      NH.FX.ring(new THREE.Vector3(base.x, base.y + 0.08, base.z), '#C084FC', { to: 4.2, life: 0.7, from: 0.3 });
+      NH.FX.beam(new THREE.Vector3(base.x, base.y + 0.1, base.z), r.icon, { height: 7, life: 0.8, r0: 0.35, r1: 1.4 });
+      NH.FX.spawnSparks(new THREE.Vector3(base.x, base.y + 1.2, base.z), r.icon, 22, { speed: 4, up: 5, life: 0.7 });
+    }
+    NH.Audio.buy();
+    NH.UI.updateBag();
+    NH.UI.toast('🔮 변환 완료! ' + r.name + ' 1개', 'good');
+    if (NH.UI.reopenConverter) NH.UI.reopenConverter();
+    NH.Progress.save();
+  },
+
+  /* ---------- 청사진 건설 부지 ---------- */
+  padCost(){ return { blue: 30, wood: 15, ore: 8 }; },
+  padReady(){
+    const s = NH.Progress.state;
+    const c = this.padCost();
+    return s.blue >= c.blue && s.wood >= c.wood && s.ore >= c.ore;
+  },
+  padTick(dt){
+    if (!NH.World.town || !NH.World.town.pad) return;
+    if (NH.Progress.state.landmarks && NH.Progress.state.landmarks.statue) return;
+    if (!NH.Game || !NH.Game.started) return;
+    const inPad = this.inZone(NH.World.town.pad, 0.15);
+    if (!inPad){ this.padAccT = 0; return; }
+    if (this.padProg >= 100) return;
+    /* 재료 자동 투입 (0.22초마다 1개) */
+    this.padAccT += dt;
+    if (this.padAccT < 0.2) return;
+    this.padAccT = 0;
+    this.padSpent = this.padSpent || { blue: 0, wood: 0, ore: 0 };
+    const s = NH.Progress.state;
+    const c = this.padCost();
+    let kind = null;
+    if (this.padSpent.blue < c.blue && s.blue > 0) kind = 'blue';
+    else if (this.padSpent.wood < c.wood && s.wood > 0) kind = 'wood';
+    else if (this.padSpent.ore < c.ore && s.ore > 0) kind = 'ore';
+    if (!kind) return;
+    s[kind]--;
+    this.padSpent[kind]++;
+    const total = c.blue + c.wood + c.ore;
+    const spent = this.padSpent.blue + this.padSpent.wood + this.padSpent.ore;
+    this.padProg = Math.min(100, spent / total * 100);
+    NH.UI.updateWallet();
+    const p = NH.World.town.pad;
+    const mesh = this._meshFor(kind === 'blue' ? 'stone_blue' : kind === 'wood' ? 'wood' : 'ore');
+    mesh.scale.setScalar(0.7);
+    mesh.position.set(NH.Hero.pos.x, (NH.Hero.pos.y || 0) + 0.9, NH.Hero.pos.z);
+    NH.World.scene.add(mesh);
+    const ty = NH.World.getGroundHeight(p.x, p.z) + 0.9;
+    this.flying.push({
+      mesh, t: 0, dur: 0.34, from: mesh.position.clone(),
+      to: new THREE.Vector3(p.x + (Math.random() - 0.5) * 0.8, ty, p.z + (Math.random() - 0.5) * 0.8),
+      spin: 6, type: 'build'
+    });
+    NH.Audio.pickup(0.9);
+    if (spent >= total) this.unlockStatue();
+  },
+
+  unlockStatue(){
+    const s = NH.Progress.state;
+    s.landmarks = s.landmarks || {};
+    if (s.landmarks.statue) return;
+    s.landmarks.statue = 1;
+    NH.World.spawnStatue();
+    NH.FX.beam(new THREE.Vector3(NH.World.town.pad.x, NH.World.getGroundHeight(NH.World.town.pad.x, NH.World.town.pad.z) + 0.1, NH.World.town.pad.z), '#FFD166', { height: 12, life: 1.2, r0: 0.5, r1: 2.4 });
+    NH.FX.ring(new THREE.Vector3(NH.World.town.pad.x, NH.World.getGroundHeight(NH.World.town.pad.x, NH.World.town.pad.z) + 0.1, NH.World.town.pad.z), '#FFD166', { to: 9, life: 0.9 });
+    NH.Audio.levelUp();
+    NH.UI.toast('🏛️ 별빛 석상 건설 완료! 공격력 +8% (영구)', 'gold');
+    NH.Progress.save();
+  },
+
+  /* ---------- 매 프레임 ---------- */
+  update(dt, t){
+    /* 납품 대기열 */
+    if (this.delivering){
+      this.deliverT += dt;
+      while (NH.Loot.bag.length > 0 && this.deliverT >= 0.08){
+        this.deliverT -= 0.08;
+        this.deliverIdx++;
+        this.deliverStep();
+      }
+      if (!NH.Loot.bag.length && !this.flying.length && !this.doneT){ this.doneT = t; }
+      if (this.doneT && t - this.doneT > 0.35){ this.doneT = 0; this.finishDelivery(); }
+    }
+    /* 날아가는 물품 */
+    for (let i = this.flying.length - 1; i >= 0; i--){
+      const f = this.flying[i];
+      f.t += dt;
+      const k = Math.min(1, f.t / f.dur);
+      const ease = k * k * (3 - 2 * k);
+      f.mesh.position.x = f.from.x + (f.to.x - f.from.x) * ease;
+      f.mesh.position.z = f.from.z + (f.to.z - f.from.z) * ease;
+      f.mesh.position.y = f.from.y + (f.to.y - f.from.y) * ease + Math.sin(Math.PI * k) * 1.1;
+      f.mesh.rotation.y += f.spin * dt;
+      f.mesh.rotation.x += f.spin * 0.6 * dt;
+      if (k >= 1){
+        /* 진열대에 꽂힘 */
+        const m = f.mesh;
+        NH.World.scene.remove(m);
+        this.flying.splice(i, 1);
+        if (f.type !== 'build'){
+          m.scale.setScalar(0.6);
+          m.position.copy(f.to);
+          m.rotation.set(0, Math.random() * 6, 0);
+          NH.World.scene.add(m);
+          this.standItems.push({ mesh: m, t: 0 });
+          if (this.standItems.length > 7){
+            const old = this.standItems.shift();
+            NH.World.scene.remove(old.mesh);
+          }
+          NH.FX.spawnSparks(f.to.clone(), '#FFD166', 3, { speed: 1.4, up: 1.6, life: 0.3 });
+          /* 동전이 쏟아짐 */
+          this.spillCoins(f.to);
+        }
+      }
+    }
+    /* 진열대 물품 수명 */
+    for (let i = this.standItems.length - 1; i >= 0; i--){
+      const s = this.standItems[i];
+      s.t += dt;
+      if (s.t > 2.6){
+        NH.World.scene.remove(s.mesh);
+        this.standItems.splice(i, 1);
+      } else if (s.t > 2.0){
+        s.mesh.scale.setScalar(0.6 * (1 - (s.t - 2.0) / 0.6));
+      }
+    }
+    /* 동전 비산 */
+    for (let i = this.coins.length - 1; i >= 0; i--){
+      const c = this.coins[i];
+      c.t += dt;
+      const k = Math.min(1, c.t / c.dur);
+      c.mesh.position.x = c.from.x + (c.to.x - c.from.x) * k;
+      c.mesh.position.z = c.from.z + (c.to.z - c.from.z) * k;
+      c.mesh.position.y = c.from.y + Math.sin(Math.PI * k) * 0.9 + (c.to.y - c.from.y) * k;
+      c.mesh.rotation.z += dt * 12;
+      if (k >= 1){
+        NH.World.scene.remove(c.mesh);
+        this.coins.splice(i, 1);
+      }
+    }
+    /* 납품소 존 진입 시 자동 납품 */
+    if (!this.delivering && NH.Hero && !NH.Hero.dead && NH.Game.started){
+      if (this.inZone(NH.World.town.delivery, 0) && NH.Loot.bag.length > 0) this.tryDelivery();
+    }
+  },
+
+  spillCoins(at){
+    const n = 2;
+    for (let i = 0; i < n; i++){
+      let mesh;
+      try { mesh = NH.Loot.defs.gold.build(); } catch (e) { mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 10), NH.Parts.clay('#FFC93C')); }
+      mesh.position.copy(at);
+      mesh.scale.setScalar(0.7);
+      NH.World.scene.add(mesh);
+      this.coins.push({
+        mesh, t: 0, dur: 0.55 + Math.random() * 0.2,
+        from: at.clone(),
+        to: new THREE.Vector3(NH.Hero.pos.x + (Math.random() - 0.5) * 0.6, (NH.Hero.pos.y || 0) + 1.0, NH.Hero.pos.z + (Math.random() - 0.5) * 0.6)
+      });
+      if (i === 0) NH.Audio.coin(1.2);
+    }
+  },
+
+  reset(){
+    for (const f of this.flying) NH.World.scene.remove(f.mesh);
+    for (const s of this.standItems) NH.World.scene.remove(s.mesh);
+    for (const c of this.coins) NH.World.scene.remove(c.mesh);
+    this.flying = []; this.standItems = []; this.coins = [];
+    this.delivering = false; NH.Loot.settling = false;
+  }
+};

@@ -201,6 +201,8 @@ NH.FX = {
     el.textContent = text;
     el.style.opacity = '1';
     el.style.display = 'block';
+    el.style.color = opts.color || '';
+    el.style.fontSize = opts.size ? (opts.size + 'px') : '';
     const f = {
       el, pos: pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.4 + Math.random() * 0.4, 0)),
       life: opts.life || 0.7, max: opts.life || 0.7,
