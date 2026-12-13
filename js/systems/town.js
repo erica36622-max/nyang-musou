@@ -215,6 +215,74 @@ NH.Town = {
     NH.Progress.save();
   },
 
+  /* ============================================================
+   * 6-2차: 상인 — 재료 판매 · 자원 교환
+   * ============================================================ */
+  SELL: {
+    rusty_scrap: 6, rough_leather: 8, ghost_cloth: 14, soul_orb: 18, spore_cap: 5, spore_jelly: 12,
+    mushroom_spore: 9, slime_core: 10, goblin_badge: 30, rune_crystal: 35, iron_ingot: 24, plank: 12,
+    brick: 14, wool: 10, honey: 20, pine_resin: 8, crown_jelly_core: 90, ancient_gold_pile: 120,
+    gem_ruby: 60, gem_sapphire: 60, gem_emerald: 60, gem_pink: 50, rune_tablet: 80, pet_egg: 55,
+    golden_key: 70, wild_herb: 6, jelly: 6, meat: 8, scroll_wpn: 40, stone_blue: 12, crystal_green: 10,
+    trait_stone: 22, hero_shard: 40, boss_core: 80, elixir: 60, bread: 20, fish: 10, golden_fish: 40,
+    shell: 5, berry: 4, stone: 3, apple: 3, coconut: 5, wheat: 4, hardwood: 6, wood: 4, ore: 5,
+    key_dungeon: 120
+  },
+  sellPrice(type){
+    const base = this.SELL[type] || 4;
+    return Math.round(base * NH.Progress.goldMul());
+  },
+
+  /* 가방 1개 또는 창고 전량 판매 */
+  sell(type, all){
+    const price = this.sellPrice(type);
+    let n = 0, sum = 0;
+    const bag = NH.Loot.bag;
+    for (let i = bag.length - 1; i >= 0 && (all || n < 1); i--){
+      if (bag[i].type === type){ bag.splice(i, 1); n++; sum += price; }
+    }
+    if (!n && NH.Progress.matCount(type) > 0){
+      const have = NH.Progress.matCount(type);
+      const take = all ? have : 1;
+      NH.Progress.takeMat(type, take);
+      n = take; sum = price * take;
+    }
+    if (!n){ NH.Audio.error(); NH.UI.toast('판매할 재료가 없습니다', 'warn'); return; }
+    NH.Progress.addGold(sum, true);
+    NH.Audio.coin(1.2);
+    NH.UI.floatText && NH.UI.floatText(new THREE.Vector3(NH.Hero.pos.x, (NH.Hero.pos.y || 0) + 1.6, NH.Hero.pos.z), '+' + NH.Util.fmt(sum) + ' 골드', '#FFD166');
+    NH.UI.updateBag(); NH.UI.updateWallet(); NH.UI.updateAll();
+    NH.Progress.save();
+    return sum;
+  },
+
+  exchanges: [
+    { id: 'ex_scrap', from: [['rusty_scrap', 5]], give: 'iron_ingot', n: 1, color: '#CBD5E1', desc: '녹슨 쇠조각 5 → 강철 괴 1 (제련 대체)' },
+    { id: 'ex_plank', from: [['wood', 4], ['pine_resin', 1]], give: 'plank', n: 1, color: '#D9A05B', desc: '목재 4 + 송진 1 → 목재 판자 1' },
+    { id: 'ex_brick', from: [['stone', 4]], give: 'brick', n: 1, color: '#C0563F', desc: '돌 4 → 벽돌 1' },
+    { id: 'ex_spore', from: [['spore_cap', 4]], give: 'spore_jelly', n: 1, color: '#34D399', desc: '발광 포자 캡 4 → 포자 젤리 1' },
+    { id: 'ex_soulgem', from: [['soul_orb', 3]], give: 'gem_sapphire', n: 1, color: '#38BDF8', desc: '영혼 구슬 3 → 사파이어 원석 1' },
+    { id: 'ex_rainbow', from: [['gem_ruby', 1], ['gem_sapphire', 1], ['gem_emerald', 1]], give: 'gem_pink', n: 1, color: '#EC4899', desc: '루비+사파이어+에메랄드 각 1 → 핑크 원석 1' },
+    { id: 'ex_badge', from: [['rough_leather', 3], ['rusty_scrap', 3]], give: 'goblin_badge', n: 1, color: '#FACC15', desc: '거친 가죽 3 + 녹슨 쇠조각 3 → 고블린 훈장 1' },
+    { id: 'ex_forge', from: [['plank', 6], ['brick', 6]], give: 'iron_ingot', n: 2, color: '#94A3B8', desc: '목재 판자 6 + 벽돌 6 → 강철 괴 2' }
+  ],
+  canExchange(r){
+    for (const f of r.from) if (NH.Progress.matCount(f[0]) < f[1]) return false;
+    return true;
+  },
+  exchange(id){
+    const r = this.exchanges.find(x => x.id === id);
+    if (!r) return;
+    if (!this.canExchange(r)){ NH.Audio.error(); NH.UI.toast('재료가 부족합니다', 'warn'); return; }
+    for (const f of r.from) NH.Progress.takeMat(f[0], f[1]);
+    NH.Progress.addMat(r.give, r.n);
+    NH.Audio.buy();
+    NH.UI.toast(this.merchName(r.give) + ' ×' + r.n + ' 교환 완료', 'good');
+    NH.UI.updateAll();
+    NH.Progress.save();
+  },
+  merchName(t){ return (NH.UI && NH.UI.itemName) ? NH.UI.itemName(t) : t; },
+
   /* ---------- 청사진 건설 부지 ---------- */
   padCost(){ return { blue: 30, wood: 15, ore: 8 }; },
   padReady(){

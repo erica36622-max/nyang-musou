@@ -122,6 +122,9 @@ NH.Hero = {
     this.model = built;
     this.rig = built.rig;
     this.mats = built.mats;
+    this.toolKind = 'weapon';
+    this.toolMesh = null;
+    this.toolT = 0;
     this.rig.root.position.copy(this.pos);
     scene.add(this.rig.root);
     this.hp = this.maxHp = 100;
@@ -139,6 +142,7 @@ NH.Hero = {
 
   /* 장비/강화/합성 즉시 3D 반영 */
   refreshWeapons(pop){
+    this.restoreWeapon && this.restoreWeapon();
     const st = NH.Progress.state;
     const equipped = st.equipped.map(uid => NH.Progress.weaponByUid(uid)).filter(Boolean);
     const main = equipped[0];
@@ -158,6 +162,40 @@ NH.Hero = {
     this.weaponTimers = equipped.map(() => Math.random() * 0.4);
     this.syncRangeRing();
     this.weaponList = equipped;
+  },
+
+  /* ============================================================
+   * 6-2차: 채집 도구 자동 전환 (도끼 / 곡괭이 / 낫) — 0.1초 스왑
+   * ============================================================ */
+  toolForNode(kind){
+    if (kind === 'tree' || kind === 'apple' || kind === 'pine' || kind === 'palm') return 'axe';
+    if (kind === 'rock' || kind === 'ore') return 'pickaxe';
+    if (kind === 'wheat') return 'scythe';
+    return 'axe';
+  },
+  setTool(kind){
+    if (!kind) return this.restoreWeapon();
+    this.toolT = 1.2;
+    if (this.toolKind === kind && this.toolMesh) return;
+    this.restoreWeapon();
+    const lvl = NH.Progress.toolLevel(kind);
+    const mesh = NH.Cat.buildTool(kind, lvl);
+    mesh.scale.setScalar(1.95);
+    mesh.rotation.set(0.55, 0.3, 0.18);
+    mesh.position.set(0, 0.04, 0);
+    if (this.rig.weaponMesh) this.rig.weaponMesh.visible = false;
+    this.rig.socket.add(mesh);
+    this.toolMesh = mesh;
+    this.toolKind = kind;
+    /* 교체 순간 반짝임 */
+    NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(Math.sin(this.facing) * 0.6, 1.0, Math.cos(this.facing) * 0.6)), '#FFE9B0', 4, { speed: 1.6, up: 2, life: 0.22 });
+  },
+  restoreWeapon(){
+    if (this.toolMesh && this.toolMesh.parent) this.toolMesh.parent.remove(this.toolMesh);
+    this.toolMesh = null;
+    this.toolKind = 'weapon';
+    this.toolT = 0;
+    if (this.rig && this.rig.weaponMesh) this.rig.weaponMesh.visible = !this.swimming;
   },
 
   syncRangeRing(){
@@ -319,6 +357,12 @@ NH.Hero = {
       if (this.rig.rangeRing) this.rig.rangeRing.visible = !this.swimming;
     }
 
+    /* 채집 도구 스왑 유지 타이머 (1.2초 뒤 주무기 복귀) */
+    if (this.toolT > 0){
+      this.toolT -= dt;
+      if (this.toolT <= 0) this.restoreWeapon();
+    }
+
     /* 회전 720°/s */
     if (this.moving){
       this.targetFacing = Math.atan2(this.vel.x, this.vel.z);
@@ -386,7 +430,9 @@ NH.Hero = {
         enemyNear = NH.Enemies.nearest(this.pos, dn < 2.3 ? 1.8 : 3.2);
       }
       if (near && !enemyNear){
-        this.gatherCd = Math.max(0.34, 0.52 / Math.max(0.6, NH.Progress.aspdMul()));
+        const toolKind = this.toolForNode(near.kind);
+        this.setTool(toolKind);
+        this.gatherCd = Math.max(0.2, 0.52 / Math.max(0.6, NH.Progress.aspdMul() * NH.Progress.toolGatherMul(toolKind)));
         this.targetFacing = Math.atan2(near.x - this.pos.x, near.z - this.pos.z);
         this.facing = this.targetFacing;
         this.rig.root.rotation.y = this.facing;
@@ -413,7 +459,8 @@ NH.Hero = {
     if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt && NH.Farm && NH.Farm.inField(this.pos)){
       const w = NH.Farm.nearestWheat(this.pos, 3.2);
       if (w && !NH.Enemies.nearest(this.pos, 2.6)){
-        this.gatherCd = 0.4;
+        this.setTool('scythe');
+        this.gatherCd = Math.max(0.2, 0.4 / Math.max(0.6, NH.Progress.toolGatherMul('scythe')));
         const ang = Math.atan2(w.x - this.pos.x, w.z - this.pos.z);
         this.targetFacing = ang; this.facing = ang;
         this.rig.root.rotation.y = ang;
@@ -453,6 +500,24 @@ NH.Hero = {
             NH.UI.hint('');
           }
         } else this.convDwell = 0;
+      }
+      /* 상인: 재료 판매 / 자원 교환 */
+      const merch = (NH.World.npcs || []).find(n => n.kind === 'merchant');
+      if (merch && merch.pos){
+        const dm = Math.hypot(merch.pos.x - this.pos.x, merch.pos.z - this.pos.z);
+        if (dm < 1.45 && !this.moving){
+          this.merchDwell = (this.merchDwell || 0) + dt;
+          if (this.merchDwell > 1.0){
+            this.merchDwell = 0;
+            NH.UI.showMerchant('sell');
+            NH.UI.hint('');
+          }
+        } else this.merchDwell = 0;
+      }
+      /* 수거 창고: 가득 찼을 때 바로 정리 */
+      if (NH.Workers && NH.Workers.barn && NH.Loot.isFull()){
+        const b = NH.Workers.barn;
+        if (Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < 3.2) NH.UI.hint('수거 창고 앞 · 일꾼 자원을 흡수하고 있어요', 1200);
       }
     }
 
@@ -592,6 +657,8 @@ NH.Hero = {
     this.targetFacing = ang; this.facing = ang;
     this.rig.root.rotation.y = ang;
     const smash = kind !== 'enemy';
+    if (kind === 'node') this.setTool(this.toolForNode(node.kind));
+    else this.restoreWeapon();
     this.model.attack(smash ? 'smash' : (type.motion === 'smash' ? 'smash' : 'slash'));
     NH.FX.slashArc(this.pos.clone(), ang, smash ? '#ffcf5c' : col, {
       arc: smash ? 78 : (type.arc || 100), y: smash ? 0.72 : 0.95, size: 1.15, tilt: 0.35
@@ -622,6 +689,7 @@ NH.Hero = {
   },
 
   fireWeapon(w, slot, tgt, type){
+    if (this.toolKind !== 'weapon') this.restoreWeapon();
     const ang = Math.atan2(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z);
     this.targetFacing = ang;
     const dmgRoll = NH.Progress.rollDamage(w);
@@ -846,10 +914,11 @@ NH.Gather = {
       }
     } else if (node.kind === 'tree'){
       for (let i = 0; i < 2; i++) NH.Loot._add('wood', new THREE.Vector3(node.x, baseY + 1.0, node.z), 1);
-      if (Math.random() < 0.25) NH.Loot._add('berry', new THREE.Vector3(node.x, baseY + 0.9, node.z), 1);
+      if (Math.random() < 0.18) NH.Loot._add('wild_herb', new THREE.Vector3(node.x, baseY + 0.7, node.z), 1);
     } else if (node.kind === 'pine'){
-      /* 단단한 목재 */
+      /* 단단한 목재 + 송진 */
       NH.Loot._add('hardwood', new THREE.Vector3(node.x, baseY + 1.0, node.z), 1);
+      if (Math.random() < 0.45) NH.Loot._add('pine_resin', new THREE.Vector3(node.x, baseY + 0.8, node.z), 1);
       if (Math.random() < 0.5) NH.Loot._add('wood', new THREE.Vector3(node.x, baseY + 0.9, node.z), 1);
     } else if (node.kind === 'palm'){
       const coconuts = (node.fruits || []).filter(f => !f.userData.taken);
@@ -879,9 +948,23 @@ NH.Gather = {
     } else if (node.kind === 'rock'){
       NH.Loot._add('stone', new THREE.Vector3(node.x, baseY + 0.7, node.z), 1);
       if (Math.random() < 0.35) NH.Loot._add('stone', new THREE.Vector3(node.x, baseY + 0.5, node.z), 1);
+      if (Math.random() < 0.14) NH.Loot._add('rusty_scrap', new THREE.Vector3(node.x, baseY + 0.6, node.z), 1);
     } else {
       NH.Loot._add('ore', new THREE.Vector3(node.x, baseY + 0.9, node.z), 1);
       if (Math.random() < 0.2) NH.Loot._add('stone', new THREE.Vector3(node.x, baseY + 0.8, node.z), 1);
+      if (Math.random() < 0.12) NH.Loot._add('rusty_scrap', new THREE.Vector3(node.x, baseY + 0.7, node.z), 1);
+      if (Math.random() < 0.16){
+        const gems = ['gem_ruby', 'gem_sapphire', 'gem_emerald'];
+        NH.Loot._add(gems[Math.floor(Math.random() * gems.length)], new THREE.Vector3(node.x, baseY + 0.8, node.z), 1);
+      }
+    }
+
+    /* 도구 강화 보너스 드롭 (Lv.10 → 63%) */
+    const tKind = NH.Hero.toolForNode ? NH.Hero.toolForNode(node.kind) : 'axe';
+    if (Math.random() < NH.Progress.toolBonus(tKind)){
+      const bonusMap = { tree: 'wood', apple: 'apple', pine: 'hardwood', palm: 'coconut', berry: 'berry', rock: 'stone', ore: 'ore' };
+      const bt = bonusMap[node.kind] || 'stone';
+      NH.Game.schedule(0.12, () => NH.Loot._add(bt, new THREE.Vector3(node.x, baseY + 1.1, node.z), 1));
     }
 
     if (node.hitsLeft <= 0){
@@ -895,13 +978,13 @@ NH.Gather = {
       if (node.group.userData.crystals) node.group.userData.crystals.visible = false;
       NH.World.syncNode(node, 0.016);
       NH.FX.ring(new THREE.Vector3(node.x, baseY + 0.08, node.z), '#7fe0a8', { to: 2.4, life: 0.4, from: 0.2 });
-      const msg = node.kind === 'apple' ? '🍎 사과나무를 다 캴어요! 다시 자라는 중'
-        : node.kind === 'pine' ? '🌲 소나무를 벴어요! 단단한 목재 획득'
-        : node.kind === 'palm' ? '🌴 야자수를 벴어요! 코코넛 획득'
-        : node.kind === 'tree' ? '🪵 나무를 다 캴어요! 다시 자라는 중'
-        : node.kind === 'berry' ? '🫐 베리를 땄어요!'
-        : node.kind === 'rock' ? '🪨 바위를 캐서 돌을 얻었어요'
-        : '🪨 광석을 캐었어요! 다시 자라는 중';
+      const msg = node.kind === 'apple' ? '사과나무를 다 베었어요! 다시 자라는 중'
+        : node.kind === 'pine' ? '소나무를 베었어요! 단단한 목재 획득'
+        : node.kind === 'palm' ? '야자수를 베었어요! 코코넛 획득'
+        : node.kind === 'tree' ? '나무를 다 베었어요! 다시 자라는 중'
+        : node.kind === 'berry' ? '베리를 땄어요!'
+        : node.kind === 'rock' ? '바위를 캐서 돌을 얻었어요'
+        : '광석을 캐었어요! 다시 자라는 중';
       NH.UI.toast(msg, 'good');
     }
   },

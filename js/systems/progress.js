@@ -30,7 +30,9 @@ NH.Progress = {
       muted: false, autoHunt: true, dmgNumbers: true, shake: true, lowFx: false,
       autoDisenchant: false, freePullDay: '', buffUntil: 0,
       invincible: false, lastSave: Date.now(), statBulk: 1, seenIntro: false,
-      pads: {}, landmarks: {}
+      pads: {}, landmarks: {},
+      /* 6-2차: 가공·전리품 재료 무한 적재 + 채집 도구 강화 */
+      mats: {}, tools: { axe: 1, pickaxe: 1, scythe: 1 }, barn: { lv: 1, stored: {} }, trade: { order: 0, done: 0, cooldown: 0 }
     };
   },
 
@@ -107,6 +109,14 @@ NH.Progress = {
     s.codex = Array.isArray(raw.codex) ? raw.codex.filter(x => typeof x === 'string') : [];
     s.pads = (raw.pads && typeof raw.pads === 'object') ? raw.pads : {};
     s.landmarks = (raw.landmarks && typeof raw.landmarks === 'object') ? raw.landmarks : {};
+    s.mats = (raw.mats && typeof raw.mats === 'object') ? raw.mats : {};
+    for (const k in s.mats) s.mats[k] = NH.Util.safeNum(s.mats[k], 0);
+    s.tools = { axe: 1, pickaxe: 1, scythe: 1 };
+    if (raw.tools) for (const k in s.tools) s.tools[k] = NH.Util.safeInt(raw.tools[k], 1, 1, 10);
+    s.barn = (raw.barn && typeof raw.barn === 'object') ? raw.barn : { lv: 1, stored: {} };
+    s.barn.lv = NH.Util.safeInt(s.barn.lv, 1, 1, 5);
+    s.barn.stored = (s.barn.stored && typeof s.barn.stored === 'object') ? s.barn.stored : {};
+    s.trade = (raw.trade && typeof raw.trade === 'object') ? Object.assign({ order: 0, done: 0, cooldown: 0 }, raw.trade) : { order: 0, done: 0, cooldown: 0 };
     return s;
   },
 
@@ -269,6 +279,71 @@ NH.Progress = {
     else if (type === 'bread'){ s.bread = (s.bread || 0) + v; }
     else s.gold += v;
     NH.UI.updateWallet();
+  },
+
+  /* ================= 6-2차: 가공·전리품 재료 (무한 적재) ================= */
+  matCount(type){
+    if (!this.state) return 0;
+    const s = this.state;
+    /* 기존 자원 필드와 이름이 같은 재료는 그 필드를 쓴다 (wood/stone/ore/wheat 등) */
+    if (s[type] != null && typeof s[type] === 'number') return s[type];
+    return (s.mats && s.mats[type]) || 0;
+  },
+  addMat(type, v){
+    if (!this.state) return;
+    const s = this.state;
+    s.mats = s.mats || {};
+    s.mats[type] = (s.mats[type] || 0) + v;
+    NH.UI.updateWallet();
+    return s.mats[type];
+  },
+  takeMat(type, v){
+    const s = this.state;
+    let need = v;
+    if (s[type] != null && typeof s[type] === 'number'){
+      const take = Math.min(need, s[type]);
+      s[type] -= take; need -= take;
+    }
+    if (need > 0 && s.mats && s.mats[type]){
+      const take = Math.min(need, s.mats[type]);
+      s.mats[type] -= take; need -= take;
+      if (s.mats[type] <= 0) delete s.mats[type];
+    }
+    NH.UI.updateWallet();
+    return need === 0;
+  },
+  /* 도구 레벨 (채집 속도·보너스 확률) */
+  toolLevel(kind){ return (this.state.tools && this.state.tools[kind]) || 1; },
+  toolGatherMul(kind){
+    const lv = this.toolLevel(kind);
+    return 1 + (lv - 1) * 0.12;       /* Lv.10 → 2.08배 빠른 채집 */
+  },
+  toolBonus(kind){
+    return Math.min(0.6, (this.toolLevel(kind) - 1) * 0.07);   /* 보너스 드롭 확률 */
+  },
+  toolCost(kind){
+    const lv = this.toolLevel(kind);
+    const base = kind === 'axe' ? { gold: 260, wood: 0, stone: 0 } : kind === 'pickaxe' ? { gold: 320, stone: 4, wood: 0 } : { gold: 300, wheat: 6, wood: 0 };
+    return { gold: Math.round(base.gold * Math.pow(1.55, lv - 1)), wood: Math.round((base.wood || 0) * lv), stone: Math.round((base.stone || 0) * lv), wheat: Math.round((base.wheat || 0) * lv) };
+  },
+  upgradeTool(kind){
+    const s = this.state;
+    s.tools = s.tools || { axe: 1, pickaxe: 1, scythe: 1 };
+    const lv = s.tools[kind] || 1;
+    if (lv >= 10){ NH.Audio.error(); NH.UI.toast('이미 최고 레벨입니다', 'warn'); return false; }
+    const c = this.toolCost(kind);
+    if (s.gold < c.gold || (c.stone && (s.stone || 0) < c.stone) || (c.wheat && (s.wheat || 0) < c.wheat)){
+      NH.Audio.error(); NH.UI.toast('재료가 부족합니다 (골드 ' + NH.Util.fmt(c.gold) + ')', 'warn'); return false;
+    }
+    s.gold -= c.gold;
+    if (c.stone) s.stone -= c.stone;
+    if (c.wheat) s.wheat -= c.wheat;
+    s.tools[kind] = lv + 1;
+    NH.Audio.buy();
+    NH.UI.toast('도구 강화! ' + (kind === 'axe' ? '도끼' : kind === 'pickaxe' ? '곡괭이' : '낫') + ' Lv.' + s.tools[kind], 'good');
+    NH.UI.updateWallet(); NH.UI.updateAll();
+    this.save();
+    return true;
   },
 
   /* ================= 능력치 강화 ================= */

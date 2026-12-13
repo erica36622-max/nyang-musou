@@ -200,7 +200,45 @@ NH.Game = {
       return { field: !!NH.Farm.field, bakery: !!NH.Farm.bake };
     },
     goFarm(x, z){ this.teleport(x == null ? NH.World.farm.wheat.x - 5 : x, z == null ? NH.World.farm.wheat.z : z); },
-    nodeAt(kind){ return NH.World.nodes.filter(n => !kind || n.kind === kind).map(n => ({ kind: n.kind, x: n.x, z: n.z, state: n.state, prog: n.growthProgress })); }
+    nodeAt(kind){ return NH.World.nodes.filter(n => !kind || n.kind === kind).map(n => ({ kind: n.kind, x: n.x, z: n.z, state: n.state, prog: n.growthProgress })); },
+    /* 테스트: 모든 건설 부지를 즉시 완공 */
+    completePads(){
+      for (const pad of NH.Construction.pads){
+        if (pad.done) continue;
+        let guard = 0;
+        while (NH.Construction.step(pad) && guard++ < 3000){}
+        if (NH.Construction.delivered(pad.def) >= NH.Construction.total(pad.def)) NH.Construction.complete(pad);
+      }
+      return NH.Construction.pads.map(p => p.def.id + ':' + !!p.done);
+    },
+    /* 테스트: 새 드롭 전종을 플레이어 주변에 뿌린다 */
+    dropAll(){
+      const types = Object.keys(NH.Loot.defs);
+      types.forEach((t, i) => {
+        const a = (i / types.length) * Math.PI * 2;
+        NH.Loot._add(t, new THREE.Vector3(NH.Hero.pos.x + Math.cos(a) * 2.8, (NH.Hero.pos.y || 0) + 1.6, NH.Hero.pos.z + Math.sin(a) * 2.8));
+      });
+      return types.length;
+    },
+    mats(n){ const s = NH.Progress.state; s.mats = s.mats || {}; for (const k of ['plank','brick','iron_ingot','wool','honey','spore_cap','spore_jelly','soul_orb','ghost_cloth','rusty_scrap','rough_leather','goblin_badge','rune_crystal','crown_jelly_core','gem_ruby','gem_sapphire','gem_emerald','rune_tablet','pet_egg','golden_key','pine_resin','wild_herb']) s.mats[k] = n == null ? 20 : n; s.bread = 40; s.wheat = 60; s.fish = 0; NH.UI.updateWallet(); return s.mats; },
+    /* 테스트: 지정 스텝만큼 게임 루프를 고정 dt로 돌린다 */
+    settle(n, dt){
+      const d = dt == null ? 0.05 : dt;
+      const steps = n == null ? 40 : n;
+      for (let i = 0; i < steps; i++){
+        this.elapsed += d;
+        try {
+          NH.Hero.update(d, this.elapsed);
+          NH.Enemies.update(d, this.elapsed);
+          NH.Loot.update(d, this.elapsed);
+          NH.FX.update(d);
+          NH.World.update(d, this.elapsed);
+          NH.UI.tick(d);
+        } catch (e){ console.warn(e); }
+      }
+      this.lastTs = performance.now();
+      return this.elapsed;
+    }
   }
 };
 

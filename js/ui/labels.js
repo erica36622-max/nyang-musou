@@ -101,6 +101,35 @@ NH.Labels = {
         });
       }
     }
+    /* 6-2차: 2차 가공 공장 · 일꾼 오두막 · 수거 창고 */
+    if (NH.Factory && NH.Factory.list){
+      for (const b of NH.Factory.list){
+        list.push({
+          key: 'fac_' + b.kind,
+          pos: new THREE.Vector3(b.x, b.y + 2.4, b.z),
+          kind: 'hammer', color: b.recipe.color,
+          text: b.kind === 'sawmill' ? '제재소' : b.kind === 'brickkiln' ? '벽돌공장' : '용광로',
+          sub: b.recipe.name + ' ' + NH.Factory.count(b) + '/10'
+        });
+      }
+    }
+    if (NH.Workers){
+      for (const h of NH.Workers.huts){
+        list.push({
+          key: 'hut_' + h.kind, pos: new THREE.Vector3(h.x, h.y + 2.2, h.z),
+          kind: 'hammer', color: h.kind === 'lumber' ? '#C8A06A' : h.kind === 'miner' ? '#94A3B8' : '#FACC15',
+          text: h.kind === 'lumber' ? '벌목꾼 오두막' : h.kind === 'miner' ? '광부 오두막' : '농부 오두막'
+        });
+      }
+      if (NH.Workers.barn){
+        const b = NH.Workers.barn;
+        list.push({
+          key: 'barn', pos: new THREE.Vector3(b.x, b.y + 2.4, b.z),
+          kind: 'shop', color: '#FFB454', text: '수거 창고',
+          sub: NH.Workers.barnTotal() + ' / ' + NH.Workers.barnCap()
+        });
+      }
+    }
 
     /* 가장 가까운 1개만 (4.5m 이내) */
     let best = null, bestDist = this.RANGE * this.RANGE;

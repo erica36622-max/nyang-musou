@@ -82,6 +82,80 @@ NH.Construction = {
           NH.Progress.questEvent('build', 1);
           NH.UI.toast('🍞 빵집 완공! 투입존에 서면 밀 3개로 빵 1개를 구워요', 'gold');
         }
+      },
+      /* ================= 6-2차: 2차 가공 공장 3종 ================= */
+      {
+        id: 'sawmill', label: '제재소 부지', color: '#D9A05B', r: 2.2,
+        cost: [['wood', 18], ['stone', 8]], icon: 'wheat',
+        onComplete: (pad) => {
+          const s = NH.Progress.state;
+          s.landmarks = s.landmarks || {}; s.landmarks.sawmill = 1;
+          const b = NH.Factory && NH.Factory.spawn('sawmill');
+          if (b) { b.group.scale.setScalar(0.01); pad.bounce = { mesh: b.group, t: 0, dur: 0.8 }; }
+          NH.Progress.questEvent('build', 1);
+          NH.UI.toast('제재소 완공! 목재 3개 → 목재 판자 1개', 'gold');
+        }
+      },
+      {
+        id: 'brickkiln', label: '벽돌공장 부지', color: '#C0563F', r: 2.2,
+        cost: [['wood', 10], ['stone', 16]], icon: 'hammer',
+        onComplete: (pad) => {
+          const s = NH.Progress.state;
+          s.landmarks = s.landmarks || {}; s.landmarks.brickkiln = 1;
+          const b = NH.Factory && NH.Factory.spawn('brickkiln');
+          if (b) { b.group.scale.setScalar(0.01); pad.bounce = { mesh: b.group, t: 0, dur: 0.8 }; }
+          NH.Progress.questEvent('build', 1);
+          NH.UI.toast('벽돌공장 완공! 돌 3개 → 벽돌 1개', 'gold');
+        }
+      },
+      {
+        id: 'smelter', label: '용광로 부지', color: '#F97316', r: 2.2,
+        cost: [['wood', 12], ['stone', 18], ['ore', 10]], icon: 'hammer',
+        onComplete: (pad) => {
+          const s = NH.Progress.state;
+          s.landmarks = s.landmarks || {}; s.landmarks.smelter = 1;
+          const b = NH.Factory && NH.Factory.spawn('smelter');
+          if (b) { b.group.scale.setScalar(0.01); pad.bounce = { mesh: b.group, t: 0, dur: 0.8 }; }
+          NH.Progress.questEvent('build', 1);
+          NH.UI.toast('용광로 완공! 광석 3 + 목재 1 → 강철 괴 1', 'gold');
+        }
+      },
+      /* ================= 6-2차: 일꾼 고양이 오두막 3종 ================= */
+      {
+        id: 'hut_lumber', label: '벌목꾼 오두막 부지', color: '#C8A06A', r: 2.0,
+        cost: [['wood', 24]], icon: 'hammer',
+        onComplete: (pad) => {
+          const s = NH.Progress.state;
+          s.landmarks = s.landmarks || {}; s.landmarks.hut_lumber = 1;
+          const h = NH.Workers && NH.Workers.spawnHut('lumber');
+          if (h) { h.group.scale.setScalar(0.01); pad.bounce = { mesh: h.group, t: 0, dur: 0.8 }; }
+          NH.Progress.questEvent('build', 1);
+          NH.UI.toast('벌목꾼 고양이 오두막 완공! 주변 나무를 대신 베어요', 'gold');
+        }
+      },
+      {
+        id: 'hut_miner', label: '광부 오두막 부지', color: '#94A3B8', r: 2.0,
+        cost: [['wood', 12], ['plank', 10]], icon: 'hammer',
+        onComplete: (pad) => {
+          const s = NH.Progress.state;
+          s.landmarks = s.landmarks || {}; s.landmarks.hut_miner = 1;
+          const h = NH.Workers && NH.Workers.spawnHut('miner');
+          if (h) { h.group.scale.setScalar(0.01); pad.bounce = { mesh: h.group, t: 0, dur: 0.8 }; }
+          NH.Progress.questEvent('build', 1);
+          NH.UI.toast('광부 고양이 오두막 완공! 바위·광석을 대신 캐요', 'gold');
+        }
+      },
+      {
+        id: 'hut_farmer', label: '농부 오두막 부지', color: '#FACC15', r: 2.0,
+        cost: [['wood', 10], ['plank', 6], ['gold', 600]], icon: 'wheat',
+        onComplete: (pad) => {
+          const s = NH.Progress.state;
+          s.landmarks = s.landmarks || {}; s.landmarks.hut_farmer = 1;
+          const h = NH.Workers && NH.Workers.spawnHut('farmer');
+          if (h) { h.group.scale.setScalar(0.01); pad.bounce = { mesh: h.group, t: 0, dur: 0.8 }; }
+          NH.Progress.questEvent('build', 1);
+          NH.UI.toast('농부 고양이 오두막 완공! 밀밭을 대신 수확해요', 'gold');
+        }
       }
     ];
   },
@@ -107,10 +181,9 @@ NH.Construction = {
   },
   isComplete(def){
     if (def.id === 'forge') return (NH.Progress.state.buildings.forge || 0) > 0;
-    if (def.id === 'statue') return !!(NH.Progress.state.landmarks && NH.Progress.state.landmarks.statue);
-    if (def.id === 'wheatfield') return !!(NH.Progress.state.landmarks && NH.Progress.state.landmarks.wheatfield);
-    if (def.id === 'bakery') return !!(NH.Progress.state.landmarks && NH.Progress.state.landmarks.bakery);
-    return false;
+    const lm = NH.Progress.state.landmarks || {};
+    if (def.id === 'statue') return !!lm.statue;
+    return !!lm[def.id];
   },
 
   init(){
@@ -126,6 +199,10 @@ NH.Construction = {
         pos = { x: NH.World.farm.wheat.x, z: NH.World.farm.wheat.z };
       } else if (def.id === 'bakery'){
         pos = { x: NH.World.farm.bakery.x, z: NH.World.farm.bakery.z };
+      } else if (NH.World.factoryPos && NH.World.factoryPos[def.id]){
+        pos = NH.World.factoryPos[def.id];
+      } else if (def.id.indexOf('hut_') === 0 && NH.World.hutPos && NH.World.hutPos[def.id.slice(4)]){
+        pos = NH.World.hutPos[def.id.slice(4)];
       } else {
         const p = NH.World.town && NH.World.town.pad;
         pos = p ? { x: p.x, z: p.z } : { x: 2.55, z: -4.35 };
@@ -134,6 +211,7 @@ NH.Construction = {
       const mesh = NH.Props.buildPad(def.color, def.icon);
       mesh.position.set(pos.x, y + 0.02, pos.z);
       if (def.id === 'wheatfield' || def.id === 'bakery') mesh.scale.setScalar(1.9 / 1.35);
+      else if (def.id.indexOf('hut_') === 0) mesh.scale.setScalar(0.82);
       NH.World.scene.add(mesh);
       /* 진행 게이지 링 */
       const arcMat = new THREE.MeshBasicMaterial({ color: def.color, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -176,7 +254,7 @@ NH.Construction = {
     }
     return '완료';
   },
-  resName(k){ return k === 'wood' ? '통나무' : k === 'blue' ? '청사진' : k === 'ore' ? '광석' : k === 'stone' ? '돌' : k; },
+  resName(k){ return k === 'wood' ? '통나무' : k === 'blue' ? '청사진' : k === 'ore' ? '광석' : k === 'stone' ? '돌' : k === 'plank' ? '목재 판자' : k === 'gold' ? '골드' : k === 'wheat' ? '밀' : k; },
 
   /* 재료 1개 납품 */
   step(pad){
@@ -186,17 +264,20 @@ NH.Construction = {
     let kind = null, need = 0;
     for (const c of def.cost){
       const got = st.spent[c[0]] || 0;
-      if (got < c[1] && (s[c[0]] || 0) > 0){ kind = c[0]; need = c[1]; break; }
+      if (got < c[1] && NH.Progress.matCount(c[0]) > 0){ kind = c[0]; need = c[1]; break; }
     }
     if (!kind) return false;
-    s[kind]--;
-    st.spent[kind] = (st.spent[kind] || 0) + 1;
+    /* 골드는 동전 한 닢싹이 아니라 25개씩 뭉쳐 납품 (600골드 = 24회) */
+    const chunk = kind === 'gold' ? Math.min(need - (st.spent[kind] || 0), 25, NH.Progress.matCount('gold')) : 1;
+    NH.Progress.takeMat(kind, chunk);
+    st.spent[kind] = (st.spent[kind] || 0) + chunk;
     this.updateArc(pad);
     NH.UI.updateWallet();
     this.spawnFly(pad, kind);
     /* 퀘스트 진행 */
     if (kind === 'wood') NH.Progress.questEvent('supply', 1);
     pad.bump = 1;
+    if (chunk > 1) this.spawnFly(pad, kind);
     return true;
   },
 
@@ -204,7 +285,8 @@ NH.Construction = {
     const hero = NH.Hero;
     let mesh;
     try {
-      const type = kind === 'wood' ? 'wood' : kind === 'blue' ? 'stone_blue' : kind === 'stone' ? 'stone' : 'ore';
+      const type = kind === 'wood' ? 'wood' : kind === 'blue' ? 'stone_blue' : kind === 'stone' ? 'stone'
+        : kind === 'plank' ? 'plank' : kind === 'gold' ? 'gold' : kind === 'wheat' ? 'wheat' : 'ore';
       mesh = NH.Loot.defs[type].build();
     } catch (e){
       mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.42, 8), NH.Parts.clay('#8B5A2B'));

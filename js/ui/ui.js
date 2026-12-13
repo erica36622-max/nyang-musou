@@ -43,6 +43,32 @@ NH.UI = {
       case 'blueprint': return wrap('<path d="M6 4.6h9.4a2.6 2.6 0 012.6 2.6v12.2H8.6A2.6 2.6 0 016 16.8z" fill="#3B82F6" '+K+'/><path d="M9 8.4h5.4M9 11.4h5.4M9 14.4h3.4" stroke="#DBEAFE" stroke-width="1.5"/>');
       case 'berry': return wrap('<circle cx="9.4" cy="13.6" r="3.4" fill="#E11D48" '+K+'/><circle cx="14.8" cy="14.4" r="3" fill="#BE123C" '+K+'/><circle cx="12.2" cy="9.4" r="3" fill="#F43F5E" '+K+'/>');
       case 'boss_core': return wrap('<path d="M12 2.8l6.4 4.8-2.4 9.6H8L5.6 7.6z" fill="#A855F7" '+K+'/><circle cx="12" cy="11" r="2.4" fill="#F5D0FE"/>');
+      /* ---------- 6-2차 신규 16+종 ---------- */
+      case 'wool': return wrap('<circle cx="9" cy="12" r="5" fill="#F8FAFC" '+K+'/><circle cx="15.4" cy="13.6" r="4.2" fill="#E2E8F0" '+K+'/><circle cx="12.6" cy="8.4" r="3.6" fill="#FFFFFF" '+K+'/><path d="M7.4 16.6l2.6 2.4M14 17.8l2.4 1.8" stroke="#A5B4FC" stroke-width="2" stroke-linecap="round"/>');
+      case 'honey': return wrap('<path d="M7 9h10l-.8 9.6a2 2 0 01-2 1.8h-4.4a2 2 0 01-2-1.8z" fill="#F59E0B" '+K+'/><path d="M6.6 7.6h10.8v2.6H6.6z" fill="#FBBF24" '+K+'/><path d="M8.4 5.6h7.2v2.2H8.4z" fill="#FEF3C7" '+K+'/><path d="M9.6 12.6h4.8v3.2H9.6z" fill="#FDE68A" opacity=".8"/>');
+      case 'plank': return wrap('<rect x="2.6" y="7.4" width="18.8" height="4.2" rx="1" fill="#D9A05B" '+K+'/><rect x="3.6" y="12.4" width="17" height="4.2" rx="1" fill="#C1854A" '+K+'/><rect x="2.6" y="17.2" width="18.8" height="3.6" rx="1" fill="#A66B33" '+K+'/>');
+      case 'brick': return wrap('<rect x="2.6" y="12.6" width="8.4" height="5" rx="1" fill="#C0563F" '+K+'/><rect x="12.6" y="12.6" width="8.8" height="5" rx="1" fill="#C0563F" '+K+'/><rect x="7" y="6.6" width="10" height="5" rx="1" fill="#A8452F" '+K+'/><path d="M6.4 19.4h11.2" stroke="#7F1D1D" stroke-width="1.8" stroke-linecap="round"/>');
+      case 'iron_ingot': return wrap('<path d="M4.6 15.4h14.8l-1.6 4.2H6.2z" fill="#CBD5E1" '+K+'/><path d="M6.4 9.6h11.2l1.8 4.4H4.6z" fill="#94A3B8" '+K+'/><path d="M8.6 10.6l2.2 3.2" stroke="#F8FAFC" stroke-width="1.6" opacity=".9"/>');
+      case 'spore_cap': return wrap('<ellipse cx="12" cy="10.4" rx="7.4" ry="5" fill="#34D399" '+K+'/><rect x="10.2" y="14" width="3.6" height="6.4" rx="1.6" fill="#DCFCE7" '+K+'/><circle cx="9.4" cy="9" r="1.1" fill="#A7F3D0"/><circle cx="14.4" cy="10.2" r="1.3" fill="#A7F3D0"/><circle cx="11.6" cy="7.4" r=".9" fill="#A7F3D0"/>');
+      case 'spore_jelly': return wrap('<path d="M4.6 13.4c0-4 3.4-6.6 7.4-6.6s7.4 2.6 7.4 6.6c0 3.2-3.2 5.6-7.4 5.6s-7.4-2.4-7.4-5.6z" fill="#34D399" '+K+'/><path d="M12 7.6l2.4 4-2.4 4-2.4-4z" fill="#A7F3D0"/>');
+      case 'mushroom_spore': return wrap('<ellipse cx="12" cy="11" rx="7" ry="5.4" fill="#A78BFA" '+K+'/><rect x="10.4" y="15" width="3.2" height="5.6" rx="1.4" fill="#EDE9FE" '+K+'/><circle cx="5.4" cy="18.4" r="1.4" fill="#DDD6FE"/><circle cx="18.6" cy="17.4" r="1.2" fill="#DDD6FE"/><circle cx="16.6" cy="5.6" r="1.1" fill="#DDD6FE"/>');
+      case 'soul_orb': return wrap('<circle cx="12" cy="11" r="6.4" fill="#93C5FD" '+K+'/><circle cx="12" cy="11" r="2.8" fill="#E2E8F0" '+K+'/><path d="M12 17.6c-1.6 1.6-1.2 3.4-1.2 3.4s2.6-.6 3-2.8" fill="#BFDBFE" '+K+'/>');
+      case 'ghost_cloth': return wrap('<path d="M6.6 4.4c3.2 1.4 7.6 1.4 10.8 0v7.8c0 3-1.4 6.4-5.4 7.4-4-1-5.4-4.4-5.4-7.4z" fill="#C4B5FD" '+K+'/><path d="M9.4 8.6v7.2M14.6 8.6v7.2" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round"/>');
+      case 'rusty_scrap': return wrap('<path d="M4.4 16.6l4-8 6.2 2.6-1.4 7.6z" fill="#64748B" '+K+'/><path d="M13.6 6.4l6 2.4-3.4 4.4z" fill="#B45309" '+K+'/>');
+      case 'rough_leather': return wrap('<path d="M3.4 9.4c4-2.6 9.4-3.2 14.4-1.4 1.2.4 1.8 1.6 1.2 2.8-1.2 2.6-2.4 5.6-5.4 6.8-2.4 1-5 0-6.6-1.8C5.2 13.8 4 11.6 3.4 9.4z" fill="#92400E" '+K+'/><path d="M7.4 11.4h8M8.2 14.2h6" stroke="#FDE68A" stroke-width="1.5" stroke-linecap="round"/>');
+      case 'goblin_badge': return wrap('<circle cx="12" cy="11" r="6.4" fill="#B45309" '+K+'/><circle cx="12" cy="11" r="4.6" fill="#FACC15" '+K+'/><circle cx="12" cy="10.4" r="2" fill="#F8FAFC" '+K+'/><path d="M9 17.6l1.4-2 1.6 2 1.6-2 1.4 2-3 3z" fill="#FACC15" '+K+'/>');
+      case 'rune_crystal': return wrap('<path d="M12 2.4l3.6 8.2-3.6 11-3.6-11z" fill="#EF4444" '+K+'/><path d="M17.6 8.4l3 5-2 5.6-3.4-6.2z" fill="#FB923C" '+K+'/><path d="M6.6 9.2l-2.8 4.6 2 5.4 3.2-6.2z" fill="#FB923C" '+K+'/>');
+      case 'slime_core': return wrap('<circle cx="12" cy="12" r="7.4" fill="#4ADE80" opacity=".75" '+K+'/><path d="M12 7.6l2.6 4-2.6 4.4-2.6-4.4z" fill="#15803D" '+K+'/><circle cx="9.4" cy="10" r="1" fill="#D1FAE5"/>');
+      case 'crown_jelly_core': return wrap('<circle cx="12" cy="14.4" r="5.6" fill="#7FE0A8" opacity=".9" '+K+'/><path d="M6.6 8.4l2.2-3 1.6 2.4 1.6-2.4 1.6 2.4 1.6-2.4 2.2 3z" fill="#FFD166" '+K+'/><path d="M6.6 8.4h10.8v2H6.6z" fill="#FFD166" '+K+'/><circle cx="12" cy="14.4" r="1.8" fill="#D1FAE5"/>');
+      case 'ancient_gold_pile': return wrap('<ellipse cx="8.4" cy="16.4" rx="4.6" ry="2.6" fill="#FACC15" '+K+'/><ellipse cx="15.4" cy="17.4" rx="4.4" ry="2.4" fill="#FBBF24" '+K+'/><ellipse cx="12" cy="12" rx="5" ry="2.8" fill="#FACC15" '+K+'/><path d="M12 7.6l2.2 3.4L12 14.4l-2.2-3.4z" fill="#67E8F9" '+K+'/>');
+      case 'gem_ruby': case 'gem_sapphire': case 'gem_emerald': case 'gem_pink':
+        const gc = t === 'gem_ruby' ? ['#FB7185', '#FECDD3'] : t === 'gem_sapphire' ? ['#38BDF8', '#E0F2FE'] : t === 'gem_emerald' ? ['#34D399', '#D1FAE5'] : ['#EC4899', '#FBCFE8'];
+        return wrap('<path d="M8 8.4l2.4-4.2 2.2 3 1.6-4.2 2.6 4.6-3.4 10.4z" fill="'+gc[0]+'" '+K+'/><path d="M10.6 5.4l2 8.6" stroke="'+gc[1]+'" stroke-width="1.4" opacity=".9"/>');
+      case 'wild_herb': return wrap('<path d="M12 21.4V8.6" stroke="#4ADE80" stroke-width="2.4" stroke-linecap="round"/><path d="M12 13.4c-3.4 0-5-2-5-4.4 3 0 5 2 5 4.4zM12 10.4c3.4 0 5-2 5-4.4-3 0-5 2-5 4.4z" fill="#86EFAC" '+K+'/><circle cx="12" cy="6" r="3.2" fill="#F472B6" '+K+'/><circle cx="12" cy="6" r="1.1" fill="#FDE047"/>');
+      case 'rune_tablet': return wrap('<path d="M6 3.6h12a1.6 1.6 0 011.6 1.6v14.2H4.4V5.2A1.6 1.6 0 016 3.6z" fill="#94A3B8" '+K+'/><path d="M7.4 7.6h9.2M7.4 10.4h6.4M7.4 13.2h8M7.4 16h4.4" stroke="#67E8F9" stroke-width="1.8" stroke-linecap="round"/>');
+      case 'pet_egg': return wrap('<path d="M12 2.8c3.4 0 6 5.2 6 9.4 0 3.6-2.6 6.4-6 6.4s-6-2.8-6-6.4c0-4.2 2.6-9.4 6-9.4z" fill="#FFF7E6" '+K+'/><circle cx="10" cy="8.6" r="1.2" fill="#FDBA74"/><circle cx="14.4" cy="11" r="1" fill="#A5B4FC"/><circle cx="11.6" cy="14" r="1.1" fill="#FDBA74"/><path d="M6.6 20.6h10.8" stroke="#B08B5A" stroke-width="2.4" stroke-linecap="round"/>');
+      case 'golden_key': return wrap('<circle cx="9.4" cy="7.6" r="4" fill="#FBBF24" '+K+'/><circle cx="9.4" cy="7.6" r="1.5" fill="#92400E"/><path d="M11.6 10.6l7.4 7.4" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/><path d="M15.4 15.4l2.2 2.2M17.4 13.4l2.4 2.4" stroke="#FBBF24" stroke-width="2.4" stroke-linecap="round"/>');
+      case 'pine_resin': return wrap('<ellipse cx="12" cy="13.6" rx="6" ry="5.4" fill="#F59E0B" '+K+'/><path d="M8.6 8.4c2-1.4 4.8-1.4 6.8 0" fill="none" stroke="#FEF3C7" stroke-width="2" stroke-linecap="round"/><circle cx="10.4" cy="12" r="1.1" fill="#FEF3C7" opacity=".9"/>');
       default: return wrap('<rect x="5" y="5" width="14" height="14" rx="3" fill="#94A3B8" '+K+'/>');
     }
   },
@@ -53,7 +79,15 @@ NH.UI = {
       fish:'물고기', golden_fish:'황금 물고기', jelly:'젤리', meat:'고기', shell:'조개', berry:'베리',
       orb_orange:'주황 오브', orb_red:'붉은 오브', orb_soul:'소울 오브', orb_white:'백색 오브',
       elixir:'영웅 엘릭서', scroll_wpn:'무기 두루마리', blueprint:'청사진', crystal_green:'에메랄드 수정',
-      trait_stone:'특성석', hero_shard:'영웅 조각', boss_core:'보스 코어', stone_blue:'푸른 강화석', key_dungeon:'던전 열쇠' };
+      trait_stone:'특성석', hero_shard:'영웅 조각', boss_core:'보스 코어', stone_blue:'푸른 강화석', key_dungeon:'던전 열쇠',
+      /* 6-2차 */
+      wool:'양털 뭉치', honey:'벌꿀단지', plank:'목재 판자', brick:'벽돌', iron_ingot:'강철 괴',
+      spore_cap:'발광 포자 캡', spore_jelly:'포자 젤리', mushroom_spore:'보라 포자',
+      soul_orb:'영혼 구슬', ghost_cloth:'유령 천', rusty_scrap:'녹슨 쇠조각', rough_leather:'거친 가죽',
+      goblin_badge:'고블린 훈장', rune_crystal:'강화 룬석', slime_core:'슬라임 핵',
+      crown_jelly_core:'왕관 젤리 코어', ancient_gold_pile:'고대 금화',
+      gem_ruby:'루비 원석', gem_sapphire:'사파이어 원석', gem_emerald:'에메랄드 원석', gem_pink:'핑크 원석',
+      wild_herb:'들꽃 약초', rune_tablet:'룬 석판', pet_egg:'점박이 알', golden_key:'황금 열쇠', pine_resin:'송진' };
     return m[t] || t;
   },
 
@@ -443,6 +477,24 @@ NH.UI = {
         '<button class="big-btn" data-act="forgeUpgrade" style="width:96px;margin:0;height:38px;font-size:11px">강화</button></div>';
     }
     html += '<div class="note" style="margin-top:8px">청사진은 몬스터·상자에서 드롭되며, 납품 정산으로도 모입니다.</div>';
+    /* ---------- 채집 도구 강화 (Lv.1~10) ---------- */
+    html += '<div class="sec-title">채집 도구 강화</div>';
+    const toolDefs = [
+      ['axe', '도끼', '나무·사과·소나무·야자 베기'],
+      ['pickaxe', '곡괭이', '바위·광석 캐기'],
+      ['scythe', '낫', '밀밭 수확']
+    ];
+    for (const td of toolDefs){
+      const id = td[0], nm = td[1], desc = td[2];
+      const lv = NH.Progress.toolLevel(id);
+      const c = NH.Progress.toolCost(id);
+      const maxed = lv >= 10;
+      const can = !maxed && s.gold >= c.gold && (!c.stone || (s.stone || 0) >= c.stone) && (!c.wheat || (s.wheat || 0) >= c.wheat);
+      html += '<div class="forge-row"><div class="forge-ico">' + this.itemIcon(id === 'axe' ? 'wood' : id === 'pickaxe' ? 'ore' : 'wheat') + '</div>' +
+        '<div class="forge-info"><b>' + nm + ' <span class="now">Lv.' + lv + '</span></b><small>' + desc + ' · 속도 ×' + NH.Progress.toolGatherMul(id).toFixed(2) + ' · 보너스 ' + Math.round(NH.Progress.toolBonus(id) * 100) + '%</small></div>' +
+        '<button class="big-btn ' + (can ? 'alt' : '') + '" data-act="toolup" data-v="' + id + '" ' + (can ? '' : 'disabled') + ' style="width:96px;margin:0;height:38px;font-size:11px">' +
+        (maxed ? 'MAX' : '강화 ' + NH.Util.fmt(c.gold)) + '</button></div>';
+    }
     this.openModal(html, '대장간');
   },
 
@@ -465,6 +517,62 @@ NH.UI = {
     this.openModal(html, '오브 변환기');
   },
   reopenConverter(){ if (this.modalOpen) this.showConverter(); },
+
+  /* ================= 6-2차: 상인 — 재료 판매 / 자원 교환 ================= */
+  showMerchant(tab){
+    tab = tab || this.merchTab || 'sell';
+    this.merchTab = tab;
+    const P = NH.Progress;
+    let html = '<h2>재료 판매 · 자원 교환</h2><p>가방과 창고의 재료를 골드로 바꾸거나, 다른 자원으로 순환하세요.</p>';
+    html += '<div class="bag-tabs">' +
+      '<button class="bag-tab' + (tab === 'sell' ? ' on' : '') + '" data-act="merchTab" data-v="sell">재료 판매</button>' +
+      '<button class="bag-tab' + (tab === 'ex' ? ' on' : '') + '" data-act="merchTab" data-v="ex">자원 교환</button>' +
+      '</div>';
+    if (tab === 'sell'){
+      /* 가방 속 아이템 + 무한 적재 재료 */
+      const bagCount = {};
+      const bagOrder = [];
+      for (const it of NH.Loot.bag){
+        if (bagCount[it.type] == null){ bagCount[it.type] = 0; bagOrder.push(it.type); }
+        bagCount[it.type]++;
+      }
+      let rows = '';
+      for (const t of bagOrder){
+        const price = NH.Town.sellPrice(t);
+        rows += '<div class="row"><div class="ico">' + this.itemIcon(t) + '</div><div class="mid"><b>' + this.itemName(t) + ' ×' + bagCount[t] + '</b>' +
+          '<small>가방 · 개당 ' + NH.Util.fmt(price) + ' 골드</small></div>' +
+          '<button class="buy can" data-act="sell" data-v="' + t + '" data-n="one">1개</button>' +
+          '<button class="buy can" data-act="sell" data-v="' + t + '" data-n="all" style="margin-left:4px">전부</button></div>';
+      }
+      html += '<div class="sec-title">가방 재료 (' + NH.Loot.bag.length + ' / ' + P.bagCap() + ')</div>';
+      html += rows || '<div class="bag-empty">가방에 판매할 재료가 없어요</div>';
+      html += '<div class="sec-title">창고 재료</div>';
+      const mlist = Object.keys(P.state.mats || {}).filter(k => P.state.mats[k] > 0);
+      let mrows = '';
+      for (const t of mlist){
+        const n = P.state.mats[t];
+        const price = NH.Town.sellPrice(t);
+        mrows += '<div class="row"><div class="ico">' + this.itemIcon(t) + '</div><div class="mid"><b>' + this.itemName(t) + ' ×' + NH.Util.fmt(n) + '</b>' +
+          '<small>개당 ' + NH.Util.fmt(price) + ' 골드</small></div>' +
+          '<button class="buy can" data-act="sell" data-v="' + t + '" data-n="one">1개</button>' +
+          '<button class="buy can" data-act="sell" data-v="' + t + '" data-n="all" style="margin-left:4px">전부</button></div>';
+      }
+      html += mrows || '<div class="bag-empty">가공·전리품 재료가 없어요</div>';
+    } else {
+      html += '<div class="sec-title">교환 레시피</div>';
+      for (const r of NH.Town.exchanges){
+        const can = NH.Town.canExchange(r);
+        const from = r.from.map(f => {
+          const have = P.matCount(f[0]);
+          return '<span class="' + (have >= f[1] ? 'ok' : 'no') + '">' + this.itemName(f[0]) + ' ' + have + '/' + f[1] + '</span>';
+        }).join('');
+        html += '<div class="conv-row"><div class="conv-dot" style="background:' + (r.color || '#94A3B8') + '"></div>' +
+          '<div class="conv-info"><b>' + this.itemName(r.give) + ' ×' + r.n + '</b><small>' + r.desc + '</small><div class="conv-cost">' + from + '</div></div>' +
+          '<button class="big-btn ' + (can ? 'alt' : '') + '" data-act="exchange" data-v="' + r.id + '" ' + (can ? '' : 'disabled') + ' style="width:74px;margin:0;height:38px;font-size:11px">교환</button></div>';
+      }
+    }
+    this.openModal(html, '상인 · 재료 순환');
+  },
 
   /* ================= 전체 지도 ================= */
   toggleWorldMap(){
@@ -531,17 +639,23 @@ NH.UI = {
       }
       html += '<div class="bag-cap">적재 ' + bag.length + ' / ' + cap + ' · 납품소에 서면 자동 납품</div>';
     } else {
-      const res = [
-        ['wood', s.wood || 0], ['hardwood', s.hardwood || 0], ['stone', s.stone || 0], ['ore', s.ore || 0],
-        ['apple', s.apple || 0], ['coconut', s.coconut || 0], ['wheat', s.wheat || 0], ['bread', s.bread || 0],
-        ['blue', s.blue || 0], ['gem', s.gems || 0], ['gold', s.gold || 0]
+      /* 전체 보유 자원 — 채집 / 가공 / 전리품 / 재화 4그룹 */
+      const P = NH.Progress;
+      const groups = [
+        ['채집', ['wood', 'hardwood', 'stone', 'ore', 'apple', 'coconut', 'wheat', 'berry', 'pine_resin', 'wool', 'honey']],
+        ['가공', ['plank', 'brick', 'iron_ingot', 'bread']],
+        ['전리품', ['spore_cap', 'spore_jelly', 'mushroom_spore', 'soul_orb', 'ghost_cloth', 'rusty_scrap', 'rough_leather', 'goblin_badge', 'rune_crystal', 'slime_core', 'crown_jelly_core', 'ancient_gold_pile', 'gem_ruby', 'gem_sapphire', 'gem_emerald', 'gem_pink', 'rune_tablet', 'pet_egg', 'golden_key']],
+        ['재화', ['blue', 'gem', 'gold']]
       ];
-      html += '<div class="bag-grid">';
-      for (const [t, n] of res){
-        html += '<div class="bag-cell' + (n > 0 ? '' : ' dim') + '"><i class="bc-ico">' + this.itemIcon(t) + '</i><b>' + NH.Util.fmt(n) + '</b><em>' + this.itemName(t) + '</em></div>';
+      for (const grp of groups){
+        html += '<div class="sec-title">' + grp[0] + '</div><div class="bag-grid" style="grid-template-columns:repeat(4,1fr);max-height:none">';
+        for (const t of grp[1]){
+          const n = t === 'gem' ? s.gems : t === 'blue' ? s.blue : t === 'gold' ? s.gold : P.matCount(t);
+          html += '<div class="bag-cell' + (n > 0 ? '' : ' dim') + '"><i class="bc-ico">' + this.itemIcon(t) + '</i><b>' + NH.Util.fmt(n) + '</b><em>' + this.itemName(t) + '</em></div>';
+        }
+        html += '</div>';
       }
-      html += '</div>';
-      html += '<div class="bag-cap">정산·채집으로 저장된 전체 자원</div>';
+      html += '<div class="bag-cap">가공·전리품 재료는 칸을 쓰지 않고 무한 적재됩니다</div>';
     }
     html += '<button class="big-btn alt emerald" data-act="gotoCamp">마을로 귀환</button>';
     this.openModal(html, '가방');
@@ -814,6 +928,18 @@ NH.UI = {
           : '<div class="note" style="margin:8px 0 0">최대 레벨 달성 ✓</div>') +
         '</div>';
     }
+    html += '<div class="sec-title">수거 창고 · 일꾼 3종</div>';
+    const blv = (s.barn && s.barn.lv) || 1;
+    const bst = NH.Workers ? NH.Workers.barnTotal() : 0;
+    const bcap = NH.Workers ? NH.Workers.barnCap() : 60;
+    const bcost = NH.Workers ? NH.Workers.barnUpCost() : { wood: 30, plank: 8 };
+    html += '<div class="bcard"><div class="bhead"><div class="bico">' + this.itemIcon('plank') + '</div><div class="bname"><b>수거 창고 <span class="now">Lv.' + blv + '</span></b>' +
+      '<small>일꾼이 모은 자원 ' + bst + ' / ' + bcap + ' · 2.5m 접근 시 자동 흡수</small>' +
+      '<div class="pips">' + Array.from({ length: 5 }).map((_, i) => '<i class="' + (i < blv ? 'on' : '') + '"></i>').join('') + '</div></div></div>' +
+      (blv >= 5 ? '<div class="note" style="margin:8px 0 0">최대 레벨 달성</div>' :
+      '<div class="cost"><span class="' + (s.wood >= bcost.wood ? 'ok' : 'no') + '">목재 ' + bcost.wood + '</span><span class="' + (NH.Progress.matCount('plank') >= bcost.plank ? 'ok' : 'no') + '">판자 ' + bcost.plank + '</span></div>' +
+      '<button class="big-btn alt" data-act="barnup">창고 확장 (+40칸)</button>') + '</div>';
+    html += '<div class="note" style="margin-top:6px">일꾼 오두막은 채집으로 모은 목재·판자·골드로 마을 외곽에서 지을 수 있어요.</div>';
     return html;
   },
 
@@ -893,6 +1019,9 @@ NH.UI = {
     } else if (act === 'build'){
       NH.Progress.build(b.dataset.id);
       this.renderPanel();
+    } else if (act === 'barnup'){
+      NH.Workers.upgradeBarn();
+      this.renderPanel();
     } else if (act === 'shoptab'){
       this.shopTab = b.dataset.v;
       this.renderPanel();
@@ -916,6 +1045,18 @@ NH.UI = {
       if (best) { NH.Progress.upgradeWeapon(best.uid); this.showForge(); }
     } else if (act === 'convert'){
       NH.Town.convert(b.dataset.v);
+    } else if (act === 'toolup'){
+      NH.Progress.upgradeTool(b.dataset.v);
+      this.showForge();
+    } else if (act === 'sell'){
+      NH.Town.sell(b.dataset.v, b.dataset.n === 'all');
+      this.showMerchant(this.merchTab || 'sell');
+    } else if (act === 'merchTab'){
+      this.merchTab = b.dataset.v;
+      this.showMerchant(this.merchTab);
+    } else if (act === 'exchange'){
+      NH.Town.exchange(b.dataset.v);
+      this.showMerchant('ex');
     } else if (act === 'openConverter'){
       this.showConverter();
     } else if (act === 'worldMapClose'){
@@ -1110,7 +1251,7 @@ NH.UI = {
   openModal(html, ribbonTitle){
     this.el.modalCard.innerHTML = html;
     /* 리본 타이틀: 직접 지정이 없으면 <h2> 텍스트를 사용 */
-    let title = ribbonTitle;
+    let title = (typeof ribbonTitle === 'string') ? ribbonTitle : null;
     if (!title){
       const m = String(html).match(/<h2[^>]*>([\s\S]*?)<\/h2>/);
       if (m) title = m[1].replace(/<[^>]+>/g, '').trim();
@@ -1145,6 +1286,11 @@ NH.UI = {
       return;
     }
     const act = b.dataset.act;
+    /* 모달에서도 쓰는 시트 액션은 시트 핸들러로 위임 */
+    if (act === 'convert' || act === 'openConverter' || act === 'toolup' || act === 'sell' || act === 'merchTab' || act === 'exchange' || act === 'bagTab' || act === 'barnup'){
+      this.onSheetClick(e);
+      return;
+    }
     if (act === 'closeModal') this.closeModal();
     else if (act === 'skipReveal'){
       clearTimeout(this._revealT);

@@ -153,6 +153,68 @@ NH.Cat = {
     return g;
   },
 
+  /* ============================================================
+   * 6-2차: 채집 도구 3종 — 도끼 / 곡괭이 / 낫 (손 소켓 기준, Lv.10까지 외형 성장)
+   * ============================================================ */
+  buildTool(kind, level){
+    const lv = level || 1;
+    const g = new THREE.Group();
+    const wood = NH.Parts.clay('#8B5A2B', { roughness: 0.85, map: NH.Parts.tex('bark') });
+    const dark = NH.Parts.clay('#5A3A1E', { roughness: 0.9 });
+    const L = 0.5 + Math.min(0.22, (lv - 1) * 0.024);
+    const handle = NH.Parts.cyl(0.028, 0.034, L, wood, 7);
+    handle.position.y = L / 2 - 0.02; handle.castShadow = true; g.add(handle);
+    const grip = NH.Parts.cyl(0.036, 0.036, 0.1, dark, 7);
+    grip.position.y = 0.03; g.add(grip);
+    if (kind === 'axe'){
+      const headMat = NH.Parts.clay(lv >= 7 ? '#CBD5E1' : '#94A3B8', { roughness: 0.32, metalness: 0.5, emissive: lv >= 7 ? '#64748B' : '#000000', emissiveIntensity: lv >= 7 ? 0.2 : 0 });
+      const blade = NH.Parts.box(0.2, 0.26, 0.1, headMat);
+      blade.position.set(0.1, L * 0.9, 0); blade.rotation.z = -0.12; blade.castShadow = true; g.add(blade);
+      const edge = NH.Parts.box(0.055, 0.28, 0.13, NH.Parts.clay('#E2E8F0', { roughness: 0.2, metalness: 0.7 }));
+      edge.position.set(0.2, L * 0.9, 0); edge.rotation.z = -0.12; g.add(edge);
+      const collar = NH.Parts.cyl(0.05, 0.05, 0.05, dark, 7);
+      collar.position.set(0, L * 0.86, 0); collar.rotation.z = Math.PI / 2; g.add(collar);
+    } else if (kind === 'pickaxe'){
+      const headMat = NH.Parts.clay(lv >= 7 ? '#CBD5E1' : '#94A3B8', { roughness: 0.3, metalness: 0.55 });
+      const bar = NH.Parts.box(0.52, 0.075, 0.09, headMat);
+      bar.position.set(0, L * 0.9, 0); bar.castShadow = true; g.add(bar);
+      for (const s of [-1, 1]){
+        const tip = NH.Parts.cone(0.06, 0.2, headMat, 4);
+        tip.position.set(s * 0.26, L * 0.9, 0);
+        tip.rotation.z = s * Math.PI / 2;
+        g.add(tip);
+      }
+      const collar = NH.Parts.cyl(0.05, 0.05, 0.06, dark, 7);
+      collar.position.set(0, L * 0.88, 0); g.add(collar);
+    } else {
+      /* 낫 */
+      const bladeMat = NH.Parts.clay(lv >= 7 ? '#FDE68A' : '#E2E8F0', { roughness: 0.25, metalness: 0.6, emissive: lv >= 7 ? '#B45309' : '#000000', emissiveIntensity: lv >= 7 ? 0.25 : 0 });
+      const curve = [];
+      for (let i = 0; i <= 8; i++){
+        const t = i / 8;
+        curve.push([0.02 + Math.sin(t * 1.5) * 0.3, L * 0.72 + t * 0.26 - t * t * 0.1]);
+      }
+      const lathe = NH.Parts.lathe(curve, bladeMat, 8);
+      lathe.scale.set(1, 1, 0.12);
+      lathe.position.set(0.02, 0, 0);
+      lathe.castShadow = true;
+      g.add(lathe);
+      const hook = NH.Parts.cone(0.035, 0.16, bladeMat, 4);
+      hook.position.set(0.3, L * 0.74, 0); hook.rotation.z = -1.1; g.add(hook);
+      const collar = NH.Parts.cyl(0.045, 0.045, 0.07, dark, 7);
+      collar.position.set(0, L * 0.7, 0); g.add(collar);
+    }
+    /* Lv 표시 스터드 (3·6·9강) */
+    for (let i = 0; i < Math.floor(lv / 3); i++){
+      const stud = NH.Parts.sph(0.016, NH.Parts.clay('#FDE047', { roughness: 0.3, metalness: 0.6, emissive: '#FBBF24', emissiveIntensity: 0.5 }), 6);
+      stud.position.set(0, 0.12 + i * 0.09, 0.032);
+      g.add(stud);
+    }
+    NH.Parts.addOutline(g, 0.06, 1.06);
+    g.userData.kind = kind;
+    return g;
+  },
+
   build(opts){
     const o = opts || {};
     const NPC = !!o.npc;

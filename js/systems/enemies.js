@@ -404,17 +404,68 @@ NH.Enemy = class {
     const pos = this.pos.clone().add(new THREE.Vector3(0, 0.6, 0));
     NH.FX.spawnSparks(pos, this.def.color, this.isBoss ? 60 : this.isElite ? 30 : 16, { speed: this.isBoss ? 8 : 4, up: this.isBoss ? 8 : 4, life: this.isBoss ? 1.2 : 0.6 });
     NH.FX.spawnDebris(pos, this.def.color, this.isBoss ? 18 : 5, { size: this.isBoss ? 1.8 : 1 });
-    /* 전리품 */
+    /* 전리품 — 몬스터 종류별 1:1 드롭 출처 (6-2차) */
     const kd = this.def.kind || '';
-    const pool = this.isBoss ? ['xp_gem', 'gold', 'boss_core', 'gem_pink', 'gold']
-      : (kd === 'slime' || kd === 'bossSlime') ? ['jelly', 'xp_gem', 'gold', 'stone', 'berry']
-      : (kd === 'boar' || kd === 'wolf') ? ['meat', 'gold', 'xp_gem', 'stone', 'crystal_green']
-      : (kd === 'goblin' || kd === 'goblin_thrower') ? ['scroll_wpn', 'stone_blue', 'gold', 'xp_gem', 'blueprint', 'trait_stone']
-      : ['xp_gem', 'gold', 'stone', 'crystal_green', 'orb_soul', 'hero_shard'];
-    const dropCount = this.isBoss ? 8 : this.isElite ? 5 : NH.Util.randInt(1, 2);
-    for (let i = 0; i < dropCount; i++){
-      const t = pool[Math.floor(Math.random() * pool.length)];
-      NH.Loot._add(t, this.pos.clone(), t === 'gold' ? 3 : undefined);
+    const gemSet = ['gem_ruby', 'gem_sapphire', 'gem_emerald'];
+    const randGem = () => gemSet[Math.floor(Math.random() * gemSet.length)];
+    const drop = (t, v) => NH.Loot._add(t, this.pos.clone(), v == null ? undefined : v);
+    if (this.isBoss){
+      drop('crown_jelly_core', 3);
+      drop('ancient_gold_pile', 5);
+      drop('gem_pink');
+      drop(randGem());
+      drop(randGem());
+      drop('gold', 40);
+      drop('gold', 30);
+      drop('xp_gem', 12);
+      drop('rune_tablet');
+    } else if (this.isElite){
+      if (kd === 'spore' || kd === 'bossMushroom'){
+        drop('spore_cap'); drop('spore_cap'); drop('spore_cap');
+        drop('spore_jelly');
+        drop(randGem());
+        drop('gold', 18);
+        drop('gold', 14);
+      } else if (kd === 'goblin' || kd === 'goblin_thrower'){
+        drop(Math.random() < 0.55 ? 'iron_ingot' : 'rune_crystal');
+        drop('rusty_scrap'); drop('rusty_scrap');
+        drop('rough_leather');
+        drop('gold', 22);
+        drop('gold', 18);
+        drop('goblin_badge');
+      } else {
+        drop('soul_orb');
+        drop(randGem());
+        drop('gold', 16);
+      }
+    } else if (kd === 'spore' || kd === 'bossMushroom'){
+      drop('spore_cap');
+      if (Math.random() < 0.55) drop('spore_cap');
+      if (Math.random() < 0.3) drop('mushroom_spore');
+      drop('gold', 3);
+    } else if (kd === 'wraith'){
+      drop('soul_orb');
+      if (Math.random() < 0.35) drop('ghost_cloth');
+      if (Math.random() < 0.4) drop('gold', 6);
+    } else if (kd === 'goblin' || kd === 'goblin_thrower'){
+      drop('rusty_scrap');
+      if (Math.random() < 0.6) drop('rough_leather');
+      drop('gold', 3);
+    } else if (kd === 'slime' || kd === 'bossSlime'){
+      if (Math.random() < 0.35) drop('slime_core');
+      drop('jelly');
+      drop('gold', 3);
+    } else if (kd === 'boar' || kd === 'wolf' || kd === 'bogcat'){
+      drop('meat');
+      if (Math.random() < 0.5) drop('rough_leather');
+      drop('gold', 4);
+    } else if (kd === 'starcat'){
+      drop('soul_orb');
+      if (Math.random() < 0.3) drop('ghost_cloth');
+      drop('gold', 5);
+    } else {
+      drop('gold', 3);
+      if (Math.random() < 0.5) drop('xp_gem');
     }
     /* 정예: 보상 3배 + 장비 드롭 */
     if (this.isElite){

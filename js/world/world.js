@@ -36,6 +36,19 @@ NH.World = {
     wheat: { x: 13.4, z: 2.4, w: 5.2, d: 6.4, r: 3.5 },
     bakery: { x: 13.6, z: -7.6, r: 2.7 }
   },
+  /* 6-2차: 2차 가공 공장 3종 · 일꾼 오두막 3종 · 수거 창고 · 무역선 */
+  factoryPos: {
+    sawmill: { x: 8.8, z: 8.2, r: 2.2 },
+    brickkiln: { x: 13.8, z: 9.2, r: 2.2 },
+    smelter: { x: 19.2, z: 6.4, r: 2.2 }
+  },
+  hutPos: {
+    lumber: { x: 6.4, z: -4.6, r: 2.0 },
+    miner: { x: 17.4, z: -11.4, r: 2.0 },
+    farmer: { x: 10.2, z: 7.4, r: 2.0 }
+  },
+  barnPos: { x: -6.6, z: -2.2, r: 1.7 },
+  shipPos: { x: -49.2, z: 16.0, rot: Math.PI / 2, deck: { x: -45.8, z: 16.0, r: 2.1 } },
   water: null, foam: null, foamMesh: null, pathMesh: null, fishZones: [],
 
   /* 해안선 X 좌표 (z에 따라 부드럽게 굽는다) */
@@ -175,6 +188,9 @@ NH.World = {
     this._town();
     this._fish();
     if (NH.Farm && NH.Farm.init) NH.Farm.init();
+    if (NH.Factory && NH.Factory.init) NH.Factory.init();
+    if (NH.Workers && NH.Workers.init) NH.Workers.init();
+    if (NH.Trade && NH.Trade.init) NH.Trade.init();
     if (NH.Construction && NH.Construction.init) NH.Construction.init();
 
     this.camera.position.set(0, 14 + 20, 24);
@@ -717,6 +733,16 @@ NH.World = {
     const W = this.farm.wheat, B = this.farm.bakery;
     if (Math.abs(x - W.x) < W.w / 2 + p && Math.abs(z - W.z) < W.d / 2 + p) return true;
     if (Math.hypot(x - B.x, z - B.z) < 4.2 + p) return true;
+    /* 6-2차: 공장·오두막·창고·무역선 부두 예약 구역 */
+    for (const k in this.factoryPos){
+      const f = this.factoryPos[k];
+      if (Math.hypot(x - f.x, z - f.z) < 3.4 + p) return true;
+    }
+    for (const k in this.hutPos){
+      const h = this.hutPos[k];
+      if (Math.hypot(x - h.x, z - h.z) < 2.9 + p) return true;
+    }
+    if (Math.hypot(x - this.barnPos.x, z - this.barnPos.z) < 3.0 + p) return true;
     return false;
   },
 
@@ -1665,6 +1691,9 @@ NH.World = {
     }
     if (this._updateFish) this._updateFish(dt, t);
     if (NH.Farm && NH.Farm.update) NH.Farm.update(dt, t);
+    if (NH.Factory && NH.Factory.update) NH.Factory.update(dt, t);
+    if (NH.Workers && NH.Workers.update) NH.Workers.update(dt, t);
+    if (NH.Trade && NH.Trade.update) NH.Trade.update(dt, t);
     if (NH.Town && NH.Town.update) NH.Town.update(dt, t);
     if (NH.Construction && NH.Construction.update) NH.Construction.update(dt, t);
     if (NH.Fly) NH.Fly.update(dt);
@@ -1680,8 +1709,25 @@ NH.World = {
       tp.group.userData.glow.material.opacity = 0.2 + Math.sin(t * 2.4) * 0.07;
       if (tp.cd > 0) tp.cd -= dt;
     }
-    /* 노드 재생·성장 (state: READY | REGROWING + growthProgress) */
+    /* 노드 재생·성장 (state: READY | REGROWING + growthProgress) + 원거리 LOD */
+    const camP = this.camera.position;
     for (const n of this.nodes){
+      /* --- LOD: 카메라 35m 밖이면 외곽선·그림자 동적 OFF (60FPS) --- */
+      if (n.lodOutline === undefined){
+        n.lodOutline = []; n.lodShadow = [];
+        n.group.traverse(o => {
+          if (o.userData && o.userData.isOutline) n.lodOutline.push(o);
+          else if (o.isMesh) n.lodShadow.push(o);
+        });
+        n.lodFar = false;
+      }
+      const cdx = n.x - camP.x, cdz = n.z - camP.z;
+      const far = (cdx * cdx + cdz * cdz) > 35 * 35;
+      if (far !== n.lodFar){
+        n.lodFar = far;
+        for (const o of n.lodOutline) o.visible = !far;
+        for (const o of n.lodShadow) o.castShadow = !far;
+      }
       if (n.state === 'REGROWING'){
         const prev = n.growthProgress;
         n.growthProgress = Math.min(1, n.growthProgress + dt / n.regrowTime);

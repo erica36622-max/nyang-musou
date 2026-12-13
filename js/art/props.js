@@ -1727,6 +1727,339 @@ NH.Props = {
     return g;
   },
 
+  /* ============================================================
+   * 6-2차: 2차 가공 공장 3종 · 일꾼 오두막 · 수거 창고 · 무역선
+   * ============================================================ */
+  factory(kind){
+    const g = new THREE.Group();
+    const stone = NH.Parts.clay('#8F8B82', { map: NH.Parts.tex('rock'), roughness: 0.92 });
+    const stoneD = NH.Parts.clay('#6E6A62', { map: NH.Parts.tex('rock'), roughness: 0.94 });
+    const wood = NH.Parts.clay('#9A7040', { map: NH.Parts.tex('bark'), roughness: 0.88 });
+    const woodD = NH.Parts.clay('#6E4A28', { roughness: 0.9 });
+    const brickM = NH.Parts.clay('#C0563F', { map: NH.Parts.tex('brick'), roughness: 0.88 });
+    const iron = NH.Parts.clay('#94A3B8', { roughness: 0.35, metalness: 0.5 });
+    const roof = NH.Parts.clay(kind === 'sawmill' ? '#5C2E14' : kind === 'brickkiln' ? '#8B4A32' : '#3F4756', { roughness: 0.9 });
+    const cream = NH.Parts.clay('#FFF3DC', { roughness: 0.8 });
+    const wheels = [];
+    let fire = null, glowMat = null, blade = null;
+
+    /* 공통 바닥 */
+    const plinth = NH.Parts.cyl(1.5, 1.6, 0.18, stoneD, 16); plinth.position.y = 0.09; g.add(plinth);
+    for (let i = 0; i < 8; i++){
+      const a = (i / 8) * Math.PI * 2;
+      const r = NH.Parts.ico(0.11, stone, 0);
+      r.position.set(Math.cos(a) * 1.4, 0.16, Math.sin(a) * 1.4);
+      r.scale.set(1.2, 0.6, 1.1); g.add(r);
+    }
+
+    if (kind === 'sawmill'){
+      /* 제재소 — 나무 작업장 + 물레방아 + 톱날 */
+      const body = NH.Parts.box(1.7, 1.1, 1.4, wood); body.position.y = 0.75; g.add(body);
+      for (let i = 0; i < 4; i++){
+        const beam = NH.Parts.box(0.09, 1.2, 0.09, woodD);
+        beam.position.set(-0.78 + i * 0.52, 0.72, 0.72); g.add(beam);
+      }
+      /* 박공 지붕 */
+      const roofA = NH.Parts.box(2.2, 0.13, 0.95, roof); roofA.position.set(0, 1.45, -0.42); roofA.rotation.x = -0.55; g.add(roofA);
+      const roofB = NH.Parts.box(2.2, 0.13, 0.95, roof); roofB.position.set(0, 1.45, 0.42); roofB.rotation.x = 0.55; g.add(roofB);
+      const ridge = NH.Parts.box(2.24, 0.1, 0.16, cream); ridge.position.y = 1.76; g.add(ridge);
+      /* 물레방아 (지붕 위로 솟게 · 안쪽 그룹을 Z축 회전) */
+      const wheel = new THREE.Group();
+      wheel.position.set(-1.5, 1.3, 0);
+      wheel.rotation.y = Math.PI / 2;
+      const inner = new THREE.Group();
+      wheel.add(inner);
+      const rim = NH.Parts.torus(0.66, 0.08, woodD, 18);
+      inner.add(rim);
+      for (let i = 0; i < 8; i++){
+        const a = (i / 8) * Math.PI * 2;
+        const spoke = NH.Parts.box(0.07, 1.24, 0.06, wood);
+        spoke.rotation.z = a; inner.add(spoke);
+        const paddle = NH.Parts.box(0.28, 0.18, 0.12, cream);
+        paddle.position.set(Math.cos(a) * 0.64, Math.sin(a) * 0.64, 0);
+        paddle.rotation.z = a; inner.add(paddle);
+      }
+      g.add(wheel); wheels.push(inner);
+      /* 회전 톱날 — 지붕 위로 크게 솟는다 */
+      const bladeG = new THREE.Group();
+      bladeG.position.set(0.25, 1.95, 0.5);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 20), iron);
+      disc.rotation.x = Math.PI / 2; bladeG.add(disc);
+      const hub = NH.Parts.cyl(0.09, 0.09, 0.1, woodD, 8);
+      hub.rotation.x = Math.PI / 2; bladeG.add(hub);
+      for (let i = 0; i < 14; i++){
+        const a = (i / 14) * Math.PI * 2;
+        const tooth = NH.Parts.cone(0.06, 0.14, iron, 4);
+        tooth.position.set(Math.cos(a) * 0.48, Math.sin(a) * 0.48, 0);
+        tooth.rotation.z = a - Math.PI / 2; bladeG.add(tooth);
+      }
+      bladeG.rotation.x = 0.12;
+      g.add(bladeG); blade = bladeG;
+      /* 통나무 쌓기 */
+      for (let i = 0; i < 3; i++){
+        const log = NH.Parts.cyl(0.14, 0.14, 1.1, wood, 8);
+        log.rotation.z = Math.PI / 2;
+        log.position.set(0.9, 0.3 + (i > 1 ? 0.26 : 0), -0.9 + (i % 2) * 0.32);
+        g.add(log);
+      }
+    } else if (kind === 'brickkiln'){
+      /* 벽돌공장 — 벽돌 돔 가마 + 굴뚝 */
+      const dome = NH.Parts.sph(1.05, brickM, 18);
+      dome.position.y = 0.72; dome.scale.set(1, 0.9, 1); g.add(dome);
+      const ring = NH.Parts.cyl(1.06, 1.14, 0.26, stone, 18); ring.position.y = 0.22; g.add(ring);
+      const band = NH.Parts.torus(0.96, 0.04, stoneD, 18);
+      band.position.y = 0.9; band.rotation.x = Math.PI / 2; g.add(band);
+      const chim = NH.Parts.cyl(0.2, 0.25, 1.7, brickM, 12); chim.position.set(0, 1.5, -0.3); g.add(chim);
+      const cap = NH.Parts.cyl(0.3, 0.24, 0.14, stoneD, 12); cap.position.set(0, 2.36, -0.3); g.add(cap);
+      /* 가마 입구 */
+      const mouth = new THREE.Group(); mouth.position.set(0, 0.55, 1.0); g.add(mouth);
+      const arch = NH.Parts.torus(0.36, 0.1, stoneD, 14); mouth.add(arch);
+      const dark = new THREE.Mesh(new THREE.CircleGeometry(0.3, 14), new THREE.MeshBasicMaterial({ color: '#2A1408' }));
+      mouth.add(dark);
+      glowMat = new THREE.MeshBasicMaterial({ color: '#FF8A3C', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+      const ember = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), glowMat);
+      ember.position.z = 0.01; mouth.add(ember);
+      fire = NH.Parts.glowSprite('#FF8A3C', 1.4, 0.5); fire.position.set(0, 0.7, 1.05); g.add(fire);
+      /* 말리는 벽돌 쌓기 */
+      for (let i = 0; i < 6; i++){
+        const b = NH.Parts.box(0.3, 0.11, 0.17, brickM);
+        b.position.set(0.95 + (i % 2) * 0.32, 0.22 + Math.floor(i / 2) * 0.12, -0.6 + (i % 3) * 0.1);
+        b.rotation.y = i * 0.2; g.add(b);
+      }
+    } else {
+      /* 용광로 — 돌 가마 + 붉은 불꽃 + 쇳물 홈 */
+      const body = NH.Parts.cyl(0.95, 1.15, 1.3, stone, 14); body.position.y = 0.68; g.add(body);
+      const top = NH.Parts.cyl(0.8, 0.95, 0.18, stoneD, 14); top.position.y = 1.38; g.add(top);
+      const chim = NH.Parts.cyl(0.26, 0.34, 1.1, stoneD, 12); chim.position.set(0, 1.9, -0.25); g.add(chim);
+      const glowRing = NH.Parts.torus(0.9, 0.05, NH.Parts.clay('#F97316', { roughness: 0.3, emissive: '#F97316', emissiveIntensity: 1.2 }), 16);
+      glowRing.position.y = 0.35; glowRing.rotation.x = Math.PI / 2; g.add(glowRing);
+      const mouth = new THREE.Group(); mouth.position.set(0, 0.55, 0.98); g.add(mouth);
+      const arch = NH.Parts.torus(0.46, 0.12, stoneD, 16); mouth.add(arch);
+      const dark = new THREE.Mesh(new THREE.CircleGeometry(0.4, 16), new THREE.MeshBasicMaterial({ color: '#1B0A04' }));
+      mouth.add(dark);
+      glowMat = new THREE.MeshBasicMaterial({ color: '#FB923C', transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
+      const flame = new THREE.Mesh(new THREE.CircleGeometry(0.36, 16), glowMat);
+      flame.position.z = 0.01; mouth.add(flame);
+      fire = NH.Parts.glowSprite('#FB923C', 2.6, 0.8); fire.position.set(0, 0.8, 1.05); g.add(fire);
+      /* 몸통 발광 균열 띠 (어느 각도에서나 용광로로 읽히게) */
+      for (const y of [0.95, 1.2]){
+        const crack = NH.Parts.torus(0.98 - (y - 0.95) * 0.2, 0.045,
+          NH.Parts.clay('#FB923C', { roughness: 0.3, emissive: '#F97316', emissiveIntensity: 1.4 }), 18);
+        crack.position.y = y; crack.rotation.x = Math.PI / 2; g.add(crack);
+      }
+      /* 쇳물 홈 */
+      const chute = NH.Parts.box(0.18, 0.09, 0.7, stoneD); chute.position.set(0.55, 0.16, 0.95); chute.rotation.y = -0.3; g.add(chute);
+      const molten = NH.Parts.box(0.12, 0.03, 0.6, NH.Parts.clay('#FB923C', { emissive: '#F97316', emissiveIntensity: 1.2, roughness: 0.3 }));
+      molten.position.set(0.55, 0.21, 0.95); molten.rotation.y = -0.3; g.add(molten);
+      /* 강철 괴 */
+      for (let i = 0; i < 2; i++){
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.09, 4), iron);
+        bar.rotation.y = Math.PI / 4; bar.position.set(0.9, 0.28 + i * 0.1, 0.4); g.add(bar);
+      }
+    }
+
+    /* 투입 바구니 + 진열대 (공통 · 로컬 좌표로 회전 영향) */
+    const input = new THREE.Group();
+    input.position.set(0, 0, 2.4); g.add(input);
+    const crate = NH.Parts.box(0.9, 0.34, 0.7, wood); crate.position.y = 0.18; input.add(crate);
+    const crateRim = NH.Parts.box(0.98, 0.08, 0.78, woodD); crateRim.position.y = 0.36; input.add(crateRim);
+    const inRing = new THREE.Mesh(new THREE.RingGeometry(0.78, 0.96, 26),
+      new THREE.MeshBasicMaterial({ color: '#FFD166', transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    inRing.rotation.x = -Math.PI / 2; inRing.position.y = 0.04; input.add(inRing);
+
+    const table = new THREE.Group();
+    table.position.set(2.75, 0, 0.1); g.add(table);
+    const board = NH.Parts.box(1.4, 0.14, 1.24, wood); board.position.y = 0.92; table.add(board);
+    const edge = NH.Parts.box(1.5, 0.08, 1.32, woodD); edge.position.y = 0.84; table.add(edge);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]){
+      const leg = NH.Parts.cyl(0.06, 0.075, 0.86, woodD, 6);
+      leg.position.set(sx * 0.58, 0.44, sz * 0.48); table.add(leg);
+    }
+    const label = NH.Parts.box(0.9, 0.28, 0.06, cream);
+    label.position.set(0, 1.72, -0.5); g.add(label);
+    const badge = NH.Parts.box(0.3, 0.3, 0.08, kind === 'sawmill' ? NH.Parts.clay('#D9A05B') : kind === 'brickkiln' ? brickM : iron);
+    badge.position.set(0, 1.72, -0.46); g.add(badge);
+
+    NH.Parts.addOutline(g, 0.26, 1.03);
+    /* 연기 */
+    const smoke = [];
+    for (let i = 0; i < (kind === 'brickkiln' ? 4 : kind === 'smelter' ? 4 : 3); i++){
+      const p = NH.Parts.glowSprite('#FFFFFF', 0.55 + i * 0.18, 0.28 - i * 0.045);
+      p.position.set((Math.random() - 0.5) * 0.16, (kind === 'sawmill' ? 1.7 : 2.5) + i * 0.3, -0.3);
+      p.material.blending = THREE.NormalBlending;
+      g.add(p);
+      smoke.push({ sp: p, base: p.position.y, ph: i * 1.4 });
+    }
+    g.userData = {
+      kind, wheels, blade, fire, glowMat, smoke, input, table, inRing,
+      mats: NH.Parts.collectMats(g)
+    };
+    return g;
+  },
+
+  /* 일꾼 고양이 오두막 (벌목꾼/광부/농부) */
+  hut(kind){
+    const g = new THREE.Group();
+    const wood = NH.Parts.clay('#9A7040', { map: NH.Parts.tex('bark'), roughness: 0.88 });
+    const woodD = NH.Parts.clay('#6E4A28', { roughness: 0.9 });
+    const stone = NH.Parts.clay('#8F8B82', { map: NH.Parts.tex('rock'), roughness: 0.92 });
+    const roofC = kind === 'lumber' ? '#5B7F3A' : kind === 'miner' ? '#4B5563' : '#C99A34';
+    const roof = NH.Parts.clay(roofC, { roughness: 0.88 });
+    const cream = NH.Parts.clay('#FFF3DC', { roughness: 0.8 });
+
+    const base = NH.Parts.cyl(1.05, 1.15, 0.16, stone, 14); base.position.y = 0.08; g.add(base);
+    const body = NH.Parts.box(1.25, 1.0, 1.05, wood); body.position.y = 0.62; g.add(body);
+    /* 통나무 결 */
+    for (let i = 0; i < 4; i++){
+      const log = NH.Parts.cyl(0.62, 0.62, 1.1, woodD, 7);
+      log.rotation.z = Math.PI / 2; log.scale.set(1, 0.12, 1);
+      log.position.set(0, 0.26 + i * 0.22, 0.54); g.add(log);
+    }
+    const roofG = NH.Parts.box(1.6, 0.14, 1.4, roof); roofG.position.y = 1.2; g.add(roofG);
+    const roofG2 = NH.Parts.box(1.3, 0.12, 1.15, roof); roofG2.position.y = 1.34; g.add(roofG2);
+    const door = NH.Parts.box(0.5, 0.66, 0.08, woodD); door.position.set(0, 0.45, 0.56); g.add(door);
+    const knob = NH.Parts.sph(0.05, cream, 8); knob.position.set(0.16, 0.45, 0.62); g.add(knob);
+    /* 창문 */
+    const win = NH.Parts.box(0.34, 0.3, 0.06, NH.Parts.clay('#FFE9A8', { emissive: '#FCD34D', emissiveIntensity: 0.6 }));
+    win.position.set(0.55, 0.78, 0.5); win.rotation.y = 0.2; g.add(win);
+    /* 간판 아이콘: 도끼 / 곡괭이 / 밀 */
+    const post = NH.Parts.cyl(0.05, 0.06, 1.5, woodD, 6);
+    post.position.set(-0.95, 0.75, 0.55); g.add(post);
+    const sign = NH.Parts.box(0.5, 0.4, 0.07, cream); sign.position.set(-0.95, 1.5, 0.55); g.add(sign);
+    if (kind === 'lumber'){
+      const h = NH.Parts.cyl(0.05, 0.05, 0.34, woodD, 6); h.rotation.z = 0.6; h.position.set(-0.95, 1.5, 0.62); g.add(h);
+      const head = NH.Parts.box(0.22, 0.14, 0.05, NH.Parts.clay('#94A3B8', { roughness: 0.35, metalness: 0.5 }));
+      head.position.set(-0.86, 1.62, 0.62); head.rotation.z = 0.6; g.add(head);
+    } else if (kind === 'miner'){
+      const h = NH.Parts.cyl(0.045, 0.045, 0.4, woodD, 6); h.position.set(-0.95, 1.5, 0.62); g.add(h);
+      const head = NH.Parts.box(0.34, 0.06, 0.05, NH.Parts.clay('#94A3B8', { roughness: 0.35, metalness: 0.5 }));
+      head.position.set(-0.95, 1.66, 0.62); g.add(head);
+      const helm = NH.Parts.sph(0.13, NH.Parts.clay('#FBBF24', { roughness: 0.45 }), 10);
+      helm.scale.set(1, 0.7, 1); helm.position.set(-0.95, 1.68, 0.66); g.add(helm);
+    } else {
+      const s = NH.Parts.cyl(0.035, 0.045, 0.4, NH.Parts.clay('#A16207'), 5);
+      s.position.set(-0.95, 1.42, 0.62); g.add(s);
+      for (const sx of [-0.06, 0, 0.06]){
+        const ear = NH.Parts.cone(0.05, 0.16, NH.Parts.clay('#FACC15'), 5);
+        ear.position.set(-0.95 + sx, 1.66, 0.62); g.add(ear);
+      }
+    }
+    NH.Parts.addOutline(g, 0.24, 1.04);
+    g.userData = { kind, mats: NH.Parts.collectMats(g) };
+    return g;
+  },
+
+  /* 수거 창고 (Storage Barn) */
+  barn(){
+    const g = new THREE.Group();
+    const wood = NH.Parts.clay('#B08048', { map: NH.Parts.tex('bark'), roughness: 0.88 });
+    const woodD = NH.Parts.clay('#7A5027', { roughness: 0.9 });
+    const roof = NH.Parts.clay('#B23A2E', { roughness: 0.85 });
+    const cream = NH.Parts.clay('#FFF3DC', { roughness: 0.8 });
+    const base = NH.Parts.box(2.0, 0.16, 1.6, woodD); base.position.y = 0.08; g.add(base);
+    const body = NH.Parts.box(1.8, 1.15, 1.35, wood); body.position.y = 0.7; g.add(body);
+    for (let i = 0; i < 4; i++){
+      const plank = NH.Parts.box(0.12, 1.1, 1.38, woodD);
+      plank.position.set(-0.7 + i * 0.46, 0.7, 0); g.add(plank);
+    }
+    /* 박공 지붕 */
+    const r1 = NH.Parts.box(2.1, 0.12, 0.9, roof); r1.position.set(0, 1.42, -0.4); r1.rotation.x = -0.6; g.add(r1);
+    const r2 = NH.Parts.box(2.1, 0.12, 0.9, roof); r2.position.set(0, 1.42, 0.4); r2.rotation.x = 0.6; g.add(r2);
+    const ridge = NH.Parts.box(2.15, 0.1, 0.14, cream); ridge.position.y = 1.72; g.add(ridge);
+    const door = NH.Parts.box(0.8, 0.8, 0.1, woodD); door.position.set(0, 0.55, 0.69); g.add(door);
+    const cross = NH.Parts.box(0.9, 0.09, 0.04, cream); cross.position.set(0, 0.55, 0.74); g.add(cross);
+    const cross2 = NH.Parts.box(0.09, 0.9, 0.04, cream); cross2.position.set(0, 0.55, 0.74); g.add(cross2);
+    /* 지붕 위 건초 */
+    for (let i = 0; i < 3; i++){
+      const hay = NH.Parts.box(0.4, 0.16, 0.3, NH.Parts.clay('#FACC15', { roughness: 0.9 }));
+      hay.position.set(-0.4 + i * 0.4, 1.8 + (i % 2) * 0.1, 0); hay.rotation.y = i * 0.4; g.add(hay);
+    }
+    NH.Parts.addOutline(g, 0.24, 1.04);
+    g.userData = { mats: NH.Parts.collectMats(g) };
+    return g;
+  },
+
+  /* 해변 무역선 — 돛 · 갑판 · 선원 고양이 */
+  tradeShip(catBuilder){
+    const g = new THREE.Group();
+    const hullM = NH.Parts.clay('#7A4A28', { map: NH.Parts.tex('bark'), roughness: 0.85 });
+    const hullD = NH.Parts.clay('#4E2F16', { roughness: 0.9 });
+    const deckM = NH.Parts.clay('#B98650', { map: NH.Parts.tex('bark'), roughness: 0.88 });
+    const sailM = NH.Parts.clay('#FDF6E3', { roughness: 0.85 });
+    sailM.side = THREE.DoubleSide;
+    const sailRed = NH.Parts.clay('#E8503F', { roughness: 0.8 });
+    const gold = NH.Parts.clay('#FBBF24', { roughness: 0.35, metalness: 0.5 });
+
+    /* 선체 (뒤집힌 반원통 + 뱃머리) */
+    const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 0.9, 7.6, 14, 1, false, 0, Math.PI), hullM);
+    hull.rotation.z = Math.PI / 2; hull.rotation.y = Math.PI / 2;
+    hull.position.y = 0.1; hull.castShadow = true; g.add(hull);
+    const keel = NH.Parts.box(7.9, 0.3, 0.5, hullD); keel.position.y = -1.15; g.add(keel);
+    const deck = NH.Parts.box(7.2, 0.14, 2.1, deckM); deck.position.y = 1.0; g.add(deck);
+    for (let i = 0; i < 9; i++){
+      const pl = NH.Parts.box(0.16, 0.04, 2.05, hullD);
+      pl.position.set(-3.2 + i * 0.8, 1.08, 0); g.add(pl);
+    }
+    /* 뱃머리 쐐기 */
+    const prow = NH.Parts.cone(0.9, 1.7, hullM, 8);
+    prow.rotation.z = -Math.PI / 2; prow.position.set(4.1, 0.42, 0); prow.castShadow = true; g.add(prow);
+    const prowTip = NH.Parts.sph(0.18, gold, 10); prowTip.position.set(4.95, 0.42, 0); g.add(prowTip);
+    /* 난간 */
+    for (const s of [-1, 1]){
+      const rail = NH.Parts.box(7.0, 0.09, 0.1, deckM); rail.position.set(0, 1.55, s * 1.02); g.add(rail);
+      for (let i = 0; i < 8; i++){
+        const post = NH.Parts.cyl(0.05, 0.06, 0.55, hullD, 6);
+        post.position.set(-3.1 + i * 0.89, 1.28, s * 1.02); g.add(post);
+      }
+    }
+    /* 선미 선실 */
+    const cabin = NH.Parts.box(1.5, 1.1, 1.6, hullM); cabin.position.set(-3.0, 1.6, 0); g.add(cabin);
+    const cabinRoof = NH.Parts.box(1.75, 0.14, 1.85, sailRed); cabinRoof.position.set(-3.0, 2.2, 0); g.add(cabinRoof);
+    for (const s of [-1, 1]){
+      const win = NH.Parts.box(0.3, 0.28, 0.05, NH.Parts.clay('#FFE9A8', { emissive: '#FCD34D', emissiveIntensity: 0.65 }));
+      win.position.set(-3.0, 1.7, s * 0.82); g.add(win);
+    }
+    /* 돛대 3개 + 돛 */
+    const masts = [[-1.6, 5.2, 1.9], [0.6, 6.2, 2.3], [2.6, 4.4, 1.6]];
+    const sails = [];
+    for (let i = 0; i < masts.length; i++){
+      const [mx, mh, mw] = masts[i];
+      const mast = NH.Parts.cyl(0.1, 0.14, mh, hullD, 7);
+      mast.position.set(mx, 1.0 + mh / 2, 0); g.add(mast);
+      const yard = NH.Parts.cyl(0.06, 0.06, mw * 2.1, hullD, 6);
+      yard.rotation.x = Math.PI / 2; yard.position.set(mx, 1.0 + mh * 0.78, 0); g.add(yard);
+      const sail = new THREE.Mesh(new THREE.PlaneGeometry(mw * 2, mh * 0.55, 6, 4), i === 1 ? sailRed : sailM);
+      sail.position.set(mx, 1.0 + mh * 0.5, 0);
+      sail.castShadow = true;
+      g.add(sail); sails.push(sail);
+      const flag = NH.Parts.box(0.5, 0.3, 0.03, gold); flag.position.set(mx + 0.3, 1.0 + mh + 0.1, 0); g.add(flag);
+    }
+    /* 화물 상자 · 통 */
+    for (let i = 0; i < 3; i++){
+      const crate = NH.Parts.box(0.5, 0.42, 0.5, deckM);
+      crate.position.set(-1.6 + i * 1.0, 1.3, -0.5 + (i % 2) * 0.5); crate.rotation.y = i * 0.3; g.add(crate);
+      const barrel = NH.Parts.cyl(0.24, 0.26, 0.5, hullD, 8);
+      barrel.position.set(1.9, 1.32, -0.4 + i * 0.35); g.add(barrel);
+    }
+    /* 선원 고양이 */
+    let sailor = null;
+    if (catBuilder){
+      const built = catBuilder({ npc: true });
+      sailor = built;
+      built.rig.root.position.set(2.0, 1.06, 0.2);
+      built.rig.root.rotation.y = -1.2;
+      built.rig.root.scale.setScalar(0.95);
+      const hat = NH.Parts.cyl(0.34, 0.3, 0.09, NH.Parts.clay('#1E3A8A', { roughness: 0.7 }), 12);
+      hat.position.y = 1.62; built.rig.root.add(hat);
+      const hatTop = NH.Parts.cyl(0.2, 0.22, 0.16, NH.Parts.clay('#1E3A8A', { roughness: 0.7 }), 12);
+      hatTop.position.y = 1.72; built.rig.root.add(hatTop);
+      g.add(built.rig.root);
+    }
+    NH.Parts.addOutline(g, 0.35, 1.02);
+    g.userData = { sails, sailor, mats: NH.Parts.collectMats(g) };
+    return g;
+  },
+
   /* --- 물고기 메쉬 (fish / golden) --- */
   fishMesh(kind){
     const gold = kind === 'golden';
