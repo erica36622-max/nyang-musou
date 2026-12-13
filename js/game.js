@@ -1,0 +1,200 @@
+/* ============================================================
+ * 냥이 무쌍 · 메인 루프
+ * ============================================================ */
+window.NH = window.NH || {};
+
+/* 간단 EventBus */
+NH.Bus = {
+  map: {},
+  on(ev, fn){ (this.map[ev] = this.map[ev] || []).push(fn); },
+  emit(ev, data){ (this.map[ev] || []).forEach(fn => { try { fn(data); } catch (e) { console.warn(e); } }); }
+};
+
+NH.Game = {
+  started: false,
+  elapsed: 0,
+  lastTs: 0,
+  schedules: [],
+  saveTimer: 0,
+  hintTimer: 0,
+  introStep: 0,
+  errorShown: false,
+  raf: 0,
+
+  init(){
+    try {
+      const offline = NH.Progress.init();
+      NH.Progress.state.bossReadyAt = {};
+      NH.World.init(document.getElementById('stage'));
+      NH.FX.init(NH.World.scene, NH.World.camera, document.getElementById('stage'));
+      NH.Projectiles.init(NH.World.scene);
+      NH.Loot.init(NH.World.scene);
+      NH.Hero.init(NH.World.scene);
+      NH.World.setHero(NH.Hero);
+      /* 이미 해금된 구역 장벽 열기 */
+      for (let z = 2; z <= 3; z++){
+        if (NH.Progress.state.zoneMax >= z) NH.World.setBarrierOpen(z, true);
+      }
+      /* 건물 상태 반영 */
+      for (const id in NH.Progress.state.buildings) NH.World.refreshBuilding(id, NH.Progress.state.buildings[id]);
+      NH.UI.init();
+      NH.UI.el.mute.textContent = NH.Progress.state.muted ? '🔇' : '🔊';
+      NH.UI.el.mute.classList.toggle('off', !!NH.Progress.state.muted);
+      NH.UI.el.auto.classList.toggle('on', NH.Input.autoHunt);
+      NH.UI.el.auto.classList.toggle('off', !NH.Input.autoHunt);
+      NH.UI.el.autoState.textContent = NH.Input.autoHunt ? 'ON' : 'OFF';
+      document.getElementById('title').classList.remove('hidden');
+      document.body.classList.add('title-mode');
+      document.getElementById('loading').classList.add('hidden');
+      this.offline = offline;
+      /* 렌더 한 번 */
+      this.lastTs = performance.now();
+      this.loop(this.lastTs);
+      window.__NH = this;
+    } catch (e){
+      console.error('init failed', e);
+      const el = document.getElementById('loading');
+      if (e && e.message === 'WEBGL_BLOCKED'){
+        el.classList.remove('loading');
+        el.className = 'webgl-fail';
+        el.innerHTML = '<div class="wf-card"><div class="wf-ico">🐱</div><h2>3D 그래픽을 켤 수 없어요</h2>' +
+          '<p>피클 앱 내장 웹뷰에서 WebGL(3D)이 차단된 경우입니다.<br>Safari에서 웹 주소로 열면 정상 동작합니다.</p>' +
+          '<p class="wf-small">설정 → 브라우저/GitHub Pages 주소로 열기<br>또는 피클 앱을 최신 버전으로 업데이트해 주세요.</p>' +
+          '<button onclick="location.reload()">다시 시도</button></div>';
+      } else {
+        el.textContent = '초기화 실패: ' + (e && e.message ? e.message : '알 수 없는 오류');
+        el.innerHTML += '<br><button onclick="location.reload()" style="margin-top:12px;padding:8px 16px;border-radius:10px">다시 시도</button>';
+      }
+    }
+  },
+
+  start(){
+    if (this.started) return;
+    this.started = true;
+    document.getElementById('title').classList.add('hidden');
+    document.body.classList.remove('title-mode');
+    NH.Audio.resume();
+    NH.Audio.levelUp();
+    NH.Game.lastTs = performance.now();
+    const o = this.offline;
+    if (o && o.gold > 0){
+      NH.Progress.addGold(o.gold);
+      NH.Progress.addXp(o.xp);
+      setTimeout(() => NH.UI.toast('🌙 오프라인 보상: 🪙' + NH.Util.fmt(o.gold) + ' · EXP +' + NH.Util.fmt(o.xp) + ' (' + o.mins + '분)', 'gold'), 700);
+    }
+    if (!NH.Progress.state.seenIntro){
+      NH.Progress.state.seenIntro = true;
+      NH.UI.hint('드래그해서 이동 · 자동으로 사냥해요!\n가방이 차면 마을 초록 원에서 정산 🎒', 6000);
+    }
+    /* 보스 준비 상태 갱신 */
+    NH.UI.updateAll();
+    NH.Progress.save();
+  },
+
+  schedule(delay, fn){
+    this.schedules.push({ t: this.elapsed + delay, fn });
+  },
+
+  loop(ts){
+    this.raf = requestAnimationFrame(t => this.loop(t));
+    const raw = (ts - this.lastTs) / 1000;
+    this.lastTs = ts;
+    const dt = Math.min(Math.max(raw, 0), 0.05);
+    if (this.paused){ NH.World.renderer.render(NH.World.scene, NH.World.camera); return; }
+    this.elapsed += dt;
+    try {
+      this.update(dt);
+      NH.World.renderer.render(NH.World.scene, NH.World.camera);
+    } catch (e){
+      console.error('loop error', e);
+      this.safeRestart(e);
+    }
+  },
+
+  update(dt){
+    /* 예약 */
+    for (let i = this.schedules.length - 1; i >= 0; i--){
+      if (this.elapsed >= this.schedules[i].t){
+        const fn = this.schedules[i].fn;
+        this.schedules.splice(i, 1);
+        try { fn(); } catch (e){ console.warn(e); }
+      }
+    }
+    if (this.started){
+      NH.Hero.update(dt, this.elapsed);
+      NH.Enemies.update(dt, this.elapsed);
+      NH.Projectiles.update(dt);
+      NH.Loot.update(dt, this.elapsed);
+      this.bossLogic(dt);
+      NH.UI.tick(dt);
+      /* 자동 세이브 */
+      this.saveTimer += dt;
+      if (this.saveTimer > 6){ this.saveTimer = 0; NH.Progress.save(); }
+      /* 무기 사거리 링 갱신 */
+      if (NH.Hero.model) NH.Hero.model.rig.ringUpdate && NH.Hero.model.rig.ringUpdate();
+    } else {
+      /* 타이틀: 카메라 천천히 회전 */
+      NH.World.camState.pos.x = NH.Util.damp(NH.World.camState.pos.x, Math.sin(this.elapsed * 0.15) * 3, 0.6, dt);
+      NH.World.camState.pos.y = NH.Util.damp(NH.World.camState.pos.y, 12, 0.6, dt);
+      NH.World.camState.pos.z = NH.World.camState.pos.z || 22;
+      NH.World.camera.position.set(NH.World.camState.pos.x, NH.World.camState.pos.y, NH.World.camState.pos.z);
+      NH.World.camera.lookAt(0, 1.1, 0);
+      if (NH.Hero.model) NH.Hero.model.update(dt, { speedRatio: 0, moving: false });
+    }
+    NH.FX.update(dt);
+    NH.World.update(dt, this.elapsed);
+  },
+
+  bossLogic(dt){
+    const h = NH.Hero;
+    const st = NH.Progress.state;
+    if (NH.Enemies.boss && NH.Enemies.boss.alive) return;
+    const zone = h.pos.z > -34 ? 1 : h.pos.z > -68 ? 2 : 3;
+    /* 현재 구역의 게이트 근처에 가면 보스 등장 (레벨 4 이상) */
+    if (zone > st.zoneMax) return;
+    const gateZ = NH_DATA.ZONES[zone - 1].gateZ;
+    const nearGate = Math.abs(h.pos.z - (gateZ + 6)) < 12;
+    if (nearGate && NH.Progress.bossReady(zone) && st.level >= 3 && !h.dead){
+      NH.Enemies.spawnBoss(zone);
+    }
+  },
+
+  safeRestart(err){
+    if (this.errorShown) return;
+    this.errorShown = true;
+    const d = document.createElement('div');
+    d.className = 'restart-overlay';
+    d.innerHTML = '<div class="ro-card"><h2>⚠️ 잠깐 문제가 생겼어요</h2><p>' + (err && err.message ? String(err.message).slice(0, 120) : '') +
+      '</p><button id="safeRestartBtn">안전 재시작</button></div>';
+    document.body.appendChild(d);
+    d.querySelector('#safeRestartBtn').addEventListener('click', () => {
+      NH.Progress.save();
+      location.reload();
+    });
+  },
+
+  /* 테스트/치트 훅 */
+  debug: {
+    spawnAt(id, x, z){ return NH.Enemies.spawnAt(id, x, z, false); },
+    bossNow(){ const z = NH.Hero.pos.z > -34 ? 1 : NH.Hero.pos.z > -68 ? 2 : 3; return NH.Enemies.spawnBoss(z); },
+    teleport(x, z){ NH.Hero.pos.set(x, 0, z); NH.Hero.rig.root.position.set(x, 0, z); },
+    fillBag(){ const cap = NH.Progress.bagCap(); while (NH.Loot.bag.length < cap) NH.Loot.bag.push({ type: 'gem', value: 5 }); NH.UI.updateBag(); },
+    state(){ return NH.Progress.state; }
+  }
+};
+
+NH.Game.paused = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){
+    NH.Game.paused = true;
+    NH.Progress.save();
+    try { if (NH.Audio.ctx && NH.Audio.ctx.state === 'running') NH.Audio.ctx.suspend(); } catch (e) {}
+  } else {
+    NH.Game.paused = false;
+    NH.Game.lastTs = performance.now();
+    NH.Audio.resume();
+  }
+});
+
+window.addEventListener('DOMContentLoaded', () => NH.Game.init());
+window.addEventListener('error', (e) => console.error('window error', e.message));

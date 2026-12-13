@@ -1,0 +1,915 @@
+/* ============================================================
+ * 냥이 무쌍 · UI (HUD·조이스틱·패널·모달·미니맵·치트)
+ * ============================================================ */
+window.NH = window.NH || {};
+
+NH.UI = {
+  el: {}, panel: null, sheetOpen: false, modalOpen: false,
+  joyActive: false, joyId: null, joyCenter: { x: 0, y: 0 },
+  tapCount: 0, tapTimer: 0,
+  bossRef: null,
+  minimapTimer: 0,
+  lastHpRatio: 1,
+
+  q(id){ return document.getElementById(id); },
+
+  init(){
+    const $ = id => this.q(id);
+    this.el = {
+      lvBadge: $('lvBadge'), lvNum: $('lvNum'), hpFill: $('hpFill'), hpText: $('hpText'),
+      xpFill: $('xpFill'), gem: $('gemVal'), gold: $('goldVal'),
+      zone: $('zoneChip'), bag: $('bagChip'), bagText: $('bagText'), bagRing: $('bagRing'),
+      quest: $('questPill'), questText: $('questText'), questNum: $('questNum'),
+      bossBar: $('bossBar'), bossName: $('bossName'), bossFill: $('bossFill'),
+      bossTimer: $('bossTimer'), bossTimerText: $('bossTimerText'),
+      sheet: $('sheet'), sheetBody: $('sheetBody'), sheetTitle: $('sheetTitle'),
+      sheetGold: $('sheetGold'), sheetStone: $('sheetStone'), sheetWood: $('sheetWood'),
+      sheetOre: $('sheetOre'), sheetGem: $('sheetGem'),
+      modal: $('modal'), modalCard: $('modalCard'),
+      joy: $('joy'), joyZone: $('joyZone'), knob: document.querySelector('.joy-knob'),
+      dash: $('dashBtn'), dashArc: $('dashArc'), ult: $('ultBtn'), ultArc: $('ultArc'),
+      auto: $('autoBtn'), autoState: $('autoState'),
+      mute: $('muteBtn'), settings: $('settingsBtn'),
+      hint: $('hint'), vignette: $('vignette'), arrows: $('arrows'),
+      minimap: $('minimap'), cheat: $('cheat'), title: $('title'),
+      toastWrap: $('toastWrap'), floaters: $('floaters')
+    };
+    this.mmCtx = this.el.minimap.getContext('2d');
+    this.bind();
+    this.updateAll();
+  },
+
+  bind(){
+    const $ = id => this.q(id);
+    /* 조이스틱 */
+    const zone = this.el.joyZone;
+    const onDown = (e) => {
+      if (NH.Input.locked || this.sheetOpen || this.modalOpen) return;
+      if (this.joyActive) return;
+      this.joyActive = true;
+      this.joyId = e.pointerId;
+      const r = zone.getBoundingClientRect();
+      this.joyCenter.x = e.clientX - r.left;
+      this.joyCenter.y = e.clientY - r.top;
+      this.el.joy.style.left = this.joyCenter.x + 'px';
+      this.el.joy.style.top = this.joyCenter.y + 'px';
+      this.el.joy.classList.remove('hidden');
+      this.moveKnob(0, 0);
+      try { zone.setPointerCapture(e.pointerId); } catch (err) {}
+      NH.Audio.resume();
+    };
+    const onMove = (e) => {
+      if (!this.joyActive || e.pointerId !== this.joyId) return;
+      const r = zone.getBoundingClientRect();
+      let dx = e.clientX - r.left - this.joyCenter.x;
+      let dy = e.clientY - r.top - this.joyCenter.y;
+      const len = Math.hypot(dx, dy);
+      const MAX = 90;
+      if (len > MAX){ dx = dx / len * MAX; dy = dy / len * MAX; }
+      this.moveKnob(dx, dy);
+      const nx = dx / MAX, ny = dy / MAX;
+      const l = Math.hypot(nx, ny);
+      if (l < 0.12){ NH.Input.move.x = 0; NH.Input.move.y = 0; }
+      else {
+        NH.Input.move.x = nx * Math.min(1, (l - 0.12) / (1 - 0.12)) * (l > 0 ? 1 : 0) / l * l;
+        NH.Input.move.y = ny;
+        const k = Math.min(1, (l - 0.12) / 0.88);
+        NH.Input.move.x = nx / l * k;
+        NH.Input.move.y = ny / l * k;
+      }
+    };
+    const onUp = (e) => {
+      if (e.pointerId !== this.joyId) return;
+      this.joyActive = false; this.joyId = null;
+      NH.Input.move.x = 0; NH.Input.move.y = 0;
+      this.el.joy.classList.add('hidden');
+    };
+    zone.addEventListener('pointerdown', onDown);
+    zone.addEventListener('pointermove', onMove);
+    zone.addEventListener('pointerup', onUp);
+    zone.addEventListener('pointercancel', onUp);
+    zone.addEventListener('pointerleave', onUp);
+
+    /* 대시·궁극기 */
+    this.el.dash.addEventListener('pointerdown', e => { e.preventDefault(); NH.Audio.resume(); NH.Input.dash = true; });
+    this.el.ult.addEventListener('pointerdown', e => { e.preventDefault(); NH.Audio.resume(); NH.Input.ult = true; });
+    /* 자동사냥 */
+    this.el.auto.addEventListener('click', () => {
+      const s = NH.Progress.state;
+      s.autoHunt = !s.autoHunt;
+      NH.Input.autoHunt = s.autoHunt;
+      this.el.auto.classList.toggle('on', s.autoHunt);
+      this.el.auto.classList.toggle('off', !s.autoHunt);
+      this.el.autoState.textContent = s.autoHunt ? 'ON' : 'OFF';
+      NH.Audio.ui();
+      NH.Progress.save();
+    });
+    /* 사운드 */
+    this.el.mute.addEventListener('click', () => {
+      const s = NH.Progress.state;
+      s.muted = !s.muted;
+      NH.Audio.setMuted(s.muted);
+      this.el.mute.textContent = s.muted ? '🔇' : '🔊';
+      this.el.mute.classList.toggle('off', s.muted);
+      NH.Progress.save();
+    });
+    /* 설정 */
+    this.el.settings.addEventListener('click', () => this.showSettings());
+
+    /* 하단 탭 */
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.panel;
+        if (this.sheetOpen && this.panel === p) this.closeSheet();
+        else this.openSheet(p);
+      });
+    });
+    $('sheetClose').addEventListener('click', () => this.closeSheet());
+
+    /* 시트 내부 위임 */
+    this.el.sheetBody.addEventListener('click', (e) => this.onSheetClick(e));
+    const lp = this.bindLongPress(this.el.sheetBody);
+    /* 모달 */
+    this.el.modal.addEventListener('click', (e) => {
+      if (e.target === this.el.modal) this.closeModal();
+    });
+    this.el.modalCard.addEventListener('click', (e) => this.onModalClick(e));
+
+    /* 레벨 배지: 1탭=스탯, 5연속=치트 */
+    this.el.lvBadge.addEventListener('click', () => {
+      this.tapCount++;
+      clearTimeout(this.tapTimer);
+      if (this.tapCount >= 5){
+        this.tapCount = 0;
+        this.toggleCheat();
+        return;
+      }
+      this.tapTimer = setTimeout(() => {
+        if (this.tapCount === 1) this.showProfile();
+        this.tapCount = 0;
+      }, 420);
+    });
+    /* 치트 */
+    $('cheatClose').addEventListener('click', () => this.toggleCheat(false));
+    this.el.cheat.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cheat]');
+      if (!b) return;
+      this.runCheat(b.dataset.cheat, b);
+    });
+    /* 시작 */
+    $('startBtn').addEventListener('click', () => NH.Game.start());
+    $('resetBtn').addEventListener('click', () => {
+      this.openModal('<h2>새로 시작할까요?</h2><p>저장된 레벨·무기·건물이 모두 사라집니다.<br>세이브 코드를 먼저 복사해 두면 되돌릴 수 있어요.</p>' +
+        '<button class="big-btn alt" data-act="resetYes">모두 지우고 시작</button>' +
+        '<button class="big-btn" data-act="closeModal" style="margin-top:8px">취소</button>');
+    });
+    /* 키보드 */
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'f9'){ e.preventDefault(); this.toggleCheat(); return; }
+      if (NH.Input.locked) return;
+      if (k === 'w' || k === 'arrowup'){ NH.Input.move.y = -1; NH.Input.keys = true; }
+      else if (k === 's' || k === 'arrowdown'){ NH.Input.move.y = 1; NH.Input.keys = true; }
+      else if (k === 'a' || k === 'arrowleft'){ NH.Input.move.x = -1; NH.Input.keys = true; }
+      else if (k === 'd' || k === 'arrowright'){ NH.Input.move.x = 1; NH.Input.keys = true; }
+      else if (k === ' ' || k === 'shift'){ NH.Input.dash = true; }
+      else if (k === 'q'){ NH.Input.ult = true; }
+      else if (k === 'f'){ this.el.auto.click(); }
+      else if (k === 'escape'){ if (this.modalOpen) this.closeModal(); else this.closeSheet(); }
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup' || k === 's' || k === 'arrowdown' || k === 'a' || k === 'arrowleft' || k === 'd' || k === 'arrowright'){
+        if (!NH.Input.pressed) NH.Input.move.x = 0, NH.Input.move.y = 0;
+      }
+    });
+    window.addEventListener('resize', () => { NH.World.resize(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) NH.Progress.save(); });
+  },
+
+  bindLongPress(container){
+    let timer = null, act = null, el = null;
+    const start = (e) => {
+      const b = e.target.closest('[data-act="stat"]');
+      if (!b) return;
+      el = b; act = b.dataset;
+      timer = setTimeout(() => {
+        const id = el.dataset.id;
+        let n = 0;
+        const rep = setInterval(() => {
+          const before = NH.Progress.state.stats[id];
+          NH.Progress.buyStat(id, 1);
+          if (NH.Progress.state.stats[id] === before) { clearInterval(rep); }
+          n++;
+          if (n > 120) clearInterval(rep);
+          this.renderPanel();
+        }, 110);
+        el._rep = rep;
+      }, 380);
+    };
+    const end = () => {
+      clearTimeout(timer);
+      if (el && el._rep){ clearInterval(el._rep); el._rep = null; }
+    };
+    container.addEventListener('pointerdown', start);
+    container.addEventListener('pointerup', end);
+    container.addEventListener('pointercancel', end);
+    container.addEventListener('pointerleave', end);
+    return true;
+  },
+
+  moveKnob(dx, dy){
+    this.el.knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  },
+
+  /* ================= HUD ================= */
+  updateAll(){
+    this.updateBars();
+    this.updateWallet();
+    this.updateBag();
+    this.updateQuest();
+    this.updateNavDots();
+    this.updateBossTimer();
+    if (this.sheetOpen) this.renderPanel();
+  },
+
+  updateBars(){
+    const s = NH.Progress.state, h = NH.Hero;
+    const maxHp = Math.max(1, NH.Progress.maxHp());
+    if (h.maxHp !== maxHp){ h.maxHp = maxHp; h.hp = Math.min(h.hp, maxHp); }
+    const hpR = NH.Util.clamp(h.hp / maxHp, 0, 1);
+    this.el.hpFill.style.transform = 'scaleX(' + hpR.toFixed(3) + ')';
+    this.el.hpText.textContent = NH.Util.fmt(Math.ceil(h.hp)) + ' / ' + NH.Util.fmt(maxHp);
+    const req = NH_DATA.CURVE.xpReq(s.level);
+    const xpR = NH.Util.clamp(s.xp / req, 0, 1);
+    this.el.xpFill.style.transform = 'scaleX(' + xpR.toFixed(3) + ')';
+    this.el.lvNum.textContent = s.level;
+    this.el.lvNum.style.fontSize = String(s.level).length > 2 ? '14px' : '19px';
+    /* 비네팅 */
+    const low = hpR < 0.3 && !h.dead;
+    this.el.vignette.classList.toggle('on', low);
+    /* 대시/궁극기 게이지 */
+    const cd = NH.Progress.dashCooldown();
+    const k = NH.Util.clamp(1 - h.dashCd / cd, 0, 1);
+    this.el.dashArc.style.strokeDashoffset = String(276 * (1 - k));
+    this.el.dash.classList.toggle('cool', k < 1);
+    const uk = NH.Util.clamp(h.ultCharge / 100, 0, 1);
+    this.el.ultArc.style.strokeDashoffset = String(276 * (1 - uk));
+    this.el.ult.classList.toggle('ready', uk >= 1);
+    /* 보스 바 */
+    if (NH.Enemies.boss && NH.Enemies.boss.alive){
+      const b = NH.Enemies.boss;
+      this.el.bossBar.classList.remove('hidden');
+      this.el.bossName.textContent = b.def.name;
+      this.el.bossFill.style.transform = 'scaleX(' + NH.Util.clamp(b.hp / b.maxHp, 0, 1).toFixed(3) + ')';
+    } else {
+      this.el.bossBar.classList.add('hidden');
+    }
+  },
+
+  updateWallet(){
+    const s = NH.Progress.state;
+    this.el.gem.textContent = NH.Util.fmt(s.gems);
+    this.el.gold.textContent = NH.Util.fmt(s.gold);
+    if (this.el.sheetGold){
+      this.el.sheetGold.textContent = NH.Util.fmt(s.gold);
+      this.el.sheetStone.textContent = NH.Util.fmt(s.blue);
+      this.el.sheetWood.textContent = NH.Util.fmt(s.wood);
+      this.el.sheetOre.textContent = NH.Util.fmt(s.ore);
+      this.el.sheetGem.textContent = NH.Util.fmt(s.gems);
+    }
+  },
+
+  updateBag(){
+    const cap = NH.Progress.bagCap();
+    const n = NH.Loot.bag.length;
+    this.el.bagText.textContent = n + ' / ' + cap;
+    const r = cap ? n / cap : 0;
+    this.el.bagRing.style.strokeDashoffset = String(94.2 * (1 - r));
+    this.el.bag.classList.toggle('full', n >= cap);
+  },
+
+  updateQuest(){
+    const q = NH.Progress.quest();
+    if (!q){ this.el.questText.textContent = '모든 퀘스트 완료! 자유롭게 사냥하세요'; this.el.questNum.textContent = ''; return; }
+    this.el.questText.textContent = q.text;
+    this.el.questNum.textContent = Math.min(q.target, Math.floor(NH.Progress.state.questProg)) + '/' + q.target;
+  },
+
+  updateBossTimer(){
+    const s = NH.Progress.state;
+    let zone = null, remain = 0;
+    for (let z = 1; z <= 3; z++){
+      if (s.bossKills[z] && s.bossReadyAt[z]){
+        const r = NH.Progress.bossRemain(z);
+        if (r > 0 && (zone === null || r < remain)) { zone = z; remain = r; }
+      }
+    }
+    if (zone){ this.el.bossTimer.classList.remove('hidden'); this.el.bossTimerText.textContent = NH_DATA.BOSSES[zone].name + ' ' + NH.Util.fmtTime(remain); }
+    else this.el.bossTimer.classList.add('hidden');
+  },
+
+  updateNavDots(){
+    const s = NH.Progress.state;
+    const dots = {};
+    /* 스탯: 강화 가능 */
+    dots.stats = NH_DATA.STATS.some(st => s.gold >= NH.Progress.statCost(st.id, s.stats[st.id]) && s.stats[st.id] < st.cap);
+    /* 장비: 합성 가능 / 빈 슬롯 */
+    dots.weapons = NH.Progress.mergeCandidates().length > 0 || s.equipped.indexOf(null) >= 0;
+    /* 특성: 리롤 가능 */
+    dots.traits = s.blue >= NH_DATA.TRAITS.REROLL_COST;
+    /* 건설 */
+    dots.build = NH_DATA.BUILDINGS.some(b => { const c = NH.Progress.buildingCost(b.id); return c && s.wood >= c.wood && s.ore >= (c.ore || 0); });
+    /* 상점: 무료 뽑기 */
+    dots.shop = s.freePullDay !== NH.Progress.todayKey();
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      const dot = btn.querySelector('.reddot');
+      if (!dot) return;
+      dot.classList.toggle('hidden', !dots[btn.dataset.panel]);
+    });
+  },
+
+  showBoss(b){ this.bossRef = b; this.el.bossBar.classList.remove('hidden'); },
+  hideBoss(){ this.el.bossBar.classList.add('hidden'); this.bossRef = null; },
+
+  /* ================= 토스트/힌트 ================= */
+  toast(msg, kind){
+    const d = document.createElement('div');
+    d.className = 'toast ' + (kind || '');
+    d.textContent = msg;
+    this.el.toastWrap.appendChild(d);
+    setTimeout(() => d.remove(), 1900);
+  },
+  hint(msg, ms){
+    if (!msg){ this.el.hint.classList.add('hidden'); return; }
+    this.el.hint.textContent = msg;
+    this.el.hint.classList.remove('hidden');
+    clearTimeout(this._hintT);
+    if (ms) this._hintT = setTimeout(() => this.el.hint.classList.add('hidden'), ms);
+  },
+
+  /* ================= 시트(패널) ================= */
+  openSheet(panel){
+    this.panel = panel;
+    this.sheetOpen = true;
+    this.el.sheet.classList.remove('hidden');
+    this.el.sheetTitle.textContent = { stats:'스탯', weapons:'장비', traits:'영웅', build:'건설', shop:'상점' }[panel] || '메뉴';
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.panel === panel));
+    NH.Input.locked = true;
+    this.el.joy.classList.add('hidden');
+    NH.Input.move.x = 0; NH.Input.move.y = 0;
+    this.renderPanel();
+    NH.Audio.ui();
+  },
+  closeSheet(){
+    this.sheetOpen = false;
+    this.panel = null;
+    this.el.sheet.classList.add('hidden');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    this.sheetCooldown = NH.Game.elapsed + 2.5;
+    NH.Input.locked = this.modalOpen;
+    this.updateAll();
+  },
+  renderPanel(){
+    if (!this.sheetOpen || !this.panel) return;
+    const fn = { stats: this.panelStats, weapons: this.panelWeapons, traits: this.panelHero, build: this.panelBuild, shop: this.panelShop }[this.panel];
+    if (fn) this.el.sheetBody.innerHTML = fn.call(this);
+    this.updateWallet();
+  },
+
+  /* ---------- 스탯 ---------- */
+  panelStats(){
+    const s = NH.Progress.state;
+    const bulk = s.statBulk || 1;
+    let html = '';
+    html += '<div class="sec-title">능력치 강화 <span style="margin-left:auto;display:flex;gap:4px">';
+    html += '</div>';
+    html += '<div class="tabs" style="margin-bottom:8px">' +
+      [1, 10, 'MAX'].map(v => '<button data-act="bulk" data-v="' + v + '" class="' + (String(bulk) === String(v) ? 'on' : '') + '">' + (v === 'MAX' ? 'MAX' : 'x' + v) + '</button>').join('') +
+      '</div>';
+    html += '<div class="note">길게 누르면 연속 강화 · 비용 = 50 × 1.15^(Lv-1) · 전투력 ' + NH.Util.fmt(NH.Progress.cp()) + '</div>';
+    for (const st of NH_DATA.STATS){
+      const lv = s.stats[st.id];
+      const cost = NH.Progress.statCost(st.id, lv);
+      const maxed = lv >= st.cap;
+      const can = !maxed && s.gold >= cost;
+      let effect;
+      if (st.id === 'bag') effect = '+' + (lv - 1) + '칸 (' + NH.Progress.bagCap() + '칸)';
+      else if (st.id === 'magnet') effect = '+' + ((lv - 1) * 0.4).toFixed(1) + 'm (' + NH.Progress.magnetRange().toFixed(1) + 'm)';
+      else if (st.id === 'hp') effect = NH.Util.fmt(NH.Progress.maxHp()) + ' HP';
+      else if (st.id === 'atk') effect = '공격력 ' + NH.Util.fmt(NH.Progress.attackPower());
+      else if (st.id === 'aspd') effect = '공속 ×' + NH.Progress.aspdMul().toFixed(2);
+      else if (st.id === 'crit') effect = (NH.Progress.critChance() * 100).toFixed(0) + '%';
+      else if (st.id === 'critDmg') effect = '×' + NH.Progress.critMult().toFixed(2);
+      else if (st.id === 'lifesteal') effect = (NH.Progress.lifesteal() * 100).toFixed(1) + '%';
+      else if (st.id === 'speed') effect = '×' + NH.Progress.moveSpeedMul().toFixed(2);
+      else effect = '+' + ((lv - 1) * 4) + '%';
+      html += '<div class="row"><div class="ico">' + st.icon + '</div><div class="mid"><b>' + st.name + ' <span class="now">Lv.' + lv + '</span></b>' +
+        '<small>' + st.desc + ' · 현재 ' + effect + '</small></div>' +
+        '<button class="buy ' + (can ? 'can' : 'cant') + '" data-act="stat" data-id="' + st.id + '">' +
+        (maxed ? 'MAX' : '강화<small>🪙' + NH.Util.fmt(cost) + '</small>') + '</button></div>';
+    }
+    return html;
+  },
+
+  /* ---------- 장비 ---------- */
+  panelWeapons(){
+    const s = NH.Progress.state;
+    const WP = NH_DATA.WEAPON;
+    let html = '';
+    html += '<div class="row" style="background:linear-gradient(100deg,rgba(94,74,190,.4),rgba(255,255,255,.03))">' +
+      '<div class="ico">⚔️</div><div class="mid"><b>전투력 CP <span class="now">' + NH.Util.fmt(NH.Progress.cp()) + '</span></b>' +
+      '<small>장착 ' + s.equipped.filter(Boolean).length + '/6 · 보유 ' + s.weapons.length + '개 · 도감 ' + s.codex.length + '/' + WP.FAMILIES.length + '</small></div></div>';
+    /* 장착 6슬롯 */
+    html += '<div class="sec-title">장착 슬롯 (최대 6개 동시 공격)</div><div class="slot-grid">';
+    for (let i = 0; i < 6; i++){
+      const w = NH.Progress.weaponByUid(s.equipped[i]);
+      const g = w ? WP.gradeById(w.grade) : null;
+      html += '<button class="slot' + (w ? ' filled' : ' empty') + '" data-act="slot" data-i="' + i + '" style="' + (g ? 'border-color:' + g.color : '') + '">' +
+        (w ? '<span class="sic">' + WP.familyById(w.baseId).icon + '</span><em>Lv.' + w.level + '</em>' : '<span class="sic">＋</span>') + '</button>';
+    }
+    html += '</div>';
+    /* 버튼 */
+    html += '<div class="btn-row">' +
+      '<button class="mini-btn" data-act="autoequip">✨ 최적 장착</button>' +
+      '<button class="mini-btn' + (NH.Progress.mergeCandidates().length ? ' glow' : '') + '" data-act="merge">🔮 일괄 합성</button>' +
+      '<button class="mini-btn' + (s.autoDisenchant ? ' on' : '') + '" data-act="autodis">🗑️ 자동 분해 ' + (s.autoDisenchant ? 'ON' : 'OFF') + '</button>' +
+      '</div>';
+    /* 인벤토리 */
+    html += '<div class="sec-title">보유 무기 (' + s.weapons.length + ') · 탭해서 강화/분해</div><div class="inv-grid">';
+    const sorted = s.weapons.slice().sort((a, b) => WP.dps(b) - WP.dps(a));
+    for (const w of sorted){
+      const g = WP.gradeById(w.grade);
+      const eq = s.equipped.indexOf(w.uid) >= 0;
+      html += '<button class="inv" data-act="wd" data-uid="' + w.uid + '" style="--gc:' + g.color + '">' +
+        '<span class="invic">' + WP.familyById(w.baseId).icon + '</span>' +
+        '<span class="invg" style="background:' + g.color + '"></span>' +
+        '<em>Lv.' + w.level + '</em>' + (eq ? '<i class="eqbadge">E</i>' : '') + '</button>';
+    }
+    html += '</div>';
+    return html;
+  },
+
+  /* ---------- 영웅(특성+일일) ---------- */
+  panelHero(){
+    const s = NH.Progress.state;
+    const T = NH_DATA.TRAITS;
+    let html = '';
+    html += '<div class="hero-card"><div class="hc-emoji">🐱</div><div class="hc-info"><b>냥이 기사 Lv.' + s.level + '</b>' +
+      '<span>CP ' + NH.Util.fmt(NH.Progress.cp()) + ' · DPS ' + NH.Util.fmt(NH.Progress.equippedWeapons().reduce((a, w) => a + NH.Progress.weaponDps(w), 0)) + '</span>' +
+      '<small>치명타 ' + (NH.Progress.critChance() * 100).toFixed(0) + '% · 더블 ' + (NH.Progress.doubleChance() * 100).toFixed(0) + '% · 트리플 ' + (NH.Progress.tripleChance() * 100).toFixed(0) + '% · 흡혈 ' + (NH.Progress.lifesteal() * 100).toFixed(1) + '%</small></div></div>';
+    /* 펫 */
+    html += '<div class="sec-title">동료 (소환 제단으로 해금)</div>';
+    NH_DATA.PETS.forEach((p, i) => {
+      const on = NH.Progress.petActive(i);
+      html += '<div class="row"><div class="ico">' + p.icon + '</div><div class="mid"><b>' + p.name + (on ? ' <span class="now">활성</span>' : ' <small>제단 Lv.' + (i + 1) + '</small>') + '</b><small>' + p.desc + '</small></div></div>';
+    });
+    /* 특성 5슬롯 */
+    html += '<div class="sec-title">특성 5슬롯 · 잠그고 리롤</div><div class="trait-grid">';
+    s.traits.forEach((t, i) => {
+      const d = T.describe(t);
+      html += '<div class="tcard" style="border-color:' + d.color + '55"><div class="gem-ico" style="background:' + d.color + '22;color:' + d.color + '">' + d.icon + '</div>' +
+        '<div class="tt"><b>' + d.name + ' <i style="color:' + d.color + ';font-style:normal;font-size:9px">' + d.rareName + '</i></b><small>' + d.value + '</small></div>' +
+        '<button class="lock ' + (t.locked ? 'on' : '') + '" data-act="lock" data-i="' + i + '">' + (t.locked ? '🔒' : '🔓') + '</button></div>';
+    });
+    html += '</div>';
+    html += '<button class="big-btn" data-act="reroll">✨ 특성 리롤 <small>🔷' + T.REROLL_COST + '</small></button>';
+    /* 일일 미션 */
+    html += '<div class="sec-title">일일 미션</div>';
+    const today = NH.Progress.todayKey();
+    const dl = s.dailies.day === today ? s.dailies : { kill: 0, pull: 0, boss: 0, claimed: {} };
+    for (const d of NH_DATA.DAILY){
+      const map = { d_kill: 'kill', d_pull: 'pull', d_boss: 'boss' };
+      const cur = Math.min(d.target, dl[map[d.id]] || 0);
+      const done = cur >= d.target;
+      const claimed = dl.claimed && dl.claimed[d.id];
+      html += '<div class="row"><div class="ico">🎁</div><div class="mid"><b>' + d.text + '</b><small>' + cur + '/' + d.target + ' · 보상 💎' + d.gems + '</small></div>' +
+        (claimed ? '<button class="buy done">완료</button>' : '<button class="buy ' + (done ? 'can' : 'cant') + '" data-act="daily" data-id="' + d.id + '">' + (done ? '받기' : '진행중') + '</button>') + '</div>';
+    }
+    return html;
+  },
+
+  /* ---------- 건설 ---------- */
+  panelBuild(){
+    const s = NH.Progress.state;
+    let html = '<div class="note">마을 캠프 주변에 건물을 세우면 영구 능력치가 올라갑니다. 나무·광석은 필드에서 자동 채집!</div>';
+    html += '<div class="cost" style="margin-bottom:10px"><span class="' + (s.wood >= 0 ? 'ok' : '') + '">🪵 목재 ' + NH.Util.fmt(s.wood) + '</span><span>🪨 광석 ' + NH.Util.fmt(s.ore) + '</span></div>';
+    for (const b of NH_DATA.BUILDINGS){
+      const lv = s.buildings[b.id];
+      const cost = NH.Progress.buildingCost(b.id);
+      const can = cost && s.wood >= cost.wood && s.ore >= (cost.ore || 0);
+      html += '<div class="bcard"><div class="bhead"><div class="bico">' + b.icon + '</div>' +
+        '<div class="bname"><b>' + b.name + ' <span class="now">Lv.' + lv + '</span></b><small>' + b.effect + '</small>' +
+        '<div class="pips">' + Array.from({ length: b.max }).map((_, i) => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</div></div></div>' +
+        (cost
+          ? '<div class="cost"><span class="' + (s.wood >= cost.wood ? 'ok' : 'no') + '">🪵 ' + cost.wood + '</span>' + (cost.ore ? '<span class="' + (s.ore >= cost.ore ? 'ok' : 'no') + '">🪨 ' + cost.ore + '</span>' : '') + '</div>' +
+            '<button class="big-btn ' + (can ? 'alt' : '') + '" data-act="build" data-id="' + b.id + '" ' + (can ? '' : 'disabled') + '>' + (lv ? '업그레이드' : b.name + ' 짓기') + '</button>'
+          : '<div class="note" style="margin:8px 0 0">최대 레벨 달성 ✓</div>') +
+        '</div>';
+    }
+    return html;
+  },
+
+  /* ---------- 상점 ---------- */
+  panelShop(){
+    const s = NH.Progress.state;
+    const tab = this.shopTab || 'gacha';
+    let html = '<div class="tabs">' +
+      [['gacha', '🔮 소환'], ['exchange', '🔄 교환소'], ['bless', '✨ 축복']].map(t => '<button data-act="shoptab" data-v="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>';
+    if (tab === 'gacha'){
+      const G = NH_DATA.GACHA;
+      const free = s.freePullDay !== NH.Progress.todayKey();
+      html += '<div class="gacha-box"><div class="gacha-chest">🎁</div><h3>무기 소환</h3>' +
+        '<p>8단계 등급 · 천장 ' + G.PITY + '회 (현재 ' + s.pity + '/' + G.PITY + ')<br>3개 모으면 합성으로 다음 등급!</p>' +
+        '<div class="pull-row">' +
+        '<button class="pull" data-act="pull" data-n="1">' + (free ? '무료 1회' : '1회') + '<small>' + (free ? '오늘의 무료' : '💎' + G.COST1) + '</small></button>' +
+        '<button class="pull ten" data-act="pull" data-n="10">10회<small>💎' + G.COST10 + '</small></button>' +
+        '</div>' +
+        '<div class="rates">' + NH_DATA.WEAPON.GRADES.map(g => '<div style="color:' + g.color + '"><b>' + g.name + '</b>' + g.weight + '%</div>').join('') + '</div>' +
+        '</div>';
+      html += '<div class="note">무료 1회는 매일 초기화됩니다. 10회 뽑기는 최소 고급 이상이 나올 확률이 높아요.</div>';
+    } else if (tab === 'exchange'){
+      for (const it of NH_DATA.SHOP){
+        const can = s.gems >= it.cost.gem;
+        html += '<div class="row"><div class="ico">' + it.icon + '</div><div class="mid"><b>' + it.name + '</b><small>' + it.desc + '</small></div>' +
+          '<button class="buy ' + (can ? 'can' : 'cant') + '" data-act="buy" data-id="' + it.id + '">💎' + it.cost.gem + '</button></div>';
+      }
+    } else {
+      html += '<div class="bcard"><div class="bhead"><div class="bico">✨</div><div class="bname"><b>축복 · XP 2배</b><small>20분 동안 경험치 2배 · 💎15</small></div></div>' +
+        '<button class="big-btn alt" data-act="buy" data-id="buff">축복 받기</button></div>';
+      html += '<div class="bcard"><div class="bhead"><div class="bico">🌱</div><div class="bname"><b>즉시 리젠</b><small>나무·광석을 모두 다시 자라게 · 💎6</small></div></div>' +
+        '<button class="big-btn" data-act="buy" data-id="regen">즉시 리젠</button></div>';
+      html += '<div class="bcard"><div class="bhead"><div class="bico">💗</div><div class="bname"><b>전체 회복</b><small>HP를 가득 채움 · 💎3</small></div></div>' +
+        '<button class="big-btn alt" data-act="buy" data-id="heal">회복하기</button></div>';
+    }
+    return html;
+  },
+
+  onSheetClick(e){
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const s = NH.Progress.state;
+    const act = b.dataset.act;
+    NH.Audio.resume();
+    if (act === 'stat'){
+      const n = s.statBulk === 'MAX' ? 500 : (s.statBulk || 1);
+      NH.Progress.buyStat(b.dataset.id, n, s.statBulk === 'MAX');
+      this.renderPanel();
+    } else if (act === 'bulk'){
+      s.statBulk = b.dataset.v === 'MAX' ? 'MAX' : parseInt(b.dataset.v, 10);
+      this.renderPanel();
+    } else if (act === 'autoequip'){
+      NH.Progress.autoEquip();
+    } else if (act === 'merge'){
+      NH.Progress.mergeAll();
+      this.renderPanel();
+    } else if (act === 'autodis'){
+      s.autoDisenchant = !s.autoDisenchant;
+      NH.Progress.autoDisenchantNew();
+      this.renderPanel();
+    } else if (act === 'wd'){
+      this.showWeapon(b.dataset.uid);
+    } else if (act === 'slot'){
+      const idx = parseInt(b.dataset.i, 10);
+      const uid = s.equipped[idx];
+      if (uid) this.showWeapon(uid);
+      else { this.shopTab = this.shopTab; this.openSheet('weapons'); this.toast('아래 보유 무기를 탭해 장착하세요'); }
+    } else if (act === 'lock'){
+      NH.Progress.toggleTraitLock(parseInt(b.dataset.i, 10));
+      this.renderPanel();
+    } else if (act === 'reroll'){
+      NH.Progress.rerollTraits();
+      this.renderPanel();
+    } else if (act === 'daily'){
+      NH.Progress.claimDaily(b.dataset.id);
+      this.renderPanel();
+    } else if (act === 'build'){
+      NH.Progress.build(b.dataset.id);
+      this.renderPanel();
+    } else if (act === 'shoptab'){
+      this.shopTab = b.dataset.v;
+      this.renderPanel();
+    } else if (act === 'pull'){
+      const n = parseInt(b.dataset.n, 10);
+      const res = NH.Progress.pull(n);
+      if (res) this.showGachaResult(res);
+    } else if (act === 'buy'){
+      this.buyShop(b.dataset.id);
+      this.renderPanel();
+    } else if (act === 'closeModal'){
+      this.closeModal();
+    }
+  },
+
+  buyShop(id){
+    const s = NH.Progress.state;
+    const it = NH_DATA.SHOP.find(x => x.id === id);
+    if (!it) return;
+    if (s.gems < it.cost.gem){ NH.Audio.error(); this.toast('보석이 부족합니다', 'warn'); return; }
+    s.gems -= it.cost.gem;
+    const g = it.give;
+    if (g.wood) NH.Progress.addResource('wood', g.wood);
+    if (g.ore) NH.Progress.addResource('ore', g.ore);
+    if (g.blue) NH.Progress.addBlue(g.blue);
+    if (g.gold) NH.Progress.addGold(g.gold);
+    if (g.heal) NH.Hero.heal(NH.Hero.maxHp);
+    if (g.buff){ s.buffUntil = Math.floor(Date.now() / 1000) + 20 * 60; this.toast('✨ 20분간 XP 2배!', 'gold'); }
+    if (g.respawn){
+      let n = 0;
+      for (const node of NH.World.nodes){
+        if (!node.alive){ node.alive = true; node.hitsLeft = node.maxHits; node.group.userData.stump.visible = false; node.group.userData.top.visible = true; node.group.scale.setScalar(1); n++; }
+      }
+      for (const c of NH.World.chests){ if (!c.alive){ c.alive = true; c.hitsLeft = c.maxHits; c.group.visible = true; n++; } }
+      this.toast('🌱 ' + n + '개 자원 노드 즉시 리젠!', 'good');
+    }
+    NH.Audio.buy();
+    this.updateAll();
+    NH.Progress.save();
+  },
+
+  /* ---------- 무기 상세 ---------- */
+  showWeapon(uid){
+    const w = NH.Progress.weaponByUid(uid);
+    if (!w) return;
+    const WP = NH_DATA.WEAPON;
+    const g = WP.gradeById(w.grade);
+    const fam = WP.familyById(w.baseId);
+    const type = WP.typeOf(w);
+    const cost = WP.upgradeCost(w);
+    const eqSlot = NH.Progress.state.equipped.indexOf(uid);
+    /* 비교: 같은 슬롯 장착 무기 */
+    let cmp = '';
+    if (eqSlot < 0){
+      const emptySlot = NH.Progress.state.equipped.indexOf(null);
+      const cur = emptySlot >= 0 ? null : NH.Progress.weaponByUid(NH.Progress.state.equipped[0]);
+      if (cur){
+        const d = WP.dps(w) - WP.dps(cur);
+        cmp = '<div class="cmp ' + (d >= 0 ? 'up' : 'down') + '">슬롯1 대비 ' + (d >= 0 ? '▲ +' : '▼ ') + NH.Util.fmt(Math.abs(d)) + ' DPS</div>';
+      }
+    }
+    const html = '' +
+      '<div class="wd-head" style="--gc:' + g.color + '">' +
+      '<div class="wd-ico">' + fam.icon + '</div>' +
+      '<div><h2 style="text-align:left;margin:0">' + WP.displayName(w) + '</h2>' +
+      '<div class="wd-sub" style="color:' + g.color + '">' + g.name + ' · ' + type.name + ' · Lv.' + w.level + '</div></div></div>' +
+      cmp +
+      '<div class="wd-stats">' +
+      '<div><small>공격력</small><b>' + NH.Util.fmt(WP.damage(w)) + '</b></div>' +
+      '<div><small>공격 간격</small><b>' + type.interval.toFixed(2) + 's</b></div>' +
+      '<div><small>사거리</small><b>' + type.range.toFixed(1) + 'm</b></div>' +
+      '<div><small>DPS</small><b>' + NH.Util.fmt(WP.dps(w)) + '</b></div>' +
+      '</div>' +
+      '<div class="note">' + type.desc + ' · 무기 한 자루당 독립 쿨타임으로 동시 공격합니다.</div>' +
+      '<div class="cost"><span>투자 골드 🪙' + NH.Util.fmt(w.investedGold) + '</span><span>투자 강화석 🔷' + NH.Util.fmt(w.investedBlueStones) + '</span></div>' +
+      '<button class="big-btn" data-act="wup" data-uid="' + uid + '">⬆ 강화 Lv.' + (w.level + 1) + ' <small>🪙' + NH.Util.fmt(cost.gold) + ' 🔷' + cost.blue + '</small></button>' +
+      (eqSlot >= 0
+        ? '<button class="big-btn alt" data-act="wunequip" data-slot="' + eqSlot + '">장착 해제</button>'
+        : '<button class="big-btn alt" data-act="wequip" data-uid="' + uid + '">🗡️ 장착하기</button>') +
+      '<button class="mini-btn" style="width:100%;margin-top:8px" data-act="wdown" data-uid="' + uid + '">♻️ 무손실 분해 (Lv.1 · 100% 환급)</button>' +
+      '<button class="mini-btn" style="width:100%;margin-top:6px" data-act="wdis" data-uid="' + uid + '">🗑️ 완전 분해 (골드 환급)</button>';
+    this.openModal(html);
+  },
+
+  /* ---------- 가챠 결과 ---------- */
+  showGachaResult(results){
+    this.gachaResults = results;
+    const WP = NH_DATA.WEAPON;
+    let cards = '';
+    results.forEach((w, i) => {
+      const g = WP.gradeById(w.grade);
+      cards += '<div class="g" data-i="' + i + '" style="opacity:0;border-color:' + g.color + '"><span>' + WP.familyById(w.baseId).icon + '</span><i style="background:' + g.color + '"></i></div>';
+    });
+    const html = '<h2>🎁 소환 결과</h2><p>' + results.length + '회 소환 완료 · 탭하면 바로 장착/강화</p>' +
+      '<div class="gres" id="gres">' + cards + '</div>' +
+      '<button class="big-btn" data-act="skipReveal">결과 모두 보기 / 장착</button>';
+    this.openModal(html, true);
+    NH.Audio.gachaRise();
+    let i = 0;
+    const reveal = () => {
+      const card = document.querySelector('#gres .g[data-i="' + i + '"]');
+      if (card){
+        card.style.opacity = '1';
+        card.classList.add(NH_DATA.WEAPON.gradeById(results[i].grade).id.toLowerCase());
+        NH.Audio.gachaReveal(NH_DATA.WEAPON.GRADES.findIndex(g => g.id === results[i].grade));
+      }
+      i++;
+      if (i < results.length) this._revealT = setTimeout(reveal, 90);
+      else this._revealDone = true;
+    };
+    this._revealDone = false;
+    this._revealT = setTimeout(reveal, 120);
+  },
+
+  /* ---------- 유물 선택 ---------- */
+  showRelicChoice(zone, choices){
+    let cards = '';
+    choices.forEach((r, i) => {
+      cards += '<button class="relic" data-act="relic" data-id="' + r.id + '"><span class="ri">' + r.icon + '</span><div><b>' + r.name + '</b><small>' + r.desc + '</small></div></button>';
+    });
+    this.openModal('<h2>💠 유물 선택</h2><p>' + zone + '구역 보스 첫 처치 보상 · 하나를 고르세요</p><div class="relic-list">' + cards + '</div>');
+  },
+
+  /* ---------- 프로필/설정/사망/치트 ---------- */
+  showProfile(){
+    const P = NH.Progress;
+    const dps = P.equippedWeapons().reduce((a, w) => a + P.weaponDps(w), 0);
+    const html = '<h2>🐱 냥이 기사 정보</h2><p>Lv.' + P.state.level + ' · CP ' + NH.Util.fmt(P.cp()) + '</p>' +
+      '<div class="wd-stats">' +
+      '<div><small>DPS</small><b>' + NH.Util.fmt(dps) + '</b></div>' +
+      '<div><small>치명타</small><b>' + (P.critChance() * 100).toFixed(1) + '%</b></div>' +
+      '<div><small>더블/트리플</small><b>' + (P.doubleChance() * 100).toFixed(0) + '/' + (P.tripleChance() * 100).toFixed(0) + '%</b></div>' +
+      '<div><small>흡혈</small><b>' + (P.lifesteal() * 100).toFixed(1) + '%</b></div>' +
+      '<div><small>최대 HP</small><b>' + NH.Util.fmt(P.maxHp()) + '</b></div>' +
+      '<div><small>이동속도</small><b>×' + P.moveSpeedMul().toFixed(2) + '</b></div>' +
+      '<div><small>가방</small><b>' + P.bagCap() + '칸</b></div>' +
+      '<div><small>자석</small><b>' + P.magnetRange().toFixed(1) + 'm</b></div>' +
+      '</div>' +
+      '<div class="note">보유 무기 ' + P.state.weapons.length + '개 · 합성 가능 ' + P.mergeCandidates().length + '세트 · 도감 +' + (P.codexBonus() * 100).toFixed(0) + '% 공격력</div>' +
+      '<button class="big-btn" data-act="closeModal">닫기</button>';
+    this.openModal(html);
+  },
+
+  showSettings(){
+    const s = NH.Progress.state;
+    const html = '<h2>⚙️ 설정</h2>' +
+      '<div class="row"><div class="ico">🔢</div><div class="mid"><b>데미지 숫자</b><small>화면에 피해량 표시</small></div><button class="buy" data-act="toggle" data-k="dmgNumbers">' + (s.dmgNumbers ? 'ON' : 'OFF') + '</button></div>' +
+      '<div class="row"><div class="ico">🎥</div><div class="mid"><b>카메라 쉐이크</b><small>타격 연출 흔들림</small></div><button class="buy" data-act="toggle" data-k="shake">' + (s.shake ? 'ON' : 'OFF') + '</button></div>' +
+      '<div class="row"><div class="ico">🌫️</div><div class="mid"><b>저사양 파티클</b><small>파티클 수를 줄입니다</small></div><button class="buy" data-act="toggle" data-k="lowFx">' + (s.lowFx ? 'ON' : 'OFF') + '</button></div>' +
+      '<div class="row"><div class="ico">🔊</div><div class="mid"><b>효과음</b><small>SFX ON/OFF</small></div><button class="buy" data-act="toggle" data-k="muted">' + (s.muted ? 'OFF' : 'ON') + '</button></div>' +
+      '<div class="sec-title">세이브 코드 (길게 눌러 복사)</div>' +
+      '<textarea id="saveCode" class="code-area" readonly>' + NH.Progress.exportCode() + '</textarea>' +
+      '<textarea id="loadCode" class="code-area" placeholder="불러올 세이브 코드를 붙여넣으세요" style="margin-top:6px"></textarea>' +
+      '<button class="mini-btn" style="width:100%;margin-top:6px" data-act="importSave">📥 세이브 코드 불러오기</button>' +
+      '<button class="big-btn alt" style="margin-top:10px" data-act="closeModal">닫기</button>';
+    this.openModal(html);
+  },
+
+  showDeath(){
+    const P = NH.Progress;
+    const secs = Math.max(0, 3 - (NH.Game.elapsed - NH.Hero.deadAt));
+    this.openModal('<h2>💫 쓰러졌습니다</h2><p>잃는 것은 없어요. 3초 뒤 마을에서 부활합니다.</p>' +
+      '<div class="death-count" id="deathCount">' + Math.ceil(secs) + '</div>' +
+      '<div class="btn-row">' +
+      '<button class="mini-btn" data-act="goto" data-p="stats">⚔️ 스탯 강화</button>' +
+      '<button class="mini-btn" data-act="goto" data-p="build">🏗️ 대장간</button>' +
+      '<button class="mini-btn" data-act="reviveNow">💗 바로 부활</button></div>', true);
+    this.deathTimer = setInterval(() => {
+      const el = document.getElementById('deathCount');
+      if (!el) { clearInterval(this.deathTimer); return; }
+      const s = Math.max(0, 3 - (NH.Game.elapsed - NH.Hero.deadAt));
+      el.textContent = Math.ceil(s);
+      if (s <= 0) clearInterval(this.deathTimer);
+    }, 200);
+  },
+  hideDeath(){ clearInterval(this.deathTimer); if (this.modalOpen) this.closeModal(); },
+
+  toggleCheat(force){
+    const on = force == null ? this.el.cheat.classList.contains('hidden') : force;
+    this.el.cheat.classList.toggle('hidden', !on);
+    if (on) NH.Input.locked = true;
+    else NH.Input.locked = this.sheetOpen || this.modalOpen;
+  },
+  runCheat(kind, btn){
+    const s = NH.Progress.state;
+    if (kind === 'gold'){ NH.Progress.addGold(100000); this.toast('🪙 +100K', 'gold'); }
+    if (kind === 'gems'){ NH.Progress.addGems(500); this.toast('💎 +500', 'gold'); }
+    if (kind === 'stones'){ NH.Progress.addBlue(200); this.toast('🔷 +200', 'gold'); }
+    if (kind === 'wood'){ NH.Progress.addResource('wood', 300); this.toast('🪵 +300', 'good'); }
+    if (kind === 'ore'){ NH.Progress.addResource('ore', 200); this.toast('🪨 +200', 'good'); }
+    if (kind === 'level'){ for (let i = 0; i < 10; i++) NH.Progress.addXp(NH_DATA.CURVE.xpReq(s.level)); this.toast('⭐ 레벨 +10', 'gold'); }
+    if (kind === 'boss'){ const z = NH.Hero.pos.z > -34 ? 1 : NH.Hero.pos.z > -68 ? 2 : 3; NH.Enemies.spawnBoss(z); this.toast('👑 보스 소환', 'warn'); }
+    if (kind === 'invincible'){ s.invincible = !s.invincible; btn.textContent = '🛡 무적: ' + (s.invincible ? 'ON' : 'OFF'); }
+    if (kind === 'bag'){ const cap = NH.Progress.bagCap(); while (NH.Loot.bag.length < cap) NH.Loot.bag.push({ type: Math.random() < 0.6 ? 'gem' : 'coin', value: 5 }); this.updateBag(); this.toast('🎒 가방 채움', 'good'); }
+    if (kind === 'reset'){ NH.Progress.reset(); location.reload(); }
+    NH.UI.updateAll();
+  },
+
+  /* ---------- 모달 ---------- */
+  openModal(html, locked){
+    this.el.modalCard.innerHTML = html;
+    this.el.modal.classList.remove('hidden');
+    this.modalOpen = true;
+    NH.Input.locked = true;
+    this.el.joy.classList.add('hidden');
+    NH.Input.move.x = 0; NH.Input.move.y = 0;
+  },
+  closeModal(){
+    this.el.modal.classList.add('hidden');
+    this.modalOpen = false;
+    clearTimeout(this._revealT);
+    NH.Input.locked = this.sheetOpen;
+  },
+  onModalClick(e){
+    const b = e.target.closest('[data-act]');
+    if (!b){
+      const card = e.target.closest('#gres .g');
+      if (card && this.gachaResults){
+        const w = this.gachaResults[parseInt(card.dataset.i, 10)];
+        if (w) { this.closeModal(); this.showWeapon(w.uid); }
+      }
+      return;
+    }
+    const act = b.dataset.act;
+    if (act === 'closeModal') this.closeModal();
+    else if (act === 'skipReveal'){
+      clearTimeout(this._revealT);
+      document.querySelectorAll('#gres .g').forEach((el, i) => {
+        el.style.opacity = '1';
+        const w = this.gachaResults[i];
+        if (w) el.classList.add(NH_DATA.WEAPON.gradeById(w.grade).id.toLowerCase());
+      });
+      this._revealDone = true;
+      b.textContent = '닫기';
+      b.dataset.act = 'closeModal';
+    } else if (act === 'relic'){
+      const r = b.dataset.id;
+      NH.Progress.applyRelic(r);
+      const info = (() => { for (const z in NH_DATA.RELICS){ const f = NH_DATA.RELICS[z].find(x => x.id === r); if (f) return f; } return null; })();
+      if (info) this.toast('💠 ' + info.name + ' 획득: ' + info.desc, 'gold');
+      NH.FX.beam(NH.Hero.pos.clone(), '#ffd166', { height: 12, life: 0.9 });
+      this.closeModal();
+    } else if (act === 'toggle'){
+      const k = b.dataset.k;
+      const s = NH.Progress.state;
+      s[k] = !s[k];
+      NH.Progress.applySettings();
+      b.textContent = (k === 'muted' ? (s.muted ? 'OFF' : 'ON') : (s[k] ? 'ON' : 'OFF'));
+      this.el.mute.textContent = s.muted ? '🔇' : '🔊';
+      this.el.mute.classList.toggle('off', s.muted);
+      NH.Progress.save();
+    } else if (act === 'importSave'){
+      const el = document.getElementById('loadCode');
+      const code = el ? el.value : '';
+      if (code && code.trim()){
+        if (NH.Progress.importCode(code)){ this.toast('✅ 불러왔습니다', 'good'); setTimeout(() => location.reload(), 600); }
+        else this.toast('❌ 코드가 올바르지 않습니다', 'warn');
+      }
+    } else if (act === 'wup'){
+      NH.Progress.upgradeWeapon(b.dataset.uid);
+      this.showWeapon(b.dataset.uid);
+    } else if (act === 'wdown'){
+      NH.Progress.downgradeWeapon(b.dataset.uid);
+      this.showWeapon(b.dataset.uid);
+    } else if (act === 'wdis'){
+      NH.Progress.disenchantWeapon(b.dataset.uid);
+      this.closeModal();
+    } else if (act === 'wequip'){
+      NH.Progress.equipWeapon(b.dataset.uid);
+      this.closeModal();
+    } else if (act === 'wunequip'){
+      NH.Progress.unequipSlot(parseInt(b.dataset.slot, 10));
+      this.closeModal();
+    } else if (act === 'goto'){
+      this.closeModal();
+      this.openSheet(b.dataset.p);
+    } else if (act === 'reviveNow'){
+      NH.Hero.deadAt = NH.Game.elapsed - 5;
+    }
+    NH.UI.updateAll();
+  },
+
+  /* ================= 프레임 갱신 ================= */
+  tick(dt){
+    this.updateBars();
+    this.updateBag();
+    /* 미니맵 (약 8fps) */
+    this.minimapTimer -= dt;
+    if (this.minimapTimer <= 0){
+      this.minimapTimer = 0.12;
+      NH.World.drawMinimap(this.mmCtx, NH.Hero, NH.Enemies.list, NH.Enemies.boss, 120);
+      this.updateBossTimer();
+      this.updateNavDots();
+    }
+    this.updateArrows();
+  },
+
+  updateArrows(){
+    const targets = [];
+    const cam = NH.World.camera;
+    /* 가방 가득 → 캠프 */
+    if (NH.Loot.isFull()) targets.push({ pos: new THREE.Vector3(0, 1, 0), label: '🏕 마을', color: '#5ff0c6' });
+    /* 보스 */
+    if (NH.Enemies.boss && NH.Enemies.boss.alive) targets.push({ pos: NH.Enemies.boss.pos.clone().setY(2), label: '👑', color: '#ff5d78' });
+    /* 퀘스트: 보스 목표 */
+    const q = NH.Progress.quest();
+    if (q && q.type === 'boss' && NH.Progress.state.zoneMax >= q.target){
+      const gate = new THREE.Vector3(0, 1.5, NH_DATA.ZONES[q.target - 1].gateZ);
+      targets.push({ pos: gate, label: '🎯', color: '#ffd166' });
+    }
+    const W = this.el.arrows.clientWidth || 390, H = this.el.arrows.clientHeight || 844;
+    const html = [];
+    for (const t of targets){
+      const v = t.pos.clone().project(cam);
+      const onScreen = v.z < 1 && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.85;
+      if (onScreen) continue;
+      const dx = v.x, dy = -v.y;
+      const ang = Math.atan2(dy, dx);
+      const rad = Math.min(W, H) * 0.32;
+      const cx = W / 2 + Math.cos(ang) * rad, cy = H * 0.48 + Math.sin(ang) * rad;
+      const dist = Math.round(Math.hypot(t.pos.x - NH.Hero.pos.x, t.pos.z - NH.Hero.pos.z));
+      html.push('<div class="oarrow" style="left:' + cx.toFixed(0) + 'px;top:' + cy.toFixed(0) + 'px;transform:translate(-50%,-50%) rotate(' + ang.toFixed(2) + 'rad);border-color:' + t.color + '">' +
+        '<span style="transform:rotate(' + (-ang).toFixed(2) + 'rad);color:' + t.color + '">' + t.label + ' ' + dist + 'm</span></div>');
+    }
+    if (this.el.arrows.innerHTML !== html.join('')) this.el.arrows.innerHTML = html.join('');
+  }
+};

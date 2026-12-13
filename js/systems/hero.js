@@ -1,0 +1,610 @@
+/* ============================================================
+ * 냥이 무쌍 · 주인공 (이동·6무기 자동전투·대시·채집·궁극기)
+ * ============================================================ */
+window.NH = window.NH || {};
+
+NH.Input = {
+  move: { x: 0, y: 0 },
+  dash: false,
+  ult: false,
+  autoHunt: true,
+  locked: false
+};
+
+/* ---------------- 투사체 ---------------- */
+NH.Projectiles = {
+  list: [],
+  geo: null,
+  init(scene){
+    this.scene = scene;
+    this.geo = new THREE.SphereGeometry(0.13, 10, 8);
+  },
+  spawn(opts){
+    const color = opts.color || '#9fe8ff';
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
+    const mesh = new THREE.Mesh(this.geo, mat);
+    const glow = NH.Parts.glowSprite(color, 0.9, 0.8);
+    mesh.add(glow);
+    mesh.position.copy(opts.from);
+    mesh.scale.setScalar(opts.size || 1);
+    this.scene.add(mesh);
+    this.list.push({
+      mesh, pos: mesh.position, vel: opts.vel.clone(), life: opts.life || 1.6,
+      dmg: opts.dmg, crit: !!opts.crit, pierce: opts.pierce || 0, hit: [],
+      homing: opts.homing || 0, target: opts.target || null, friendly: opts.friendly !== false,
+      color, radius: 0.35, type: opts.type || 'orb'
+    });
+  },
+  update(dt){
+    for (let i = this.list.length - 1; i >= 0; i--){
+      const p = this.list[i];
+      p.life -= dt;
+      if (p.life <= 0){ this.remove(i); continue; }
+      if (p.homing && p.target && p.target.alive){
+        const d = new THREE.Vector3().subVectors(p.target.pos, p.pos); d.y = 0;
+        if (d.lengthSq() > 0.01){
+          d.normalize();
+          p.vel.lerp(d.multiplyScalar(p.vel.length()), Math.min(1, dt * p.homing * 2.2));
+        }
+      }
+      p.pos.addScaledVector(p.vel, dt);
+      p.mesh.rotation.y += dt * 12;
+      /* 장애물 차단 */
+      if (NH.World.blockedAt(p.pos.x, p.pos.z, 0.2)){
+        NH.FX.spawnSparks(p.pos, p.color, 5, { speed: 2, up: 1.5, life: 0.3 });
+        this.remove(i); continue;
+      }
+      if (p.friendly){
+        for (const e of NH.Enemies.list){
+          if (!e.alive) continue;
+          if (p.hit.indexOf(e) >= 0) continue;
+          const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z;
+          if (dx * dx + dz * dz < (e.radius + p.radius) * (e.radius + p.radius)){
+            NH.Enemies.damage(e, p.dmg, { crit: p.crit, from: p.pos.clone(), source: 'projectile' });
+            p.hit.push(e);
+            NH.FX.spawnSparks(p.pos, p.color, 6, { speed: 2, up: 2, life: 0.3 });
+            if (p.pierce > 0){ p.pierce--; } else { this.remove(i); break; }
+          }
+        }
+      } else {
+        const h = NH.Hero;
+        const dx = h.pos.x - p.pos.x, dz = h.pos.z - p.pos.z;
+        if (dx * dx + dz * dz < (h.radius + p.radius) * (h.radius + p.radius)){
+          h.hit(p.dmg, p.pos.clone());
+          this.remove(i);
+        }
+      }
+    }
+  },
+  remove(i){
+    const p = this.list[i];
+    this.scene.remove(p.mesh);
+    p.mesh.material.dispose();
+    this.list.splice(i, 1);
+  },
+  clear(){
+    for (const p of this.list) this.scene.remove(p.mesh);
+    this.list = [];
+  }
+};
+
+/* ---------------- 주인공 ---------------- */
+NH.Hero = {
+  model: null, rig: null, mats: [],
+  pos: new THREE.Vector3(0, 0, 3.4),
+  vel: new THREE.Vector3(),
+  facing: Math.PI,
+  targetFacing: Math.PI,
+  radius: 0.42,
+  hp: 100, maxHp: 100,
+  dead: false, deadAt: 0,
+  invuln: 0, hitFlash: 0, blink: 0,
+  dashT: 0, dashCd: 0, dashDir: new THREE.Vector3(),
+  attackAnims: [],
+  gatherCd: 0, gatherTarget: null,
+  weaponTimers: [],
+  ultCharge: 0, ultActive: 0,
+  slowT: 0, stunT: 0, burnT: 0, burnTick: 0,
+  returning: false,
+  campT: 0, settlePending: 0,
+  aura: null, auraLight: null,
+  moving: false, speedRatio: 0,
+  totalDamage: 0,
+  deathCount: 0,
+  lastHpNotified: 0,
+
+  init(scene){
+    const built = NH.Cat.build();
+    this.model = built;
+    this.rig = built.rig;
+    this.mats = built.mats;
+    this.rig.root.position.copy(this.pos);
+    scene.add(this.rig.root);
+    this.hp = this.maxHp = 100;
+    /* 궁극기 오라 */
+    const auraMat = new THREE.MeshBasicMaterial({ color: '#ff5d78', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
+    this.aura = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.0, 40), auraMat);
+    this.aura.rotation.x = -Math.PI / 2; this.aura.position.y = 0.08;
+    scene.add(this.aura);
+    this.auraLight = new THREE.PointLight('#ff5d78', 0, 10, 2);
+    this.auraLight.position.y = 1.2;
+    scene.add(this.auraLight);
+    this.refreshWeapons(true);
+    return this;
+  },
+
+  /* 장비/강화/합성 즉시 3D 반영 */
+  refreshWeapons(pop){
+    const st = NH.Progress.state;
+    const equipped = st.equipped.map(uid => NH.Progress.weaponByUid(uid)).filter(Boolean);
+    const main = equipped[0];
+    if (main){
+      this.model.setWeapon(main.baseId, main.grade, main.level, pop);
+      const w = this.rig.weaponMesh;
+      if (w) w.userData.scaleBase = w.scale.x;
+    } else if (this.rig.weaponMesh){
+      this.rig.socket.remove(this.rig.weaponMesh);
+      this.rig.weaponMesh = null;
+    }
+    this.model.setSubWeapons(equipped.slice(1, 6));
+    if (pop){
+      NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 1.1, 0)), '#ffe066', 14, { speed: 2.5, up: 3, life: 0.5 });
+      NH.Audio.buy();
+    }
+    this.weaponTimers = equipped.map(() => Math.random() * 0.4);
+    this.syncRangeRing();
+    this.weaponList = equipped;
+  },
+
+  syncRangeRing(){
+    const equipped = this.weaponList || [];
+    const maxR = equipped.length ? Math.max.apply(null, equipped.map(w => NH_DATA.WEAPON.range(w))) : 2.6;
+    this.model.setRangeRadius(Math.min(3.4, maxR));
+  },
+
+  get speed(){
+    const st = NH.Progress.state;
+    const base = 4.6 * (0.88 + st.magnet * 0); /* 기준 속도 */
+    return 4.6 * NH.Progress.moveSpeedMul();
+  },
+
+  update(dt, elapsed){
+    const st = NH.Progress.state;
+    /* 상태이상 */
+    if (this.slowT > 0) this.slowT -= dt;
+    if (this.stunT > 0) this.stunT -= dt;
+    if (this.burnT > 0){
+      this.burnT -= dt;
+      this.burnTick -= dt;
+      if (this.burnTick <= 0){
+        this.burnTick = 1.0;
+        this.hit(Math.max(1, this.maxHp * 0.02), this.pos.clone(), true);
+        NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, 1.6, 0)), '🔥', 'player');
+      }
+    }
+    if (this.dead){
+      /* 부활 카운트다운 */
+      if (elapsed - this.deadAt > 3){
+        this.revive();
+      }
+      this.model.setVisible(false);
+      return;
+    }
+    if (this.invuln > 0) this.invuln -= dt;
+    if (this.hitFlash > 0){
+      this.hitFlash -= dt;
+      if (this.hitFlash <= 0) NH.Parts.unflash(this.mats);
+    }
+    /* 깜빡임 (무적) */
+    this.blink += dt;
+    this.model.setVisible(!(this.invuln > 0 && Math.floor(this.blink * 14) % 2 === 0));
+
+    /* ---------- 이동 ---------- */
+    let mx = NH.Input.move.x, mz = NH.Input.move.y;
+    const mag = Math.min(1, Math.hypot(mx, mz));
+    const target = new THREE.Vector3();
+    if (mag > 0.02 && this.stunT <= 0){
+      target.set(mx, 0, mz).normalize().multiplyScalar(this.speed * mag);
+    }
+    /* 스마트 귀환 (HP 30% 미만 & AUTO) */
+    if (!NH.Input.locked && NH.Input.autoHunt && !this.returning && this.hp < this.maxHp * 0.3 && mag < 0.02 && !NH.Enemies.boss){
+      this.returning = true;
+      NH.UI.toast('HP가 낮아 마을로 귀환합니다', 'warn');
+    }
+    if (this.returning){
+      const toCamp = new THREE.Vector3(0, 0, 0).sub(this.pos); toCamp.y = 0;
+      if (toCamp.length() < 3.5 || this.hp > this.maxHp * 0.85){
+        this.returning = false;
+      } else {
+        toCamp.normalize().multiplyScalar(this.speed * 0.9);
+        target.copy(toCamp);
+      }
+    }
+    if (this.slowT > 0) target.multiplyScalar(0.55);
+
+    /* 대시 */
+    if (this.dashCd > 0) this.dashCd -= dt;
+    if (NH.Input.dash && this.dashCd <= 0 && !NH.Input.locked && this.stunT <= 0){
+      NH.Input.dash = false;
+      this.dashCd = NH.Progress.dashCooldown();
+      this.dashT = 0.2;
+      this.invuln = Math.max(this.invuln, 0.25);
+      if (mag > 0.05) this.dashDir.set(mx, 0, mz).normalize();
+      else this.dashDir.set(Math.sin(this.facing), 0, Math.cos(this.facing));
+      NH.Audio.dash();
+      NH.Util.vibrate(20);
+      this.model.squash(0.35);
+      NH.FX.ring(this.pos.clone(), '#9fe8ff', { to: 3, life: 0.3, y: 0.1 });
+      for (let i = 0; i < 10; i++) NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 0.6, 0)), '#bfe9ff', 1, { speed: 3, up: 1, life: 0.35 });
+    }
+    if (this.dashT > 0){
+      this.dashT -= dt;
+      target.copy(this.dashDir).multiplyScalar(this.speed * 3.2);
+    }
+    NH.Input.dash = false;
+
+    const accel = mag > 0.02 ? 18 : 22;
+    this.vel.x = NH.Util.lerp(this.vel.x, target.x, Math.min(1, accel * dt));
+    this.vel.z = NH.Util.lerp(this.vel.z, target.z, Math.min(1, accel * dt));
+    const sp = Math.hypot(this.vel.x, this.vel.z);
+    this.moving = sp > 0.4;
+    this.speedRatio = Math.min(1, sp / Math.max(1, this.speed));
+
+    /* 충돌 이동 */
+    const stepX = this.vel.x * dt, stepZ = this.vel.z * dt;
+    NH.World.resolve(this.pos, this.radius, stepX, stepZ);
+    this.rig.root.position.set(this.pos.x, 0, this.pos.z);
+
+    /* 회전 720°/s */
+    if (this.moving){
+      this.targetFacing = Math.atan2(this.vel.x, this.vel.z);
+    } else {
+      const tgt = this.autoTarget || (NH.Enemies.nearest ? NH.Enemies.nearest(this.pos, 9) : null);
+      if (tgt) this.targetFacing = Math.atan2(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z);
+    }
+    this.facing = NH.Util.rotateTowards(this.facing, this.targetFacing, (720 * Math.PI / 180) * dt);
+    this.rig.root.rotation.y = this.facing;
+
+    /* ---------- 자동 공격 (6슬롯 동시) ---------- */
+    this.weaponList = this.weaponList || [];
+    const aspdMain = NH.Progress.aspdMul();
+    const aspdMult = aspdMain * (this.ultActive > 0 ? 2 : 1);
+    const inCamp = this.inCamp();
+    for (let i = 0; i < this.weaponList.length; i++){
+      const w = this.weaponList[i];
+      if (!w) continue;
+      if (this.weaponTimers[i] == null) this.weaponTimers[i] = 0;
+      this.weaponTimers[i] -= dt * aspdMult;
+      if (this.weaponTimers[i] > 0) continue;
+      const type = NH_DATA.WEAPON.typeOf(w);
+      const range = type.range;
+      const tgt = NH.Enemies.nearest(this.pos, range);
+      if (!tgt) { this.weaponTimers[i] = 0.08; continue; }
+      this.weaponTimers[i] = Math.max(0.1, type.interval);
+      this.fireWeapon(w, i, tgt, type);
+    }
+
+    /* ---------- 채집 ---------- */
+    this.gatherCd -= dt;
+    if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt && !inCamp){
+      const near = NH.World.nodes.find(n => n.alive && Math.hypot(n.x - this.pos.x, n.z - this.pos.z) < 2.9);
+      const enemyNear = NH.Enemies.nearest(this.pos, 3.4);
+      if (near && !enemyNear){
+        this.gatherCd = 0.52;
+        this.targetFacing = Math.atan2(near.x - this.pos.x, near.z - this.pos.z);
+        this.model.gather();
+        NH.Gather.hit(near);
+      }
+    }
+    /* 상자/항아리 부수기 */
+    if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt){
+      const c = NH.World.chests.find(o => o.alive && Math.hypot(o.x - this.pos.x, o.z - this.pos.z) < 2.6);
+      const enemyNear = NH.Enemies.nearest(this.pos, 3.2);
+      if (c && !enemyNear){
+        this.gatherCd = 0.52;
+        this.targetFacing = Math.atan2(c.x - this.pos.x, c.z - this.pos.z);
+        this.model.attack('smash');
+        NH.Gather.hitChest(c);
+      }
+    }
+
+    /* ---------- 건물 앞에서 0.5초 머무르면 건설 메뉴 ---------- */
+    this.buildDwell = this.buildDwell || {};
+    for (const id in NH.World.buildings){
+      const b = NH.World.buildings[id];
+      const d = Math.hypot(b.x - this.pos.x, b.z - this.pos.z);
+      if (d < 2.4 && !this.moving && !NH.Input.locked && NH.Game.elapsed > (NH.UI.sheetCooldown || 0)){
+        this.buildDwell[id] = (this.buildDwell[id] || 0) + dt;
+        if (this.buildDwell[id] > 0.5){
+          this.buildDwell[id] = 0;
+          NH.UI.openSheet('build');
+          NH.UI.hint('');
+        }
+      } else this.buildDwell[id] = 0;
+    }
+
+    /* ---------- 안전지대 ---------- */
+    if (inCamp){
+      this.campT += dt;
+      if (this.hp < this.maxHp){
+        this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.22 * dt);
+      }
+      if (NH.Loot.bag.length > 0 && this.campT > 0.45){
+        NH.Loot.settle();
+      }
+    } else {
+      this.campT = 0;
+    }
+
+    /* ---------- 궁극기 ---------- */
+    if (this.ultActive > 0){
+      this.ultActive -= dt;
+      const k = this.ultActive / 5;
+      this.aura.material.opacity = 0.25 + 0.25 * Math.abs(Math.sin(elapsed * 8)) * k;
+      this.aura.scale.setScalar(1.2 + Math.sin(elapsed * 4) * 0.1);
+      this.aura.position.set(this.pos.x, 0.08, this.pos.z);
+      this.auraLight.position.set(this.pos.x, 1.3, this.pos.z);
+      this.auraLight.intensity = 2.2 * k;
+      if (this.ultActive <= 0){
+        this.aura.material.opacity = 0; this.auraLight.intensity = 0;
+      }
+    }
+    if (NH.Input.ult){
+      NH.Input.ult = false;
+      if (this.ultCharge >= 100 && !this.dead) this.ultimate();
+    }
+
+    /* 모델 애니메이션 */
+    this.model.update(dt, { speedRatio: this.speedRatio, moving: this.moving, dashing: this.dashT > 0 });
+    /* 사거리 링 위치 */
+    this.rig.rangeRing.position.set(0, 0.04, 0);
+    this.rig.rangeRing.scale.setScalar(this.model.rig.rangeRing.scale.x);
+
+    /* 위험 지대 */
+    this.hazardTick(dt);
+  },
+
+  fireWeapon(w, slot, tgt, type){
+    const ang = Math.atan2(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z);
+    this.targetFacing = ang;
+    const dmgRoll = NH.Progress.rollDamage(w);
+    const col = NH_DATA.WEAPON.gradeById(w.grade).color;
+    if (type.motion === 'slash' || type.motion === 'smash'){
+      this.model.attack(type.motion);
+      const y = type.motion === 'smash' ? 0.7 : 0.95;
+      NH.FX.slashArc(this.pos.clone(), ang, type.motion === 'smash' ? '#ffcf5c' : col, {
+        arc: type.motion === 'smash' ? 80 : type.arc, y, size: 1.05 + (NH_DATA.WEAPON.GRADES.findIndex(g => g.id === w.grade) * 0.05),
+        tilt: type.motion === 'smash' ? 0.15 : 0.4
+      });
+      if (type.motion === 'smash'){
+        NH.FX.ring(this.pos.clone().add(new THREE.Vector3(Math.sin(ang) * 1.6, 0.08, Math.cos(ang) * 1.6)), '#ffcf5c', { to: 2.6, life: 0.28, from: 0.2 });
+        NH.Audio.smash();
+        NH.World.shake(0.06);
+      } else {
+        NH.Audio.swing(slot % 2 ? 1.1 : 1);
+      }
+      /* 부채꼴 판정 */
+      const half = (type.arc * Math.PI / 180) / 2;
+      const hitList = NH.Enemies.inCone(this.pos, type.range, ang, half + 0.15);
+      for (const e of hitList){
+        NH.Enemies.damage(e, dmgRoll.dmg, { crit: dmgRoll.crit, from: this.pos.clone() });
+      }
+      if (hitList.length && dmgRoll.hits > 1){
+        for (let k = 1; k < dmgRoll.hits; k++){
+          const delay = k * 0.07;
+          const first = hitList[0];
+          NH.Game.schedule(delay, () => {
+            if (first && first.alive){
+              NH.Enemies.damage(first, dmgRoll.dmg * 0.7, { crit: dmgRoll.crit, from: NH.Hero.pos.clone(), label: k === 2 ? 'TRIPLE' : 'DOUBLE' });
+              NH.FX.slashArc(NH.Hero.pos.clone(), ang + (Math.random() - 0.5) * 0.5, col, { arc: type.arc, y: 0.95, size: 0.9 });
+            }
+          });
+        }
+      }
+    } else {
+      /* 원거리 */
+      this.model.attack(type.motion === 'cast' ? 'shot' : 'shot');
+      const from = this.pos.clone().add(new THREE.Vector3(Math.sin(ang) * 0.6, 1.0, Math.cos(ang) * 0.6));
+      const count = type.proj.count || 1;
+      for (let c = 0; c < count; c++){
+        const spread = (type.proj.spread || 0) * (c - (count - 1) / 2);
+        const a = ang + spread;
+        NH.Projectiles.spawn({
+          from: from.clone(),
+          vel: new THREE.Vector3(Math.sin(a), 0, Math.cos(a)).multiplyScalar(type.proj.speed),
+          dmg: dmgRoll.dmg, crit: dmgRoll.crit, pierce: type.proj.pierce || 0,
+          homing: type.proj.homing || 0, target: tgt, color: col, size: 1
+        });
+      }
+      NH.FX.spawnSparks(from, col, 5, { speed: 2, up: 1.4, life: 0.25 });
+      NH.Audio.shot();
+    }
+    /* 서브 무기 돌진 연출 */
+    for (const s of this.rig.subWeapons){
+      if (s.slot === slot){ s.lunge = 1; s.dir = ang; }
+    }
+  },
+
+  ultimate(){
+    this.ultCharge = 0;
+    this.ultActive = 5;
+    NH.Audio.levelUp();
+    NH.FX.ring(this.pos.clone(), '#ff5d78', { to: 12, life: 0.8, from: 0.6 });
+    NH.FX.ring(this.pos.clone(), '#ffd166', { to: 8, life: 0.6, from: 0.4 });
+    NH.FX.beam(this.pos.clone(), '#ff8fa8', { height: 14, life: 0.9, r0: 0.6, r1: 3 });
+    NH.World.shake(0.35);
+    NH.Util.vibrate([30, 40, 60]);
+    const dmg = NH.Progress.baseAtk() * 5;
+    for (const e of NH.Enemies.list){
+      if (!e.alive) continue;
+      const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z);
+      if (d < 10){
+        NH.Enemies.damage(e, dmg, { crit: false, from: this.pos.clone(), knock: 6 });
+      }
+    }
+    NH.UI.toast('💥 궁극기! 광역 500% 피해 + 공속 2배', 'gold');
+  },
+
+  addUltCharge(n){
+    if (this.ultActive > 0) return;
+    this.ultCharge = Math.min(100, this.ultCharge + n);
+  },
+
+  inCamp(){
+    return Math.hypot(this.pos.x - NH.World.camp.x, this.pos.z - NH.World.camp.z) < NH.World.camp.radius;
+  },
+
+  hazardTick(dt){
+    for (const hz of NH.World.hazards){
+      const d = Math.hypot(this.pos.x - hz.x, this.pos.z - hz.z);
+      if (d > hz.r) continue;
+      if (hz.type === 'slow'){ this.slowT = 0.6; }
+      else if (hz.type === 'lava'){
+        if (this.burnT <= 0) this.burnTick = 0.3;
+        this.burnT = Math.max(this.burnT, 1.4);
+      }
+    }
+  },
+
+  hit(dmg, fromPos, silent){
+    if (this.dead) return;
+    if (!silent && this.invuln > 0) return;
+    if (NH.Progress.state.invincible && !silent) return;
+    dmg = Math.max(1, Math.round(dmg * (1 - NH.Progress.damageReduction())));
+    this.hp -= dmg;
+    this.totalDamage += dmg;
+    NH.Parts.flash(this.mats, 0xff5d78, 1.1);
+    this.hitFlash = 0.08;
+    this.invuln = Math.max(this.invuln, 0.25);
+    NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, 1.7, 0)), '-' + NH.Util.fmt(dmg), 'player');
+    NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 1, 0)), '#ff5d78', 8, { speed: 2, up: 2, life: 0.4 });
+    if (!silent) { NH.Audio.hurt(); NH.World.shake(0.12); NH.Util.vibrate(25); }
+    if (fromPos){
+      const away = new THREE.Vector3(this.pos.x - fromPos.x, 0, this.pos.z - fromPos.z).normalize();
+      this.pos.addScaledVector(away, 0.35);
+    }
+    if (this.hp <= 0){
+      this.die();
+    }
+  },
+
+  die(){
+    this.hp = 0;
+    this.dead = true;
+    this.deadAt = NH.Game.elapsed;
+    this.deathCount++;
+    this.model.setVisible(false);
+    this.aura.material.opacity = 0; this.auraLight.intensity = 0;
+    NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 1, 0)), '#bfe9ff', 24, { speed: 4, up: 4, life: 0.8 });
+    NH.Audio.bagFull();
+    NH.World.shake(0.3);
+    NH.UI.showDeath();
+  },
+
+  revive(){
+    this.dead = false;
+    this.hp = this.maxHp;
+    this.pos.set(0, 0, 2.6);
+    this.vel.set(0, 0, 0);
+    this.rig.root.position.set(this.pos.x, 0, this.pos.z);
+    this.model.setVisible(true);
+    this.invuln = 1.5;
+    this.returning = false;
+    NH.Enemies.resetAggro();
+    NH.Audio.heal();
+    NH.FX.ring(this.pos.clone(), '#5ff0c6', { to: 6, life: 0.6 });
+    NH.UI.hideDeath();
+    NH.UI.toast('마을에서 부활했습니다 (잃은 것 없음)', 'good');
+  },
+
+  heal(v){
+    this.hp = Math.min(this.maxHp, this.hp + v);
+    NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, 1.6, 0)), '+' + Math.round(v), 'gain');
+  },
+
+  levelUpFx(){
+    this.model.squash(-0.3);
+    NH.FX.beam(this.pos.clone(), '#ffe066', { height: 16, life: 0.9, r0: 0.3, r1: 2.2 });
+    NH.FX.ring(this.pos.clone(), '#ffd166', { to: 9, life: 0.7, from: 0.5 });
+    NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 1, 0)), '#ffe066', 40, { speed: 6, up: 7, life: 0.9 });
+    NH.World.shake(0.22);
+    NH.Util.vibrate([15, 30, 15]);
+    /* 넉백 충격파 */
+    for (const e of NH.Enemies.list){
+      if (!e.alive) continue;
+      const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z);
+      if (d < 6.5){
+        const dir = new THREE.Vector3(e.pos.x - this.pos.x, 0, e.pos.z - this.pos.z).normalize();
+        e.knock(dir, 4);
+      }
+    }
+  }
+};
+
+/* ---------------- 채집 ---------------- */
+NH.Gather = {
+  hit(node){
+    if (!node.alive) return;
+    node.hitsLeft--;
+    node.wobble = 1;
+    node.flash = 0.09;
+    NH.Parts.flash(node.group.userData.mats, 0xffffff, 1.2);
+    const pos = new THREE.Vector3(node.x, 0.9, node.z);
+    const color = node.kind === 'tree' ? '#9a6a3a' : '#8fb3ff';
+    NH.FX.spawnDebris(pos, node.kind === 'tree' ? '#8a5a34' : '#6b7490', node.kind === 'tree' ? 5 : 4, { size: 1 });
+    NH.FX.spawnSparks(pos, node.kind === 'tree' ? '#c99a6a' : '#7df9ff', 6, { speed: 2.4, up: 2, life: 0.35 });
+    NH.World.shake(0.055);
+    NH.Util.vibrate(15);
+    if (node.kind === 'tree') NH.Audio.wood(); else NH.Audio.ore();
+
+    /* 단계별 크기 축소 */
+    const k = node.hitsLeft / node.maxHits;
+    const s = 0.62 + 0.38 * k;
+    node.group.scale.setScalar(Math.max(0.34, s));
+    node.group.userData.top.visible = node.hitsLeft > 0;
+    node.group.userData.stump.visible = node.hitsLeft <= 0;
+
+    /* 자원 아이템 튀어나옴 */
+    const amount = node.kind === 'tree' ? 2 : 1;
+    for (let i = 0; i < amount; i++){
+      NH.Loot.spawnResource(node.kind, pos.clone(), node.kind === 'tree' ? 'wood' : 'ore');
+    }
+    if (node.hitsLeft <= 0){
+      node.alive = false;
+      node.respawnAt = NH.Game.elapsed + NH.Util.rand(20, 28);
+      node.group.userData.top.visible = false;
+      node.group.userData.stump.visible = true;
+      node.group.scale.setScalar(1);
+      NH.FX.spawnDebris(pos, node.kind === 'tree' ? '#6b4620' : '#6b7490', 10, { size: 1.3 });
+      NH.FX.ring(new THREE.Vector3(node.x, 0.08, node.z), '#7fe0a8', { to: 2.4, life: 0.4, from: 0.2 });
+      NH.UI.toast(node.kind === 'tree' ? '🪵 나무를 다 캤어요! 20~28초 뒤 다시 자라요' : '🪨 광석을 캤어요! 리젠 대기', 'good');
+    }
+  },
+
+  hitChest(c){
+    if (!c.alive) return;
+    c.hitsLeft--;
+    c.wobble = 1;
+    NH.Parts.flash(c.group.userData.mats || [], 0xffffff, 1.2);
+    const pos = new THREE.Vector3(c.x, 0.6, c.z);
+    NH.FX.spawnDebris(pos, c.kind === 'chest' ? '#a9773f' : '#c98b6b', 4);
+    NH.Audio.ore();
+    NH.World.shake(0.05);
+    NH.Util.vibrate(15);
+    c.group.rotation.z = (Math.random() - 0.5) * 0.2;
+    if (c.hitsLeft <= 0){
+      c.alive = false;
+      c.group.visible = false;
+      c.respawnAt = NH.Game.elapsed + 60;
+      NH.FX.spawnSparks(pos, '#ffd166', 20, { speed: 3.5, up: 4, life: 0.6 });
+      NH.FX.spawnDebris(pos, '#a9773f', 8, { size: 1.2 });
+      if (Math.random() < 0.55){
+        NH.Loot.spawnResource('gold', pos.clone(), 'gold', 18);
+        NH.UI.toast('🪙 상자에서 골드가 나왔어요!', 'gold');
+      } else {
+        NH.Loot.spawnHeal(pos.clone());
+        NH.UI.toast('💗 회복 구슬이 나왔어요 (+15%)', 'good');
+      }
+    }
+  }
+};

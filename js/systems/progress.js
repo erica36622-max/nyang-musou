@@ -1,0 +1,688 @@
+/* ============================================================
+ * 냥이 무쌍 · 성장/경제/장비/특성/건물/퀘스트/세이브
+ * ============================================================ */
+window.NH = window.NH || {};
+
+NH.Progress = {
+  state: null,
+  WP: null,
+
+  defaults(){
+    const WP = NH_DATA.WEAPON;
+    const starter = { uid: NH.Util.uuid(), baseId: 'wood_sword', grade: 'NORMAL', level: 1, investedGold: 0, investedBlueStones: 0 };
+    const traits = [];
+    for (let i = 0; i < NH_DATA.TRAITS.SLOTS; i++){
+      const t = NH_DATA.TRAITS.roll(Math.random);
+      traits.push({ slotIndex: i, locked: false, rarity: t.rare, statType: t.stat, value: t.value });
+    }
+    return {
+      v: 2, level: 1, xp: 0, gold: 120, blue: 3, gems: 300, wood: 0, ore: 0,
+      stats: { atk:1, hp:1, aspd:1, crit:1, critDmg:1, lifesteal:1, speed:1, bag:1, magnet:1, gold:1 },
+      weapons: [starter], equipped: [starter.uid, null, null, null, null, null],
+      traits,
+      buildings: { forge:0, warehouse:0, altar:0 },
+      zoneMax: 1, bossKills: {}, bossReadyAt: {},
+      questIdx: 0, questProg: 0,
+      counters: { kill:0, wood:0, ore:0, settle:0, boss:0, merge:0, pull:0 },
+      dailies: { day: '', kill: 0, pull: 0, boss: 0, claimed: {} },
+      relics: [], pity: 0, pulls: 0, codex: [],
+      muted: false, autoHunt: true, dmgNumbers: true, shake: true, lowFx: false,
+      autoDisenchant: false, freePullDay: '', buffUntil: 0,
+      invincible: false, lastSave: Date.now(), statBulk: 1, seenIntro: false
+    };
+  },
+
+  init(){
+    this.WP = NH_DATA.WEAPON;
+    let s = NH.Save.read();
+    if (s) s = this.sanitize(s);
+    else s = this.defaults();
+    this.state = s;
+    this.applySettings();
+    const offline = this.offlineReward(s);
+    return offline;
+  },
+
+  sanitize(raw){
+    const d = this.defaults();
+    if (!raw || typeof raw !== 'object') return d;
+    const s = Object.assign({}, d, raw);
+    s.level = NH.Util.safeInt(raw.level, 1, 1, 9999);
+    s.xp = NH.Util.safeNum(raw.xp, 0);
+    s.gold = NH.Util.safeNum(raw.gold, 0);
+    s.blue = NH.Util.safeNum(raw.blue, 0);
+    s.gems = NH.Util.safeNum(raw.gems, 300);
+    s.wood = NH.Util.safeNum(raw.wood, 0);
+    s.ore = NH.Util.safeNum(raw.ore, 0);
+    s.pity = NH.Util.safeInt(raw.pity, 0, 0, 999);
+    s.pulls = NH.Util.safeInt(raw.pulls, 0, 0, 999999);
+    /* 스탯 */
+    s.stats = d.stats;
+    if (raw.stats && typeof raw.stats === 'object'){
+      for (const k in d.stats) s.stats[k] = NH.Util.safeInt(raw.stats[k], 1, 1, 500);
+    }
+    /* 무기 검증 */
+    const validGrades = NH_DATA.WEAPON.GRADES.map(g => g.id);
+    s.weapons = Array.isArray(raw.weapons) ? raw.weapons.filter(w => w && w.uid && NH_DATA.WEAPON.familyById(w.baseId)).map(w => ({
+      uid: String(w.uid), baseId: w.baseId,
+      grade: validGrades.indexOf(w.grade) >= 0 ? w.grade : 'NORMAL',
+      level: NH.Util.safeInt(w.level, 1, 1, 999),
+      investedGold: NH.Util.safeNum(w.investedGold, 0),
+      investedBlueStones: NH.Util.safeNum(w.investedBlueStones, 0)
+    })) : [];
+    if (!s.weapons.length) s.weapons = d.weapons;
+    s.equipped = Array.isArray(raw.equipped) ? raw.equipped.slice(0, 6).map(uid => {
+      return s.weapons.some(w => w.uid === uid) ? uid : null;
+    }) : [null, null, null, null, null, null];
+    while (s.equipped.length < 6) s.equipped.push(null);
+    /* 특성 */
+    s.traits = [];
+    for (let i = 0; i < NH_DATA.TRAITS.SLOTS; i++){
+      const t = (raw.traits && raw.traits[i]) || NH_DATA.TRAITS.roll(Math.random);
+      s.traits.push({
+        slotIndex: i, locked: !!t.locked,
+        rarity: t.rarity || t.rare || 'NORMAL',
+        statType: t.statType || t.stat || 'atk',
+        value: NH.Util.safeNum(t.value, 0.06)
+      });
+    }
+    s.buildings = { forge: 0, warehouse: 0, altar: 0 };
+    if (raw.buildings) for (const k in s.buildings) s.buildings[k] = NH.Util.safeInt(raw.buildings[k], 0, 0, 5);
+    s.bossKills = raw.bossKills && typeof raw.bossKills === 'object' ? raw.bossKills : {};
+    s.bossReadyAt = raw.bossReadyAt && typeof raw.bossReadyAt === 'object' ? raw.bossReadyAt : {};
+    s.zoneMax = NH.Util.safeInt(raw.zoneMax, 1, 1, 3);
+    s.questIdx = NH.Util.safeInt(raw.questIdx, 0, 0, NH_DATA.QUESTS.length - 1);
+    s.questProg = NH.Util.safeNum(raw.questProg, 0);
+    s.counters = Object.assign({}, d.counters, raw.counters || {});
+    for (const k in s.counters) s.counters[k] = NH.Util.safeNum(s.counters[k], 0);
+    s.dailies = Object.assign({}, d.dailies, raw.dailies || {});
+    s.relics = Array.isArray(raw.relics) ? raw.relics.filter(x => typeof x === 'string') : [];
+    s.codex = Array.isArray(raw.codex) ? raw.codex.filter(x => typeof x === 'string') : [];
+    return s;
+  },
+
+  offlineReward(s){
+    const now = Date.now();
+    const elapsed = Math.max(0, (now - (s.lastSave || now)) / 1000);
+    s.lastSave = now;
+    if (elapsed < 120) return null;
+    const mins = Math.min(240, elapsed / 60);
+    const gold = Math.floor(mins * 22);
+    const xp = Math.floor(mins * 16);
+    return { mins: Math.floor(mins), gold, xp };
+  },
+
+  applySettings(){
+    const s = this.state;
+    NH.FX.daeDamage = s.dmgNumbers !== false;
+    NH.World.shakeEnabled = s.shake !== false;
+    NH.Audio.muted = !!s.muted;
+    NH.Input.autoHunt = s.autoHunt !== false;
+  },
+
+  save(){
+    if (!this.state) return;
+    this.state.lastSave = Date.now();
+    NH.Save.write(this.state);
+  },
+
+  /* ================= 파생 능력치 ================= */
+  traitSum(stat){
+    let v = 0;
+    for (const t of this.state.traits) if (t.statType === stat) v += t.value;
+    return v;
+  },
+  relicEffect(key){
+    let v = 0;
+    for (const id of this.state.relics){
+      for (const zone in NH_DATA.RELICS){
+        const r = NH_DATA.RELICS[zone].find(x => x.id === id);
+        if (r && r.effect[key] != null) v += r.effect[key];
+      }
+    }
+    return v;
+  },
+  petActive(i){ return this.state.buildings.altar > i; },
+  petSum(key){
+    let v = 0;
+    for (let i = 0; i < NH_DATA.PETS.length; i++){
+      if (this.petActive(i)) v += NH_DATA.PETS[i][key] || 0;
+    }
+    return v;
+  },
+  codexBonus(){ return this.state.codex.length * 0.01; },
+  baseAtk(){ return 10 + 4 * (this.state.level - 1); },
+  attackPower(){
+    const base = this.baseAtk();
+    const mastery = 0.08 * (this.state.stats.atk - 1);
+    const traitAtk = this.traitSum('atk');
+    const global = 0.06 * this.state.buildings.forge + 0.05 * this.state.buildings.altar + this.codexBonus() + this.relicEffect('dmg');
+    return base * (1 + mastery + traitAtk + global);
+  },
+  maxHp(){
+    const s = this.state.stats.hp;
+    const base = (100 + 22 * (s - 1)) * (1 + 0.06 * (s - 1));
+    return Math.round(base * (1 + this.traitSum('hp') * 0 + this.relicEffect('hpPct') + this.traitSum('hp')));
+  },
+  aspdMul(){
+    const v = 1 + 0.04 * (this.state.stats.aspd - 1) + this.traitSum('aspd') + this.relicEffect('aspd') + this.petSum('atk') * 0.8;
+    return Math.min(3.2, v);
+  },
+  critChance(){
+    return Math.min(1, 0.05 + 0.02 * (this.state.stats.crit - 1) + this.traitSum('crit'));
+  },
+  critMult(){
+    return 1.6 + 0.08 * (this.state.stats.critDmg - 1) + this.traitSum('critDmg');
+  },
+  lifesteal(){
+    return Math.min(0.3, 0.01 * (this.state.stats.lifesteal - 1) + this.traitSum('lifesteal') + this.relicEffect('lifesteal'));
+  },
+  moveSpeedMul(){
+    const v = 1 + 0.03 * (this.state.stats.speed - 1) + this.traitSum('moveSpeed') + this.relicEffect('moveSpeed');
+    return Math.min(2.5, v);
+  },
+  bagCap(){
+    return Math.round(15 + 2 * (this.state.stats.bag - 1) + 4 * this.state.buildings.warehouse + this.traitSum('bag') + this.relicEffect('bag') + this.petSum('bag'));
+  },
+  magnetRange(){
+    return 3.2 + 0.4 * (this.state.stats.magnet - 1) + 0.6 * this.state.buildings.warehouse + this.traitSum('magnet') + this.relicEffect('magnet') + this.petSum('magnet');
+  },
+  goldMul(){ return 1 + 0.04 * (this.state.stats.gold - 1) + this.traitSum('gold'); },
+  xpMul(){
+    const buff = this.state.buffUntil && Date.now() / 1000 < this.state.buffUntil ? 2 : 1;
+    return (1 + this.traitSum('xp')) * buff;
+  },
+  doubleChance(){ return Math.min(0.75, 0.06 + this.traitSum('double') + this.relicEffect('double')); },
+  tripleChance(){ return Math.min(0.35, 0.02 + this.traitSum('double') * 0.3); },
+  damageReduction(){ return 0; },
+  dashCooldown(){ return 3.5 * (1 - Math.min(0.5, this.relicEffect('dashCd'))); },
+  weaponDps(w){ return this.WP.dps(w); },
+  cp(){
+    let wpn = 0;
+    for (const uid of this.state.equipped){
+      const w = this.weaponByUid(uid);
+      if (w) wpn += this.WP.dps(w);
+    }
+    return Math.round(wpn * 14 + this.attackPower() * 6 + this.maxHp() * 0.5 + this.critChance() * 200 + this.lifesteal() * 800);
+  },
+
+  rollDamage(w){
+    const crit = Math.random() < this.critChance();
+    const base = this.attackPower() * this.WP.damage(w);
+    const dmg = base * (crit ? this.critMult() : 1);
+    const r = Math.random();
+    let hits = 1;
+    const tri = this.tripleChance();
+    if (r < tri) hits = 3;
+    else if (r < tri + this.doubleChance()) hits = 2;
+    return { dmg, crit, hits };
+  },
+
+  /* ================= 재화 ================= */
+  addGold(v, silent){
+    this.state.gold += v;
+    if (!silent) NH.UI.updateWallet();
+    NH.UI.updateWallet();
+  },
+  addGems(v){ this.state.gems += v; NH.UI.updateWallet(); },
+  addBlue(v){ this.state.blue += v; NH.UI.updateWallet(); },
+  addXp(v){
+    const s = this.state;
+    s.xp += v;
+    let leveled = 0;
+    while (s.xp >= NH_DATA.CURVE.xpReq(s.level)){
+      s.xp -= NH_DATA.CURVE.xpReq(s.level);
+      s.level++;
+      leveled++;
+      if (leveled > 30) break;
+    }
+    if (leveled){
+      NH.Audio.levelUp();
+      NH.Hero.maxHp = this.maxHp();
+      NH.Hero.hp = Math.min(NH.Hero.maxHp, NH.Hero.hp + NH.Hero.maxHp * 0.35);
+      NH.Hero.levelUpFx();
+      NH.UI.toast('⭐ 레벨 업! Lv.' + s.level + '  (CP ' + NH.Util.fmt(this.cp()) + ')', 'gold');
+      NH.Progress.questEvent('level', leveled);
+    }
+    NH.UI.updateBars();
+    return leveled;
+  },
+  addResource(type, v){
+    const s = this.state;
+    if (type === 'wood'){ s.wood += v; s.counters.wood += v; this.questEvent('wood', v); }
+    else if (type === 'ore'){ s.ore += v; s.counters.ore += v; this.questEvent('ore', v); }
+    else s.gold += v;
+    NH.UI.updateWallet();
+  },
+
+  /* ================= 능력치 강화 ================= */
+  statCost(id, lv){
+    const def = NH_DATA.STATS.find(s => s.id === id);
+    const base = def.base;
+    return NH_DATA.CURVE.statCost(base, lv);
+  },
+  buyStat(id, times, maxMode){
+    const s = this.state;
+    const def = NH_DATA.STATS.find(x => x.id === id);
+    let count = 0, spent = 0;
+    const limit = maxMode ? 500 : (times || 1);
+    for (let i = 0; i < limit; i++){
+      const lv = s.stats[id];
+      if (lv >= def.cap) break;
+      const cost = this.statCost(id, lv);
+      if (s.gold < cost) break;
+      s.gold -= cost; spent += cost;
+      s.stats[id] = lv + 1;
+      count++;
+    }
+    if (count > 0){
+      NH.Hero.maxHp = this.maxHp();
+      NH.Audio.buy();
+      NH.UI.toast('⚔️ ' + def.name + ' +' + count + '  (CP ' + NH.Util.fmt(this.cp()) + ')', 'good');
+      NH.UI.updateWallet(); NH.UI.updateBars();
+      this.save();
+    } else {
+      NH.Audio.error();
+      NH.UI.toast('골드가 부족합니다', 'warn');
+    }
+    return count;
+  },
+
+  /* ================= 무기 ================= */
+  weaponByUid(uid){ return this.state.weapons.find(w => w.uid === uid) || null; },
+  equippedWeapons(){ return this.state.equipped.map(uid => this.weaponByUid(uid)).filter(Boolean); },
+  ownedFamilies(){ return this.state.weapons.map(w => w.baseId); },
+
+  addWeapon(baseId, grade, silent){
+    const w = { uid: NH.Util.uuid(), baseId, grade, level: 1, investedGold: 0, investedBlueStones: 0 };
+    this.state.weapons.push(w);
+    /* 신규 도감 보너스 */
+    if (this.state.codex.indexOf(baseId) < 0){
+      this.state.codex.push(baseId);
+      if (!silent) NH.UI.toast('📖 도감 등록! ' + this.WP.familyById(baseId).name + ' → 공격력 +1% (영구)', 'gold');
+    }
+    /* 빈 슬롯 자동 장착: 빈 칸이 있고, 기존 최약체보다 강할 때만 */
+    const slot = this.state.equipped.indexOf(null);
+    const equipped = this.equippedWeapons();
+    let weakest = null;
+    for (const e of equipped) if (!weakest || this.WP.dps(e) < this.WP.dps(weakest)) weakest = e;
+    if (slot >= 0 && equipped.length < 2){
+      this.state.equipped[slot] = w.uid;
+      NH.Hero.refreshWeapons(true);
+    }
+    return w;
+  },
+
+  equipWeapon(uid, slot){
+    const w = this.weaponByUid(uid);
+    if (!w) return false;
+    const s = this.state;
+    const target = slot == null ? -1 : slot;
+    if (target >= 0){
+      /* 같은 무기가 다른 슬롯에 있으면 교환 */
+      const other = s.equipped.indexOf(uid);
+      if (other >= 0 && other !== target) s.equipped[other] = s.equipped[target];
+      s.equipped[target] = uid;
+    } else {
+      const empty = s.equipped.indexOf(null);
+      if (empty < 0) { NH.UI.toast('슬롯이 가득 찼어요. 하나를 해제하세요', 'warn'); return false; }
+      s.equipped[empty] = uid;
+    }
+    const before = this.cp();
+    NH.Hero.refreshWeapons(true);
+    NH.Hero.maxHp = this.maxHp();
+    NH.UI.toast('🗡️ ' + this.WP.displayName(w) + ' 장착  (CP ' + NH.Util.fmt(before) + ' → ' + NH.Util.fmt(this.cp()) + ')', 'good');
+    NH.UI.updateAll();
+    this.save();
+    return true;
+  },
+  unequipSlot(slot){
+    const s = this.state;
+    if (s.equipped.filter(Boolean).length <= 1){
+      NH.UI.toast('최소 1개 무기는 장착해야 해요', 'warn');
+      return false;
+    }
+    s.equipped[slot] = null;
+    NH.Hero.refreshWeapons(true);
+    NH.UI.updateAll();
+    this.save();
+    return true;
+  },
+  autoEquip(){
+    const s = this.state;
+    const sorted = s.weapons.slice().sort((a, b) => this.WP.dps(b) - this.WP.dps(a));
+    s.equipped = [null, null, null, null, null, null];
+    sorted.slice(0, 6).forEach((w, i) => { s.equipped[i] = w.uid; });
+    NH.Hero.refreshWeapons(true);
+    NH.Audio.buy();
+    NH.UI.toast('✨ 최적 장착 완료!  CP ' + NH.Util.fmt(this.cp()), 'gold');
+    NH.UI.updateAll();
+    this.save();
+  },
+  upgradeWeapon(uid){
+    const w = this.weaponByUid(uid);
+    if (!w) return;
+    const cost = this.WP.upgradeCost(w);
+    if (this.state.gold < cost.gold || this.state.blue < cost.blue){
+      NH.Audio.error(); NH.UI.toast('골드/강화석이 부족합니다', 'warn'); return;
+    }
+    this.state.gold -= cost.gold;
+    this.state.blue -= cost.blue;
+    w.level++;
+    w.investedGold += cost.gold;
+    w.investedBlueStones += cost.blue;
+    NH.Hero.refreshWeapons(true);
+    NH.Audio.buy();
+    NH.UI.toast('🗡️ ' + this.WP.displayName(w) + ' Lv.' + w.level + '  (CP ' + NH.Util.fmt(this.cp()) + ')', 'good');
+    NH.UI.updateAll();
+    this.save();
+  },
+  /* 무손실 분해: Lv.1 + 100% 재화 환급 */
+  downgradeWeapon(uid){
+    const w = this.weaponByUid(uid);
+    if (!w) return;
+    const gold = Math.floor(w.investedGold), blue = Math.floor(w.investedBlueStones);
+    w.level = 1; w.investedGold = 0; w.investedBlueStones = 0;
+    this.state.gold += gold; this.state.blue += blue;
+    NH.Hero.refreshWeapons(true);
+    NH.Audio.buy();
+    NH.UI.toast('♻️ 분해 완료: Lv.1로 초기화 · 🪙+' + gold + ' 🔷+' + blue + ' 100% 환급', 'good');
+    NH.UI.updateAll();
+    this.save();
+  },
+  disenchantWeapon(uid){
+    const w = this.weaponByUid(uid);
+    if (!w) return;
+    if (this.state.equipped.indexOf(uid) >= 0){
+      NH.UI.toast('장착 중인 무기는 분해할 수 없어요', 'warn'); return;
+    }
+    if (this.state.weapons.filter(x => x.uid !== uid).length < 1){
+      NH.UI.toast('마지막 무기는 분해할 수 없어요', 'warn'); return;
+    }
+    const refund = Math.floor(30 * (1 + this.WP.GRADES.findIndex(g => g.id === w.grade) * 0.6) + w.investedGold);
+    this.state.weapons = this.state.weapons.filter(x => x.uid !== uid);
+    this.state.gold += refund;
+    NH.UI.toast('🗑️ 분해: 🪙+' + refund, 'good');
+    NH.UI.updateAll(); this.save();
+  },
+  /* 3개 합성 → 다음 등급 */
+  mergeCandidates(){
+    const groups = {};
+    for (const w of this.state.weapons){
+      if (this.state.equipped.indexOf(w.uid) >= 0) continue;
+      const key = w.baseId + '|' + w.grade;
+      (groups[key] = groups[key] || []).push(w);
+    }
+    const out = [];
+    for (const k in groups){
+      if (groups[k].length >= this.WP.MERGE_COUNT){
+        const arr = groups[k];
+        const gi = this.WP.GRADES.findIndex(g => g.id === arr[0].grade);
+        if (gi >= this.WP.GRADES.length - 1) continue;
+        out.push({ baseId: arr[0].baseId, grade: arr[0].grade, from: gi, to: this.WP.GRADES[gi + 1].id, items: arr });
+      }
+    }
+    return out;
+  },
+  mergeAll(){
+    let merged = 0, results = [];
+    let guard = 0;
+    while (guard++ < 30){
+      const cands = this.mergeCandidates();
+      if (!cands.length) break;
+      const c = cands[0];
+      const take = c.items.slice(0, 3);
+      const uids = take.map(t => t.uid);
+      this.state.weapons = this.state.weapons.filter(w => uids.indexOf(w.uid) < 0);
+      const gold = take.reduce((a, b) => a + b.investedGold, 0);
+      const blue = take.reduce((a, b) => a + b.investedBlueStones, 0);
+      const nw = { uid: NH.Util.uuid(), baseId: c.baseId, grade: c.to, level: 1, investedGold: gold, investedBlueStones: blue };
+      this.state.weapons.push(nw);
+      results.push(nw);
+      merged++;
+      this.state.counters.merge++;
+      this.questEvent('merge', 1);
+    }
+    if (merged){
+      NH.Hero.refreshWeapons();
+      NH.Audio.levelUp();
+      NH.UI.toast('🔮 합성 성공 ×' + merged + ' → ' + results.map(r => this.WP.displayName(r)).join(', '), 'gold');
+      NH.UI.updateAll(); this.save();
+    } else {
+      NH.Audio.error(); NH.UI.toast('합성할 3개 세트가 없어요 (장착 무기는 제외)', 'warn');
+    }
+    return merged;
+  },
+
+  /* ================= 가챠 (천장 70) ================= */
+  pull(n){
+    const s = this.state;
+    const G = NH_DATA.GACHA;
+    const isFree = n === 1 && s.freePullDay !== this.todayKey();
+    const cost = n === 10 ? G.COST10 : G.COST1;
+    if (!isFree && s.gems < cost){
+      NH.Audio.error();
+      NH.UI.toast('보석이 부족합니다 (필요 💎' + cost + ')', 'warn');
+      return null;
+    }
+    if (isFree) s.freePullDay = this.todayKey();
+    else s.gems -= cost;
+    const results = [];
+    for (let i = 0; i < n; i++){
+      s.pulls++;
+      s.pity++;
+      s.counters.pull++;
+      let grade;
+      if (s.pity >= G.PITY){
+        const pool = [this.WP.GRADES[4], this.WP.GRADES[5], this.WP.GRADES[6], this.WP.GRADES[7]];
+        grade = NH.Util.weighted(pool.map(g => ({ g, w: g.weight + 5 }))).g.id;
+        s.pity = 0;
+      } else {
+        grade = NH.Util.weighted(this.WP.GRADES.map(g => ({ g, w: g.weight }))).g.id;
+        if (grade === 'LEGENDARY' || grade === 'ANCIENT' || grade === 'MYTHIC' || grade === 'EXOTIC') s.pity = 0;
+      }
+      const fam = NH.Util.pick(this.WP.FAMILIES.filter(f => !f.starter));
+      const w = this.addWeapon(fam.id, grade, true);
+      w.isNew = s.codex.indexOf(fam.id) < 0;
+      results.push(w);
+    }
+    NH.Progress.questEvent('pull', n);
+    NH.Progress.dailyEvent('pull', n);
+    NH.Hero.refreshWeapons(true);
+    NH.UI.updateWallet(); NH.UI.updateAll();
+    this.save();
+    return results;
+  },
+  todayKey(){
+    const d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  },
+
+  /* ================= 특성 ================= */
+  rerollTraits(){
+    const s = this.state;
+    const cost = NH_DATA.TRAITS.REROLL_COST;
+    if (s.blue < cost){ NH.Audio.error(); NH.UI.toast('푸른 강화석이 부족합니다 (필요 🔷' + cost + ')', 'warn'); return; }
+    s.blue -= cost;
+    for (let i = 0; i < s.traits.length; i++){
+      if (s.traits[i].locked) continue;
+      const t = NH_DATA.TRAITS.roll(Math.random);
+      s.traits[i] = { slotIndex: i, locked: false, rarity: t.rare, statType: t.stat, value: t.value };
+    }
+    NH.Audio.buy();
+    NH.Hero.maxHp = this.maxHp();
+    NH.UI.toast('✨ 특성 리롤 완료', 'good');
+    NH.UI.updateAll(); this.save();
+  },
+  toggleTraitLock(i){
+    const t = this.state.traits[i];
+    if (!t) return;
+    t.locked = !t.locked;
+    NH.Audio.ui();
+    NH.UI.updateAll(); this.save();
+  },
+
+  /* ================= 건물 ================= */
+  buildingCost(id){
+    const def = NH_DATA.BUILDINGS.find(b => b.id === id);
+    const lv = this.state.buildings[id];
+    if (lv >= def.max) return null;
+    return def.costs[lv];
+  },
+  build(id){
+    const s = this.state;
+    const def = NH_DATA.BUILDINGS.find(b => b.id === id);
+    const cost = this.buildingCost(id);
+    if (!cost){ NH.Audio.error(); return; }
+    if (s.wood < cost.wood || s.ore < (cost.ore || 0)){
+      NH.Audio.error();
+      NH.UI.toast('재료 부족: 🪵' + cost.wood + (cost.ore ? ' 🪨' + cost.ore : ''), 'warn');
+      return;
+    }
+    s.wood -= cost.wood; s.ore -= (cost.ore || 0);
+    s.buildings[id]++;
+    NH.World.refreshBuilding(id, s.buildings[id]);
+    NH.Audio.levelUp();
+    NH.World.shake(0.12);
+    NH.Hero.maxHp = this.maxHp();
+    NH.UI.toast('🏗️ ' + def.name + ' Lv.' + s.buildings[id] + ' 완성! ' + def.effect, 'gold');
+    this.questEvent('build', 1);
+    NH.UI.updateAll(); this.save();
+  },
+  builtCount(){ return Object.values(this.state.buildings).filter(v => v > 0).length; },
+  autoDisenchantNew(){
+    if (!this.state.autoDisenchant) return;
+    const s = this.state;
+    const keep = s.weapons.filter(w => s.equipped.indexOf(w.uid) >= 0 || (w.grade !== 'NORMAL' && w.grade !== 'FINE'));
+    const removed = s.weapons.filter(w => keep.indexOf(w) < 0);
+    if (!removed.length) return;
+    let gold = 0;
+    for (const w of removed) gold += Math.floor(30 * (1 + this.WP.GRADES.findIndex(g => g.id === w.grade) * 0.6) + w.investedGold);
+    s.weapons = keep;
+    s.gold += gold;
+    if (gold) NH.UI.toast('🗑️ 자동 분해: 일반/고급 무기 → 🪙+' + gold, 'good');
+  },
+
+  /* ================= 퀘스트 ================= */
+  quest(){ return NH_DATA.QUESTS[this.state.questIdx] || null; },
+  questEvent(type, amount){
+    const q = this.quest();
+    if (!q) return;
+    const s = this.state;
+    let changed = false;
+    if (type === 'boss'){
+      if (q.type === 'boss' && q.target === amount){ s.questProg = 1; changed = true; }
+    } else if (type === 'build'){
+      if (q.type === 'build'){ s.questProg = this.builtCount(); changed = true; }
+    } else if (q.type === type){
+      s.questProg += amount; changed = true;
+    }
+    if (changed){
+      this.checkQuest();
+      NH.UI.updateQuest();
+    }
+  },
+  checkQuest(){
+    const q = this.quest();
+    if (!q) return;
+    const s = this.state;
+    if (s.questProg >= q.target){
+      /* 보상 */
+      if (q.reward.gold) this.addGold(q.reward.gold);
+      if (q.reward.gems) this.addGems(q.reward.gems);
+      if (q.reward.blue) this.addBlue(q.reward.blue);
+      if (q.reward.wood) this.addResource('wood', q.reward.wood);
+      NH.Audio.levelUp();
+      NH.UI.toast('🎯 퀘스트 완료! ' + q.text + ' → ' + this.rewardText(q.reward), 'gold');
+      s.questIdx = Math.min(NH_DATA.QUESTS.length - 1, s.questIdx + 1);
+      s.questProg = 0;
+      if (s.questIdx === NH_DATA.QUESTS.length - 1 && s.questProg >= q.target){
+        /* 마지막 퀘스트 완료 처리 */
+      }
+      NH.UI.updateQuest();
+      NH.UI.updateAll();
+      this.save();
+    }
+  },
+  rewardText(r){
+    const parts = [];
+    if (r.gold) parts.push('🪙' + r.gold);
+    if (r.gems) parts.push('💎' + r.gems);
+    if (r.blue) parts.push('🔷' + r.blue);
+    if (r.wood) parts.push('🪵' + r.wood);
+    return parts.join(' ');
+  },
+
+  /* ================= 일일 미션 ================= */
+  dailyEvent(type, n){
+    const s = this.state;
+    const today = this.todayKey();
+    if (s.dailies.day !== today){ s.dailies = { day: today, kill: 0, pull: 0, boss: 0, claimed: {} }; }
+    if (s.dailies[type] != null) s.dailies[type] += n;
+  },
+  claimDaily(id){
+    const s = this.state;
+    const today = this.todayKey();
+    if (s.dailies.day !== today){ s.dailies = { day: today, kill: 0, pull: 0, boss: 0, claimed: {} }; }
+    const d = NH_DATA.DAILY.find(x => x.id === id);
+    if (!d || s.dailies.claimed[id]) return;
+    const map = { d_kill: 'kill', d_pull: 'pull', d_boss: 'boss' };
+    if ((s.dailies[map[id]] || 0) < d.target){ NH.Audio.error(); return; }
+    s.dailies.claimed[id] = true;
+    this.addGems(d.gems);
+    NH.Audio.buy();
+    NH.UI.toast('🎁 일일 미션 보상 💎+' + d.gems, 'gold');
+    NH.UI.updateAll(); this.save();
+  },
+
+  /* ================= 구역 ================= */
+  unlockZone(zone){
+    const s = this.state;
+    if (zone > s.zoneMax){
+      s.zoneMax = zone;
+      NH.World.setBarrierOpen(zone, true);
+      NH.UI.toast('🔓 ' + NH_DATA.ZONES[zone - 1].name + ' 해금!', 'gold');
+    }
+  },
+  bossReady(zone){
+    const t = this.state.bossReadyAt[zone];
+    if (!t) return true;
+    return NH.Game.elapsed >= t;
+  },
+  bossRemain(zone){
+    const t = this.state.bossReadyAt[zone];
+    if (!t) return 0;
+    return Math.max(0, t - NH.Game.elapsed);
+  },
+  applyRelic(id){
+    this.state.relics.push(id);
+    NH.Hero.maxHp = this.maxHp();
+    NH.Audio.levelUp();
+    NH.UI.toast('💠 유물 획득: ' + id, 'gold');
+    NH.UI.updateAll(); this.save();
+  },
+
+  /* ================= 세이브 코드 ================= */
+  exportCode(){
+    try {
+      const json = JSON.stringify(this.state);
+      return btoa(unescape(encodeURIComponent(json)));
+    } catch (e){ return ''; }
+  },
+  importCode(code){
+    try {
+      const json = decodeURIComponent(escape(atob(code.trim())));
+      const raw = JSON.parse(json);
+      this.state = this.sanitize(raw);
+      this.applySettings();
+      this.save();
+      return true;
+    } catch (e){ return false; }
+  },
+  reset(){
+    NH.Save.clear();
+    this.state = this.defaults();
+    this.applySettings();
+    this.save();
+  }
+};

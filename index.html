@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d0e21">
+<title>🐱 냥이 무쌍</title>
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/extra.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage"></div>
+  <div id="vignette"></div>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hero-status">
+        <button class="lv-badge" id="lvBadge" aria-label="레벨"><span id="lvNum">1</span></button>
+        <div class="bars">
+          <div class="bar hp"><i id="hpFill"></i><span id="hpText">100 / 100</span></div>
+          <div class="bar xp"><i id="xpFill"></i><span id="xpText">0 / 100</span></div>
+        </div>
+      </div>
+      <div class="wallet">
+        <div class="coin gem"><b>💎</b><span id="gemVal">0</span></div>
+        <div class="coin gold"><b>🪙</b><span id="goldVal">0</span></div>
+        <button class="icon-btn" id="settingsBtn" aria-label="설정">⚙️</button>
+        <button class="icon-btn" id="muteBtn" aria-label="소리">🔊</button>
+      </div>
+    </div>
+
+    <div class="hud-sub">
+      <div class="chip zone" id="zoneChip">1구역 · 초원 숲</div>
+      <div class="chip bag" id="bagChip">
+        <span class="bag-ico">🎒</span>
+        <span id="bagText">0 / 20</span>
+        <svg class="bag-ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="bg"/><circle id="bagRing" cx="18" cy="18" r="15" class="fg"/></svg>
+      </div>
+    </div>
+
+    <div class="chip boss-timer hidden" id="bossTimer">👑 <span id="bossTimerText">1:30</span></div>
+
+    <div class="quest-pill" id="questPill">
+      <span class="q-ico">🎯</span>
+      <span class="q-text" id="questText">슬라임 15마리 처치</span>
+      <span class="q-num" id="questNum">0/15</span>
+    </div>
+
+    <div class="boss-bar hidden" id="bossBar">
+      <div class="boss-name"><span id="bossName">왕관 슬라임</span><em>BOSS</em></div>
+      <div class="boss-track"><i id="bossFill"></i></div>
+    </div>
+
+    <div id="floaters"></div>
+    <div id="hint" class="hint hidden"></div>
+  </div>
+
+  <!-- minimap -->
+  <div id="minimapWrap">
+    <canvas id="minimap" width="240" height="240"></canvas>
+    <span class="mm-label">N</span>
+  </div>
+  <div id="arrows"></div>
+
+  <!-- ================= CONTROLS ================= -->
+  <div id="joyZone">
+    <div id="joy" class="joy hidden"><div class="joy-ring"></div><div class="joy-knob"></div></div>
+  </div>
+
+  <button id="ultBtn" class="ult-btn" aria-label="궁극기">
+    <svg viewBox="0 0 100 100" class="ult-sweep"><circle cx="50" cy="50" r="44" id="ultArc"/></svg>
+    <span class="ult-ico">💥</span>
+    <span class="ult-label">궁극기</span>
+  </button>
+
+  <button id="dashBtn" class="dash-btn" aria-label="대시">
+    <svg viewBox="0 0 100 100" class="dash-sweep"><circle cx="50" cy="50" r="44" id="dashArc"/></svg>
+    <span class="dash-ico">💨</span>
+    <span class="dash-label">대시</span>
+  </button>
+
+  <button id="autoBtn" class="auto-btn on" aria-label="자동 사냥">
+    <span class="dot"></span><span>자동사냥 <b id="autoState">ON</b></span>
+  </button>
+
+  <div id="nav">
+    <button class="nav-btn" data-panel="stats"><span>⚔️</span><em>성장</em><i class="reddot hidden"></i></button>
+    <button class="nav-btn" data-panel="weapons"><span>🗡️</span><em>무기</em><i class="reddot hidden"></i></button>
+    <button class="nav-btn" data-panel="traits"><span>✨</span><em>특성</em><i class="reddot hidden"></i></button>
+    <button class="nav-btn" data-panel="build"><span>🏗️</span><em>건설</em><i class="reddot hidden"></i></button>
+    <button class="nav-btn" data-panel="shop"><span>🛒</span><em>상점</em><i class="reddot hidden"></i></button>
+  </div>
+
+  <!-- ================= PANEL ================= -->
+  <div id="sheet" class="sheet hidden">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">성장</h2>
+      <div class="sheet-wallet">
+        <span>🪙 <b id="sheetGold">0</b></span>
+        <span>🔷 <b id="sheetStone">0</b></span>
+        <span>🪵 <b id="sheetWood">0</b></span>
+        <span>🪨 <b id="sheetOre">0</b></span>
+        <span>💎 <b id="sheetGem">0</b></span>
+      </div>
+      <button id="sheetClose" class="close-btn">✕</button>
+    </div>
+    <div id="sheetBody" class="sheet-body"></div>
+  </div>
+
+  <!-- ================= MODAL ================= -->
+  <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
+
+  <div id="toastWrap"></div>
+
+  <!-- ================= CHEAT ================= -->
+  <div id="cheat" class="cheat hidden">
+    <div class="cheat-head"><b>🛠 테스트 치트</b><button id="cheatClose">✕</button></div>
+    <div class="cheat-grid">
+      <button data-cheat="gold">🪙 +100K 골드</button>
+      <button data-cheat="gems">💎 +500 보석</button>
+      <button data-cheat="stones">🔷 +200 강화석</button>
+      <button data-cheat="wood">🪵 +300 목재</button>
+      <button data-cheat="ore">🪨 +200 광석</button>
+      <button data-cheat="level">⭐ 레벨 +10</button>
+      <button data-cheat="boss">👑 보스 즉시 소환</button>
+      <button data-cheat="invincible">🛡 무적: OFF</button>
+      <button data-cheat="bag">🎒 가방 가득 채우기</button>
+      <button data-cheat="reset">🗑 세이브 초기화</button>
+    </div>
+    <div class="cheat-note">Lv 배지 5회 연속 탭 또는 F9</div>
+  </div>
+
+  <!-- ================= TITLE ================= -->
+  <div id="title" class="title-screen">
+    <div class="title-glow"></div>
+    <div class="title-logo">
+      <div class="logo-cat">🐱</div>
+      <h1>냥이 무쌍</h1>
+      <p class="sub">CAT SLASH RPG · 별빛 초원의 고양이 기사</p>
+      <div class="title-badges">
+        <span>3D 자동사냥</span><span>6무기 동시 공격</span><span>전리품 정산</span><span>무기 뽑기</span>
+      </div>
+    </div>
+    <div class="title-actions">
+      <button id="startBtn" class="cta">모험 시작</button>
+      <button id="resetBtn" class="ghost-btn">새로 시작</button>
+    </div>
+    <div class="title-foot">드래그 이동 · 자동 공격 · 마을에서 정산</div>
+  </div>
+
+  <div id="loading" class="loading">고양이 기사를 부리는 중… <span>🐾</span></div>
+</div>
+
+<script src="assets/js/three.min.js"></script>
+<script src="js/data/weapons.js"></script>
+<script src="js/data/enemies.js"></script>
+<script src="js/data/content.js"></script>
+<script src="js/core/util.js"></script>
+<script src="js/core/audio.js"></script>
+<script src="js/core/fx.js"></script>
+<script src="js/art/parts.js"></script>
+<script src="js/art/cat.js"></script>
+<script src="js/art/monsters.js"></script>
+<script src="js/art/props.js"></script>
+<script src="js/world/world.js"></script>
+<script src="js/systems/hero.js"></script>
+<script src="js/systems/enemies.js"></script>
+<script src="js/systems/loot.js"></script>
+<script src="js/systems/progress.js"></script>
+<script src="js/ui/ui.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

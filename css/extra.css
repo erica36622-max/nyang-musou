@@ -1,0 +1,176 @@
+/* ============ 냥이 무쌍 · 추가 UI (2차) ============ */
+/* 비네팅 */
+#vignette{position:absolute;inset:0;pointer-events:none;z-index:15;opacity:0;transition:opacity .35s;
+  box-shadow:inset 0 0 60px 18px rgba(255,40,80,.55), inset 0 0 140px 40px rgba(180,0,40,.35)}
+#vignette.on{opacity:1;animation:vigPulse 1.1s ease-in-out infinite}
+@keyframes vigPulse{0%,100%{opacity:.45}50%{opacity:1}}
+
+/* 미니맵 */
+#minimapWrap{position:absolute;right:10px;top:calc(var(--safe-t) + 92px);width:120px;height:120px;z-index:22;
+  border-radius:50%;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.12)}
+#minimap{width:120px;height:120px;display:block;border-radius:50%}
+#minimapWrap .mm-label{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:8px;font-weight:900;
+  color:rgba(255,255,255,.6);letter-spacing:1px}
+
+/* 오프스크린 화살표 */
+#arrows{position:absolute;inset:0;pointer-events:none;z-index:18}
+.oarrow{position:absolute;width:86px;height:30px;border:1.5px solid #fff;border-radius:15px;
+  background:rgba(8,10,24,.72);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.oarrow span{font-size:10px;font-weight:900;white-space:nowrap;letter-spacing:.2px}
+
+/* 궁극기 버튼 */
+.ult-btn{position:absolute;left:14px;bottom:calc(var(--nav-h) + var(--safe-b) + 82px);width:66px;height:66px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.45);z-index:30;display:grid;place-items:center;padding:0;line-height:1;
+  background:radial-gradient(circle at 34% 28%,#5b6bd8,#2b2570 60%,#1a1748);
+  color:#fff;box-shadow:0 8px 22px rgba(40,30,120,.5),inset 0 2px 0 rgba(255,255,255,.3);transition:transform .08s}
+.ult-btn:active{transform:scale(.93)}
+.ult-btn .ult-ico{font-size:22px}
+.ult-btn .ult-label{position:absolute;bottom:8px;font-size:8.5px;font-weight:900;letter-spacing:.4px;opacity:.85}
+.ult-sweep{position:absolute;inset:0;transform:rotate(-90deg);opacity:.8}
+.ult-sweep circle{fill:none;stroke:rgba(160,200,255,.85);stroke-width:5;stroke-linecap:round;stroke-dasharray:276;stroke-dashoffset:276}
+.ult-btn.ready{border-color:#ffd166;box-shadow:0 0 26px rgba(255,209,102,.75),0 8px 22px rgba(40,30,120,.5);
+  animation:ultReady 1.1s ease-in-out infinite}
+.ult-btn.ready .ult-sweep circle{stroke:#ffd166}
+@keyframes ultReady{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+
+/* Red Dot */
+.nav-btn{position:relative}
+.nav-btn .reddot{position:absolute;top:5px;right:12px;width:7px;height:7px;border-radius:50%;background:#ff3b5c;
+  box-shadow:0 0 7px #ff3b5c;animation:redPulse 1.4s infinite}
+@keyframes redPulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* 장비 슬롯 */
+.slot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.slot{position:relative;aspect-ratio:1.45;border-radius:12px;border:1.5px dashed rgba(255,255,255,.18);
+  background:rgba(255,255,255,.04);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#8b96c4}
+.slot.filled{border-style:solid;background:radial-gradient(circle at 40% 30%,rgba(255,255,255,.12),rgba(255,255,255,.03))}
+.slot .sic{font-size:20px;line-height:1}
+.slot em{font-style:normal;font-size:8.5px;font-weight:900;color:#cfd7ff}
+.slot.empty .sic{font-size:16px;opacity:.6}
+
+.btn-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0 10px}
+.mini-btn{height:36px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);
+  color:#dfe4ff;font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:3px;
+  border-bottom:3px solid rgba(0,0,0,.35)}
+.mini-btn:active{transform:translateY(2px) scale(.98)}
+.mini-btn.on{border-color:rgba(95,240,198,.55);color:#bfffe9;background:rgba(40,120,100,.35)}
+.mini-btn.glow{border-color:rgba(255,209,102,.7);color:#ffe9b0;box-shadow:0 0 12px rgba(255,209,102,.3)}
+
+/* 인벤토리 그리드 */
+.inv-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:6px;border-radius:14px;
+  background:radial-gradient(circle at 50% 0%,rgba(120,110,220,.18),rgba(0,0,0,.25) 70%)}
+.inv{position:relative;aspect-ratio:1;border-radius:10px;border:1.5px solid rgba(255,255,255,.12);
+  background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.10),rgba(255,255,255,.02));
+  display:flex;align-items:center;justify-content:center;padding:0}
+.inv:active{transform:scale(.95)}
+.inv .invic{font-size:17px;line-height:1}
+.inv .invg{position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:0 0 9px 9px;opacity:.9}
+.inv em{position:absolute;bottom:4px;right:4px;font-style:normal;font-size:7.5px;font-weight:900;color:#dfe4ff}
+.inv .eqbadge{position:absolute;top:2px;right:3px;font-style:normal;font-size:8px;font-weight:900;color:#0a2c22;
+  background:#5ff0c6;border-radius:4px;padding:0 3px;line-height:1.3}
+
+/* 영웅 카드 */
+.hero-card{display:flex;align-items:center;gap:10px;padding:11px;border-radius:16px;margin-bottom:6px;
+  background:linear-gradient(100deg,rgba(94,74,190,.35),rgba(255,255,255,.03));border:1px solid rgba(167,148,255,.3)}
+.hero-card .hc-emoji{font-size:34px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+.hero-card .hc-info b{display:block;font-size:13px;font-weight:900}
+.hero-card .hc-info span{display:block;font-size:10.5px;color:#a8f0d8;font-weight:800;margin-top:2px}
+.hero-card .hc-info small{display:block;font-size:9.5px;color:#9aa2c8;margin-top:3px;line-height:1.4}
+
+/* 무기 상세 */
+.wd-head{display:flex;align-items:center;gap:11px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:8px}
+.wd-head .wd-ico{width:54px;height:54px;border-radius:15px;display:grid;place-items:center;font-size:28px;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.2),rgba(255,255,255,.04));border:2px solid var(--gc,#666)}
+.wd-head h2{font-size:17px}
+.wd-head .wd-sub{font-size:10.5px;font-weight:900;margin-top:2px}
+.wd-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.wd-stats div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:7px 8px}
+.wd-stats small{display:block;font-size:9px;color:#9aa2c8;font-weight:700}
+.wd-stats b{display:block;font-size:14px;margin-top:1px}
+.cmp{font-size:11px;font-weight:900;text-align:center;padding:6px;border-radius:10px;margin-bottom:8px}
+.cmp.up{color:#8ef5c4;background:rgba(40,180,120,.16);border:1px solid rgba(95,240,198,.35)}
+.cmp.down{color:#ff9fb0;background:rgba(180,40,70,.16);border:1px solid rgba(255,120,150,.35)}
+
+/* 가챠 카드 이니셜 */
+.gres .g i{position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:0 0 11px 11px}
+.gres .g span{font-size:22px}
+
+/* 세이브 코드 */
+.code-area{width:100%;height:70px;border-radius:10px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.12);
+  color:#9fb0e0;font-size:9px;font-family:'JetBrains Mono',monospace;padding:7px;resize:none;word-break:break-all}
+
+/* 사망 카운트 */
+.death-count{font-family:Jua;font-size:46px;text-align:center;color:#ffd166;margin:6px 0 10px;
+  text-shadow:0 4px 18px rgba(255,180,60,.5)}
+
+/* 보스 타이머 칩 */
+.chip.boss-timer{position:absolute;left:10px;top:calc(var(--safe-t) + 90px);font-size:10px;color:#ffd9e4}
+.chip.boss-timer span{color:#ffb3c6;font-weight:900}
+
+/* 치트 */
+.cheat{position:absolute;left:8px;top:calc(var(--safe-t) + 8px);width:250px;z-index:85;border-radius:14px;
+  background:rgba(10,12,26,.94);border:1px solid rgba(255,209,102,.35);padding:8px;box-shadow:0 12px 40px rgba(0,0,0,.7)}
+.cheat-head{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#ffe9b0;margin-bottom:6px}
+.cheat-head button{width:24px;height:24px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff}
+.cheat-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.cheat-grid button{height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);
+  color:#e6ebff;font-size:9.5px;font-weight:800;padding:0 3px}
+.cheat-grid button:active{transform:scale(.97)}
+.cheat-note{font-size:8.5px;color:#8b96c4;margin-top:6px;text-align:center}
+
+/* 안전 재시작 */
+.restart-overlay{position:fixed;inset:0;z-index:999;background:rgba(4,5,16,.9);display:grid;place-items:center;padding:24px}
+.restart-overlay .ro-card{background:#20244a;border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:20px;max-width:320px;text-align:center}
+.restart-overlay h2{font-size:16px;margin:0 0 6px}
+.restart-overlay p{font-size:10.5px;color:#9aa2c8;word-break:break-all}
+.restart-overlay button{margin-top:10px;height:42px;width:100%;border-radius:12px;border:0;font-weight:900;
+  background:linear-gradient(180deg,#ffe9a8,#ffc24d);color:#3a1a06}
+
+/* 퀘스트 pill 위치 조정 (미니맵 자리) */
+.quest-pill{left:10px;transform:none;max-width:calc(100% - 146px);top:calc(var(--safe-t) + 122px)}
+.chip.boss-timer{top:calc(var(--safe-t) + 90px)}
+.hud-sub{top:calc(var(--safe-t) + 58px)}
+.boss-bar{top:auto;bottom:calc(var(--nav-h) + var(--safe-b) + 14px);left:50%;transform:translateX(-50%);z-index:34}
+
+/* 하단 탭 돌출 + 금색 상단 테두리 (활성) */
+.nav-btn.active::before{content:'';position:absolute;top:-5px;left:18%;right:18%;height:3px;border-radius:2px;
+  background:linear-gradient(90deg,transparent,#ffd166,transparent)}
+.nav-btn.active{transform:translateY(-6px);transition:transform .16s}
+
+/* 네비게이션 높이 전역 변수 */
+#app{--nav-h:58px}
+
+@media (max-height:700px){
+  #minimapWrap{width:96px;height:96px}
+  #minimap{width:96px;height:96px}
+  .quest-pill{top:calc(var(--safe-t) + 100px);max-width:calc(100% - 122px)}
+  .hud-sub{top:calc(var(--safe-t) + 52px)}
+  .chip.boss-timer{top:calc(var(--safe-t) + 82px)}
+  .ult-btn{width:58px;height:58px;bottom:calc(var(--nav-h) + var(--safe-b) + 74px)}
+}
+
+/* 세이브 코드 선택 가능 */
+.code-area{user-select:text;-webkit-user-select:text;touch-action:auto;font-size:10px;line-height:1.4}
+#modal, #sheet{user-select:none}
+
+/* WebGL 차단 안내 */
+.webgl-fail{position:absolute;inset:0;z-index:120;display:grid;place-items:center;padding:22px;
+  background:radial-gradient(90% 60% at 50% 20%,rgba(70,50,160,.5),#0a0b1c 75%)}
+.wf-card{max-width:330px;text-align:center}
+.wf-ico{font-size:56px;margin-bottom:8px}
+.wf-card h2{font-family:Jua;font-size:20px;margin:0 0 8px;color:#ffe9b0}
+.wf-card p{font-size:12px;line-height:1.65;color:#c8d0f0;margin:0 0 8px}
+.wf-card .wf-small{font-size:10.5px;color:#8b96c4}
+.wf-card button{margin-top:14px;height:44px;padding:0 26px;border-radius:14px;border:0;font-weight:900;
+  background:linear-gradient(180deg,#ffe9a8,#ffc24d);color:#3a1a06}
+
+/* 타이틀 화면에서는 HUD 숨김 */
+body.title-mode #hud,
+body.title-mode #nav,
+body.title-mode #joyZone,
+body.title-mode #dashBtn,
+body.title-mode #ultBtn,
+body.title-mode #autoBtn,
+body.title-mode #minimapWrap,
+body.title-mode #arrows{opacity:0;pointer-events:none;transition:opacity .3s}
