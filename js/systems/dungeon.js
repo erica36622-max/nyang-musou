@@ -22,7 +22,7 @@ NH.DungeonBoss = class {
     const scale = NH_DATA.CURVE.enemyScale(st.level);
     this.maxHp = Math.round(11000 * scale);
     this.hp = this.maxHp;
-    this.dmg = Math.round(16 + st.level * 0.7);
+    this.dmg = Math.round(14 + st.level * 0.6);
     this.radius = 1.9;
     this.speed = 2.15;
     this.level = st.level;
@@ -1360,7 +1360,7 @@ NH.Dungeon = {
   openEnterModal(){
     const row = (kind, title, sub) => '<div class="dg-step"><span class="ds-ico">' + this._svg(kind, 22) + '</span><b>' + title + '</b><small>' + sub + '</small></div>';
     NH.UI.openModal('<h2>석조 포털 · 심연의 회랑</h2>' +
-      '<p>포털이 낮게 울린다 · 던전 전용 필드로 이동합니다</p>' +
+      '<p>포털이 낮게 울린다 · 던전 전용 필드로 이동합니다<br><b style="color:#FFD166">권장 레벨 20 이상 · 장판을 피하지 않으면 위험합니다</b></p>' +
       '<div class="dg-steps">' +
       row('dummy', '4-2 대기 라운지', '허수아비 연습 · 치유의 샘 · 3택 버프 제단') +
       row('gate', '철창 문', '다가가면 보스 아레나로 통로가 열립니다') +
