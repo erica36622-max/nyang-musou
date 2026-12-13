@@ -264,3 +264,108 @@ button{font-family:inherit}
 .ult-btn .cd-num{top:auto;bottom:19px;transform:translate(-50%,0);font-size:9.5px;opacity:.9}
 .ult-btn.ready .cd-num{display:none}
 .ult-btn .btn-svg{margin-top:-4px}
+
+/* ================= 4차: 공격 버튼 · 오버레이 · 게임 폰트 ================= */
+@font-face{font-family:'JuaFallback';src:local('Jua')}
+:root{--game-font:'Jua','Black Han Sans','Pretendard','Apple SD Gothic Neo',sans-serif;--num-font:'Fredoka',Jua,sans-serif}
+#hud,#nav,#sheet,#modal,#toastWrap,.title-screen{font-family:var(--game-font)}
+.dmg,.oarrow span,.cd-num,.hpb .nm,.coin span{font-family:var(--num-font);font-weight:700}
+/* 8방향 두꺼운 검은 외곽선 */
+.ui-out,.dmg,.oarrow span,.chip,.bar span,.quest-pill,.bag-full-banner,.auto-label,.dash-label,.ult-label,.atk-label,.nav-btn em,.hpb .nm,.bag-title,.sheet-head h2{
+  text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 3px 0 #000}
+
+/* ---------- 공격 버튼 (대시 왼쪽 메인) ---------- */
+.atk-btn{position:absolute;right:92px;bottom:calc(var(--nav-h) + var(--safe-b) + 62px);width:96px;height:96px;border-radius:50%;
+  z-index:31;display:grid;place-items:center;padding:0;line-height:1;overflow:visible;
+  background:radial-gradient(circle at 34% 24%,#ff8a5c,#e23b3b 52%,#8f1220 100%);
+  border:3px solid #090d16;color:#fff6e8;
+  box-shadow:0 6px 0 #090d16, inset 0 3px 0 rgba(255,255,255,.45), 0 0 22px rgba(255,90,60,.45);
+  transition:transform .07s}
+.atk-btn:active{transform:translateY(4px) scale(.97);box-shadow:0 2px 0 #090d16, inset 0 2px 0 rgba(255,255,255,.3)}
+.atk-btn .btn-svg{width:48px;height:48px;color:#fff3d6;filter:drop-shadow(0 3px 0 rgba(0,0,0,.55));margin-top:-6px}
+.atk-btn .atk-label{position:absolute;bottom:12px;font-size:11px;font-weight:900;letter-spacing:.6px;color:#ffe7c8}
+.atk-btn.cool .btn-svg{opacity:.55}
+.dash-btn{right:10px;bottom:calc(var(--nav-h) + var(--safe-b) + 74px);width:74px;height:74px}
+.ult-btn{right:18px;bottom:calc(var(--nav-h) + var(--safe-b) + 158px);width:64px;height:64px}
+.auto-btn{right:104px;bottom:calc(var(--nav-h) + var(--safe-b) + 176px)}
+@media (max-height:720px){
+  .atk-btn{width:84px;height:84px;right:82px;bottom:calc(var(--nav-h) + var(--safe-b) + 56px)}
+  .atk-btn .btn-svg{width:42px;height:42px}
+  .dash-btn{width:64px;height:64px;right:8px;bottom:calc(var(--nav-h) + var(--safe-b) + 64px)}
+  .ult-btn{right:14px;bottom:calc(var(--nav-h) + var(--safe-b) + 138px);width:56px;height:56px}
+  .auto-btn{right:94px;bottom:calc(var(--nav-h) + var(--safe-b) + 156px)}
+}
+body.title-mode #atkBtn{opacity:0;pointer-events:none;transition:opacity .3s}
+
+/* ---------- 방향 표시 알약 (찌그러짐 수정) ---------- */
+#arrows .oarrow{position:absolute;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  height:auto;width:auto;max-width:none;padding:6px 12px;border-radius:999px;white-space:nowrap;
+  border:1.5px solid #fff;background:rgba(8,10,24,.8);
+  box-shadow:0 4px 12px rgba(0,0,0,.5);transform:translate(-50%,-50%);transform-origin:center;will-change:transform}
+#arrows .oarrow .oa-dir{width:11px;height:11px;flex:none;color:#fff;filter:drop-shadow(0 1px 1px #000)}
+#arrows .oarrow span{font-size:10.5px;font-weight:900;letter-spacing:.2px;line-height:1.1}
+
+/* ---------- 몬스터 머리 위 HP바 ---------- */
+#hpBars{position:absolute;inset:0;pointer-events:none;z-index:19;overflow:hidden}
+.hpb{position:absolute;width:46px;height:7px;border-radius:5px;background:rgba(8,6,16,.78);
+  border:1.5px solid rgba(0,0,0,.85);box-shadow:0 2px 5px rgba(0,0,0,.5);transform:translate(-50%,-50%)}
+.hpb>b{position:absolute;left:1px;top:1px;bottom:1px;border-radius:3px;background:rgba(255,255,255,.75);display:block}
+.hpb>i{position:absolute;left:1px;top:1px;bottom:1px;border-radius:3px;
+  background:linear-gradient(180deg,#ff8095,#d81f3f);display:block}
+.hpb.elite{width:58px;border-color:#c8a2ff;box-shadow:0 0 10px rgba(180,140,255,.6)}
+.hpb.elite>i{background:linear-gradient(180deg,#e0c2ff,#8a4dff)}
+.hpb.boss{width:74px;height:9px;border-color:#ff5f7d;box-shadow:0 0 12px rgba(255,60,90,.6)}
+.hpb .nm{position:absolute;left:50%;top:-13px;transform:translateX(-50%);font-size:8px;font-weight:900;
+  color:#fff;white-space:nowrap;display:none}
+.hpb.elite .nm,.hpb.boss .nm{display:block}
+
+/* ---------- 가방 가득 참 배너 ---------- */
+.bag-full-banner{position:absolute;left:10px;top:calc(var(--safe-t) + 152px);z-index:24;display:flex;align-items:center;gap:6px;
+  padding:6px 12px;border-radius:999px;background:linear-gradient(180deg,rgba(200,30,60,.95),rgba(120,12,32,.95));
+  border:2px solid #090d16;box-shadow:0 4px 0 #090d16, inset 0 2px 0 rgba(255,255,255,.3);
+  font-size:10.5px;font-weight:900;color:#fff;max-width:calc(100% - 146px);animation:bagFullPulse 1.2s ease-in-out infinite}
+.bag-full-banner.hidden{display:none}
+.bag-full-banner .bf-ico{font-size:14px}
+.bag-full-banner b{color:#ffe066}
+.bag-full-banner .bf-arrow{font-style:normal;color:#5ff0c6;animation:bfArrow .9s ease-in-out infinite}
+@keyframes bagFullPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+@keyframes bfArrow{0%,100%{opacity:.5;transform:translateX(0)}50%{opacity:1;transform:translateX(-3px)}}
+
+/* ---------- 가방 뱃지 강조 / 범프 ---------- */
+.chip.bag{pointer-events:auto}
+.chip.bag.full{background:rgba(150,18,44,.92);border-color:#ff5d78;color:#fff;
+  box-shadow:0 0 16px rgba(255,60,90,.7);animation:bagPulse .9s infinite}
+.chip.bag.full .bag-ring .fg{stroke:#ff5f7d}
+.chip.bag.bump{animation:bagBump .28s ease-out}
+@keyframes bagBump{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+.bag-title{font-family:var(--game-font);font-size:20px;text-align:center;margin-bottom:8px}
+.bag-res{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.bag-res div{background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.14);border-radius:12px;
+  padding:7px 4px;text-align:center}
+.bag-res span{font-size:17px;display:block}
+.bag-res b{display:block;font-family:var(--num-font);font-size:15px;color:#ffe9b0}
+.bag-res em{font-style:normal;font-size:8.5px;color:#9aa2c8}
+.bag-cap{text-align:center;font-size:10.5px;color:#9aa2c8;margin-bottom:6px}
+.bag-list{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;min-height:34px}
+.bagit{display:inline-flex;align-items:center;gap:3px;padding:4px 8px;border-radius:10px;
+  background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.16);font-size:14px}
+.bagit b{font-family:var(--num-font);font-size:11px;color:#ffe9b0}
+.bagempty{font-size:10.5px;color:#8b96c4}
+
+/* ---------- 청키 게임 버튼 ---------- */
+.dash-btn,.ult-btn,.atk-btn,.auto-btn,.nav-btn,.icon-btn,.big-btn,.mini-btn,.buy,.pull,.cta,.ghost-btn,.slot,.inv,.lock,.close-btn{
+  border-color:#090d16 !important;
+  box-shadow:0 5px 0 #090d16, inset 0 3px 0 rgba(255,255,255,.35) !important;
+}
+.dash-btn:active,.ult-btn:active,.auto-btn:active,.nav-btn:active,.atk-btn:active{
+  transform:translateY(4px) !important;box-shadow:0 1px 0 #090d16, inset 0 1px 0 rgba(255,255,255,.2) !important}
+.nav-btn{background:linear-gradient(180deg,#2b3f5e 0%,#16233a 100%) !important}
+.nav-btn.active{background:linear-gradient(180deg,#f2b33d 0%,#b4711a 100%) !important;border-color:#090d16 !important}
+.nav-btn.active em,.nav-btn.active svg{color:#3a1a06 !important;filter:none}
+.cta{background:linear-gradient(180deg,#3ee06a,#16a34a) !important;border:3px solid #090d16 !important;color:#06280f !important}
+.ult-btn{background:linear-gradient(180deg,#ffb43a,#d97706) !important;border:3px solid #090d16 !important}
+.ult-btn .btn-svg{color:#3a1a06 !important}
+.dash-btn{background:linear-gradient(180deg,#38bdf8,#0284c7) !important}
+.dash-btn .btn-svg{color:#04283a !important}
+.atk-btn{background:linear-gradient(180deg,#ff7a5c,#c81e3c) !important}
+.close-btn,.buy.danger{background:linear-gradient(180deg,#ff6b7f,#c81e2c) !important}

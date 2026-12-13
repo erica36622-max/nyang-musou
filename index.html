@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d0e21">
 <title>🐱 냥이 무쌍</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Fredoka:wght@600;700&family=Black+Han+Sans&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/game.css">
 <link rel="stylesheet" href="css/extra.css">
 </head>
@@ -42,6 +45,13 @@
 
     <div class="chip boss-timer hidden" id="bossTimer">👑 <span id="bossTimerText">1:30</span></div>
 
+    <div class="bag-full-banner hidden" id="bagFullBanner">
+      <span class="bf-ico">🎒</span>
+      <b>가방 가득 참!</b>
+      <span>마을에서 비우세요</span>
+      <i class="bf-arrow">➜</i>
+    </div>
+
     <div class="quest-pill" id="questPill">
       <span class="q-ico">🎯</span>
       <span class="q-text" id="questText">슬라임 15마리 처치</span>
@@ -54,6 +64,7 @@
     </div>
 
     <div id="floaters"></div>
+    <div id="hpBars"></div>
     <div id="hint" class="hint hidden"></div>
   </div>
 
@@ -75,6 +86,20 @@
     <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2l2.3 5.9 6.3.5-4.8 4.1 1.5 6.2-5.3-3.3-5.3 3.3 1.5-6.2L3.4 8.6l6.3-.5z"/></svg>
     <span class="cd-num" id="ultCd"></span>
     <span class="ult-label">궁극기</span>
+  </button>
+
+  <button id="atkBtn" class="atk-btn" aria-label="공격">
+    <i class="cd-mask"></i>
+    <svg class="btn-svg" viewBox="0 0 32 32" aria-hidden="true">
+      <g transform="rotate(45 16 16)">
+        <path fill="currentColor" d="M14.4 2.4h3.2v16.2h-3.2z"/>
+        <path fill="currentColor" d="M11.2 18.4h9.6v2.6h-9.6z"/>
+        <path fill="currentColor" d="M14.7 21h2.6v5.6h-2.6z"/>
+        <circle fill="currentColor" cx="16" cy="28.2" r="1.8"/>
+      </g>
+      <path fill="#fff" opacity=".55" d="M17.6 4.6l1 1-8.4 8.4-1-1z"/>
+    </svg>
+    <span class="atk-label">공격</span>
   </button>
 
   <button id="dashBtn" class="dash-btn" aria-label="대시">

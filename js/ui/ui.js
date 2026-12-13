@@ -28,12 +28,16 @@ NH.UI = {
       modal: $('modal'), modalCard: $('modalCard'),
       joy: $('joy'), joyZone: $('joyZone'), knob: document.querySelector('.joy-knob'),
       dash: $('dashBtn'), dashArc: $('dashArc'), ult: $('ultBtn'), ultArc: $('ultArc'),
+      atk: $('atkBtn'),
       auto: $('autoBtn'), autoState: $('autoState'),
       mute: $('muteBtn'), settings: $('settingsBtn'),
       hint: $('hint'), vignette: $('vignette'), arrows: $('arrows'),
       minimap: $('minimap'), cheat: $('cheat'), title: $('title'),
-      toastWrap: $('toastWrap'), floaters: $('floaters')
+      toastWrap: $('toastWrap'), floaters: $('floaters'),
+      bagFull: $('bagFullBanner'), hpBars: $('hpBars')
     };
+    this.hpMap = new Map();
+    this.hpPool = [];
     this.mmCtx = this.el.minimap.getContext('2d');
     this.bind();
     this.updateAll();
@@ -93,6 +97,23 @@ NH.UI = {
     /* 대시·궁극기 */
     this.el.dash.addEventListener('pointerdown', e => { e.preventDefault(); NH.Audio.resume(); NH.Input.dash = true; });
     this.el.ult.addEventListener('pointerdown', e => { e.preventDefault(); NH.Audio.resume(); NH.Input.ult = true; });
+    /* 공격 (수동) — 탭/꾹 누르기 모두 무기를 휘두른다 */
+    const atk = this.el.atk;
+    if (atk){
+      const atkDown = e => {
+        e.preventDefault();
+        NH.Audio.resume();
+        NH.Input.attackHeld = true;
+        NH.Input.attackTap = true;
+        try { atk.setPointerCapture(e.pointerId); } catch (err) {}
+      };
+      const atkUp = () => { NH.Input.attackHeld = false; };
+      atk.addEventListener('pointerdown', atkDown);
+      atk.addEventListener('pointerup', atkUp);
+      atk.addEventListener('pointercancel', atkUp);
+      atk.addEventListener('pointerleave', atkUp);
+      atk.addEventListener('contextmenu', e => e.preventDefault());
+    }
     /* 자동사냥 */
     this.el.auto.addEventListener('click', () => {
       const s = NH.Progress.state;
@@ -115,6 +136,10 @@ NH.UI = {
     });
     /* 설정 */
     this.el.settings.addEventListener('click', () => this.showSettings());
+
+    /* 가방 상세 */
+    if (this.el.bag){ this.el.bag.style.pointerEvents = 'auto'; this.el.bag.addEventListener('click', () => this.showBag()); }
+    if (this.el.bagFull){ this.el.bagFull.style.pointerEvents = 'auto'; this.el.bagFull.addEventListener('click', () => this.showBag()); }
 
     /* 하단 탭 */
     document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -174,11 +199,13 @@ NH.UI = {
       else if (k === 'd' || k === 'arrowright'){ NH.Input.move.x = 1; NH.Input.keys = true; }
       else if (k === ' ' || k === 'shift'){ NH.Input.dash = true; }
       else if (k === 'q'){ NH.Input.ult = true; }
+      else if (k === 'j'){ NH.Input.attackHeld = true; NH.Input.attackTap = true; }
       else if (k === 'f'){ this.el.auto.click(); }
       else if (k === 'escape'){ if (this.modalOpen) this.closeModal(); else this.closeSheet(); }
     });
     window.addEventListener('keyup', (e) => {
       const k = e.key.toLowerCase();
+      if (k === 'j') NH.Input.attackHeld = false;
       if (k === 'w' || k === 'arrowup' || k === 's' || k === 'arrowdown' || k === 'a' || k === 'arrowleft' || k === 'd' || k === 'arrowright'){
         if (!NH.Input.pressed) NH.Input.move.x = 0, NH.Input.move.y = 0;
       }
@@ -262,11 +289,19 @@ NH.UI = {
     this.el.ult.style.setProperty('--cd', String(1 - uk));
     const unum = this.q('ultCd');
     if (unum) unum.textContent = (uk <= 0.02 || uk >= 1) ? '' : Math.round(uk * 100) + '%';
+    /* 공격 버튼 쿨타임 */
+    const atk = this.el.atk;
+    if (atk){
+      const acd = NH.Hero.atkCd || 0, amx = NH.Hero.atkCdMax || 0.3;
+      const ak = amx > 0 ? NH.Util.clamp(1 - acd / amx, 0, 1) : 1;
+      atk.style.setProperty('--cd', String(1 - ak));
+      atk.classList.toggle('cool', ak < 0.99);
+    }
     /* 보스 바 */
     if (NH.Enemies.boss && NH.Enemies.boss.alive){
       const b = NH.Enemies.boss;
       this.el.bossBar.classList.remove('hidden');
-      this.el.bossName.textContent = b.def.name;
+      this.el.bossName.textContent = b.name || b.def.name;
       this.el.bossFill.style.transform = 'scaleX(' + NH.Util.clamp(b.hp / b.maxHp, 0, 1).toFixed(3) + ')';
     } else {
       this.el.bossBar.classList.add('hidden');
@@ -289,10 +324,44 @@ NH.UI = {
   updateBag(){
     const cap = NH.Progress.bagCap();
     const n = NH.Loot.bag.length;
+    const full = n >= cap;
     this.el.bagText.textContent = n + ' / ' + cap;
     const r = cap ? n / cap : 0;
     this.el.bagRing.style.strokeDashoffset = String(94.2 * (1 - r));
-    this.el.bag.classList.toggle('full', n >= cap);
+    this.el.bag.classList.toggle('full', full);
+    if (this.el.bagFull) this.el.bagFull.classList.toggle('hidden', !full);
+  },
+
+  bumpBag(){
+    const el = this.el.bag;
+    if (!el) return;
+    el.classList.remove('bump');
+    void el.offsetWidth;
+    el.classList.add('bump');
+  },
+
+  /* 가방 상세 (사과·목재·광석 개별 수량) */
+  showBag(){
+    const s = NH.Progress.state;
+    const cap = NH.Progress.bagCap();
+    const bag = NH.Loot.bag;
+    const count = {};
+    for (const it of bag) count[it.type] = (count[it.type] || 0) + 1;
+    let bagIcons = '';
+    for (const t in count) bagIcons += '<span class="bagit">' + NH.Loot._icon(t) + '<b>' + count[t] + '</b></span>';
+    if (!bagIcons) bagIcons = '<span class="bagempty">가방이 비어 있어요</span>';
+    this.openModal(
+      '<div class="bag-title">🎒 가방</div>' +
+      '<div class="bag-res">' +
+        '<div><span>🍎</span><b>' + (s.apple || 0) + '</b><em>사과</em></div>' +
+        '<div><span>🪵</span><b>' + (s.wood || 0) + '</b><em>목재</em></div>' +
+        '<div><span>🪨</span><b>' + (s.ore || 0) + '</b><em>광석</em></div>' +
+        '<div><span>🔷</span><b>' + (s.blue || 0) + '</b><em>강화석</em></div>' +
+      '</div>' +
+      '<div class="bag-cap">적재 ' + bag.length + ' / ' + cap + '</div>' +
+      '<div class="bag-list">' + bagIcons + '</div>' +
+      '<button class="big-btn alt" data-act="gotoCamp" style="margin-top:10px">🏕 마을로 귀환</button>'
+    );
   },
 
   updateQuest(){
@@ -870,6 +939,9 @@ NH.UI = {
       this.openSheet(b.dataset.p);
     } else if (act === 'reviveNow'){
       NH.Hero.deadAt = NH.Game.elapsed - 5;
+    } else if (act === 'gotoCamp'){
+      NH.Game.debug.teleport(0, 2.6);
+      NH.UI.toast('🏕 마을로 귀환', 'good');
     }
     NH.UI.updateAll();
   },
@@ -878,6 +950,8 @@ NH.UI = {
   tick(dt){
     this.updateBars();
     this.updateBag();
+    /* 패널/모달이 열리면 수동 공격 입력을 놓는다 */
+    if (this.sheetOpen || this.modalOpen) NH.Input.attackHeld = false;
     /* 미니맵 (약 8fps) */
     this.minimapTimer -= dt;
     if (this.minimapTimer <= 0){
@@ -887,38 +961,112 @@ NH.UI = {
       this.updateNavDots();
     }
     this.updateArrows();
+    this.updateHpBars();
+  },
+
+  /* ================= 몬스터 머리 위 HP바 (2D 오버레이) ================= */
+  updateHpBars(){
+    const layer = this.el.hpBars;
+    if (!layer) return;
+    const cam = NH.World.camera;
+    const W = layer.clientWidth || 390, H = layer.clientHeight || 844;
+    const v = this._hpV || (this._hpV = new THREE.Vector3());
+    const seen = new Set();
+    for (const e of NH.Enemies.list){
+      if (!e.alive) continue;
+      if (e.hp >= e.maxHp - 0.01) continue;          /* 피격된 적만 */
+      v.copy(e.pos);
+      v.y = (e.topY || 1.6) + 0.4;
+      v.project(cam);
+      if (v.z > 1) continue;
+      const x = (v.x * 0.5 + 0.5) * W;
+      const y = (-v.y * 0.5 + 0.5) * H;
+      if (x < -50 || x > W + 50 || y < 0 || y > H) continue;
+      let rec = this.hpMap.get(e);
+      if (!rec){
+        const d = document.createElement('div');
+        d.className = 'hpb' + (e.isElite ? ' elite' : '') + (e.isBoss ? ' boss' : '');
+        d.innerHTML = '<b></b><i></i><em class="nm"></em>';
+        layer.appendChild(d);
+        rec = { el: d, ghost: 1, i: d.querySelector('i'), b: d.querySelector('b'), nm: d.querySelector('.nm') };
+        if (e.isElite || e.isBoss) rec.nm.textContent = e.name;
+        this.hpMap.set(e, rec);
+      }
+      const ratio = Math.max(0, e.hp / e.maxHp);
+      rec.i.style.width = (ratio * 100).toFixed(1) + '%';
+      if (rec.ghost < ratio) rec.ghost = ratio;
+      else rec.ghost += (ratio - rec.ghost) * 0.06;
+      rec.b.style.width = (Math.max(ratio, rec.ghost) * 100).toFixed(1) + '%';
+      rec.el.style.left = x.toFixed(0) + 'px';
+      rec.el.style.top = y.toFixed(0) + 'px';
+      seen.add(e);
+    }
+    for (const [k, rec] of this.hpMap){
+      if (!seen.has(k) || !k.alive){ rec.el.remove(); this.hpMap.delete(k); }
+    }
   },
 
   updateArrows(){
     const targets = [];
+    const hero = NH.Hero;
     const cam = NH.World.camera;
     /* 가방 가득 → 캠프 */
-    if (NH.Loot.isFull()) targets.push({ pos: new THREE.Vector3(0, 1, 0), label: '🏕 마을', color: '#5ff0c6' });
+    if (NH.Loot.isFull()) targets.push({ pos: new THREE.Vector3(0, 1, 0), label: '🏕 마을', color: '#5ff0c6', cam: true });
     /* 보스 */
-    if (NH.Enemies.boss && NH.Enemies.boss.alive) targets.push({ pos: NH.Enemies.boss.pos.clone().setY(2), label: '👑', color: '#ff5d78' });
-    /* 퀘스트: 보스 목표 */
+    if (NH.Enemies.boss && NH.Enemies.boss.alive) targets.push({ pos: NH.Enemies.boss.pos.clone().setY(2), label: '👑 보스', color: '#ff5d78' });
+    /* 퀘스트 대상 (노란색 유도 화살표) */
     const q = NH.Progress.quest();
-    if (q && q.type === 'boss' && NH.Progress.state.zoneMax >= q.target){
-      const gate = new THREE.Vector3(0, 1.5, NH_DATA.ZONES[q.target - 1].gateZ);
-      targets.push({ pos: gate, label: '🎯', color: '#ffd166' });
+    if (q){
+      if (q.type === 'wood' || q.type === 'ore'){
+        const kind = q.type === 'wood' ? 'tree' : 'ore';
+        let best = null, bd = 1e9;
+        for (const n of NH.World.nodes){
+          if (!n.alive || n.kind !== kind) continue;
+          const d = Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z);
+          if (d < bd){ bd = d; best = n; }
+        }
+        if (best) targets.push({ pos: new THREE.Vector3(best.x, 1.5, best.z), label: kind === 'tree' ? '🪵 나무' : '🪨 광석', color: '#ffd166' });
+      } else if (q.type === 'kill'){
+        let best = null, bd = 1e9;
+        for (const e of NH.Enemies.list){
+          if (!e.alive) continue;
+          const d = Math.hypot(e.pos.x - hero.pos.x, e.pos.z - hero.pos.z);
+          if (d < bd){ bd = d; best = e; }
+        }
+        if (best) targets.push({ pos: best.pos.clone().setY(1.6), label: '⚔️ 몬스터', color: '#ffd166' });
+      } else if (q.type === 'build'){
+        const need = q.target === 1 ? 'forge' : q.target === 2 ? 'warehouse' : 'altar';
+        const b = NH.World.buildings[need];
+        if (b) targets.push({ pos: new THREE.Vector3(b.x, 2.2, b.z), label: '🔨 건설', color: '#ffd166', cam: true });
+      } else if (q.type === 'boss' && NH.Progress.state.zoneMax >= q.target){
+        const gate = new THREE.Vector3(0, 1.5, NH_DATA.ZONES[q.target - 1].gateZ);
+        targets.push({ pos: gate, label: '🎯 보스', color: '#ffd166' });
+      }
     }
     const W = this.el.arrows.clientWidth || 390, H = this.el.arrows.clientHeight || 844;
-    const html = [];
+    const visible = [];
     for (const t of targets){
       const v = t.pos.clone().project(cam);
       const onScreen = v.z < 1 && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.85;
-      if (onScreen) continue;
+      if (onScreen && !t.cam) continue;
+      if (onScreen && t.cam && NH.Loot.isFull()) continue;
       const dx = v.x, dy = -v.y;
-      const ang = Math.atan2(dy, dx);
-      /* 화면 가장자리(안전 여백)에 배치 */
-      const rx = W / 2 - 46, ry = H / 2 - 120;
+      visible.push({ t, dx, dy, dist: Math.round(Math.hypot(t.pos.x - hero.pos.x, t.pos.z - hero.pos.z)) });
+    }
+    visible.sort((a, b) => a.dist - b.dist);
+    const html = [];
+    for (const item of visible.slice(0, 3)){
+      const ang = Math.atan2(item.dy, item.dx);
+      const rx = W / 2 - 70, ry = H / 2 - 130;
       const ca = Math.cos(ang), sa = Math.sin(ang);
       const tt = Math.min(Math.abs(rx / (ca || 1e-4)), Math.abs(ry / (sa || 1e-4)));
       const cx = W / 2 + ca * tt, cy = H * 0.5 + sa * tt;
-      const dist = Math.round(Math.hypot(t.pos.x - NH.Hero.pos.x, t.pos.z - NH.Hero.pos.z));
-      html.push('<div class="oarrow" style="left:' + cx.toFixed(0) + 'px;top:' + cy.toFixed(0) + 'px;transform:translate(-50%,-50%) rotate(' + ang.toFixed(2) + 'rad);border-color:' + t.color + '">' +
-        '<span style="transform:rotate(' + (-ang).toFixed(2) + 'rad);color:' + t.color + '">' + t.label + ' ' + dist + 'm</span></div>');
+      const deg = Math.round((ang * 180 / Math.PI) / 15) * 15;
+      html.push('<div class="oarrow" style="left:' + cx.toFixed(0) + 'px;top:' + cy.toFixed(0) + 'px;border-color:' + item.t.color + '">' +
+        '<svg class="oa-dir" viewBox="0 0 12 12" style="transform:rotate(' + deg + 'deg)"><path d="M2.4 1.4L10.4 6 2.4 10.6z" fill="currentColor"/></svg>' +
+        '<span style="color:' + item.t.color + '">' + item.t.label + ' ' + item.dist + 'm</span></div>');
     }
-    if (this.el.arrows.innerHTML !== html.join('')) this.el.arrows.innerHTML = html.join('');
+    const h = html.join('');
+    if (this.el.arrows.innerHTML !== h) this.el.arrows.innerHTML = h;
   }
 };

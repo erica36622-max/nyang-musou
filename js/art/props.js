@@ -1,5 +1,6 @@
 /* ============================================================
  * 냥이 무쌍 · 월드 소품 (나무·광석·상자·캠프·건물·장벽·마법진)
+ * 카툰 인디 3D 스타일 · 로우폴리 + 검은 외곽선
  * ============================================================ */
 window.NH = window.NH || {};
 
@@ -14,72 +15,163 @@ NH.Props = {
     return m;
   },
 
-  /* ================= 채집: 나무 ================= */
+  /* ================= 채집: 나무 (층층 수관 + 퍼진 뿌리) ================= */
   tree(variant){
     const g = new THREE.Group();
     const barkMat = NH.Parts.clay(variant === 1 ? '#8a5a34' : '#7a4e2e', { map: NH.Parts.tex('bark') });
-    const leafCol = variant === 2 ? '#4fd6a8' : variant === 1 ? '#63c98a' : '#6fe0a0';
-    const leafMat = NH.Parts.clay(leafCol, { map: NH.Parts.tex('leaf') });
-    const leafMat2 = NH.Parts.clay(variant === 2 ? '#37b490' : '#4fbf7d', { map: NH.Parts.tex('leaf') });
+    const leafMat = NH.Parts.clay(variant === 2 ? '#4fd6a8' : variant === 1 ? '#63c98a' : '#6fe0a0', { map: NH.Parts.tex('leaf'), roughness: 0.8 });
+    const leafDark = NH.Parts.clay(variant === 2 ? '#2f9c7c' : variant === 1 ? '#4aa86e' : '#3f9b62', { map: NH.Parts.tex('leaf'), roughness: 0.85 });
+    const leafLight = NH.Parts.clay(variant === 2 ? '#7ff0c8' : '#96f0b8', { map: NH.Parts.tex('leaf'), roughness: 0.72 });
 
-    const trunk = NH.Parts.cyl(0.16, 0.26, 1.0, barkMat, 10);
-    trunk.position.y = 0.5; g.add(trunk);
-    const root1 = NH.Parts.cone(0.2, 0.3, barkMat, 6);
-    root1.position.y = 0.08; root1.rotation.y = 0.6; g.add(root1);
+    /* --- 줄기 + 퍼진 뿌리 --- */
+    const trunkG = new THREE.Group();
+    const flare = NH.Parts.cone(0.42, 0.34, barkMat, 7);
+    flare.position.y = 0.17; trunkG.add(flare);
+    for (let i = 0; i < 4; i++){
+      const a = (i / 4) * Math.PI * 2 + 0.5;
+      const rt = NH.Parts.cone(0.12, 0.48, barkMat, 5);
+      rt.position.set(Math.cos(a) * 0.3, 0.2, Math.sin(a) * 0.3);
+      rt.rotation.set(Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45);
+      trunkG.add(rt);
+    }
+    const t1 = NH.Parts.cyl(0.15, 0.24, 0.72, barkMat, 8);
+    t1.position.y = 0.5; trunkG.add(t1);
+    const t2 = NH.Parts.cyl(0.1, 0.15, 0.46, barkMat, 8);
+    t2.position.set(0.04, 1.0, 0); t2.rotation.z = -0.08; trunkG.add(t2);
+    g.add(trunkG);
 
-    const top = new THREE.Group();
-    top.position.y = 1.0;
-    const c1 = NH.Parts.sph(0.52, leafMat, 16); c1.position.set(0, 0.28, 0); c1.scale.set(1, 0.9, 1); top.add(c1);
-    const c2 = NH.Parts.sph(0.38, leafMat2, 14); c2.position.set(0.3, 0.05, 0.16); top.add(c2);
-    const c3 = NH.Parts.sph(0.34, leafMat2, 14); c3.position.set(-0.3, 0.12, -0.14); top.add(c3);
-    const c4 = NH.Parts.sph(0.3, leafMat, 12); c4.position.set(0.04, 0.62, -0.05); top.add(c4);
+    /* --- 수관: 층층이 겹친 다각형 원뿔 (Low-Poly) --- */
+    const top = new THREE.Group(); top.position.y = 1.1;
+    const layers = [
+      { r: 0.7, h: 0.54, y: 0.16, m: leafDark, ry: 0.3 },
+      { r: 0.56, h: 0.5, y: 0.48, m: leafMat, ry: -0.25 },
+      { r: 0.41, h: 0.46, y: 0.76, m: leafMat, ry: 0.55 },
+      { r: 0.25, h: 0.36, y: 1.0, m: leafLight, ry: -0.4 }
+    ];
+    for (const L of layers){
+      const c = NH.Parts.cone(L.r, L.h, L.m, 7);
+      c.position.y = L.y; c.rotation.y = L.ry; c.scale.z = 0.94;
+      top.add(c);
+    }
+    /* 잎 뭉치(가장자리 튀어나온 잎) */
+    for (let i = 0; i < 6; i++){
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      const b = NH.Parts.box(0.3, 0.07, 0.11, i % 2 ? leafMat : leafDark);
+      b.position.set(Math.cos(a) * 0.48, 0.36 + (i % 3) * 0.17, Math.sin(a) * 0.48);
+      b.rotation.set(0, -a, -0.3 + (i % 2) * 0.28);
+      top.add(b);
+    }
     if (variant === 2){
       for (let i = 0; i < 5; i++){
-        const f = NH.Parts.sph(0.06, NH.Parts.clay('#ffd166', { emissive: '#ffd166', emissiveIntensity: 0.8, roughness: 0.4 }), 6);
+        const f = NH.Parts.sph(0.06, NH.Parts.clay('#ffd166', { emissive: '#ffd166', emissiveIntensity: 0.9, roughness: 0.4 }), 6);
         const a = (i / 5) * Math.PI * 2;
-        f.position.set(Math.cos(a) * 0.45, 0.15 + Math.sin(a * 2) * 0.35, Math.sin(a) * 0.45);
+        f.position.set(Math.cos(a) * 0.5, 0.16 + Math.sin(a * 2) * 0.36, Math.sin(a) * 0.5);
         top.add(f);
       }
     }
     g.add(top);
 
+    /* --- 그루터기 (채집 완료 상태) --- */
     const stump = new THREE.Group();
-    const st = NH.Parts.cyl(0.28, 0.3, 0.3, barkMat, 10); st.position.y = 0.15; stump.add(st);
-    const cut = NH.Parts.cyl(0.26, 0.26, 0.04, NH.Parts.clay('#c99a6a', { roughness: 0.8 }), 10);
+    const st = NH.Parts.cyl(0.3, 0.34, 0.3, barkMat, 9); st.position.y = 0.15; stump.add(st);
+    const cut = NH.Parts.cyl(0.27, 0.27, 0.05, NH.Parts.clay('#c99a6a', { roughness: 0.8 }), 9);
     cut.position.y = 0.31; stump.add(cut);
+    const ring1 = NH.Parts.torus(0.19, 0.012, NH.Parts.clay('#a87d4e', { roughness: 0.9 }), 12);
+    ring1.position.y = 0.34; ring1.rotation.x = Math.PI / 2; stump.add(ring1);
     stump.visible = false;
     g.add(stump);
 
-    g.add(this.blob(0.75, 0.2));
-    g.userData = { type: 'tree', top, stump, trunk, mats: NH.Parts.collectMats(g), maxHits: 3 };
+    g.add(this.blob(0.8, 0.2));
+    /* 카툰 외곽선 (큰 파츠만) */
+    NH.Parts.addOutline(top, 0.38, 1.05);
+    NH.Parts.addOutline(trunkG, 0.34, 1.04);
+    g.userData = { type: 'tree', top, stump, trunk: t1, mats: NH.Parts.collectMats(g), maxHits: 3 };
     g.castShadow = true;
     return g;
   },
 
-  /* ================= 채집: 광석 ================= */
+  /* ================= 채집: 사과나무 (수관 위 빨간 사과) ================= */
+  appleTree(variant){
+    const g = this.tree(variant);
+    g.userData.type = 'apple';
+    const top = g.userData.top;
+    const apples = [];
+    const appleGeo = new THREE.SphereGeometry(0.12, 10, 8);
+    const appleMat = NH.Parts.clay('#E53935', { roughness: 0.35, emissive: '#7f1010', emissiveIntensity: 0.18 });
+    const stemGeo = new THREE.CylinderGeometry(0.012, 0.014, 0.07, 4);
+    const stemMat = NH.Parts.clay('#6D4C41', { roughness: 0.9 });
+    const leafGeo = new THREE.SphereGeometry(0.05, 5, 4);
+    const leafMat = NH.Parts.clay('#4CAF50', { roughness: 0.7 });
+    const spots = [[0.34, 0.42, 0.28], [-0.36, 0.3, 0.22], [0.08, 0.62, -0.3], [-0.2, 0.5, -0.32], [0.42, 0.18, -0.08]];
+    for (const sp of spots){
+      const a = new THREE.Group();
+      a.position.set(sp[0], sp[1], sp[2]);
+      const b = new THREE.Mesh(appleGeo, appleMat);
+      b.scale.set(1, 0.92, 1); b.castShadow = true; a.add(b);
+      const st = new THREE.Mesh(stemGeo, stemMat); st.position.y = 0.12; a.add(st);
+      const lf = new THREE.Mesh(leafGeo, leafMat); lf.position.set(0.045, 0.14, 0); lf.scale.set(1.4, 0.3, 0.8); lf.rotation.z = -0.4; a.add(lf);
+      top.add(a);
+      apples.push(a);
+    }
+    g.userData.apples = apples;
+    return g;
+  },
+
+  /* ================= 채집: 광석 (암석 클러스터 + 각진 크리스탈 광맥) ================= */
   ore(variant){
     const g = new THREE.Group();
-    const rockMat = NH.Parts.clay('#6b7490', { map: NH.Parts.tex('rock') });
+    const rockMat = NH.Parts.clay('#6b7490', { map: NH.Parts.tex('rock'), roughness: 0.85 });
+    const rockMat2 = NH.Parts.clay('#565f7c', { map: NH.Parts.tex('rock'), roughness: 0.9 });
     const gemCol = variant === 1 ? '#8fb3ff' : variant === 2 ? '#c8a2ff' : '#7df9ff';
-    const gemMat = NH.Parts.clay(gemCol, { roughness: 0.25, metalness: 0.25, emissive: gemCol, emissiveIntensity: 0.75 });
+    const gemMat = NH.Parts.clay(gemCol, { roughness: 0.22, metalness: 0.2, emissive: gemCol, emissiveIntensity: 0.85 });
+    const gemDeep = NH.Parts.clay(gemCol, { roughness: 0.3, emissive: gemCol, emissiveIntensity: 0.45 });
+
     const rock = new THREE.Group();
-    const r1 = NH.Parts.sph(0.42, rockMat, 7); r1.position.y = 0.28; r1.scale.set(1.2, 0.8, 1); r1.rotation.y = 0.4; rock.add(r1);
-    const r2 = NH.Parts.sph(0.26, rockMat, 6); r2.position.set(0.32, 0.18, 0.18); r2.scale.set(1, 0.8, 1); rock.add(r2);
-    const r3 = NH.Parts.sph(0.22, rockMat, 6); r3.position.set(-0.3, 0.14, -0.16); rock.add(r3);
+    /* 크기가 다른 바위 3개가 맞물린 클러스터 */
+    const r1 = NH.Parts.ico(0.46, rockMat, 0); r1.position.y = 0.3; r1.scale.set(1.15, 0.82, 1.0); r1.rotation.set(0.2, 0.5, 0.1); rock.add(r1);
+    const r2 = NH.Parts.ico(0.3, rockMat2, 0); r2.position.set(0.42, 0.2, 0.22); r2.scale.set(1, 0.8, 1.1); r2.rotation.y = 0.9; rock.add(r2);
+    const r3 = NH.Parts.ico(0.24, rockMat2, 0); r3.position.set(-0.42, 0.16, -0.2); r3.scale.set(1.1, 0.85, 1); r3.rotation.y = 2.1; rock.add(r3);
+    const r4 = NH.Parts.ico(0.18, rockMat, 0); r4.position.set(0.1, 0.12, -0.42); rock.add(r4);
+    /* 튀어나온 각진 크리스탈 광맥 */
+    const cr = [
+      { x: 0.02, y: 0.52, z: 0.14, s: 1.0, rz: 0.1, rx: 0.12 },
+      { x: 0.26, y: 0.42, z: -0.06, s: 0.72, rz: -0.5, rx: 0.2 },
+      { x: -0.22, y: 0.4, z: 0.16, s: 0.66, rz: 0.55, rx: -0.15 },
+      { x: 0.12, y: 0.34, z: -0.34, s: 0.5, rz: 0.15, rx: -0.55 }
+    ];
+    for (const c of cr){
+      const cry = NH.Parts.cyl(0.02, 0.11 * c.s, 0.44 * c.s, gemMat, 5);
+      cry.position.set(c.x, c.y, c.z);
+      cry.rotation.set(c.rx, 0.4, c.rz);
+      rock.add(cry);
+      const cap = NH.Parts.cone(0.11 * c.s, 0.14 * c.s, gemMat, 5);
+      cap.position.set(c.x, c.y + 0.29 * c.s, c.z);
+      cap.rotation.set(c.rx, 0.4, c.rz);
+      rock.add(cap);
+    }
+    /* 광맥 결 (바위 표면에 박힌 작은 결정) */
     for (let i = 0; i < 4; i++){
-      const cr = NH.Parts.cone(0.09, 0.42, gemMat, 5);
-      const a = (i / 4) * Math.PI * 2 + 0.4;
-      cr.position.set(Math.cos(a) * 0.24, 0.42, Math.sin(a) * 0.24);
-      cr.rotation.z = Math.cos(a) * 0.35; cr.rotation.x = Math.sin(a) * 0.35;
-      rock.add(cr);
+      const a = (i / 4) * Math.PI * 2 + 0.6;
+      const shard = NH.Parts.ico(0.075, gemDeep, 0);
+      shard.position.set(Math.cos(a) * 0.34, 0.24 + (i % 2) * 0.1, Math.sin(a) * 0.32);
+      shard.rotation.set(Math.random(), Math.random(), Math.random());
+      rock.add(shard);
     }
     g.add(rock);
+    const glow = NH.Parts.glowSprite(gemCol, 1.5, 0.35);
+    glow.position.set(0, 0.55, 0);
+    g.add(glow);
+
     const empty = new THREE.Group();
-    const e1 = NH.Parts.sph(0.3, NH.Parts.clay('#4a5068', { roughness: 0.9 }), 7);
-    e1.position.y = 0.12; e1.scale.set(1.2, 0.4, 1.1); empty.add(e1);
+    const e1 = NH.Parts.ico(0.32, NH.Parts.clay('#4a5068', { roughness: 0.9 }), 0);
+    e1.position.y = 0.13; e1.scale.set(1.2, 0.42, 1.1); empty.add(e1);
+    const e2 = NH.Parts.ico(0.16, NH.Parts.clay('#414962', { roughness: 0.9 }), 0);
+    e2.position.set(0.38, 0.1, 0.2); empty.add(e2);
     empty.visible = false;
     g.add(empty);
-    g.add(this.blob(0.58, 0.22));
+
+    g.add(this.blob(0.62, 0.22));
+    NH.Parts.addOutline(rock, 0.3, 1.05);
     g.userData = { type: 'ore', top: rock, stump: empty, mats: NH.Parts.collectMats(g), maxHits: 3 };
     return g;
   },
@@ -97,18 +189,20 @@ NH.Props = {
     }
     const lock = NH.Parts.box(0.12, 0.14, 0.09, gold); lock.position.set(0, 0.38, 0.25); g.add(lock);
     g.add(this.blob(0.45, 0.22));
+    NH.Parts.addOutline(g, 0.2, 1.05);
     g.userData = { type: 'chest', lid, mats: NH.Parts.collectMats(g), maxHits: 3 };
     return g;
   },
   pot(){
     const g = new THREE.Group();
-    const clay = NH.Parts.clay('#c98b6b', { roughness: 0.85 });
+    const clayM = NH.Parts.clay('#c98b6b', { roughness: 0.85 });
     const band = NH.Parts.clay('#8a5a44', { roughness: 0.8 });
-    const b = NH.Parts.sph(0.32, clay, 14); b.position.y = 0.32; b.scale.set(1, 1.05, 1); g.add(b);
-    const neck = NH.Parts.cyl(0.16, 0.22, 0.16, clay, 12); neck.position.y = 0.62; g.add(neck);
+    const b = NH.Parts.sph(0.32, clayM, 14); b.position.y = 0.32; b.scale.set(1, 1.05, 1); g.add(b);
+    const neck = NH.Parts.cyl(0.16, 0.22, 0.16, clayM, 12); neck.position.y = 0.62; g.add(neck);
     const rim = NH.Parts.torus(0.17, 0.035, band, 14); rim.position.y = 0.69; rim.rotation.x = Math.PI / 2; g.add(rim);
     const stripe = NH.Parts.torus(0.29, 0.03, band, 16); stripe.position.y = 0.3; stripe.rotation.x = Math.PI / 2; g.add(stripe);
     g.add(this.blob(0.35, 0.22));
+    NH.Parts.addOutline(g, 0.22, 1.05);
     g.userData = { type: 'pot', mats: NH.Parts.collectMats(g), maxHits: 3 };
     return g;
   },
@@ -144,17 +238,20 @@ NH.Props = {
     const crystal = NH.Parts.star(0.26, NH.Parts.clay('#7df9ff', { emissive: '#7df9ff', emissiveIntensity: 1.2, roughness: 0.2, metalness: 0.2 }), 0.08);
     crystal.position.y = 1.95; g.add(crystal);
     const glow = NH.Parts.glowSprite('#7df9ff', 2.0, 0.5); glow.position.y = 1.95; g.add(glow);
+    NH.Parts.addOutline(g, 0.3, 1.04);
     g.userData = { crystal, glow, mats: NH.Parts.collectMats(g) };
     return g;
   },
   lantern(){
     const g = new THREE.Group();
     const wood = NH.Parts.clay('#6b4620', { roughness: 0.9 });
-    const post = NH.Parts.cyl(0.06, 0.07, 1.5, wood, 6); post.position.y = 0.75; g.add(post);
+    const post = NH.Parts.cyl(0.06, 0.08, 1.5, wood, 6); post.position.y = 0.75; g.add(post);
     const arm = NH.Parts.box(0.36, 0.05, 0.05, wood); arm.position.set(0.16, 1.5, 0); g.add(arm);
+    const hook = NH.Parts.cyl(0.02, 0.02, 0.14, wood, 4); hook.position.set(0.32, 1.42, 0); g.add(hook);
     const lampMat = NH.Parts.clay('#ffe6a8', { emissive: '#ffcf5c', emissiveIntensity: 1.4, roughness: 0.4, transparent: true, opacity: 0.9 });
-    const lamp = NH.Parts.box(0.18, 0.24, 0.18, lampMat); lamp.position.set(0.3, 1.36, 0); g.add(lamp);
-    const glow = NH.Parts.glowSprite('#ffcf5c', 1.3, 0.5); glow.position.set(0.3, 1.36, 0); g.add(glow);
+    const lamp = NH.Parts.box(0.18, 0.24, 0.18, lampMat); lamp.position.set(0.32, 1.28, 0); g.add(lamp);
+    const cage = NH.Parts.torus(0.14, 0.014, wood, 8); cage.position.set(0.32, 1.42, 0); cage.rotation.x = Math.PI / 2; g.add(cage);
+    const glow = NH.Parts.glowSprite('#ffcf5c', 1.3, 0.5); glow.position.set(0.32, 1.28, 0); g.add(glow);
     g.userData = { lamp, glow, mats: NH.Parts.collectMats(g) };
     return g;
   },
@@ -162,9 +259,120 @@ NH.Props = {
     const g = new THREE.Group();
     const wood = NH.Parts.clay('#8a6a45', { roughness: 0.88 });
     for (let i = 0; i < 2; i++){
-      const p = NH.Parts.box(0.1, 0.9, 0.1, wood); p.position.set(0, 0.45, i * 0.9 - 0.45); g.add(p);
+      const p = NH.Parts.box(0.11, 0.95, 0.11, wood); p.position.set(0, 0.47, i * 0.9 - 0.45); g.add(p);
+      const cap = NH.Parts.cone(0.09, 0.14, wood, 4); cap.position.set(0, 1.0, i * 0.9 - 0.45); cap.rotation.y = Math.PI / 4; g.add(cap);
     }
-    const rail = NH.Parts.box(0.06, 0.08, 1.0, wood); rail.position.set(0, 0.62, 0); g.add(rail);
+    const rail = NH.Parts.box(0.06, 0.09, 1.0, wood); rail.position.set(0, 0.66, 0); g.add(rail);
+    const rail2 = NH.Parts.box(0.05, 0.07, 1.0, wood); rail2.position.set(0, 0.34, 0); g.add(rail2);
+    g.userData = { mats: NH.Parts.collectMats(g) };
+    return g;
+  },
+
+  /* 마을을 감싸는 목재 울타리 (도로 양쪽은 비움) */
+  campFence(radius, gaps){
+    const g = new THREE.Group();
+    const wood = NH.Parts.clay('#8a6a45', { roughness: 0.88 });
+    const wood2 = NH.Parts.clay('#6f5334', { roughness: 0.9 });
+    const N = 44;
+    const postGeo = new THREE.CylinderGeometry(0.07, 0.09, 1.0, 6);
+    const capGeo = new THREE.ConeGeometry(0.09, 0.14, 4);
+    const railGeo = new THREE.BoxGeometry(0.055, 0.09, 1);
+    const posts = new THREE.InstancedMesh(postGeo, wood, N + 8);
+    const caps = new THREE.InstancedMesh(capGeo, wood2, N + 8);
+    const rails = new THREE.InstancedMesh(railGeo, wood2, N * 2 + 8);
+    posts.castShadow = true; rails.castShadow = true;
+    const d = new THREE.Object3D();
+    let pi = 0, ri = 0;
+    const step = (Math.PI * 2) / N;
+    const segLen = 2 * radius * Math.sin(step / 2);
+    const inGap = (a) => {
+      for (const gp of (gaps || [])){
+        let dd = Math.abs(((a - gp) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
+        if (dd < 0.24) return true;
+      }
+      return false;
+    };
+    for (let i = 0; i < N; i++){
+      const a = i * step;
+      if (inGap(a)) continue;
+      const x = Math.cos(a) * radius, z = Math.sin(a) * radius;
+      const tall = Math.abs(Math.sin(a)) < 0.08 ? 1.35 : 1;   /* 도로 쪽 기둥은 조금 더 큼 */
+      d.position.set(x, 0.5 * tall, z);
+      d.rotation.set(0, -a, 0);
+      d.scale.set(1, tall, 1);
+      d.updateMatrix(); posts.setMatrixAt(pi, d.matrix);
+      d.position.set(x, 1.0 * tall + 0.05, z);
+      d.updateMatrix(); caps.setMatrixAt(pi, d.matrix);
+      pi++;
+      /* 다음 기둥과 이어지는 가로대 */
+      const a2 = (i + 1) * step;
+      if (!inGap(a2)){
+        const x2 = Math.cos(a2) * radius, z2 = Math.sin(a2) * radius;
+        for (const h of [0.68, 0.34]){
+          d.position.set((x + x2) / 2, h * tall, (z + z2) / 2);
+          d.rotation.set(0, -a - step / 2, 0);
+          d.scale.set(1, 1, segLen * 0.98);
+          d.updateMatrix(); rails.setMatrixAt(ri++, d.matrix);
+        }
+      }
+    }
+    posts.count = pi; caps.count = pi; rails.count = ri;
+    posts.instanceMatrix.needsUpdate = true;
+    caps.instanceMatrix.needsUpdate = true;
+    rails.instanceMatrix.needsUpdate = true;
+    g.add(posts); g.add(caps); g.add(rails);
+    g.userData = { posts, caps, rails };
+    return g;
+  },
+
+  /* 장작더미 */
+  woodpile(){
+    const g = new THREE.Group();
+    const bark = NH.Parts.clay('#7a5230', { roughness: 0.9 });
+    const cut = NH.Parts.clay('#c9a173', { roughness: 0.85 });
+    for (let row = 0; row < 2; row++){
+      for (let i = 0; i < 3 - row; i++){
+        const log = NH.Parts.cyl(0.11, 0.11, 0.62, bark, 7);
+        log.position.set(-0.24 + i * 0.24 + row * 0.12, 0.12 + row * 0.2, 0);
+        log.rotation.z = Math.PI / 2; log.rotation.y = 0.1;
+        g.add(log);
+        const face = NH.Parts.cyl(0.1, 0.1, 0.03, cut, 7);
+        face.position.set(log.position.x - 0.32, log.position.y, 0);
+        face.rotation.z = Math.PI / 2;
+        g.add(face);
+      }
+    }
+    g.userData = { mats: NH.Parts.collectMats(g) };
+    return g;
+  },
+  crate(size){
+    const g = new THREE.Group();
+    const s = size || 0.4;
+    const wood = NH.Parts.clay('#b07d43', { roughness: 0.85 });
+    const dark = NH.Parts.clay('#7b5330', { roughness: 0.9 });
+    const b = NH.Parts.box(s, s, s, wood); b.position.y = s / 2; g.add(b);
+    for (const ax of ['x', 'z']){
+      for (const sg of [-1, 1]){
+        const strip = NH.Parts.box(ax === 'x' ? s * 1.02 : 0.05, 0.05, ax === 'x' ? 0.05 : s * 1.02, dark);
+        strip.position.set(ax === 'x' ? 0 : sg * s * 0.51, s / 2, ax === 'x' ? sg * s * 0.51 : 0);
+        g.add(strip);
+      }
+    }
+    g.userData = { mats: NH.Parts.collectMats(g) };
+    return g;
+  },
+  barrel(){
+    const g = new THREE.Group();
+    const wood = NH.Parts.clay('#a9773f', { roughness: 0.85 });
+    const iron = NH.Parts.clay('#6b6f85', { roughness: 0.5, metalness: 0.5 });
+    const b = NH.Parts.cyl(0.24, 0.21, 0.48, wood, 12); b.position.y = 0.24; g.add(b);
+    const mid = NH.Parts.cyl(0.27, 0.27, 0.12, wood, 12); mid.position.y = 0.24; g.add(mid);
+    for (const y of [0.1, 0.38]){
+      const band = NH.Parts.torus(0.245, 0.022, iron, 14);
+      band.position.y = y; band.rotation.x = Math.PI / 2; g.add(band);
+    }
+    const top = NH.Parts.cyl(0.22, 0.22, 0.03, NH.Parts.clay('#8a6238', { roughness: 0.9 }), 12);
+    top.position.y = 0.49; g.add(top);
     g.userData = { mats: NH.Parts.collectMats(g) };
     return g;
   },
@@ -172,20 +380,31 @@ NH.Props = {
   /* ================= 장식 ================= */
   rock(size){
     const g = new THREE.Group();
-    const m = NH.Parts.clay('#77809c', { map: NH.Parts.tex('rock') });
-    const r = NH.Parts.sph(size, m, 6); r.position.y = size * 0.6; r.scale.set(1.2, 0.85, 1); r.rotation.y = Math.random() * 3; g.add(r);
-    const r2 = NH.Parts.sph(size * 0.55, m, 6); r2.position.set(size * 0.7, size * 0.35, size * 0.3); g.add(r2);
-    g.add(this.blob(size * 1.1, 0.2));
+    const m = NH.Parts.clay('#77809c', { map: NH.Parts.tex('rock'), roughness: 0.9 });
+    const m2 = NH.Parts.clay('#646d88', { map: NH.Parts.tex('rock'), roughness: 0.92 });
+    const r = NH.Parts.ico(size, m, 0);
+    r.position.y = size * 0.55; r.scale.set(1.18, 0.8, 1); r.rotation.set(0.15, Math.random() * 3, 0.1); g.add(r);
+    const r2 = NH.Parts.ico(size * 0.58, m2, 0);
+    r2.position.set(size * 0.62, size * 0.3, size * 0.25);
+    r2.scale.set(1, 0.8, 1.1); r2.rotation.y = 1.2; g.add(r2);
+    const r3 = NH.Parts.ico(size * 0.4, m, 0);
+    r3.position.set(-size * 0.55, size * 0.22, -size * 0.2);
+    r3.rotation.y = 2.4; g.add(r3);
+    g.add(this.blob(size * 1.15, 0.2));
+    NH.Parts.addOutline(g, size * 0.5, 1.05);
     g.userData = { mats: NH.Parts.collectMats(g) };
     return g;
   },
   gravestone(){
     const g = new THREE.Group();
     const stone = NH.Parts.clay('#6f7796', { roughness: 0.9 });
+    const moss = NH.Parts.clay('#4f7a5c', { roughness: 0.95 });
     const base = NH.Parts.box(0.6, 0.16, 0.4, stone); base.position.y = 0.08; g.add(base);
     const slab = NH.Parts.box(0.44, 0.75, 0.16, stone); slab.position.y = 0.5; slab.rotation.z = (Math.random() - 0.5) * 0.14; g.add(slab);
     const top = NH.Parts.cyl(0.22, 0.22, 0.16, stone, 10); top.position.y = 0.87; top.rotation.x = Math.PI / 2; g.add(top);
+    const m = NH.Parts.box(0.3, 0.12, 0.04, moss); m.position.set(0, 0.22, 0.09); g.add(m);
     g.add(this.blob(0.42, 0.2));
+    NH.Parts.addOutline(g, 0.25, 1.05);
     g.userData = { mats: NH.Parts.collectMats(g) };
     return g;
   },
@@ -208,6 +427,7 @@ NH.Props = {
     const top = NH.Parts.box(1.0, 0.28, 1.0, stone); top.position.y = 2.84; g.add(top);
     const rune = NH.Parts.star(0.2, NH.Parts.clay('#a794ff', { emissive: '#a794ff', emissiveIntensity: 1.1, roughness: 0.3 }), 0.04);
     rune.position.set(0, 1.9, 0.36); g.add(rune);
+    NH.Parts.addOutline(g, 0.4, 1.03);
     g.userData = { mats: NH.Parts.collectMats(g), rune };
     return g;
   },
@@ -221,6 +441,14 @@ NH.Props = {
     m.rotation.x = -Math.PI / 2; m.position.y = 0.06;
     g.add(m);
     const glow = NH.Parts.glowSprite('#ff6a1a', r * 3.2, 0.4); glow.position.y = 0.3; g.add(glow);
+    /* 식은 용암 테두리 */
+    for (let i = 0; i < 6; i++){
+      const a = (i / 6) * Math.PI * 2;
+      const c = NH.Parts.ico(r * 0.16, NH.Parts.clay('#3a2b30', { roughness: 0.95, emissive: '#ff3a00', emissiveIntensity: 0.25 }), 0);
+      c.position.set(Math.cos(a) * r * 0.98, 0.08, Math.sin(a) * r * 0.98);
+      c.scale.set(1, 0.45, 1);
+      g.add(c);
+    }
     g.userData = { mats: [mat], glow };
     return g;
   },
@@ -280,76 +508,280 @@ NH.Props = {
   /* ================= 건물 ================= */
   building(id, level){
     const g = new THREE.Group();
-    const wood = NH.Parts.clay('#8a6a45', { roughness: 0.85 });
-    const woodDark = NH.Parts.clay('#6b4f31', { roughness: 0.88 });
-    const stone = NH.Parts.clay('#7b839f', { roughness: 0.82 });
-    const roofMat = NH.Parts.clay(id === 'altar' ? '#6b5cc4' : '#b45a4a', { roughness: 0.72 });
-    const metal = NH.Parts.clay('#8e97b8', { roughness: 0.4, metalness: 0.55 });
-    const goldMat = NH.Parts.clay('#ffcf5c', { roughness: 0.4, metalness: 0.4 });
-
-    if (level <= 0){
-      /* 빈 터: 점선 표시 */
-      const p = new THREE.Mesh(new THREE.CircleGeometry(1.15, 24), NH.Parts.clay('#b9b3a6', { roughness: 0.9 }));
-      p.rotation.x = -Math.PI / 2; p.position.y = 0.075; p.receiveShadow = true; g.add(p);
-      const mk = new THREE.Mesh(new THREE.RingGeometry(0.94, 1.1, 32), new THREE.MeshBasicMaterial({ color: '#7fd6ff', transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
-      mk.rotation.x = -Math.PI / 2; mk.position.y = 0.1; g.add(mk);
-      const glow = NH.Parts.glowSprite('#7fd6ff', 2.4, 0.25); glow.position.y = 0.4; g.add(glow);
-      g.userData = { mats: NH.Parts.collectMats(g), empty: true };
-      return g;
-    }
-
-    if (id === 'forge'){
-      const base = NH.Parts.box(2.0, 0.4, 1.6, stone); base.position.y = 0.2; g.add(base);
-      const wall = NH.Parts.box(1.9, 1.3, 1.5, woodDark); wall.position.y = 0.95; g.add(wall);
-      const roof = NH.Parts.box(2.2, 0.22, 1.8, roofMat); roof.position.y = 1.72; g.add(roof);
-      const chimney = NH.Parts.box(0.4, 1.1, 0.4, stone); chimney.position.set(-0.6, 2.2, -0.3); g.add(chimney);
-      const anvil = NH.Parts.box(0.6, 0.2, 0.3, metal); anvil.position.set(0.2, 1.78, 0.1); g.add(anvil);
-      const fire = NH.Parts.box(0.5, 0.4, 0.1, NH.Parts.clay('#ff8a3c', { emissive: '#ff7a1a', emissiveIntensity: 1.4 })); fire.position.set(0.2, 1.05, 0.78); g.add(fire);
-      const glow = NH.Parts.glowSprite('#ff9a3c', 2.6, 0.5); glow.position.set(0.2, 1.1, 0.6); g.add(glow);
-      for (let i = 1; i < level; i++){
-        const tool = NH.Parts.box(0.1, 0.5, 0.1, metal);
-        tool.position.set(-0.7 + i * 0.34, 0.55, 0.8); tool.rotation.z = 0.2; g.add(tool);
-      }
-    } else if (id === 'warehouse'){
-      const base = NH.Parts.box(2.2, 0.3, 1.9, stone); base.position.y = 0.15; g.add(base);
-      const wall = NH.Parts.box(2.0, 1.5, 1.7, wood); wall.position.y = 1.05; g.add(wall);
-      const roof = NH.Parts.cone(1.7, 0.9, roofMat, 4); roof.position.y = 2.2; roof.rotation.y = Math.PI / 4; g.add(roof);
-      const door = NH.Parts.box(0.6, 0.9, 0.08, woodDark); door.position.set(0, 0.75, 0.88); g.add(door);
-      for (let i = 0; i < level; i++){
-        const barrel = NH.Parts.cyl(0.2, 0.22, 0.5, woodDark, 10);
-        barrel.position.set(-1.3 + i * 0.45, 0.25, 1.05); g.add(barrel);
-      }
-      const box = NH.Parts.box(0.4, 0.4, 0.4, wood); box.position.set(1.2, 2.0, 0.4); g.add(box);
-    } else if (id === 'altar'){
-      const base = NH.Parts.cyl(1.5, 1.7, 0.4, stone, 12); base.position.y = 0.2; g.add(base);
-      const step = NH.Parts.cyl(1.0, 1.2, 0.3, stone, 12); step.position.y = 0.55; g.add(step);
-      const ring = NH.Parts.torus(1.1, 0.07, NH.Parts.clay('#b6a4ff', { emissive: '#b6a4ff', emissiveIntensity: 0.9, roughness: 0.3 }), 24);
-      ring.position.y = 0.95; ring.rotation.x = Math.PI / 2; g.add(ring);
-      const crystal = NH.Parts.star(0.5, NH.Parts.clay('#c8a2ff', { emissive: '#c8a2ff', emissiveIntensity: 1.3, roughness: 0.2, metalness: 0.2 }), 0.14);
-      crystal.position.y = 1.85; g.add(crystal);
-      const glow = NH.Parts.glowSprite('#c8a2ff', 3.4, 0.55); glow.position.y = 1.8; g.add(glow);
-      for (let i = 0; i < level; i++){
-        const rune = NH.Parts.star(0.16, NH.Parts.clay('#ffd166', { emissive: '#ffd166', emissiveIntensity: 1.2, roughness: 0.3 }), 0.03);
-        const a = (i / Math.max(1, level)) * Math.PI * 2;
-        rune.position.set(Math.cos(a) * 1.25, 0.6, Math.sin(a) * 1.25);
-        g.add(rune);
-      }
-    }
-    g.add(this.blob(1.5, 0.22));
-    g.userData = { mats: NH.Parts.collectMats(g), level, building: id };
+    const lv = level || 0;
+    if (id === 'forge') this._forge(g, lv);
+    else if (id === 'warehouse') this._shop(g, lv);
+    else this._portal(g, lv);
+    g.add(this.blob(1.7, 0.2));
+    g.userData = { mats: NH.Parts.collectMats(g), level: lv, building: id };
     return g;
   },
 
+  /* --- 대장간: 모루 · 화덕 · 지붕 --- */
+  _forge(g, lv){
+    const wood = NH.Parts.clay('#8a6a45', { roughness: 0.85 });
+    const woodDark = NH.Parts.clay('#5c4229', { roughness: 0.9 });
+    const stone = NH.Parts.clay('#7b839f', { roughness: 0.82, map: NH.Parts.tex('rock') });
+    const roofMat = NH.Parts.clay('#a8463c', { roughness: 0.72 });
+    const roofDark = NH.Parts.clay('#7d302a', { roughness: 0.7 });
+    const metal = NH.Parts.clay('#9aa3c4', { roughness: 0.38, metalness: 0.6 });
+    const iron = NH.Parts.clay('#5a6076', { roughness: 0.5, metalness: 0.45 });
+    const emberMat = NH.Parts.clay('#ff7a2a', { emissive: '#ff5a0a', emissiveIntensity: 1.4, roughness: 0.5 });
+
+    const base = NH.Parts.box(2.5, 0.3, 2.0, stone); base.position.y = 0.15; g.add(base);
+    const back = NH.Parts.box(2.3, 1.25, 0.18, woodDark); back.position.set(0, 1.0, -0.88); g.add(back);
+    for (const s of [-1, 1]){
+      const side = NH.Parts.box(0.18, 1.1, 1.55, woodDark);
+      side.position.set(s * 1.15, 0.92, -0.12); g.add(side);
+    }
+    /* 박공 지붕 */
+    for (const s of [-1, 1]){
+      const panel = NH.Parts.box(1.48, 0.15, 2.2, roofMat);
+      panel.position.set(s * 0.6, 1.92, -0.06);
+      panel.rotation.z = s * -0.34;
+      g.add(panel);
+    }
+    const ridge = NH.Parts.box(0.22, 0.18, 2.24, roofDark);
+    ridge.position.set(0, 2.15, -0.06); g.add(ridge);
+    /* 처마 서까래 */
+    for (const s of [-1, 1]){
+      const rafter = NH.Parts.box(0.1, 0.12, 2.1, woodDark);
+      rafter.position.set(s * 1.0, 1.63, 0.0); rafter.rotation.z = s * -0.3; g.add(rafter);
+    }
+    /* 앞 기둥 + 들보 */
+    for (const s of [-1, 1]){
+      const post = NH.Parts.cyl(0.09, 0.11, 1.72, wood, 7);
+      post.position.set(s * 1.06, 1.0, 0.86); g.add(post);
+    }
+    const beam = NH.Parts.box(2.32, 0.14, 0.14, wood); beam.position.set(0, 1.78, 0.86); g.add(beam);
+    /* 굴뚝 */
+    const chimney = NH.Parts.box(0.46, 1.45, 0.46, stone); chimney.position.set(-0.8, 2.25, -0.6); g.add(chimney);
+    const cap = NH.Parts.box(0.58, 0.12, 0.58, stone); cap.position.set(-0.8, 3.02, -0.6); g.add(cap);
+    const smoke = NH.Parts.glowSprite('#cfc6e0', 1.7, 0.2); smoke.position.set(-0.8, 3.3, -0.6); g.add(smoke);
+    /* 화덕 */
+    const hearth = NH.Parts.box(0.95, 0.72, 0.55, stone); hearth.position.set(-0.42, 0.66, 0.5); g.add(hearth);
+    const ember = NH.Parts.box(0.62, 0.36, 0.1, emberMat); ember.position.set(-0.42, 0.56, 0.78); g.add(ember);
+    const glow = NH.Parts.glowSprite('#ff8a3c', 2.4, 0.55); glow.position.set(-0.42, 0.6, 0.86); g.add(glow);
+    /* 모루 (그루터기 위) */
+    const logStump = NH.Parts.cyl(0.27, 0.32, 0.44, woodDark, 8); logStump.position.set(0.66, 0.36, 0.48); g.add(logStump);
+    const anvilG = new THREE.Group(); anvilG.position.set(0.66, 0.72, 0.48);
+    const ab = NH.Parts.box(0.34, 0.16, 0.52, metal); anvilG.add(ab);
+    const abase = NH.Parts.box(0.22, 0.12, 0.32, metal); abase.position.y = -0.13; anvilG.add(abase);
+    const horn = NH.Parts.cone(0.09, 0.28, metal, 5); horn.rotation.z = Math.PI / 2; horn.position.set(0.3, 0.02, 0); anvilG.add(horn);
+    g.add(anvilG);
+    /* 망치 + 집게 */
+    const hammerH = NH.Parts.cyl(0.035, 0.035, 0.46, wood, 5);
+    hammerH.position.set(0.78, 0.95, 0.62); hammerH.rotation.z = 0.85; g.add(hammerH);
+    const hammerHead = NH.Parts.box(0.16, 0.1, 0.1, iron);
+    hammerHead.position.set(0.95, 1.12, 0.62); g.add(hammerHead);
+    for (let i = 0; i < 2 + lv; i++){
+      const t = NH.Parts.box(0.06, 0.42, 0.06, iron);
+      t.position.set(-0.95 + i * 0.26, 1.2, 0.94); t.rotation.z = 0.18; g.add(t);
+    }
+    /* 물桶 */
+    const tub = NH.Parts.cyl(0.24, 0.2, 0.32, woodDark, 10); tub.position.set(1.06, 0.46, 0.2); g.add(tub);
+    const water = NH.Parts.cyl(0.21, 0.21, 0.03, NH.Parts.clay('#6fc8e0', { emissive: '#2a90b0', emissiveIntensity: 0.5, roughness: 0.2 }), 10);
+    water.position.set(1.06, 0.6, 0.2); g.add(water);
+    if (lv > 0){
+      for (let i = 0; i < lv; i++){
+        const ingot = NH.Parts.box(0.14, 0.08, 0.22, metal);
+        ingot.position.set(-0.9 + i * 0.2, 0.34, 0.72); g.add(ingot);
+      }
+      const sign = NH.Parts.box(0.7, 0.36, 0.06, wood);
+      sign.position.set(0, 2.5, 0.2); sign.rotation.y = 0; g.add(sign);
+    }
+    NH.Parts.addOutline(g, 0.5, 1.03);
+  },
+
+  /* --- 상점(창고): 천막 · 진열대 --- */
+  _shop(g, lv){
+    const wood = NH.Parts.clay('#8a6a45', { roughness: 0.85 });
+    const woodLight = NH.Parts.clay('#c8a06a', { roughness: 0.8 });
+    const woodDark = NH.Parts.clay('#5c4229', { roughness: 0.9 });
+    const stone = NH.Parts.clay('#7b839f', { roughness: 0.85, map: NH.Parts.tex('rock') });
+    const fruit = ['#e8503f', '#ffb03a', '#7fd06a', '#c86fd6'];
+    const awMat = new THREE.MeshStandardMaterial({ map: this.awningTex(), roughness: 0.8, side: THREE.DoubleSide });
+
+    /* 바닥 + 카운터 */
+    const floor = NH.Parts.box(2.6, 0.18, 1.9, stone); floor.position.y = 0.09; g.add(floor);
+    const counter = NH.Parts.box(2.4, 0.72, 0.72, wood); counter.position.set(0, 0.45, 0.42); g.add(counter);
+    const counterTop = NH.Parts.box(2.6, 0.12, 0.92, woodLight); counterTop.position.set(0, 0.87, 0.42); g.add(counterTop);
+    /* 카운터 앞 장식판 */
+    for (let i = 0; i < 4; i++){
+      const pl = NH.Parts.box(0.5, 0.34, 0.06, woodLight);
+      pl.position.set(-0.9 + i * 0.6, 0.45, 0.79); g.add(pl);
+    }
+    /* 기둥 4개 + 천막 */
+    for (const sx of [-1, 1]){
+      for (const sz of [-1, 1]){
+        const post = NH.Parts.cyl(0.07, 0.09, 2.05, wood, 6);
+        post.position.set(sx * 1.18, 1.05, sz * 0.62); g.add(post);
+      }
+    }
+    const beamsF = NH.Parts.box(2.5, 0.1, 0.1, woodDark); beamsF.position.set(0, 2.08, 0.62); g.add(beamsF);
+    const beamsB = NH.Parts.box(2.5, 0.1, 0.1, woodDark); beamsB.position.set(0, 2.28, -0.62); g.add(beamsB);
+    const awning = new THREE.Mesh(new THREE.PlaneGeometry(2.62, 1.55), awMat);
+    awning.position.set(0, 2.18, 0.0);
+    awning.rotation.x = -1.16;
+    awning.castShadow = true;
+    g.add(awning);
+    /* 앞 차양 가리개(물결) */
+    for (let i = 0; i < 7; i++){
+      const scallop = NH.Parts.cyl(0.17, 0.17, 0.08, i % 2 ? NH.Parts.clay('#f6ead2', { roughness: 0.85 }) : NH.Parts.clay('#cf4552', { roughness: 0.85 }), 8);
+      scallop.position.set(-1.08 + i * 0.36, 1.72, 0.74);
+      scallop.scale.set(1, 1, 0.6);
+      g.add(scallop);
+    }
+    /* 진열대 위 과일 상자 */
+    for (let i = 0; i < 3; i++){
+      const box = this.crate(0.3);
+      box.position.set(-0.78 + i * 0.78, 0.92, 0.42);
+      g.add(box);
+      for (let f = 0; f < 4; f++){
+        const fr = NH.Parts.sph(0.075, NH.Parts.clay(fruit[(i + f) % fruit.length], { roughness: 0.55 }), 8);
+        fr.position.set(-0.78 + i * 0.78 + (f % 2 ? 0.07 : -0.07), 1.13, 0.42 + (f < 2 ? 0.06 : -0.06));
+        g.add(fr);
+      }
+    }
+    /* 배럴 + 자루 */
+    const b1 = this.barrel(); b1.position.set(1.12, 0, 0.34); g.add(b1);
+    const b2 = this.barrel(); b2.position.set(-1.15, 0, -0.2); b2.scale.setScalar(0.9); g.add(b2);
+    const sack = NH.Parts.capsule(0.24, 0.2, NH.Parts.clay('#d9c39a', { roughness: 0.9 }), 10);
+    sack.position.set(0.55, 0.42, -0.5); sack.scale.set(1, 0.9, 1); g.add(sack);
+    /* 간판 */
+    const signBoard = new THREE.Group(); signBoard.position.set(0, 2.62, 0.5);
+    const sb = NH.Parts.box(0.96, 0.42, 0.08, woodDark); signBoard.add(sb);
+    const face = NH.Parts.box(0.82, 0.3, 0.02, NH.Parts.clay('#ffd166', { emissive: '#c8941a', emissiveIntensity: 0.35, roughness: 0.6 }));
+    face.position.z = 0.05; signBoard.add(face);
+    g.add(signBoard);
+    /* 등불 */
+    const lamp = NH.Parts.box(0.16, 0.2, 0.16, NH.Parts.clay('#ffe6a8', { emissive: '#ffcf5c', emissiveIntensity: 1.5, transparent: true, opacity: 0.92 }));
+    lamp.position.set(-1.18, 1.72, 0.62); g.add(lamp);
+    const lglow = NH.Parts.glowSprite('#ffcf5c', 1.3, 0.5); lglow.position.set(-1.18, 1.72, 0.62); g.add(lglow);
+    if (lv > 0){
+      for (let i = 0; i < lv; i++){
+        const bx = this.crate(0.26);
+        bx.position.set(-1.2 + i * 0.4, 0.18, -0.72); g.add(bx);
+      }
+    }
+    NH.Parts.addOutline(g, 0.45, 1.03);
+  },
+
+  /* --- 소환 제단 = 던전 석조 포털 --- */
+  _portal(g, lv){
+    const stone = NH.Parts.clay('#6a6f92', { roughness: 0.85, map: NH.Parts.tex('rock') });
+    const stoneDark = NH.Parts.clay('#4a4e6c', { roughness: 0.9, map: NH.Parts.tex('rock') });
+    const runeMat = NH.Parts.clay('#a794ff', { emissive: '#a794ff', emissiveIntensity: 1.2, roughness: 0.3 });
+    const gold = NH.Parts.clay('#ffcf5c', { roughness: 0.4, metalness: 0.4 });
+
+    /* 원형 기단 + 계단 */
+    const disc = NH.Parts.cyl(1.45, 1.55, 0.2, stoneDark, 16); disc.position.y = 0.1; g.add(disc);
+    const disc2 = NH.Parts.cyl(1.2, 1.3, 0.12, stone, 16); disc2.position.y = 0.26; g.add(disc2);
+    const step = NH.Parts.box(2.0, 0.14, 0.7, stone); step.position.set(0, 0.07, 1.35); g.add(step);
+    /* 기둥 2개 */
+    for (const s of [-1, 1]){
+      const pb = NH.Parts.box(0.56, 0.3, 0.56, stoneDark); pb.position.set(s * 0.92, 0.47, 0); g.add(pb);
+      const shaft = NH.Parts.cyl(0.2, 0.25, 1.95, stone, 8); shaft.position.set(s * 0.92, 1.6, 0); g.add(shaft);
+      const cap = NH.Parts.box(0.5, 0.22, 0.5, stoneDark); cap.position.set(s * 0.92, 2.68, 0); g.add(cap);
+      const band = NH.Parts.torus(0.24, 0.03, gold, 12);
+      band.position.set(s * 0.92, 1.9, 0); band.rotation.x = Math.PI / 2; g.add(band);
+      const rune = NH.Parts.star(0.13, runeMat, 0.03);
+      rune.position.set(s * 0.92, 1.3, 0.24); g.add(rune);
+      /* 횃불 */
+      const torch = NH.Parts.cyl(0.05, 0.06, 0.4, stoneDark, 5);
+      torch.position.set(s * 1.2, 1.5, 0.18); torch.rotation.z = s * 0.4; g.add(torch);
+      const flame = NH.Parts.cone(0.11, 0.3, NH.Parts.clay('#b98cff', { emissive: '#a17aff', emissiveIntensity: 1.6, roughness: 0.4 }), 6);
+      flame.position.set(s * 1.29, 1.78, 0.18); g.add(flame);
+      const fglow = NH.Parts.glowSprite('#b98cff', 1.5, 0.5); fglow.position.set(s * 1.29, 1.8, 0.18); g.add(fglow);
+    }
+    /* 아치 */
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.15, 7, 18, Math.PI), stone);
+    arch.position.set(0, 2.66, 0); arch.castShadow = true; g.add(arch);
+    const key = NH.Parts.box(0.34, 0.34, 0.42, stoneDark); key.position.set(0, 3.62, 0); key.rotation.z = Math.PI / 4; g.add(key);
+    const keyRune = NH.Parts.star(0.14, runeMat, 0.04); keyRune.position.set(0, 3.62, 0.22); g.add(keyRune);
+    /* 소용돌이 게이트 */
+    const vortexMat = new THREE.MeshBasicMaterial({ map: this.vortexTex(), transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, color: '#c0a8ff' });
+    const vortex = new THREE.Mesh(new THREE.CircleGeometry(0.86, 24), vortexMat);
+    vortex.position.set(0, 1.62, 0.02);
+    g.add(vortex);
+    const vCore = NH.Parts.glowSprite('#d8c6ff', 2.0, 0.5); vCore.position.set(0, 1.62, 0.08); g.add(vCore);
+    vortex.onBeforeRender = function(){
+      const t = performance.now() * 0.001;
+      this.rotation.z = t * 0.55;
+      this.material.opacity = 0.6 + Math.sin(t * 2.1) * 0.16;
+      vCore.material.opacity = 0.4 + Math.sin(t * 2.6) * 0.14;
+    };
+    /* 바닥 마법진 */
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 28),
+      new THREE.MeshBasicMaterial({ color: '#b6a4ff', transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.34; g.add(ring);
+    for (let i = 0; i < 4 + lv; i++){
+      const a = (i / (4 + lv)) * Math.PI * 2;
+      const rune = NH.Parts.star(0.1, runeMat, 0.03);
+      rune.position.set(Math.cos(a) * 0.85, 0.36, Math.sin(a) * 0.85);
+      rune.rotation.x = -Math.PI / 2; rune.rotation.z = a;
+      g.add(rune);
+    }
+    NH.Parts.addOutline(g, 0.5, 1.03);
+  },
+
+  /* 줄무늬 천막 텍스처 */
+  awningTex(){
+    if (this._awTex) return this._awTex;
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+    const g = c.getContext('2d');
+    for (let i = 0; i < 8; i++){
+      g.fillStyle = i % 2 ? '#f6ead2' : '#cf4552';
+      g.fillRect(i * 16, 0, 16, 64);
+    }
+    g.fillStyle = 'rgba(0,0,0,0.10)';
+    for (let i = 0; i < 8; i += 2) g.fillRect(i * 16 + 7, 0, 2, 64);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2, 1);
+    if ('encoding' in t) t.encoding = THREE.sRGBEncoding;
+    this._awTex = t;
+    return t;
+  },
+
+  /* 소용돌이 게이트 텍스처 */
+  vortexTex(){
+    if (this._vTex) return this._vTex;
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+    grd.addColorStop(0, 'rgba(255,255,255,0.95)');
+    grd.addColorStop(0.4, 'rgba(190,160,255,0.55)');
+    grd.addColorStop(0.8, 'rgba(120,90,220,0.25)');
+    grd.addColorStop(1, 'rgba(80,50,160,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+    for (let a = 0; a < 3; a++){
+      g.save(); g.translate(64, 64); g.rotate(a * 2.1);
+      g.strokeStyle = 'rgba(255,255,255,' + (0.28 - a * 0.06) + ')';
+      g.lineWidth = 3; g.beginPath();
+      for (let i = 0; i < 40; i++){
+        const ang = i * 0.22, r = 4 + i * 1.5;
+        const x = Math.cos(ang) * r, y = Math.sin(ang) * r;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.stroke(); g.restore();
+    }
+    const t = new THREE.CanvasTexture(c);
+    if ('encoding' in t) t.encoding = THREE.sRGBEncoding;
+    this._vTex = t;
+    return t;
+  },
+
   flowers(count, area){
-    const geo = new THREE.SphereGeometry(0.035, 5, 4);
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.02, vertexColors: false });
+    const geo = new THREE.SphereGeometry(0.05, 6, 5);
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.02 });
     const inst = new THREE.InstancedMesh(geo, mat, count);
     const dummy = new THREE.Object3D();
-    const cols = ['#ffd166', '#ff9ec0', '#c8a2ff', '#7df9ff', '#fff3c4'];
+    const cols = ['#ffd166', '#ffffff', '#ff9ec0', '#fff3c4'];
     for (let i = 0; i < count; i++){
       const x = (Math.random() - 0.5) * area, z = (Math.random() - 0.5) * area;
-      dummy.position.set(x, 0.06 + Math.random() * 0.04, z);
-      dummy.scale.setScalar(0.7 + Math.random() * 1.1);
+      dummy.position.set(x, 0.12 + Math.random() * 0.06, z);
+      dummy.scale.setScalar(0.7 + Math.random() * 0.9);
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
       inst.setColorAt(i, new THREE.Color(cols[Math.floor(Math.random() * cols.length)]));
@@ -362,7 +794,7 @@ NH.Props = {
   grass(count, area, zoneFn){
     const geo = new THREE.ConeGeometry(0.055, 0.34, 4);
     geo.translate(0, 0.17, 0);
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.02, vertexColors: false });
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.02 });
     const inst = new THREE.InstancedMesh(geo, mat, count);
     inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const dummy = new THREE.Object3D();
@@ -383,5 +815,258 @@ NH.Props = {
     inst.receiveShadow = false;
     inst.castShadow = false;
     return inst;
-  }
+  },
+
+  /* 풍성한 풀 뭉치 (뭉치 단위로 묶어 배치) */
+  grassClumps(clumps, perClump, area, center){
+    const geo = new THREE.ConeGeometry(0.07, 0.5, 4);
+    geo.translate(0, 0.25, 0);
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0.02 });
+    const total = clumps * perClump;
+    const inst = new THREE.InstancedMesh(geo, mat, total);
+    const dummy = new THREE.Object3D();
+    const colors = ['#4f9f6c', '#3d8055', '#63b47d', '#357a5c'];
+    const cx = (center && center.x) || 0, cz = (center && center.z) || 0;
+    let n = 0;
+    for (let c = 0; c < clumps; c++){
+      const px = cx + (Math.random() - 0.5) * area;
+      const pz = cz + (Math.random() - 0.5) * area;
+      for (let i = 0; i < perClump; i++){
+        const a = Math.random() * Math.PI * 2, r = Math.random() * 0.32;
+        dummy.position.set(px + Math.cos(a) * r, 0, pz + Math.sin(a) * r);
+        dummy.rotation.set((Math.random() - 0.5) * 0.5, Math.random() * Math.PI, (Math.random() - 0.5) * 0.5);
+        const s = 0.7 + Math.random() * 0.8;
+        dummy.scale.set(s, s * (0.8 + Math.random() * 0.6), s);
+        dummy.updateMatrix();
+        inst.setMatrixAt(n, dummy.matrix);
+        inst.setColorAt(n, new THREE.Color(colors[Math.floor(Math.random() * colors.length)]));
+        n++;
+      }
+    }
+    inst.count = n;
+    inst.instanceColor.needsUpdate = true;
+    return inst;
+  },
+
+  /* 디딤돌 (흙길 위 납작한 돌) */
+  steppingStones(spots){
+    const geo = new THREE.CylinderGeometry(0.3, 0.34, 0.09, 7);
+    const mat = NH.Parts.clay('#9b9689', { map: NH.Parts.tex('rock'), roughness: 0.95 });
+    const inst = new THREE.InstancedMesh(geo, mat, spots.length);
+    const dummy = new THREE.Object3D();
+    spots.forEach((s, i) => {
+      dummy.position.set(s[0], 0.07, s[1]);
+      dummy.rotation.set(0, s[2] || 0, 0);
+      const sc = s[3] || 1;
+      dummy.scale.set(sc, 1, sc * (0.8 + Math.random() * 0.4));
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    inst.receiveShadow = true;
+    return inst;
+  },
+
+  /* ---------- 흙길 텍스처 (가장자리 페이드) ---------- */
+  pathTexture(){
+    if (this._pathTex) return this._pathTex;
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    const grd = g.createLinearGradient(0, 0, 64, 0);
+    grd.addColorStop(0, 'rgba(255,255,255,0)');
+    grd.addColorStop(0.18, 'rgba(255,255,255,0.85)');
+    grd.addColorStop(0.82, 'rgba(255,255,255,0.85)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+    g.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i < 240; i++){
+      g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.35)' : 'rgba(80,60,35,0.35)';
+      g.beginPath(); g.arc(Math.random() * 64, Math.random() * 64, 0.6 + Math.random() * 2.2, 0, 6.3); g.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if ('encoding' in t) t.encoding = THREE.sRGBEncoding;
+    this._pathTex = t;
+    return t;
+  },
+
+  /* ---------- 곡선 길 리본 (여러 커브를 한 메시로) ---------- */
+  pathRibbon(curves, width){
+    const pos = [], uv = [], idx = [];
+    let base = 0;
+    for (const curve of curves){
+      const len = curve.getLength();
+      const N = Math.max(6, Math.ceil(len / 2));
+      const w0 = (width || 1.6) * 0.5;
+      for (let i = 0; i <= N; i++){
+        const u = i / N;
+        const p = curve.getPointAt(u);
+        const t = curve.getTangentAt(u);
+        const nx = -t.z, nz = t.x;
+        const w = w0 * (1 + Math.sin(u * 9.1) * 0.12);
+        pos.push(p.x + nx * w, 0.055, p.z + nz * w, p.x - nx * w, 0.055, p.z - nz * w);
+        uv.push(0, u * len * 0.35, 1, u * len * 0.35);
+      }
+      for (let i = 0; i < N; i++){
+        const a = base + i * 2;
+        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+      base += (N + 1) * 2;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({
+      map: this.pathTexture(), color: '#a08c6a', roughness: 1, metalness: 0,
+      transparent: true, depthWrite: false
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    mesh.renderOrder = 1;
+    return mesh;
+  },
+
+  /* ---------- 마을 경계석 + 입구 횃불 ---------- */
+  campBorder(radius, gaps){
+    const g = new THREE.Group();
+    const stone = NH.Parts.clay('#8b8478', { map: NH.Parts.tex('rock'), roughness: 0.95 });
+    const stone2 = NH.Parts.clay('#6f6a5f', { map: NH.Parts.tex('rock'), roughness: 0.96 });
+    const N = 46;
+    const geo = new THREE.BoxGeometry(0.52, 0.3, 0.36);
+    const inst = new THREE.InstancedMesh(geo, stone, N);
+    const inst2 = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.22, 0), stone2, 40);
+    inst.castShadow = true; inst.receiveShadow = true;
+    const d = new THREE.Object3D();
+    let n = 0, n2 = 0;
+    const step = (Math.PI * 2) / N;
+    const inGap = (a) => {
+      for (const gp of (gaps || [])){
+        const dd = Math.abs(((a - gp) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
+        if (dd < 0.3) return true;
+      }
+      return false;
+    };
+    for (let i = 0; i < N; i++){
+      const a = i * step;
+      if (inGap(a)) continue;
+      d.position.set(Math.cos(a) * radius, 0.13, Math.sin(a) * radius);
+      d.rotation.set(0, -a + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.12);
+      d.scale.set(1, 0.85 + Math.random() * 0.5, 1);
+      d.updateMatrix(); inst.setMatrixAt(n++, d.matrix);
+      if (i % 3 === 0 && n2 < 40){
+        d.position.set(Math.cos(a + 0.06) * (radius + 0.32), 0.12, Math.sin(a + 0.06) * (radius + 0.32));
+        d.rotation.set(Math.random(), Math.random() * 3, Math.random());
+        d.scale.set(1, 0.7, 1);
+        d.updateMatrix(); inst2.setMatrixAt(n2++, d.matrix);
+      }
+    }
+    inst.count = n; inst2.count = n2;
+    inst.instanceMatrix.needsUpdate = true; inst2.instanceMatrix.needsUpdate = true;
+    g.add(inst); g.add(inst2);
+    /* 입구 횃불 기둥 */
+    const wood = NH.Parts.clay('#6b4620', { roughness: 0.9 });
+    for (const gp of (gaps || [])){
+      for (const s of [-1, 1]){
+        const a = gp + s * 0.34;
+        const px = Math.cos(a) * (radius + 0.15), pz = Math.sin(a) * (radius + 0.15);
+        const post = NH.Parts.cyl(0.09, 0.12, 1.7, wood, 6);
+        post.position.set(px, 0.85, pz);
+        g.add(post);
+        const pot = NH.Parts.cyl(0.17, 0.12, 0.2, NH.Parts.clay('#4a3b2a', { roughness: 0.85 }), 8);
+        pot.position.set(px, 1.72, pz); g.add(pot);
+        const flame = NH.Parts.cone(0.16, 0.4, NH.Parts.clay('#ff9a3c', { emissive: '#ff7a1a', emissiveIntensity: 1.9, roughness: 0.4 }), 6);
+        flame.position.set(px, 2.02, pz); g.add(flame);
+        const glow = NH.Parts.glowSprite('#ff9a3c', 1.9, 0.6);
+        glow.position.set(px, 2.0, pz); g.add(glow);
+        const band = NH.Parts.torus(0.14, 0.02, NH.Parts.clay('#ffcf5c', { roughness: 0.5, metalness: 0.4 }), 10);
+        band.position.set(px, 1.6, pz); band.rotation.x = Math.PI / 2; g.add(band);
+      }
+    }
+    return g;
+  },
+
+  /* ---------- 무리 거점 랜드마크 ---------- */
+  campLandmark(kind, name){
+    const g = new THREE.Group();
+    const wood = NH.Parts.clay('#7a5230', { roughness: 0.9 });
+    const woodDark = NH.Parts.clay('#5b3d22', { roughness: 0.92 });
+    const stone = NH.Parts.clay('#7b839f', { roughness: 0.9, map: NH.Parts.tex('rock') });
+    const bone = NH.Parts.clay('#fff4d8', { roughness: 0.5 });
+    /* 거점 표시 링 */
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(1.0, 1.16, 32),
+      new THREE.MeshBasicMaterial({ color: '#ffcf5c', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06;
+    g.add(ring);
+    if (kind === 'flag'){
+      const pole = NH.Parts.cyl(0.07, 0.09, 2.3, wood, 6); pole.position.y = 1.15; g.add(pole);
+      const cloth = NH.Parts.box(0.02, 0.52, 0.9, NH.Parts.clay('#cf4552', { roughness: 0.8, side: THREE.DoubleSide }));
+      cloth.position.set(0, 1.95, 0.45); g.add(cloth);
+      const tip = NH.Parts.sph(0.08, NH.Parts.clay('#ffcf5c', { metalness: 0.4, roughness: 0.4 }), 8);
+      tip.position.y = 2.32; g.add(tip);
+      for (let i = 0; i < 3; i++){
+        const rk = NH.Parts.ico(0.16, stone, 0);
+        const a = (i / 3) * Math.PI * 2;
+        rk.position.set(Math.cos(a) * 0.34, 0.1, Math.sin(a) * 0.34);
+        g.add(rk);
+      }
+    } else if (kind === 'totem'){
+      const base = NH.Parts.cyl(0.34, 0.4, 0.2, stone, 8); base.position.y = 0.1; g.add(base);
+      const post = NH.Parts.cyl(0.13, 0.16, 1.6, woodDark, 6); post.position.y = 0.95; g.add(post);
+      const skull = NH.Parts.sph(0.24, bone, 12); skull.position.y = 1.78; skull.scale.set(1, 1.1, 0.9); g.add(skull);
+      for (const s of [-1, 1]){
+        const eye = NH.Parts.sph(0.06, NH.Parts.clay('#2a1424', { roughness: 0.9 }), 8);
+        eye.position.set(s * 0.09, 1.82, 0.19); g.add(eye);
+        const feather = NH.Parts.cone(0.05, 0.34, NH.Parts.clay(s < 0 ? '#8f6ad6' : '#63d6c0', { roughness: 0.7 }), 4);
+        feather.position.set(s * 0.2, 1.9, -0.04); feather.rotation.z = s * 0.7; g.add(feather);
+      }
+      const hornA = NH.Parts.cone(0.05, 0.22, bone, 4); hornA.position.set(-0.16, 2.02, 0); hornA.rotation.z = 0.5; g.add(hornA);
+      const hornB = NH.Parts.cone(0.05, 0.22, bone, 4); hornB.position.set(0.16, 2.02, 0); hornB.rotation.z = -0.5; g.add(hornB);
+    } else if (kind === 'campfire'){
+      const fire = this.campfire();
+      fire.scale.setScalar(0.8);
+      g.add(fire);
+      g.userData.fire = fire;
+      for (let i = 0; i < 3; i++){
+        const log = NH.Parts.cyl(0.08, 0.08, 0.7, woodDark, 6);
+        log.position.set(Math.cos(i * 2.1) * 0.75, 0.12, Math.sin(i * 2.1) * 0.75);
+        log.rotation.z = Math.PI / 2; log.rotation.y = i * 2.1; g.add(log);
+      }
+      const skull = NH.Parts.sph(0.16, bone, 10); skull.position.set(0.8, 0.16, -0.5); skull.scale.set(1, 0.9, 1); g.add(skull);
+    } else if (kind === 'stones'){
+      const sizes = [0.55, 0.4, 0.3, 0.22];
+      let y = 0;
+      sizes.forEach((s, i) => {
+        const rk = NH.Parts.ico(s, i % 2 ? stone : NH.Parts.clay('#6f6a5f', { roughness: 0.95, map: NH.Parts.tex('rock') }), 0);
+        rk.position.set((Math.random() - 0.5) * 0.16, y + s * 0.55, (Math.random() - 0.5) * 0.16);
+        rk.rotation.set(Math.random(), Math.random() * 3, Math.random());
+        rk.scale.set(1.1, 0.75, 1);
+        g.add(rk);
+        y += s * 0.95;
+      });
+      const banner = NH.Parts.cyl(0.04, 0.05, 1.1, woodDark, 5);
+      banner.position.set(-0.7, 0.55, 0.3); g.add(banner);
+      const cloth = NH.Parts.box(0.02, 0.3, 0.44, NH.Parts.clay('#8f6ad6', { roughness: 0.8 }));
+      cloth.position.set(-0.7, 0.92, 0.52); g.add(cloth);
+    } else { /* altar — 보스 제단 */
+      const base = NH.Parts.cyl(0.9, 1.05, 0.24, stone, 12); base.position.y = 0.12; g.add(base);
+      const step = NH.Parts.cyl(0.6, 0.72, 0.2, stone, 12); step.position.y = 0.32; g.add(step);
+      const pillar = NH.Parts.box(0.36, 0.9, 0.36, NH.Parts.clay('#5a5f80', { roughness: 0.9 })); pillar.position.y = 0.86; g.add(pillar);
+      const gem = NH.Parts.star(0.3, NH.Parts.clay('#ff6b8a', { emissive: '#ff3b5c', emissiveIntensity: 1.4, roughness: 0.3 }), 0.08);
+      gem.position.y = 1.5; g.add(gem);
+      const glow = NH.Parts.glowSprite('#ff5d78', 2.6, 0.55); glow.position.y = 1.5; g.add(glow);
+      for (let i = 0; i < 4; i++){
+        const a = (i / 4) * Math.PI * 2 + 0.4;
+        const candle = NH.Parts.cyl(0.05, 0.06, 0.3, bone, 6);
+        candle.position.set(Math.cos(a) * 0.7, 0.5, Math.sin(a) * 0.7); g.add(candle);
+        const fl = NH.Parts.cone(0.06, 0.16, NH.Parts.clay('#ffcf5c', { emissive: '#ff9a3c', emissiveIntensity: 1.6 }), 5);
+        fl.position.set(Math.cos(a) * 0.7, 0.72, Math.sin(a) * 0.7); g.add(fl);
+      }
+    }
+    g.userData.kind = kind;
+    return g;
+  },
 };

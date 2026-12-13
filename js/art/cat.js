@@ -1,6 +1,7 @@
 /* ============================================================
  * 냥이 무쌍 · 고양이 기사 캐릭터 (점토 피규어 스타일)
  * 손에 무기 1개 + 등 뒤 반원 궤도에 서브 무기 5개 부유
+ * 4차 개편: 망토 피벗/기울기 고정 · 곡선 튜브 꼬리 · 캡슐 팔다리 · 무기 1.3배
  * ============================================================ */
 window.NH = window.NH || {};
 
@@ -20,11 +21,48 @@ NH.Cat = {
     g.strokeStyle = 'rgba(255,209,102,0.5)'; g.lineWidth = 3;
     g.strokeRect(3, 3, 122, 122);
     this._capeTex = new THREE.CanvasTexture(c);
+    if ('encoding' in this._capeTex) this._capeTex.encoding = THREE.sRGBEncoding;
     return this._capeTex;
   },
 
-  /* 단일 무기 3D 메시 */
-  buildWeapon(famId, gradeId, level, scale){
+  /* 메시만으로 구성된 바운딩 박스 (스프라이트 제외) */
+  meshBounds(root){
+    const box = new THREE.Box3();
+    root.updateMatrixWorld(true);
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      const g = o.geometry;
+      if (!g.boundingBox) g.computeBoundingBox();
+      const b = g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      box.union(b);
+    });
+    return box;
+  },
+
+  /* 끝으로 갈수록 가늘어지는 튜브 지오메트리 */
+  taperTube(curve, seg, rad, r0, pow){
+    const geo = new THREE.TubeGeometry(curve, seg, r0, rad, false);
+    const pos = geo.attributes.position;
+    const ring = rad + 1;
+    const c = new THREE.Vector3();
+    for (let i = 0; i <= seg; i++){
+      const u = i / seg;
+      curve.getPointAt(u, c);
+      const k = Math.pow(1 - u, pow == null ? 0.75 : pow) * 0.92 + 0.08;
+      for (let j = 0; j < ring; j++){
+        const idx = i * ring + j;
+        pos.setXYZ(idx,
+          c.x + (pos.getX(idx) - c.x) * k,
+          c.y + (pos.getY(idx) - c.y) * k,
+          c.z + (pos.getZ(idx) - c.z) * k);
+      }
+    }
+    geo.computeVertexNormals();
+    return geo;
+  },
+
+  /* 단일 무기 3D 메시 — length 는 완성품의 전체 길이(월드 단위) */
+  buildWeapon(famId, gradeId, level, length, thick){
     const fam = NH_DATA.WEAPON.familyById(famId);
     const grade = NH_DATA.WEAPON.gradeById(gradeId);
     const type = NH_DATA.WEAPON.TYPES[fam.type];
@@ -37,73 +75,81 @@ NH.Cat = {
     const glow = NH.Parts.clay(grade.color, { roughness: 0.3, metalness: 0.1, emissive: grade.color, emissiveIntensity: 0.55 });
 
     if (fam.type === 'SWORD' || fam.type === 'DAGGER'){
-      const len = fam.type === 'DAGGER' ? 0.34 : 0.62;
-      const blade = NH.Parts.box(0.09, len, 0.05, metal);
-      blade.position.y = 0.18 + len / 2;
+      const len = fam.type === 'DAGGER' ? 0.36 : 0.66;
+      const blade = NH.Parts.box(0.1, len, 0.052, metal);
+      blade.position.y = 0.2 + len / 2;
       g.add(blade);
-      const edge = NH.Parts.box(0.03, len * 0.92, 0.062, glow);
-      edge.position.set(0, 0.18 + len / 2, 0);
+      const edge = NH.Parts.box(0.034, len * 0.94, 0.066, glow);
+      edge.position.set(0, 0.2 + len / 2, 0);
       g.add(edge);
-      const tip = NH.Parts.cone(0.062, 0.16, metal, 4);
-      tip.position.y = 0.18 + len + 0.06; tip.rotation.y = Math.PI / 4;
+      const tip = NH.Parts.cone(0.068, 0.18, metal, 4);
+      tip.position.y = 0.2 + len + 0.07; tip.rotation.y = Math.PI / 4;
       g.add(tip);
-      const guard = NH.Parts.box(0.26, 0.06, 0.09, gold);
-      guard.position.y = 0.16; g.add(guard);
-      const grip = NH.Parts.cyl(0.038, 0.045, 0.19, dark);
-      grip.position.y = 0.06; g.add(grip);
-      const pom = NH.Parts.sph(0.05, gold, 10); pom.position.y = -0.04; g.add(pom);
+      const guard = NH.Parts.box(0.3, 0.07, 0.1, gold);
+      guard.position.y = 0.18; g.add(guard);
+      const grip = NH.Parts.cyl(0.042, 0.05, 0.2, dark);
+      grip.position.y = 0.07; g.add(grip);
+      const pom = NH.Parts.sph(0.056, gold, 10); pom.position.y = -0.045; g.add(pom);
       if (fam.id === 'fish_blade' || fam.id === 'salmon_great'){
-        const tailFin = NH.Parts.cone(0.1, 0.14, metal, 4);
-        tailFin.position.set(0.02, 0.3, 0); tailFin.rotation.z = Math.PI / 2; tailFin.scale.set(1, 1, 0.5);
+        const tailFin = NH.Parts.cone(0.11, 0.16, metal, 4);
+        tailFin.position.set(0.02, 0.34, 0); tailFin.rotation.z = Math.PI / 2; tailFin.scale.set(1, 1, 0.5);
         g.add(tailFin);
       }
     } else if (fam.type === 'MACE'){
-      const handle = NH.Parts.cyl(0.04, 0.05, 0.62, dark);
-      handle.position.y = 0.24; g.add(handle);
-      const head = NH.Parts.sph(0.15, metal, 14); head.position.y = 0.62; head.scale.set(1, 0.95, 1); g.add(head);
+      const handle = NH.Parts.cyl(0.045, 0.055, 0.66, dark);
+      handle.position.y = 0.26; g.add(handle);
+      const head = NH.Parts.sph(0.17, metal, 14); head.position.y = 0.66; head.scale.set(1, 0.95, 1); g.add(head);
       for (let i = 0; i < 5; i++){
-        const sp = NH.Parts.cone(0.055, 0.14, gold, 6);
+        const sp = NH.Parts.cone(0.06, 0.16, gold, 6);
         const a = (i / 5) * Math.PI * 2;
-        sp.position.set(Math.cos(a) * 0.15, 0.62 + (i === 0 ? 0.14 : 0), Math.sin(a) * 0.15);
+        sp.position.set(Math.cos(a) * 0.17, 0.66 + (i === 0 ? 0.16 : 0), Math.sin(a) * 0.17);
         sp.rotation.z = -Math.cos(a) * 0.9; sp.rotation.x = Math.sin(a) * 0.9;
         g.add(sp);
       }
-      const ring = NH.Parts.torus(0.16, 0.022, glow, 16);
-      ring.position.y = 0.62; ring.rotation.x = Math.PI / 2; g.add(ring);
+      const ring = NH.Parts.torus(0.18, 0.025, glow, 16);
+      ring.position.y = 0.66; ring.rotation.x = Math.PI / 2; g.add(ring);
     } else if (fam.type === 'CROSSBOW'){
-      const body = NH.Parts.box(0.1, 0.16, 0.5, dark); body.position.y = 0.26; g.add(body);
-      const stock = NH.Parts.box(0.08, 0.1, 0.22, metal); stock.position.set(0, 0.2, -0.28); g.add(stock);
+      const body = NH.Parts.box(0.1, 0.16, 0.54, dark); body.position.y = 0.28; g.add(body);
+      const stock = NH.Parts.box(0.08, 0.1, 0.24, metal); stock.position.set(0, 0.2, -0.3); g.add(stock);
       for (const s of [-1, 1]){
-        const arm = NH.Parts.box(0.04, 0.05, 0.34, metal);
-        arm.position.set(s * 0.13, 0.32, 0.12); arm.rotation.y = s * 0.42; g.add(arm);
+        const arm = NH.Parts.box(0.05, 0.06, 0.36, metal);
+        arm.position.set(s * 0.14, 0.34, 0.13); arm.rotation.y = s * 0.42; g.add(arm);
       }
-      const str = NH.Parts.box(0.42, 0.012, 0.012, glow); str.position.set(0, 0.32, 0.2); g.add(str);
-      const bolt = NH.Parts.cyl(0.012, 0.012, 0.3, glow); bolt.position.set(0, 0.32, 0.16); bolt.rotation.x = Math.PI / 2; g.add(bolt);
+      const str = NH.Parts.box(0.46, 0.014, 0.014, glow); str.position.set(0, 0.34, 0.22); g.add(str);
+      const bolt = NH.Parts.cyl(0.014, 0.014, 0.32, glow); bolt.position.set(0, 0.34, 0.17); bolt.rotation.x = Math.PI / 2; g.add(bolt);
     } else if (fam.type === 'GUN'){
-      const barrel = NH.Parts.box(0.09, 0.1, 0.38, metal); barrel.position.set(0, 0.3, 0.14); g.add(barrel);
-      const body = NH.Parts.box(0.11, 0.14, 0.2, dark); body.position.set(0, 0.26, -0.06); g.add(body);
-      const grip = NH.Parts.box(0.07, 0.17, 0.08, dark); grip.position.set(0, 0.12, -0.1); grip.rotation.x = 0.3; g.add(grip);
-      const muzzle = NH.Parts.sph(0.055, glow, 8); muzzle.position.set(0, 0.3, 0.34); g.add(muzzle);
-      const sight = NH.Parts.box(0.03, 0.03, 0.09, gold); sight.position.set(0, 0.37, 0.02); g.add(sight);
+      const barrel = NH.Parts.box(0.1, 0.11, 0.42, metal); barrel.position.set(0, 0.32, 0.16); g.add(barrel);
+      const body = NH.Parts.box(0.12, 0.16, 0.22, dark); body.position.set(0, 0.27, -0.07); g.add(body);
+      const grip = NH.Parts.box(0.08, 0.19, 0.09, dark); grip.position.set(0, 0.12, -0.11); grip.rotation.x = 0.3; g.add(grip);
+      const muzzle = NH.Parts.sph(0.06, glow, 8); muzzle.position.set(0, 0.32, 0.37); g.add(muzzle);
+      const sight = NH.Parts.box(0.03, 0.03, 0.1, gold); sight.position.set(0, 0.4, 0.03); g.add(sight);
     } else { /* WAND */
-      const stick = NH.Parts.cyl(0.028, 0.035, 0.6, dark); stick.position.y = 0.3; g.add(stick);
-      const star = NH.Parts.star(0.13, glow, 0.05); star.position.y = 0.68; g.add(star);
-      const halo = NH.Parts.torus(0.16, 0.014, glow, 16); halo.position.y = 0.68; halo.rotation.x = Math.PI / 2.4; g.add(halo);
-      const gem = NH.Parts.sph(0.05, gold, 8); gem.position.y = 0.5; g.add(gem);
+      const stick = NH.Parts.cyl(0.03, 0.04, 0.64, dark); stick.position.y = 0.32; g.add(stick);
+      const star = NH.Parts.star(0.15, glow, 0.06); star.position.y = 0.74; g.add(star);
+      const halo = NH.Parts.torus(0.18, 0.016, glow, 16); halo.position.y = 0.74; halo.rotation.x = Math.PI / 2.4; g.add(halo);
+      const gem = NH.Parts.sph(0.055, gold, 8); gem.position.y = 0.54; g.add(gem);
     }
     /* 등급 광휘 */
     const gi = NH_DATA.WEAPON.GRADES.indexOf(grade);
-    if (gi >= 3){
-      const sp = NH.Parts.glowSprite(grade.color, 0.85 + gi * 0.12, 0.5 + gi * 0.05);
-      sp.position.y = 0.4;
+    if (gi >= 2){
+      const sp = NH.Parts.glowSprite(grade.color, 1.2 + gi * 0.16, 0.42 + gi * 0.05);
+      sp.position.y = 0.46;
       g.add(sp);
     }
-    const lvS = 1 + (level >= 20 ? 0.25 : level >= 10 ? 0.12 : 0);
-    g.scale.setScalar((scale || 1) * lvS);
+    /* 전체 길이 정규화 + 두께 보강 (고양이 키의 1.3배) */
+    const box = this.meshBounds(g);
+    const size = new THREE.Vector3(); box.getSize(size);
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    const lvS = 1 + (level >= 40 ? 0.14 : level >= 25 ? 0.08 : level >= 12 ? 0.04 : 0);
+    const target = (length || 2.3) * lvS;
+    const k = target / maxDim;
+    const th = thick == null ? 1 : thick;
+    g.scale.set(k * th, k, k * th);
     g.userData.mats = NH.Parts.collectMats(g);
     g.userData.gradeColor = grade.color;
     g.userData.family = fam;
     g.userData.type = type;
+    g.userData.scaleVec = g.scale.clone();
     return g;
   },
 
@@ -119,31 +165,44 @@ NH.Cat = {
     const pinkMat = NH.Parts.clay(inner, { roughness: 0.6 });
     const starMat = NH.Parts.clay('#ffd166', { roughness: 0.35, metalness: 0.4, emissive: '#ffd166', emissiveIntensity: 0.35 });
 
-    /* ---- 몸통 ---- */
+    /* ---- 몸통 (캡슐 + 겹침 보정) ---- */
     const bodyG = new THREE.Group();
     bodyG.position.y = 0.66;
     root.add(bodyG);
 
-    const torso = NH.Parts.capsule(0.3, 0.28, creamMat, 18);
-    torso.scale.set(1, 1, 0.92);
-    torso.position.y = 0.04;
+    const torso = NH.Parts.capsule(0.31, 0.28, creamMat, 18);
+    torso.scale.set(1, 1, 0.94);
+    torso.position.y = 0.03;
     bodyG.add(torso);
 
-    const belly = NH.Parts.sph(0.24, shadeMat, 16);
-    belly.position.set(0, 0.0, 0.12); belly.scale.set(1, 1.15, 0.55);
+    /* 가슴~배를 하나의 곡선으로 이어 주는 겹침 파츠 */
+    const chest = NH.Parts.sph(0.3, creamMat, 16);
+    chest.position.set(0, 0.14, 0.01); chest.scale.set(1, 0.92, 0.95);
+    bodyG.add(chest);
+    const belly = NH.Parts.sph(0.255, shadeMat, 16);
+    belly.position.set(0, -0.02, 0.12); belly.scale.set(1, 1.12, 0.56);
     bodyG.add(belly);
+    /* 허리-골반 연결 */
+    const hip = NH.Parts.sph(0.27, creamMat, 14);
+    hip.position.set(0, -0.2, 0); hip.scale.set(1.02, 0.7, 0.96);
+    bodyG.add(hip);
 
     /* 가슴 별 배지 */
     const badge = NH.Parts.star(0.09, starMat, 0.03);
-    badge.position.set(0, 0.2, 0.27);
+    badge.position.set(0, 0.21, 0.27);
     bodyG.add(badge);
 
     /* 허리 벨트 + 금 버클 */
-    const belt = NH.Parts.torus(0.3, 0.035, NH.Parts.clay('#4a3b2a', { roughness: 0.8 }), 20);
-    belt.position.y = 0.02; belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.9, 1);
+    const belt = NH.Parts.torus(0.305, 0.038, NH.Parts.clay('#4a3b2a', { roughness: 0.8 }), 20);
+    belt.position.y = -0.02; belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.94, 1);
     bodyG.add(belt);
-    const buckle = NH.Parts.box(0.11, 0.1, 0.05, goldMat);
-    buckle.position.set(0, 0.02, 0.29); bodyG.add(buckle);
+    const buckle = NH.Parts.box(0.115, 0.1, 0.05, goldMat);
+    buckle.position.set(0, -0.02, 0.29); bodyG.add(buckle);
+
+    /* ---- 목 털 (머리-몸통 이음새 가림) ---- */
+    const ruff = NH.Parts.sph(0.27, creamMat, 16);
+    ruff.position.set(0, 0.5, 0); ruff.scale.set(1.03, 0.52, 1.02);
+    bodyG.add(ruff);
 
     /* ---- 머리 ---- */
     const headG = new THREE.Group();
@@ -178,7 +237,6 @@ NH.Cat = {
       const hi2 = NH.Parts.sph(0.018, whiteMat, 6);
       hi2.position.set(s * 0.19, 0.02, 0.37);
       headG.add(hi2);
-      /* 볼터치 */
       const blush = NH.Parts.sph(0.075, NH.Parts.clay(pink, { transparent: true, opacity: 0.55, roughness: 0.8 }), 10);
       blush.position.set(s * 0.245, -0.06, 0.26); blush.scale.set(1, 0.7, 0.35);
       headG.add(blush);
@@ -208,68 +266,119 @@ NH.Cat = {
     const halo = NH.Parts.torus(0.2, 0.018, goldMat, 20);
     halo.position.set(0, 0.24, -0.02); halo.rotation.x = 1.25; headG.add(halo);
 
-    /* ---- 팔 ---- */
-    const armL = new THREE.Group(); armL.position.set(-0.33, 0.16, 0.04);
-    const armLm = NH.Parts.capsule(0.085, 0.16, creamMat, 10); armLm.position.y = -0.13; armL.add(armLm);
-    const pawL = NH.Parts.sph(0.145, creamMat, 12); pawL.position.y = -0.3; armL.add(pawL);
-    armL.rotation.z = 0.28; bodyG.add(armL);
+    /* ---- 팔 (캡슐 3단 + 둥근 앞발) ---- */
+    const armL = new THREE.Group(); armL.position.set(-0.31, 0.2, 0.02);
+    const upperL = NH.Parts.capsule(0.085, 0.12, creamMat, 10); upperL.position.y = -0.1; armL.add(upperL);
+    const foreL = NH.Parts.capsule(0.074, 0.1, creamMat, 10);
+    foreL.position.set(0, -0.22, 0.02); foreL.rotation.x = -0.12; armL.add(foreL);
+    const pawL = NH.Parts.capsule(0.098, 0.05, creamMat, 10);
+    pawL.position.set(0, -0.32, 0.05); pawL.rotation.x = Math.PI / 2; armL.add(pawL);
+    armL.rotation.z = 0.24; bodyG.add(armL);
 
-    const armR = new THREE.Group(); armR.position.set(0.33, 0.16, 0.04);
-    const armRm = NH.Parts.capsule(0.085, 0.16, creamMat, 10); armRm.position.y = -0.13; armR.add(armRm);
-    const pawR = NH.Parts.sph(0.145, creamMat, 12); pawR.position.y = -0.3; armR.add(pawR);
-    armR.rotation.z = -0.28; bodyG.add(armR);
+    const armR = new THREE.Group(); armR.position.set(0.31, 0.2, 0.02);
+    const upperR = NH.Parts.capsule(0.085, 0.12, creamMat, 10); upperR.position.y = -0.1; armR.add(upperR);
+    const foreR = NH.Parts.capsule(0.074, 0.1, creamMat, 10);
+    foreR.position.set(0, -0.22, 0.02); foreR.rotation.x = -0.12; armR.add(foreR);
+    const pawR = NH.Parts.capsule(0.098, 0.05, creamMat, 10);
+    pawR.position.set(0, -0.32, 0.05); pawR.rotation.x = Math.PI / 2; armR.add(pawR);
+    armR.rotation.z = -0.24; bodyG.add(armR);
     /* 어깨 갑옷 */
-    const padL = NH.Parts.sph(0.115, goldMat, 12); padL.position.set(-0.3, 0.2, 0); padL.scale.set(1, 0.7, 1); bodyG.add(padL);
-    const padR = NH.Parts.sph(0.115, goldMat, 12); padR.position.set(0.3, 0.2, 0); padR.scale.set(1, 0.7, 1); bodyG.add(padR);
+    const padL = NH.Parts.sph(0.12, goldMat, 12); padL.position.set(-0.28, 0.22, 0); padL.scale.set(1, 0.68, 1); bodyG.add(padL);
+    const padR = NH.Parts.sph(0.12, goldMat, 12); padR.position.set(0.28, 0.22, 0); padR.scale.set(1, 0.68, 1); bodyG.add(padR);
 
-    /* 무기 소켓 (오른손) */
+    /* 무기 소켓 (오른손) — 앞발 위치에 고정 */
     const socket = new THREE.Group();
-    socket.position.set(0.5, -0.34, 0.2);
-    socket.rotation.set(-0.9, 0.25, -0.28);
+    socket.position.set(0.015, -0.33, 0.07);
+    socket.rotation.set(0.16, 0.1, 0.05);
     armR.add(socket);
 
-    /* ---- 다리 ---- */
-    const legL = new THREE.Group(); legL.position.set(-0.15, 0.42, 0);
-    const legLm = NH.Parts.capsule(0.095, 0.16, creamMat, 10); legLm.position.y = -0.14; legL.add(legLm);
-    const footL = NH.Parts.sph(0.13, creamMat, 12); footL.position.set(0, -0.28, 0.04); footL.scale.set(1, 0.8, 1.25); legL.add(footL);
+    /* ---- 다리 (캡슐 3단 + 납작한 발) ---- */
+    const legL = new THREE.Group(); legL.position.set(-0.15, 0.46, 0);
+    const thighL = NH.Parts.capsule(0.1, 0.1, creamMat, 10); thighL.position.y = -0.09; legL.add(thighL);
+    const shinL = NH.Parts.capsule(0.084, 0.09, creamMat, 10); shinL.position.y = -0.22; legL.add(shinL);
+    const footL = NH.Parts.capsule(0.104, 0.07, creamMat, 10);
+    footL.position.set(0, -0.325, 0.055); footL.rotation.x = Math.PI / 2; legL.add(footL);
     root.add(legL);
-    const legR = new THREE.Group(); legR.position.set(0.15, 0.42, 0);
-    const legRm = NH.Parts.capsule(0.095, 0.16, creamMat, 10); legRm.position.y = -0.14; legR.add(legRm);
-    const footR = NH.Parts.sph(0.13, creamMat, 12); footR.position.set(0, -0.28, 0.04); footR.scale.set(1, 0.8, 1.25); legR.add(footR);
+    const legR = new THREE.Group(); legR.position.set(0.15, 0.46, 0);
+    const thighR = NH.Parts.capsule(0.1, 0.1, creamMat, 10); thighR.position.y = -0.09; legR.add(thighR);
+    const shinR = NH.Parts.capsule(0.084, 0.09, creamMat, 10); shinR.position.y = -0.22; legR.add(shinR);
+    const footR = NH.Parts.capsule(0.104, 0.07, creamMat, 10);
+    footR.position.set(0, -0.325, 0.055); footR.rotation.x = Math.PI / 2; legR.add(footR);
     root.add(legR);
 
-    /* ---- 망토 ---- */
-    const capeGeo = new THREE.PlaneGeometry(0.84, 0.8, 9, 8);
+    /* ---- 망토 (목 뒤 바깥 피벗 · 항상 뒤쪽으로 기울어짐) ---- */
+    const capePivot = new THREE.Group();
+    capePivot.position.set(0, 0.46, -0.36);
+    bodyG.add(capePivot);
+    const capeGeo = new THREE.PlaneGeometry(0.8, 0.82, 10, 12);
+    capeGeo.translate(0, -0.41, 0);
+    /* 위는 좁고 아래로 퍼지는 망토 모양 (사각 판 제거) */
+    {
+      const cp = capeGeo.attributes.position;
+      for (let i = 0; i < cp.count; i++){
+        const y = cp.getY(i);
+        const fall = Math.max(0, -y) / 0.82;
+        cp.setX(i, cp.getX(i) * (0.62 + 0.5 * fall));
+        cp.setZ(i, -Math.abs(cp.getX(i)) * 0.18 * fall);
+      }
+      cp.needsUpdate = true;
+    }
     const capeMat = new THREE.MeshStandardMaterial({
       map: this.capeTexture(), roughness: 0.82, metalness: 0.02, side: THREE.DoubleSide
     });
     const cape = new THREE.Mesh(capeGeo, capeMat);
-    cape.position.set(0, 0.02, -0.22);
-    cape.rotation.x = -0.14;
     cape.castShadow = true;
-    bodyG.add(cape);
+    cape.userData.noOutline = true;
+    capePivot.add(cape);
+    capePivot.rotation.x = 0.44;
     const capeBase = capeGeo.attributes.position.array.slice(0);
+    /* 망토 걸이 (어깨 망토 + 금 장식) */
+    const mantleMat = NH.Parts.clay('#2b2f63', { roughness: 0.8 });
+    const mantle = NH.Parts.sph(0.335, mantleMat, 14);
+    mantle.position.set(0, 0.42, -0.02); mantle.scale.set(1.02, 0.44, 1.0);
+    mantle.userData.noOutline = true;
+    bodyG.add(mantle);
+    const clasp = NH.Parts.torus(0.11, 0.022, goldMat, 12);
+    clasp.position.set(0, 0.5, -0.24); clasp.rotation.x = 1.2;
+    bodyG.add(clasp);
 
-    /* ---- 꼬리 ---- */
-    const tailG = new THREE.Group();
-    tailG.position.set(0, 0.05, -0.26);
-    bodyG.add(tailG);
-    const tailSegs = [];
-    let prev = tailG;
-    for (let i = 0; i < 5; i++){
-      const seg = new THREE.Group();
-      seg.position.set(0, i === 0 ? 0 : 0.11, i === 0 ? 0 : -0.03);
-      const m = NH.Parts.sph(0.085 - i * 0.009, i === 4 ? pinkMat : creamMat, 10);
-      seg.add(m);
-      prev.add(seg);
-      tailSegs.push(seg);
-      prev = seg;
-    }
-    tailSegs[0].rotation.x = -0.5;
+    /* ---- 꼬리 (하나의 매끈한 곡선 튜브) ---- */
+    const tailRoot = new THREE.Group();
+    tailRoot.position.set(0.02, 0.02, -0.24);
+    bodyG.add(tailRoot);
+    const tailCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.0, 0.0, 0.0),
+      new THREE.Vector3(0.2, 0.12, -0.04),
+      new THREE.Vector3(0.44, 0.3, -0.02),
+      new THREE.Vector3(0.6, 0.55, 0.08),
+      new THREE.Vector3(0.56, 0.8, -0.02),
+      new THREE.Vector3(0.4, 0.98, -0.16)
+    ]);
+    const TAIL_SEG = 26, TAIL_RAD = 8;
+    const tailGeo = this.taperTube(tailCurve, TAIL_SEG, TAIL_RAD, 0.1, 0.7);
+    const tailMesh = new THREE.Mesh(tailGeo, creamMat);
+    tailMesh.castShadow = true;
+    tailMesh.userData.noOutline = true;
+    tailRoot.add(tailMesh);
+    /* 꼬리 외곽선 (같은 곡선을 살짝 키운 검은 튜브) */
+    const tailOutGeo = this.taperTube(tailCurve, TAIL_SEG, TAIL_RAD, 0.126, 0.7);
+    const tailOutline = new THREE.Mesh(tailOutGeo, NH.Parts.outlineMat());
+    tailOutline.userData.noOutline = true;
+    tailRoot.add(tailOutline);
+    /* 꼬리 끝 팁 */
+    const tipPos = tailCurve.getPointAt(1);
+    const tailTip = NH.Parts.sph(0.095, creamMat, 12);
+    tailTip.position.copy(tipPos);
+    tailTip.userData.noOutline = true;
+    tailRoot.add(tailTip);
+    const tailTipIn = NH.Parts.sph(0.05, pinkMat, 10);
+    tailTipIn.position.copy(tipPos); tailTipIn.position.z += 0.04;
+    tailTipIn.userData.noOutline = true;
+    tailRoot.add(tailTipIn);
 
     /* ---- 서브 무기 궤도 ---- */
     const orbit = new THREE.Group();
-    orbit.position.set(0, 1.12, -0.5);
+    orbit.position.set(0, 1.18, -0.52);
     root.add(orbit);
 
     /* ---- 사거리 링 ---- */
@@ -293,27 +402,33 @@ NH.Cat = {
     rangeRing.position.y = 0.05;
     root.add(rangeRing);
 
+    /* 고양이 실제 키 (무기 크기 기준) */
+    const catBox = this.meshBounds(root);
+    const catHeight = Math.max(1.2, catBox.max.y - catBox.min.y);
+
     const rig = {
-      root, bodyG, headG, armL, armR, legL, legR, tailG, tailSegs, cape, capeBase,
-      orbit, socket, rangeRing, earL, earR,
+      root, bodyG, headG, armL, armR, legL, legR, tailG: tailRoot, tailMesh, tailTip,
+      cape, capePivot, capeBase, mantle, orbit, socket, rangeRing, earL, earR,
+      catHeight, capeTilt: 0.44,
       walk: 0, t: 0, squash: 0, attackT: -1, attackKind: 'slash', gatherT: -1,
       subWeapons: [], weaponMesh: null
     };
     /* 카툰 외곽선 (큰 파츠만) */
-    NH.Parts.addOutline(bodyG, 0.22, 1.07);
-    NH.Parts.addOutline(legL, 0.12, 1.08);
-    NH.Parts.addOutline(legR, 0.12, 1.08);
+    NH.Parts.addOutline(bodyG, 0.24, 1.045);
+    NH.Parts.addOutline(legL, 0.13, 1.06);
+    NH.Parts.addOutline(legR, 0.13, 1.06);
     const mats = NH.Parts.collectMats(root);
 
     return {
       rig, mats,
       setWeapon(famId, gradeId, level, animate){
         if (rig.weaponMesh){ socket.remove(rig.weaponMesh); }
-        const w = NH.Cat.buildWeapon(famId, gradeId, level, 1.55);
-        NH.Parts.addOutline(w, 0.1, 1.06);
-        w.rotation.set(0.12, 0.75, 0);
-        w.position.y = 0.12;
+        const w = NH.Cat.buildWeapon(famId, gradeId, level, rig.catHeight * 1.3, 1.16);
+        NH.Parts.addOutline(w, 0.09, 1.05);
+        w.rotation.set(0.16, 0.14, 0.04);
+        w.position.set(0, 0.02, 0);
         w.userData.scaleBase = w.scale.x;
+        w.userData.scaleVec = w.scale.clone();
         rig.weaponMesh = w;
         socket.add(w);
         if (animate){
@@ -327,7 +442,11 @@ NH.Cat = {
         rig.subWeapons = [];
         list.forEach((inst, i) => {
           if (!inst) return;
-          const mesh = NH.Cat.buildWeapon(inst.baseId, inst.grade, inst.level, 0.62);
+          const mesh = NH.Cat.buildWeapon(inst.baseId, inst.grade, inst.level, Math.max(0.95, rig.catHeight * 0.56), 1.08);
+          const col = NH_DATA.WEAPON.gradeById(inst.grade).color;
+          const halo = NH.Parts.glowSprite(col, 1.7, 0.5);
+          halo.position.y = 0.3;
+          mesh.add(halo);
           mesh.userData.slot = i;
           orbit.add(mesh);
           rig.subWeapons.push({ mesh, slot: i, lunge: 0, angle: 0 });
@@ -350,10 +469,10 @@ NH.Cat = {
         /* 다리 */
         legL.rotation.x = Math.sin(rig.walk) * 0.7 * sp;
         legR.rotation.x = -Math.sin(rig.walk) * 0.7 * sp;
-        legL.position.y = 0.42 + Math.max(0, Math.sin(rig.walk)) * 0.04 * sp;
-        legR.position.y = 0.42 + Math.max(0, -Math.sin(rig.walk)) * 0.04 * sp;
+        legL.position.y = 0.46 + Math.max(0, Math.sin(rig.walk)) * 0.04 * sp;
+        legR.position.y = 0.46 + Math.max(0, -Math.sin(rig.walk)) * 0.04 * sp;
         /* 팔 스윙 */
-        let armSwing = -Math.sin(rig.walk) * 0.55 * sp;
+        const armSwing = -Math.sin(rig.walk) * 0.55 * sp;
         armL.rotation.x = -armSwing * 0.6;
         armR.rotation.x = armSwing;
         /* 공격 모션 */
@@ -369,47 +488,50 @@ NH.Cat = {
             ang = -1.9 + 2.6 * (1 - Math.pow(1 - k, 2.2));
           }
           armR.rotation.x = ang;
-          armR.rotation.z = -0.28 - Math.sin(k * Math.PI) * 0.5;
+          armR.rotation.z = -0.24 - Math.sin(k * Math.PI) * 0.5;
           bodyG.rotation.y = Math.sin(k * Math.PI) * 0.28;
-          if (k >= 1){ rig.attackT = -1; bodyG.rotation.y = 0; armR.rotation.z = -0.28; }
+          if (k >= 1){ rig.attackT = -1; bodyG.rotation.y = 0; armR.rotation.z = -0.24; }
         }
         if (rig.gatherT >= 0){
           rig.gatherT += dt / 0.5;
           const k = Math.min(1, rig.gatherT);
           const ang = k < 0.45 ? -2.0 * (k / 0.45) : -2.0 + 2.6 * ((k - 0.45) / 0.55);
           armR.rotation.x = ang;
-          armR.rotation.z = -0.28 - Math.sin(k * Math.PI) * 0.35;
+          armR.rotation.z = -0.24 - Math.sin(k * Math.PI) * 0.35;
           bodyG.rotation.y = -Math.sin(k * Math.PI) * 0.2;
-          if (k >= 1){ rig.gatherT = -1; bodyG.rotation.y = 0; armR.rotation.z = -0.28; }
+          if (k >= 1){ rig.gatherT = -1; bodyG.rotation.y = 0; armR.rotation.z = -0.24; }
         }
         /* 귀 */
         earL.rotation.z = 0.24 + Math.sin(rig.t * 3.1) * 0.05;
         earR.rotation.z = -0.24 - Math.sin(rig.t * 3.4) * 0.05;
-        /* 꼬리 */
-        tailSegs.forEach((seg, i) => {
-          seg.rotation.x = 0.12 + Math.sin(rig.t * 3 + i * 0.7) * 0.12;
-          seg.rotation.z = Math.sin(rig.t * 2.4 + i * 0.9) * 0.16;
-        });
-        /* 망토 흔들림 */
+        /* 꼬리 (부드러운 흔들림) */
+        tailRoot.rotation.y = Math.sin(rig.t * 1.7) * 0.09;
+        tailRoot.rotation.x = 0.04 + Math.sin(rig.t * 1.35) * 0.06;
+        /* 망토: 20~35° 범위에서만 기울고, 천은 항상 바깥(+z)으로만 부풀어 몸통을 뚫지 않음 */
+        const tilt = 0.44 + Math.sin(rig.t * 1.6) * 0.05 + sp * 0.06;
+        rig.capeTilt = Math.min(0.61, Math.max(0.36, tilt));
+        capePivot.rotation.x = rig.capeTilt;
         const pos = cape.geometry.attributes.position;
         const arr = pos.array;
         for (let i = 0; i < arr.length; i += 3){
           const bx = capeBase[i], by = capeBase[i + 1];
-          const fall = (0.39 - by) / 0.78;
-          arr[i + 2] = Math.sin(rig.t * 6 + bx * 6 + by * 3) * 0.07 * (0.3 + fall) + fall * 0.1 + sp * 0.1 * fall;
+          const fall = Math.max(0, -by) / 0.82;
+          const wave = Math.sin(rig.t * 5.2 + bx * 4.5 + fall * 3.2);
+          arr[i + 2] = (0.022 + 0.042 * wave) * (0.18 + fall) + sp * 0.05 * fall;
+          arr[i + 1] = by - Math.abs(wave) * 0.018 * fall;
         }
         pos.needsUpdate = true;
         /* 서브 무기 궤도 + 돌진 후 복귀 */
         const n = rig.subWeapons.length;
         rig.subWeapons.forEach((s, i) => {
-          const ang = rig.t * 0.85 + (i / Math.max(1, n)) * Math.PI * 2;
-          const r = 1.18;
+          const ang = rig.t * 0.8 + (i / Math.max(1, n)) * Math.PI * 2;
+          const r = 1.34;
           const lunge = s.lunge;
           const dirA = s.dir || 0;
           s.mesh.position.set(
             Math.cos(ang) * r + Math.cos(dirA) * lunge * 1.5,
-            Math.sin(rig.t * 2 + i) * 0.07 + Math.sin(dirA) * 0.1,
-            Math.sin(ang) * r * 0.42 + Math.sin(dirA) * lunge * 0.6
+            Math.sin(rig.t * 2 + i) * 0.09 + Math.sin(dirA) * 0.1,
+            Math.sin(ang) * r * 0.45 + Math.sin(dirA) * lunge * 0.6
           );
           if (lunge > 0) s.lunge = Math.max(0, lunge - dt * 7);
           s.mesh.rotation.y = -ang + Math.PI / 2;
@@ -421,9 +543,9 @@ NH.Cat = {
           w.userData.popT += dt * 6;
           const k = Math.min(1, w.userData.popT);
           const s = 0.2 + 0.8 * (1 - Math.pow(1 - k, 3)) + Math.sin(k * Math.PI) * 0.18;
-          const lvS = 1 + (0 + (w.userData.baseScale || 1)) * 0;
-          w.scale.setScalar(s * (w.userData.scaleBase || 1));
-          if (k >= 1){ w.userData.popT = null; w.scale.setScalar(w.userData.scaleBase || 1); }
+          const base = w.userData.scaleVec || new THREE.Vector3(1, 1, 1);
+          w.scale.copy(base).multiplyScalar(s);
+          if (k >= 1 && w.userData.scaleVec){ w.scale.copy(w.userData.scaleVec); w.userData.popT = null; }
         }
         /* 사거리 링 */
         rangeRing.material.opacity = 0.2 + Math.sin(rig.t * 2.6) * 0.04;

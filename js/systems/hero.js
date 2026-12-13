@@ -8,7 +8,9 @@ NH.Input = {
   dash: false,
   ult: false,
   autoHunt: true,
-  locked: false
+  locked: false,
+  attackHeld: false,
+  attackTap: false
 };
 
 /* ---------------- 투사체 ---------------- */
@@ -102,6 +104,8 @@ NH.Hero = {
   dashT: 0, dashCd: 0, dashDir: new THREE.Vector3(),
   attackAnims: [],
   gatherCd: 0, gatherTarget: null,
+  atkCd: 0, atkCdMax: 0.4,
+  harvestGlow: null,
   weaponTimers: [],
   ultCharge: 0, ultActive: 0,
   slowT: 0, stunT: 0, burnT: 0, burnTick: 0,
@@ -253,7 +257,9 @@ NH.Hero = {
     /* 충돌 이동 */
     const stepX = this.vel.x * dt, stepZ = this.vel.z * dt;
     NH.World.resolve(this.pos, this.radius, stepX, stepZ);
-    this.rig.root.position.set(this.pos.x, 0, this.pos.z);
+    const gy = NH.World.getGroundHeight(this.pos.x, this.pos.z);
+    this.pos.y = gy;
+    this.rig.root.position.set(this.pos.x, gy, this.pos.z);
 
     /* 회전 720°/s */
     if (this.moving){
@@ -265,7 +271,7 @@ NH.Hero = {
     this.facing = NH.Util.rotateTowards(this.facing, this.targetFacing, (720 * Math.PI / 180) * dt);
     this.rig.root.rotation.y = this.facing;
 
-    /* ---------- 자동 공격 (6슬롯 동시) ---------- */
+    /* ---------- 자동 공격 (AUTO ON일 때만 · 6슬롯 동시) ---------- */
     this.weaponList = this.weaponList || [];
     const aspdMain = NH.Progress.aspdMul();
     const aspdMult = aspdMain * (this.ultActive > 0 ? 2 : 1);
@@ -276,6 +282,7 @@ NH.Hero = {
       if (this.weaponTimers[i] == null) this.weaponTimers[i] = 0;
       this.weaponTimers[i] -= dt * aspdMult;
       if (this.weaponTimers[i] > 0) continue;
+      if (!NH.Input.autoHunt){ this.weaponTimers[i] = 0.08; continue; }
       const type = NH_DATA.WEAPON.typeOf(w);
       const range = type.range;
       const tgt = NH.Enemies.nearest(this.pos, range);
@@ -284,26 +291,40 @@ NH.Hero = {
       this.fireWeapon(w, i, tgt, type);
     }
 
-    /* ---------- 채집 ---------- */
+    /* ---------- 수동 공격 / 직접 채집 (공격 버튼) ---------- */
+    if (this.atkCd > 0) this.atkCd -= dt;
+    if ((NH.Input.attackHeld || NH.Input.attackTap) && !NH.Input.locked && this.stunT <= 0 && this.atkCd <= 0){
+      NH.Input.attackTap = false;
+      this.manualSwing();
+    }
+
+    /* ---------- 채집 (AUTO 상태에서 근접하면 무기를 휘둘러 직접 채집) ----------
+       - 자동사냥 OFF에서도 가까이 붙어 공격 버튼을 누르면 manualSwing이 처리한다 */
     this.gatherCd -= dt;
     if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt && !inCamp){
-      const near = NH.World.nodes.find(n => n.alive && Math.hypot(n.x - this.pos.x, n.z - this.pos.z) < 2.9);
+      const near = this.nearestHarvest(2.9);
       const enemyNear = NH.Enemies.nearest(this.pos, 3.4);
       if (near && !enemyNear){
-        this.gatherCd = 0.52;
+        this.gatherCd = Math.max(0.34, 0.52 / Math.max(0.6, NH.Progress.aspdMul()));
         this.targetFacing = Math.atan2(near.x - this.pos.x, near.z - this.pos.z);
-        this.model.gather();
+        this.facing = this.targetFacing;
+        this.rig.root.rotation.y = this.facing;
+        this.model.attack('smash');
+        NH.FX.slashArc(this.pos.clone(), this.facing, '#ffcf5c', { arc: 70, y: 0.7, size: 1.0, tilt: 0.2 });
         NH.Gather.hit(near);
       }
     }
     /* 상자/항아리 부수기 */
     if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt){
-      const c = NH.World.chests.find(o => o.alive && Math.hypot(o.x - this.pos.x, o.z - this.pos.z) < 2.6);
+      const c = this.nearestChest(2.6);
       const enemyNear = NH.Enemies.nearest(this.pos, 3.2);
       if (c && !enemyNear){
         this.gatherCd = 0.52;
         this.targetFacing = Math.atan2(c.x - this.pos.x, c.z - this.pos.z);
+        this.facing = this.targetFacing;
+        this.rig.root.rotation.y = this.facing;
         this.model.attack('smash');
+        NH.FX.slashArc(this.pos.clone(), this.facing, '#ffcf5c', { arc: 70, y: 0.7, size: 1.0, tilt: 0.2 });
         NH.Gather.hitChest(c);
       }
     }
@@ -362,6 +383,72 @@ NH.Hero = {
 
     /* 위험 지대 */
     this.hazardTick(dt);
+  },
+
+  /* ---------- 수동 공격/채집 헬퍼 ---------- */
+  nearestHarvest(range){
+    let best = null, bd = range * range;
+    for (const n of NH.World.nodes){
+      if (!n.alive) continue;
+      const dx = n.x - this.pos.x, dz = n.z - this.pos.z;
+      const d = dx * dx + dz * dz;
+      if (d < bd){ bd = d; best = n; }
+    }
+    return best;
+  },
+
+  nearestChest(range){
+    let best = null, bd = range * range;
+    for (const c of NH.World.chests){
+      if (!c.alive) continue;
+      const dx = c.x - this.pos.x, dz = c.z - this.pos.z;
+      const d = dx * dx + dz * dz;
+      if (d < bd){ bd = d; best = c; }
+    }
+    return best;
+  },
+
+  /* 공격 버튼: 가장 가까운 적 → 나무/광석 → 상자 순으로 무기를 휘두른다 */
+  manualSwing(){
+    const w = (this.weaponList || [])[0];
+    const type = w ? NH_DATA.WEAPON.typeOf(w) : { motion: 'slash', range: 2.7, arc: 100, interval: 0.5 };
+    const reach = Math.max(2.7, Math.min(3.3, type.range));
+    const col = w ? NH_DATA.WEAPON.gradeById(w.grade).color : '#ffe066';
+    const enemy = NH.Enemies.nearest(this.pos, reach);
+    let node = null, chest = null;
+    if (!enemy) node = this.nearestHarvest(reach);
+    if (!enemy && !node) chest = this.nearestChest(reach);
+    let ang = this.facing, kind = 'air';
+    if (enemy){ ang = Math.atan2(enemy.pos.x - this.pos.x, enemy.pos.z - this.pos.z); kind = 'enemy'; }
+    else if (node){ ang = Math.atan2(node.x - this.pos.x, node.z - this.pos.z); kind = 'node'; }
+    else if (chest){ ang = Math.atan2(chest.x - this.pos.x, chest.z - this.pos.z); kind = 'chest'; }
+    /* 즉시 그 방향으로 회전 */
+    this.targetFacing = ang; this.facing = ang;
+    this.rig.root.rotation.y = ang;
+    const smash = kind !== 'enemy';
+    this.model.attack(smash ? 'smash' : (type.motion === 'smash' ? 'smash' : 'slash'));
+    NH.FX.slashArc(this.pos.clone(), ang, smash ? '#ffcf5c' : col, {
+      arc: smash ? 78 : (type.arc || 100), y: smash ? 0.72 : 0.95, size: 1.15, tilt: 0.35
+    });
+    if (kind === 'enemy'){
+      NH.Audio.swing(1.06);
+      const dmgRoll = w ? NH.Progress.rollDamage(w) : { dmg: NH.Progress.baseAtk(), crit: false, hits: 1 };
+      const half = ((type.arc || 100) * Math.PI / 180) / 2 + 0.2;
+      const hits = NH.Enemies.inCone(this.pos, reach, ang, half);
+      for (const e of hits) NH.Enemies.damage(e, dmgRoll.dmg, { crit: dmgRoll.crit, from: this.pos.clone() });
+      if (!hits.length && enemy) NH.Enemies.damage(enemy, dmgRoll.dmg * 0.7, { crit: dmgRoll.crit, from: this.pos.clone() });
+      if (hits.length) this.addUltCharge(1);
+    } else if (kind === 'node'){
+      NH.Gather.hit(node, { manual: true });
+    } else if (kind === 'chest'){
+      NH.Gather.hitChest(chest);
+    } else {
+      NH.Audio.swing(0.92);
+    }
+    NH.Util.vibrate(kind === 'air' ? 5 : 9);
+    NH.World.shake(kind === 'air' ? 0 : 0.04);
+    this.atkCdMax = Math.max(0.24, (type.interval || 0.55) / Math.max(0.5, NH.Progress.aspdMul() * (this.ultActive > 0 ? 2 : 1)));
+    this.atkCd = this.atkCdMax;
   },
 
   fireWeapon(w, slot, tgt, type){
@@ -543,19 +630,19 @@ NH.Hero = {
 
 /* ---------------- 채집 ---------------- */
 NH.Gather = {
-  hit(node){
+  hit(node, opts){
     if (!node.alive) return;
     node.hitsLeft--;
     node.wobble = 1;
     node.flash = 0.09;
     NH.Parts.flash(node.group.userData.mats, 0xffffff, 1.2);
-    const pos = new THREE.Vector3(node.x, 0.9, node.z);
-    const color = node.kind === 'tree' ? '#9a6a3a' : '#8fb3ff';
-    NH.FX.spawnDebris(pos, node.kind === 'tree' ? '#8a5a34' : '#6b7490', node.kind === 'tree' ? 5 : 4, { size: 1 });
-    NH.FX.spawnSparks(pos, node.kind === 'tree' ? '#c99a6a' : '#7df9ff', 6, { speed: 2.4, up: 2, life: 0.35 });
+    const baseY = NH.World.getGroundHeight(node.x, node.z);
+    const pos = new THREE.Vector3(node.x, baseY + 0.9, node.z);
+    NH.FX.spawnDebris(pos, node.kind === 'tree' || node.kind === 'apple' ? '#8a5a34' : '#6b7490', node.kind === 'ore' ? 4 : 5, { size: 1 });
+    NH.FX.spawnSparks(pos, node.kind === 'ore' ? '#7df9ff' : '#c99a6a', 6, { speed: 2.4, up: 2, life: 0.35 });
     NH.World.shake(0.055);
     NH.Util.vibrate(15);
-    if (node.kind === 'tree') NH.Audio.wood(); else NH.Audio.ore();
+    if (node.kind === 'ore') NH.Audio.ore(); else NH.Audio.wood();
 
     /* 단계별 크기 축소 */
     const k = node.hitsLeft / node.maxHits;
@@ -564,20 +651,44 @@ NH.Gather = {
     node.group.userData.top.visible = node.hitsLeft > 0;
     node.group.userData.stump.visible = node.hitsLeft <= 0;
 
-    /* 자원 아이템 튀어나옴 */
-    const amount = node.kind === 'tree' ? 2 : 1;
-    for (let i = 0; i < amount; i++){
-      NH.Loot.spawnResource(node.kind, pos.clone(), node.kind === 'tree' ? 'wood' : 'ore');
+    /* 자원 드롭 */
+    if (node.kind === 'apple'){
+      const apples = node.group.userData.apples || [];
+      const live = apples.filter(a => a.visible);
+      if (live.length){
+        const a = live[Math.floor(Math.random() * live.length)];
+        a.visible = false;
+        const wp = new THREE.Vector3(node.x, baseY + 2.2, node.z);
+        a.getWorldPosition(wp);
+        NH.Loot._add('apple', wp, 1);
+      } else {
+        NH.Loot._add('apple', new THREE.Vector3(node.x, baseY + 1.2, node.z), 1);
+      }
+      if (node.hitsLeft <= 0){
+        const left = (node.group.userData.apples || []).filter(a => a.visible);
+        left.forEach((a, i) => {
+          a.visible = false;
+          NH.Game.schedule(i * 0.07, () => NH.Loot._add('apple', new THREE.Vector3(node.x, baseY + 1.4, node.z), 1));
+        });
+        for (let i = 0; i < 2; i++) NH.Loot._add('wood', new THREE.Vector3(node.x, baseY + 1.1, node.z), 1);
+      }
+    } else if (node.kind === 'tree'){
+      for (let i = 0; i < 2; i++) NH.Loot._add('wood', new THREE.Vector3(node.x, baseY + 1.0, node.z), 1);
+      if (Math.random() < 0.25) NH.Loot._add('berry', new THREE.Vector3(node.x, baseY + 0.9, node.z), 1);
+    } else {
+      NH.Loot._add('ore', new THREE.Vector3(node.x, baseY + 0.9, node.z), 1);
+      if (Math.random() < 0.2) NH.Loot._add('stone', new THREE.Vector3(node.x, baseY + 0.8, node.z), 1);
     }
+
     if (node.hitsLeft <= 0){
       node.alive = false;
-      node.respawnAt = NH.Game.elapsed + NH.Util.rand(20, 28);
+      node.respawnAt = NH.Game.elapsed + (node.kind === 'apple' ? 15 : NH.Util.rand(20, 28));
       node.group.userData.top.visible = false;
       node.group.userData.stump.visible = true;
       node.group.scale.setScalar(1);
-      NH.FX.spawnDebris(pos, node.kind === 'tree' ? '#6b4620' : '#6b7490', 10, { size: 1.3 });
-      NH.FX.ring(new THREE.Vector3(node.x, 0.08, node.z), '#7fe0a8', { to: 2.4, life: 0.4, from: 0.2 });
-      NH.UI.toast(node.kind === 'tree' ? '🪵 나무를 다 캤어요! 20~28초 뒤 다시 자라요' : '🪨 광석을 캤어요! 리젠 대기', 'good');
+      NH.FX.ring(new THREE.Vector3(node.x, baseY + 0.08, node.z), '#7fe0a8', { to: 2.4, life: 0.4, from: 0.2 });
+      NH.UI.toast(node.kind === 'apple' ? '🍎 사과나무를 다 캤어요! 15초 뒤 다시 열려요'
+        : node.kind === 'tree' ? '🪵 나무를 다 캤어요! 20~28초 뒤 다시 자라요' : '🪨 광석을 캤어요! 리젠 대기', 'good');
     }
   },
 
@@ -586,7 +697,8 @@ NH.Gather = {
     c.hitsLeft--;
     c.wobble = 1;
     NH.Parts.flash(c.group.userData.mats || [], 0xffffff, 1.2);
-    const pos = new THREE.Vector3(c.x, 0.6, c.z);
+    const baseY = NH.World.getGroundHeight(c.x, c.z);
+    const pos = new THREE.Vector3(c.x, baseY + 0.6, c.z);
     NH.FX.spawnDebris(pos, c.kind === 'chest' ? '#a9773f' : '#c98b6b', 4);
     NH.Audio.ore();
     NH.World.shake(0.05);
@@ -598,13 +710,13 @@ NH.Gather = {
       c.respawnAt = NH.Game.elapsed + 60;
       NH.FX.spawnSparks(pos, '#ffd166', 20, { speed: 3.5, up: 4, life: 0.6 });
       NH.FX.spawnDebris(pos, '#a9773f', 8, { size: 1.2 });
-      if (Math.random() < 0.55){
-        NH.Loot.spawnResource('gold', pos.clone(), 'gold', 18);
-        NH.UI.toast('🪙 상자에서 골드가 나왔어요!', 'gold');
-      } else {
-        NH.Loot.spawnHeal(pos.clone());
-        NH.UI.toast('💗 회복 구슬이 나왔어요 (+15%)', 'good');
+      const drops = ['gold', 'gold', 'xp_gem', 'scroll_wpn', 'blueprint', 'elixir', 'stone_blue', 'stone'];
+      const n = 3 + (Math.random() < 0.5 ? 1 : 0);
+      for (let i = 0; i < n; i++){
+        const t = drops[Math.floor(Math.random() * drops.length)];
+        NH.Loot._add(t, pos.clone(), t === 'gold' ? 18 : undefined);
       }
+      NH.UI.toast('🎁 보물 상자 개방!', 'gold');
     }
   }
 };

@@ -16,7 +16,7 @@ NH.Progress = {
       traits.push({ slotIndex: i, locked: false, rarity: t.rare, statType: t.stat, value: t.value });
     }
     return {
-      v: 2, level: 1, xp: 0, gold: 120, blue: 3, gems: 300, wood: 0, ore: 0,
+      v: 2, level: 1, xp: 0, gold: 120, blue: 3, gems: 300, wood: 0, ore: 0, apple: 0,
       stats: { atk:1, hp:1, aspd:1, crit:1, critDmg:1, lifesteal:1, speed:1, bag:1, magnet:1, gold:1 },
       weapons: [starter], equipped: [starter.uid, null, null, null, null, null],
       traits,
@@ -52,8 +52,7 @@ NH.Progress = {
     s.gold = NH.Util.safeNum(raw.gold, 0);
     s.blue = NH.Util.safeNum(raw.blue, 0);
     s.gems = NH.Util.safeNum(raw.gems, 300);
-    s.wood = NH.Util.safeNum(raw.wood, 0);
-    s.ore = NH.Util.safeNum(raw.ore, 0);
+    s.wood = NH.Util.safeNum(raw.wood, 0);    s.ore = NH.Util.safeNum(raw.ore, 0);
     s.pity = NH.Util.safeInt(raw.pity, 0, 0, 999);
     s.pulls = NH.Util.safeInt(raw.pulls, 0, 0, 999999);
     /* 스탯 */
@@ -182,7 +181,7 @@ NH.Progress = {
     return Math.min(2.5, v);
   },
   bagCap(){
-    return Math.round(15 + 2 * (this.state.stats.bag - 1) + 4 * this.state.buildings.warehouse + this.traitSum('bag') + this.relicEffect('bag') + this.petSum('bag'));
+    return Math.round(20 + 2 * (this.state.stats.bag - 1) + 4 * this.state.buildings.warehouse + this.traitSum('bag') + this.relicEffect('bag') + this.petSum('bag'));
   },
   magnetRange(){
     return 3.2 + 0.4 * (this.state.stats.magnet - 1) + 0.6 * this.state.buildings.warehouse + this.traitSum('magnet') + this.relicEffect('magnet') + this.petSum('magnet');
@@ -251,6 +250,7 @@ NH.Progress = {
     const s = this.state;
     if (type === 'wood'){ s.wood += v; s.counters.wood += v; this.questEvent('wood', v); }
     else if (type === 'ore'){ s.ore += v; s.counters.ore += v; this.questEvent('ore', v); }
+    else if (type === 'apple'){ s.apple = (s.apple || 0) + v; }
     else s.gold += v;
     NH.UI.updateWallet();
   },

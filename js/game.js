@@ -176,9 +176,12 @@ NH.Game = {
   /* 테스트/치트 훅 */
   debug: {
     spawnAt(id, x, z){ return NH.Enemies.spawnAt(id, x, z, false); },
+    eliteAt(id, x, z){ return NH.Enemies.spawnAt(id, x, z, false, true); },
+    spawnItem(t, x, z){ return NH.Loot._add(t, new THREE.Vector3(x, NH.World.getGroundHeight(x, z) + 0.6, z)); },
+    ground(x, z){ return NH.World.getGroundHeight(x, z); },
     bossNow(){ const z = NH.Hero.pos.z > -34 ? 1 : NH.Hero.pos.z > -68 ? 2 : 3; return NH.Enemies.spawnBoss(z); },
-    teleport(x, z){ NH.Hero.pos.set(x, 0, z); NH.Hero.rig.root.position.set(x, 0, z); },
-    fillBag(){ const cap = NH.Progress.bagCap(); while (NH.Loot.bag.length < cap) NH.Loot.bag.push({ type: 'gem', value: 5 }); NH.UI.updateBag(); },
+    teleport(x, z){ NH.Hero.pos.set(x, NH.World.getGroundHeight(x, z), z); NH.Hero.rig.root.position.set(x, NH.Hero.pos.y, z); },
+    fillBag(){ const cap = NH.Progress.bagCap(); while (NH.Loot.bag.length < cap) NH.Loot.bag.push({ type: 'stone', value: 5, bag: 'stone' }); NH.UI.updateBag(); },
     state(){ return NH.Progress.state; }
   }
 };

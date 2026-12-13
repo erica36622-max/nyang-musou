@@ -1,19 +1,26 @@
 /* ============================================================
- * 냥이 무쌍 · 몬스터 매니저 (FSM·분리·상태이상·보스 패턴)
+ * 냥이 무쌍 · 몬스터 매니저 (FSM·무리(캠프)·분리·상태이상·보스 패턴)
+ * 4차: 단계별 무리 캠프 · 어그로 공유 · 12m 리쉬 · 8~12초 무리 리스폰
  * ============================================================ */
 window.NH = window.NH || {};
 
 NH.Enemy = class {
-  constructor(def, zone, x, z, isBoss){
-    this.def = def; this.zone = zone; this.isBoss = !!isBoss;
+  constructor(def, zone, x, z, a, b){
+    let opts = {};
+    if (a && typeof a === 'object') opts = a;
+    else { opts.isBoss = !!a; opts.isElite = !!b; }
+    this.def = def; this.zone = zone; this.isBoss = !!opts.isBoss; this.isElite = !!opts.isElite && !opts.isBoss;
+    this.camp = opts.camp || null;
     this.pos = new THREE.Vector3(x, 0, z);
     this.home = this.pos.clone();
-    this.radius = def.radius;
+    this.radius = def.radius * (this.isElite ? 1.25 : 1);
     const scale = NH_DATA.CURVE.enemyScale(NH.Progress.state.level);
-    this.maxHp = Math.round(def.hp * scale * (isBoss ? 1 : 1));
+    const eliteHp = this.isElite ? 2.3 : 1;
+    this.maxHp = Math.round(def.hp * scale * eliteHp * (opts.hpMul || 1));
     this.hp = this.maxHp;
-    this.dmg = def.dmg;
-    this.speed = def.speed;
+    this.dmg = def.dmg * (this.isElite ? 1.25 : 1) * (opts.dmgMul || 1);
+    this.name = (this.isElite ? '엘리트 ' : '') + def.name;
+    this.speed = def.speed * (this.isElite ? 0.92 : 1);
     this.alive = true;
     this.state = 'idle';
     this.timer = Math.random() * 0.6;
@@ -27,7 +34,9 @@ NH.Enemy = class {
     this.pattern = def.pattern || 'circle';
     this.patternIdx = 0;
     this.enraged = false;
-    const built = NH.Monsters.build(def.kind, def.color, def.scale * (isBoss ? 1 : 1));
+    /* 크기 차별화: 일반 1.0 · 엘리트 1.4 · 보스 1.3(보스 모델 자체가 큼) */
+    const sizeMul = this.isBoss ? 1.3 : (this.isElite ? 1.4 : 1);
+    const built = NH.Monsters.build(def.kind, def.color, def.scale * sizeMul);
     this.model = built;
     this.group = built.group;
     this.mats = built.mats;
@@ -40,11 +49,61 @@ NH.Enemy = class {
     );
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02;
     this.group.add(sh);
+    /* 엘리트·보스 발밑 링 */
+    if (isBossLike(this)){
+      const ringCol = this.isBoss ? '#ff2f4e' : '#b088ff';
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(this.radius * 1.15, this.radius * 1.5, 36),
+        new THREE.MeshBasicMaterial({ color: ringCol, transparent: true, opacity: this.isBoss ? 0.65 : 0.5, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+      );
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06;
+      this.group.add(ring);
+      this.auraRing = ring;
+      if (this.isBoss){
+        const ring2 = new THREE.Mesh(
+          new THREE.RingGeometry(this.radius * 1.7, this.radius * 1.95, 40),
+          new THREE.MeshBasicMaterial({ color: '#ff7a5c', transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+        );
+        ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.05;
+        this.group.add(ring2);
+        this.auraRing2 = ring2;
+      }
+    }
+    /* 엘리트 머리 위 뿔 */
+    if (this.isElite){
+      const crown = new THREE.Group();
+      crown.position.y = 1.55 * sizeMul;
+      for (let i = 0; i < 3; i++){
+        const horn = NH.Parts.cone(0.055, 0.26, NH.Parts.clay('#c8a2ff', { emissive: '#a070ff', emissiveIntensity: 0.8, roughness: 0.4 }), 5);
+        horn.position.set((i - 1) * 0.16, 0.1, 0);
+        horn.rotation.z = (i - 1) * -0.35;
+        crown.add(horn);
+      }
+      this.group.add(crown);
+      this.eliteCrown = crown;
+    }
+    /* 머리 위 HP바 앵커 높이 */
+    const bbox = new THREE.Box3().setFromObject(this.group);
+    this.topY = Math.max(1.2, bbox.max.y);
     NH.World.scene.add(this.group);
+    function isBossLike(e){ return e.isBoss || e.isElite; }
   }
 
   knock(dir, force){
     this.knockVel.addScaledVector(dir, force);
+  }
+
+  /* 같은 무리 몬스터에게 어그로 전파 */
+  shareAggro(){
+    if (!this.camp) return;
+    const list = this.camp.members || [];
+    for (const m of list){
+      if (!m || m === this || !m.alive) continue;
+      if (Math.hypot(m.pos.x - this.pos.x, m.pos.z - this.pos.z) < 14){
+        m.aggro = true;
+        if (m.state === 'idle' || m.state === 'return') m.state = 'chase';
+      }
+    }
   }
 
   update(dt, elapsed){
@@ -61,7 +120,7 @@ NH.Enemy = class {
         this.burnTick = 0.7;
         const bd = Math.max(1, Math.round(NH.Progress.baseAtk() * 0.35));
         this.hp -= bd;
-        NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, 1.4, 0)), '🔥' + bd, 'dmg');
+        NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, this.topY * 0.8, 0)), '🔥' + bd, 'dmg');
         NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 0.8, 0)), '#ff8a3c', 4, { speed: 1.5, up: 2, life: 0.3 });
         if (this.hp <= 0){ this.die(); return; }
       }
@@ -69,7 +128,7 @@ NH.Enemy = class {
     if (this.slowT > 0) this.slowT -= dt;
     if (this.stunT > 0){
       this.stunT -= dt;
-      if (Math.random() < dt * 6) NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, 1.6, 0)), '⭐', 'dmg');
+      if (Math.random() < dt * 6) NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, this.topY * 0.9, 0)), '⭐', 'dmg');
     }
     if (this.flashT > 0){
       this.flashT -= dt;
@@ -83,6 +142,15 @@ NH.Enemy = class {
 
     const speedMul = (this.slowT > 0 ? 0.5 : 1) * (this.enraged ? 1.25 : 1);
     let moving = false;
+    const reach = this.isBoss ? 4.2 : (this.def.reach || 1.6);
+
+    /* 무리 리쉬 거리 */
+    const leash = this.camp ? this.camp.def : null;
+    if (leash && !this.isBoss){
+      const dh = Math.hypot(this.pos.x - leash.x, this.pos.z - leash.z);
+      if (dh > 12 && this.state !== 'return'){ this.state = 'return'; this.aggro = false; }
+    }
+    if (this.aggro && this.state === 'return') this.state = 'chase';
 
     if (hero.dead){
       this.state = 'idle';
@@ -95,8 +163,20 @@ NH.Enemy = class {
         this.timer = 2 + Math.random() * 2;
         this.wander = new THREE.Vector3((Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 4);
       }
+    } else if (this.state === 'return'){
+      const toHome = new THREE.Vector3(this.home.x - this.pos.x, 0, this.home.z - this.pos.z);
+      const dhome = toHome.length();
+      if (dhome < 1.2){
+        this.state = 'idle';
+        this.hp = this.maxHp;
+        this.aggro = false;
+      } else {
+        toHome.normalize();
+        this.pos.addScaledVector(toHome, this.speed * 1.5 * dt);
+        this.facing = Math.atan2(toHome.x, toHome.z);
+        moving = true;
+      }
     } else if (this.state === 'chase'){
-      const reach = this.isBoss ? 4.2 : 1.6;
       if (this.stunT <= 0){
         if (dist > reach){
           const spd = this.speed * speedMul;
@@ -109,11 +189,6 @@ NH.Enemy = class {
           this.timer = 0;
           if (this.isBoss) this.beginBossTelegraph();
         }
-      }
-      /* 리쉬: 너무 멀어지면 복귀 */
-      if (!this.isBoss && Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z) > 28){
-        this.aggro = false; this.state = 'idle';
-        this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.5);
       }
     } else if (this.state === 'windup'){
       this.windupT -= dt;
@@ -129,7 +204,6 @@ NH.Enemy = class {
         this.attackAnim = 0;
         this.state = 'recover';
         this.timer = this.isBoss ? (this.enraged ? 0.5 : 1.0) : 0.55;
-        if (this.telegraph){ /* 전조 정리 */ }
       }
     } else if (this.state === 'recover'){
       this.timer -= dt;
@@ -160,12 +234,25 @@ NH.Enemy = class {
     this.pos.z = NH.Util.clamp(this.pos.z, NH.World.bounds.minZ + 2, NH.World.bounds.maxZ - 2);
 
     /* 모델 */
-    this.group.position.set(this.pos.x, 0, this.pos.z);
+    const gy = NH.World.getGroundHeight(this.pos.x, this.pos.z);
+    this.pos.y = gy;
+    this.group.position.set(this.pos.x, gy, this.pos.z);
     this.group.rotation.y = NH.Util.rotateTowards(this.group.rotation.y, this.facing, 8 * dt);
     this.model.update(dt, {
       t: elapsed, moving, windup: this.state === 'windup' ? 1 - this.windupT / (this.isBoss ? 1.0 : 0.42) : 0,
       attackAnim: this.attackAnim
     });
+    /* 발밑 링 펄스 */
+    if (this.auraRing){
+      const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.2 + this.facing);
+      this.auraRing.material.opacity = (this.isBoss ? 0.45 : 0.3) + pulse * 0.3;
+      this.auraRing.rotation.z += dt * (this.isBoss ? 0.9 : 0.6);
+      if (this.auraRing2){
+        this.auraRing2.material.opacity = 0.16 + pulse * 0.2;
+        this.auraRing2.rotation.z -= dt * 0.5;
+      }
+    }
+    if (this.eliteCrown) this.eliteCrown.rotation.y += dt * 1.4;
     /* 광폭화 색 */
     if (this.isBoss && !this.enraged && this.hp < this.maxHp * 0.5){
       this.enraged = true;
@@ -201,7 +288,6 @@ NH.Enemy = class {
         if (d < radius && Math.abs(NH.Util.angleDiff(ang, a)) < half){
           hero.hit(this.dmg, this.pos.clone());
         }
-        /* 브레스 연출 */
         for (let i = 0; i < 14; i++){
           const t = i / 14;
           const px = this.pos.x + Math.sin(ang) * radius * t, pz = this.pos.z + Math.cos(ang) * radius * t;
@@ -222,8 +308,19 @@ NH.Enemy = class {
         const dir = new THREE.Vector3(hero.pos.x - this.pos.x, 0, hero.pos.z - this.pos.z).normalize();
         this.knockVel.copy(dir).multiplyScalar(14);
       }
+    } else if (this.def.ranged){
+      /* 투척 고블린: 돌을 던진다 */
+      if (dist < (this.def.reach || 6.2) + 1.2){
+        const dir = new THREE.Vector3(hero.pos.x - this.pos.x, 0.05, hero.pos.z - this.pos.z).normalize();
+        NH.Projectiles.spawn({
+          from: this.pos.clone().add(new THREE.Vector3(0, 0.9, 0)),
+          vel: dir.multiplyScalar(13), dmg: this.dmg, friendly: false,
+          color: '#c8a06a', size: 0.95, life: 2.2
+        });
+        NH.Audio.shot();
+      }
     } else {
-      if (dist < this.def.radius + 1.4) hero.hit(this.dmg, this.pos.clone());
+      if (dist < this.def.radius + 1.5) hero.hit(this.dmg, this.pos.clone());
       NH.FX.slashArc(this.pos.clone(), this.facing, '#ff7d9e', { arc: 70, y: 0.6, size: 0.7, life: 0.2 });
     }
   }
@@ -239,9 +336,11 @@ NH.Enemy = class {
       this.knock(dir, opts.knock);
     }
     const txt = NH.Util.fmt(Math.round(dmg));
-    NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, this.isBoss ? 2.6 : 1.2, 0)),
+    NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, this.topY + 0.35, 0)),
       (opts.label ? opts.label + ' ' : '') + txt, opts.crit ? 'crit' : 'dmg', { scale: opts.crit ? 1.25 : 1 });
     if (opts.crit) NH.Audio.crit(); else NH.Audio.hit();
+    /* 무리 어그로 공유 */
+    this.shareAggro();
     if (this.hp <= 0) this.die();
   }
 
@@ -251,14 +350,27 @@ NH.Enemy = class {
     this.hp = 0;
     NH.World.scene.remove(this.group);
     const pos = this.pos.clone().add(new THREE.Vector3(0, 0.6, 0));
-    NH.FX.spawnSparks(pos, this.def.color, this.isBoss ? 60 : 16, { speed: this.isBoss ? 8 : 4, up: this.isBoss ? 8 : 4, life: this.isBoss ? 1.2 : 0.6 });
+    NH.FX.spawnSparks(pos, this.def.color, this.isBoss ? 60 : this.isElite ? 30 : 16, { speed: this.isBoss ? 8 : 4, up: this.isBoss ? 8 : 4, life: this.isBoss ? 1.2 : 0.6 });
     NH.FX.spawnDebris(pos, this.def.color, this.isBoss ? 18 : 5, { size: this.isBoss ? 1.8 : 1 });
     /* 전리품 */
-    const dropCount = this.isBoss ? 8 : NH.Util.randInt(1, 2);
+    const kd = this.def.kind || '';
+    const pool = this.isBoss ? ['xp_gem', 'gold', 'boss_core', 'gem_pink', 'gold']
+      : (kd === 'slime' || kd === 'bossSlime') ? ['jelly', 'xp_gem', 'gold', 'stone', 'berry']
+      : (kd === 'boar' || kd === 'wolf') ? ['meat', 'gold', 'xp_gem', 'stone', 'crystal_green']
+      : (kd === 'goblin' || kd === 'goblin_thrower') ? ['scroll_wpn', 'stone_blue', 'gold', 'xp_gem', 'blueprint', 'trait_stone']
+      : ['xp_gem', 'gold', 'stone', 'crystal_green', 'orb_soul', 'hero_shard'];
+    const dropCount = this.isBoss ? 8 : this.isElite ? 5 : NH.Util.randInt(1, 2);
     for (let i = 0; i < dropCount; i++){
-      const r = Math.random();
-      const type = r < 0.56 ? 'gem' : r < 0.9 ? 'coin' : 'stone';
-      NH.Loot.spawn(type, this.pos.clone());
+      const t = pool[Math.floor(Math.random() * pool.length)];
+      NH.Loot._add(t, this.pos.clone(), t === 'gold' ? 3 : undefined);
+    }
+    /* 정예: 보상 3배 + 장비 드롭 */
+    if (this.isElite){
+      NH.Progress.addGold(Math.round(this.def.gold * 3));
+      NH.Progress.addXp(Math.round(this.def.xp * 3));
+      NH.UI.toast('💜 엘리트 ' + this.def.name + ' 처치! 보상 3배', 'gold');
+      if (Math.random() < 0.75) NH.Loot._add('scroll_wpn', this.pos.clone());
+      if (Math.random() < 0.4) NH.Loot._add('blueprint', this.pos.clone());
     }
     if (this.isBoss) NH.Enemies.onBossKilled(this);
     else NH.Enemies.onKilled(this);
@@ -268,28 +380,97 @@ NH.Enemy = class {
 NH.Enemies = {
   list: [],
   boss: null,
+  camps: [],
+  campsReady: false,
   spawnTimer: 1.2,
-  MAX: 22,
+  MAX: 46,
   lastZone: 1,
 
   spawnTimerInit(){ this.spawnTimer = 1.0; },
 
-  update(dt, elapsed){
-    /* 스폰 */
-    const hero = NH.Hero;
-    this.spawnTimer -= dt;
-    const zone = hero.pos.z > -34 ? 1 : hero.pos.z > -68 ? 2 : 3;
-    if (zone !== this.lastZone){ this.lastZone = zone; }
-    if (this.spawnTimer <= 0){
-      this.spawnTimer = 1.1 + Math.random() * 1.2;
-      const aliveCount = this.list.filter(e => e.alive).length;
-      if (aliveCount < this.MAX && !hero.dead){
-        const n = Math.random() < 0.35 ? 2 : 1;
-        for (let i = 0; i < n; i++) this.spawnOne(zone);
+  initCamps(){
+    this.camps = [];
+    for (const zi of [1, 2, 3]){
+      const arr = NH_DATA.CAMPS[zi] || [];
+      for (const c of arr){
+        const camp = { def: c, zone: zi, state: 'idle', members: [], respawnAt: 0, land: null };
+        /* 거점 랜드마크 */
+        const land = NH.Props.campLandmark(c.landmark, c.name);
+        land.position.set(c.x, 0, c.z);
+        NH.World.scene.add(land);
+        camp.land = land;
+        this.camps.push(camp);
       }
     }
+    this.campsReady = true;
+  },
+
+  campTotal(camp){
+    let n = 0;
+    for (const m of camp.def.mobs) n += m.n;
+    return n;
+  },
+
+  spawnCamp(camp){
+    const d = camp.def;
+    const members = [];
+    let idx = 0;
+    const total = Math.max(1, this.campTotal(camp));
+    for (const m of d.mobs){
+      const def = NH_DATA.ENEMIES[m.id];
+      if (!def) continue;
+      for (let i = 0; i < m.n; i++){
+        const a = (idx / total) * Math.PI * 2 + Math.random() * 0.5;
+        const rr = d.r * (0.35 + Math.random() * 0.5);
+        const x = d.x + Math.cos(a) * rr;
+        const z = d.z + Math.sin(a) * rr;
+        const e = new NH.Enemy(def, camp.zone, x, z, {
+          isElite: !!m.elite, hpMul: m.hp, dmgMul: m.dmg, camp
+        });
+        this.list.push(e);
+        members.push(e);
+        idx++;
+      }
+    }
+    camp.members = members;
+    /* 소환 링 이펙트 */
+    NH.FX.ring(new THREE.Vector3(d.x, 0.12, d.z), '#ffd166', { to: d.r, life: 0.7, from: 0.3 });
+    NH.FX.ring(new THREE.Vector3(d.x, 0.1, d.z), '#ffe9b0', { to: d.r * 0.6, life: 0.5, from: 0.2 });
+    for (let i = 0; i < 10; i++){
+      NH.FX.spawnSparks(new THREE.Vector3(d.x + (Math.random() - 0.5) * d.r * 1.6, 0.5, d.z + (Math.random() - 0.5) * d.r * 1.6),
+        '#ffe9b0', 3, { speed: 2, up: 3.5, life: 0.55 });
+    }
+    return members;
+  },
+
+  campTick(dt, elapsed){
+    if (!this.camps.length) return;
+    const hero = NH.Hero;
+    for (const camp of this.camps){
+      const d = camp.def;
+      if (!NH.World.unlockedZone(camp.zone)) continue;
+      const alive = camp.members.filter(e => e.alive).length;
+      if (alive > 0){ camp.state = 'active'; continue; }
+      if (camp.state === 'active'){
+        camp.state = 'dead';
+        camp.respawnAt = elapsed + 8 + Math.random() * 4;
+        camp.members = [];
+        NH.FX.ring(new THREE.Vector3(d.x, 0.1, d.z), '#ff9a5c', { to: d.r * 0.8, life: 0.5, from: 0.2 });
+      }
+      const near = Math.hypot(hero.pos.x - d.x, hero.pos.z - d.z) < 48;
+      if (near && !hero.dead && (camp.state === 'idle' || (camp.state === 'dead' && elapsed >= camp.respawnAt))){
+        if (this.list.filter(e => e.alive).length >= this.MAX) continue;
+        this.spawnCamp(camp);
+        camp.state = 'active';
+      }
+    }
+  },
+
+  update(dt, elapsed){
+    const hero = NH.Hero;
+    if (!this.campsReady) this.initCamps();
+    this.campTick(dt, elapsed);
     for (const e of this.list) e.update(dt, elapsed);
-    /* 사망 정리 */
     for (let i = this.list.length - 1; i >= 0; i--){
       if (!this.list[i].alive) this.list.splice(i, 1);
     }
@@ -300,7 +481,6 @@ NH.Enemies = {
     const defId = NH.Util.weighted(table).id;
     const def = NH_DATA.ENEMIES[defId];
     const hero = NH.Hero;
-    /* 카메라 시야 밖 + 장애물 없는 곳 */
     for (let tries = 0; tries < 12; tries++){
       const ang = Math.random() * Math.PI * 2;
       const r = 7 + Math.random() * 6.5;
@@ -310,27 +490,22 @@ NH.Enemies = {
       if (z < NH.World.bounds.minZ + 3 || z > NH.World.bounds.maxZ - 3) continue;
       if (Math.hypot(x, z) < 12) continue;
       if (NH.World.blockedAt(x, z, def.radius + 0.6)) continue;
-      /* 카메라 뒤(플레이어 뒤쪽) 스폰 금지 — 화면에 갑자기 크게 보임 */
       if (z > hero.pos.z + 4.5) continue;
       const camP = NH.World.camera.position;
       if (Math.hypot(x - camP.x, z - camP.z) < 7) continue;
-      /* 잠긴 장벽 반대편 금지 */
-      for (const b of NH.World.barriers){
-        if (b.locked && (z < b.z) !== (hero.pos.z < b.z)) { continue; }
-      }
       const zoneOfSpot = z > -34 ? 1 : z > -68 ? 2 : 3;
       if (zoneOfSpot !== zone) continue;
-      const e = new NH.Enemy(def, zone, x, z, false);
+      const e = new NH.Enemy(def, zone, x, z, false, false);
       this.list.push(e);
       return e;
     }
     return null;
   },
 
-  spawnAt(defId, x, z, isBoss){
+  spawnAt(defId, x, z, isBoss, isElite){
     const zone = x == null ? 1 : (z > -34 ? 1 : z > -68 ? 2 : 3);
     const def = NH_DATA.ENEMIES[defId] || defId;
-    const e = new NH.Enemy(def, zone, x, z, isBoss);
+    const e = new NH.Enemy(def, zone, x, z, { isBoss: !!isBoss, isElite: !!isElite });
     this.list.push(e);
     return e;
   },
@@ -340,7 +515,7 @@ NH.Enemies = {
     const def = NH_DATA.BOSSES[zone];
     const hero = NH.Hero;
     const z = Math.max(NH.World.bounds.minZ + 12, hero.pos.z - 8);
-    const b = new NH.Enemy(def, zone, hero.pos.x, z, true);
+    const b = new NH.Enemy(def, zone, hero.pos.x, z, { isBoss: true });
     b.aggro = true;
     this.boss = b;
     this.list.push(b);
@@ -357,7 +532,7 @@ NH.Enemies = {
     st.counters.zoneKill = (st.counters.zoneKill || 0) + 1;
     NH.Progress.questEvent('kill', 1);
     NH.Progress.dailyEvent('kill', 1);
-    NH.Hero.addUltCharge(5);
+    NH.Hero.addUltCharge(e.isElite ? 8 : 5);
     NH.UI.updateQuest();
   },
 
@@ -368,12 +543,10 @@ NH.Enemies = {
     st.counters.boss++;
     NH.Progress.dailyEvent('boss', 1);
     NH.Progress.questEvent('boss', zone);
-    /* 보상 */
     NH.Hero.addUltCharge(25);
     NH.Progress.addGems(boss.def.gems);
     NH.Progress.addGold(boss.def.gold);
     st.bossReadyAt[zone] = NH.Game.elapsed + boss.def.respawn;
-    /* 구역 해금 */
     const nextZone = zone + 1;
     if (nextZone <= 3) NH.Progress.unlockZone(nextZone);
     if (NH.UI.hideBoss) NH.UI.hideBoss();
@@ -381,7 +554,6 @@ NH.Enemies = {
     NH.FX.ring(boss.pos.clone(), '#ffd166', { to: 10, life: 0.9, from: 0.5 });
     NH.UI.toast('🏆 ' + boss.def.name + ' 처치! 보석 +' + boss.def.gems, 'gold');
     this.boss = null;
-    /* 유물 3택1 (첫 처치) */
     const relics = NH_DATA.RELICS[zone];
     const owned = st.relics;
     const choices = relics.filter(r => owned.indexOf(r.id) < 0);
@@ -391,7 +563,6 @@ NH.Enemies = {
     NH.Progress.save();
   },
 
-  /* ---------- 데미지 처리 (피흡·상태이상) ---------- */
   damage(e, dmg, opts){
     if (!e || !e.alive) return;
     opts = opts || {};
@@ -401,13 +572,11 @@ NH.Enemies = {
       NH.Hero.hp = Math.min(NH.Hero.maxHp, NH.Hero.hp + dmg * ls);
       if (Math.random() < 0.25) NH.FX.floatText(NH.Hero.pos.clone().add(new THREE.Vector3(0, 1.9, 0)), '+' + Math.round(dmg * ls), 'gain', { life: 0.5 });
     }
-    /* 유물 상태이상 */
     if (NH.Progress.relicEffect('burn') > 0){ e.burnT = Math.max(e.burnT, 3); }
     if (NH.Progress.relicEffect('frost') > 0 && Math.random() < 0.35) e.slowT = Math.max(e.slowT, 2);
     if (e.alive && NH.UI && NH.UI.updateBars && NH.Enemies.boss === e) NH.UI.updateBars();
   },
 
-  /* ---------- 타겟팅 ---------- */
   nearest(pos, range){
     let best = null, bd = range * range;
     for (const e of this.list){
@@ -442,5 +611,6 @@ NH.Enemies = {
   clearAll(){
     for (const e of this.list){ if (e.group) NH.World.scene.remove(e.group); }
     this.list = []; this.boss = null;
+    for (const c of this.camps){ c.members = []; c.state = 'idle'; }
   }
 };

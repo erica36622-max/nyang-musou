@@ -83,6 +83,19 @@ NH.Parts = {
     m.castShadow = true;
     return m;
   },
+  /* 로우폴리 각진 덩어리 (바위·광석) */
+  ico(r, mat, detail){
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, detail == null ? 0 : detail), mat);
+    m.castShadow = true;
+    return m;
+  },
+  /* 회전체 (물방울·항아리 등) — points: [[반지름, 높이], ...] */
+  lathe(points, mat, seg){
+    const pts = points.map(p => new THREE.Vector2(p[0], p[1]));
+    const m = new THREE.Mesh(new THREE.LatheGeometry(pts, seg || 18), mat);
+    m.castShadow = true;
+    return m;
+  },
   cyl(rt, rb, h, mat, seg){
     const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 14), mat);
     m.castShadow = true;
