@@ -259,3 +259,8 @@ button{font-family:inherit}
 }
 /* 힌트 위치를 버튼과 겹치지 않게 */
 .hint{bottom:calc(var(--nav-h) + var(--safe-b) + 206px);max-width:76%}
+
+/* 궁극기: 충전 %는 라벨 위 작게 */
+.ult-btn .cd-num{top:auto;bottom:19px;transform:translate(-50%,0);font-size:9.5px;opacity:.9}
+.ult-btn.ready .cd-num{display:none}
+.ult-btn .btn-svg{margin-top:-4px}
