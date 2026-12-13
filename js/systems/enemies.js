@@ -552,6 +552,7 @@ NH.Enemies = {
   },
 
   campTick(dt, elapsed){
+    if (NH.Dungeon && NH.Dungeon.active) return;
     if (!this.camps.length) return;
     const hero = NH.Hero;
     for (const camp of this.camps){
@@ -577,8 +578,13 @@ NH.Enemies = {
   update(dt, elapsed){
     const hero = NH.Hero;
     if (!this.campsReady) this.initCamps();
-    this.campTick(dt, elapsed);
-    for (const e of this.list) e.update(dt, elapsed);
+    const inDungeon = !!(NH.Dungeon && NH.Dungeon.active);
+    if (!inDungeon) this.campTick(dt, elapsed);
+    for (const e of this.list){
+      if (e.custom) continue;                     /* 던전 보스·허수아비는 Dungeon 이 직접 갱신 */
+      if (inDungeon && !e.dungeon) continue;      /* 던전에 있는 동안 오버월드 몬스터 AI 정지 */
+      e.update(dt, elapsed);
+    }
     for (let i = this.list.length - 1; i >= 0; i--){
       if (!this.list[i].alive) this.list.splice(i, 1);
     }

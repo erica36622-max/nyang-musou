@@ -249,7 +249,7 @@ NH.Hero = {
       target.set(mx, 0, mz).normalize().multiplyScalar(this.speed * mag);
     }
     /* 스마트 귀환 (HP 30% 미만 & AUTO) */
-    if (!NH.Input.locked && NH.Input.autoHunt && !this.returning && this.hp < this.maxHp * 0.3 && mag < 0.02 && !NH.Enemies.boss){
+    if (!NH.Input.locked && NH.Input.autoHunt && !this.returning && this.hp < this.maxHp * 0.3 && mag < 0.02 && !NH.Enemies.boss && !(NH.Dungeon && NH.Dungeon.active)){
       this.returning = true;
       NH.UI.toast('HP가 낮아 마을로 귀환합니다', 'warn');
     }
@@ -831,9 +831,11 @@ NH.Hero = {
   revive(){
     this.dead = false;
     this.hp = this.maxHp;
-    this.pos.set(0, 0, 2.6);
+    const inDungeon = !!(NH.Dungeon && NH.Dungeon.active);
+    if (inDungeon) this.pos.set(NH.Dungeon.L.spawn.x, 0, NH.Dungeon.L.spawn.z);
+    else this.pos.set(0, 0, 2.6);
     this.vel.set(0, 0, 0);
-    this.rig.root.position.set(this.pos.x, 0, this.pos.z);
+    this.rig.root.position.set(this.pos.x, this.pos.y || 0, this.pos.z);
     this.model.setVisible(true);
     this.invuln = 1.5;
     this.returning = false;
@@ -841,7 +843,8 @@ NH.Hero = {
     NH.Audio.heal();
     NH.FX.ring(this.pos.clone(), '#5ff0c6', { to: 6, life: 0.6 });
     NH.UI.hideDeath();
-    NH.UI.toast('마을에서 부활했습니다 (잃은 것 없음)', 'good');
+    if (inDungeon) NH.Dungeon.respawnHero();
+    NH.UI.toast(inDungeon ? '던전 입구에서 부활했습니다 (잃은 것 없음)' : '마을에서 부활했습니다 (잃은 것 없음)', 'good');
   },
 
   heal(v){

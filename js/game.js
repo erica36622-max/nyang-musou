@@ -26,6 +26,7 @@ NH.Game = {
       const offline = NH.Progress.init();
       NH.Progress.state.bossReadyAt = {};
       NH.World.init(document.getElementById('stage'));
+      if (NH.Dungeon) NH.Dungeon.init();
       NH.FX.init(NH.World.scene, NH.World.camera, document.getElementById('stage'));
       NH.Projectiles.init(NH.World.scene);
       NH.Loot.init(NH.World.scene);
@@ -132,6 +133,7 @@ NH.Game = {
       NH.Projectiles.update(dt);
       NH.Loot.update(dt, this.elapsed);
       this.bossLogic(dt);
+      if (NH.Dungeon) NH.Dungeon.update(dt, this.elapsed);
       NH.UI.tick(dt);
       /* 자동 세이브 */
       this.saveTimer += dt;
@@ -154,6 +156,7 @@ NH.Game = {
   bossLogic(dt){
     const h = NH.Hero;
     const st = NH.Progress.state;
+    if (NH.Dungeon && NH.Dungeon.active) return;
     if (NH.Enemies.boss && NH.Enemies.boss.alive) return;
     const zone = h.pos.z > -34 ? 1 : h.pos.z > -68 ? 2 : 3;
     /* 현재 구역의 게이트 근처에 가면 보스 등장 (레벨 4 이상) */
@@ -200,6 +203,7 @@ NH.Game = {
       return { field: !!NH.Farm.field, bakery: !!NH.Farm.bake };
     },
     goFarm(x, z){ this.teleport(x == null ? NH.World.farm.wheat.x - 5 : x, z == null ? NH.World.farm.wheat.z : z); },
+    dungeon(){ return NH.Dungeon.debug; },
     nodeAt(kind){ return NH.World.nodes.filter(n => !kind || n.kind === kind).map(n => ({ kind: n.kind, x: n.x, z: n.z, state: n.state, prog: n.growthProgress })); },
     /* 테스트: 모든 건설 부지를 즉시 완공 */
     completePads(){

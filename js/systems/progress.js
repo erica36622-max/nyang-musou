@@ -171,13 +171,18 @@ NH.Progress = {
   },
   codexBonus(){ return this.state.codex.length * 0.01; },
   baseAtk(){ return 10 + 4 * (this.state.level - 1); },
+  /* 7차: 던전 버프 배율 (던전 안에서만 적용) */
+  dungeonBuff(kind){
+    const D = NH.Dungeon;
+    return (D && D.active && D.buffs && D.buffs[kind]) ? D.buffs[kind] : 1;
+  },
   attackPower(){
     const base = this.baseAtk();
     const mastery = 0.08 * (this.state.stats.atk - 1);
     const traitAtk = this.traitSum('atk');
     const statue = (this.state.landmarks && this.state.landmarks.statue) ? 0.08 : 0;
     const global = 0.06 * this.state.buildings.forge + 0.05 * this.state.buildings.altar + this.codexBonus() + this.relicEffect('dmg') + statue;
-    return base * (1 + mastery + traitAtk + global);
+    return base * (1 + mastery + traitAtk + global) * this.dungeonBuff('atk');
   },
   maxHp(){
     const s = this.state.stats.hp;
@@ -186,10 +191,11 @@ NH.Progress = {
   },
   aspdMul(){
     const v = 1 + 0.04 * (this.state.stats.aspd - 1) + this.traitSum('aspd') + this.relicEffect('aspd') + this.petSum('atk') * 0.8;
-    return Math.min(3.2, v);
+    return Math.min(3.2, v) * this.dungeonBuff('aspd');
   },
   critChance(){
-    return Math.min(1, 0.05 + 0.02 * (this.state.stats.crit - 1) + this.traitSum('crit'));
+    const dg = (NH.Dungeon && NH.Dungeon.active) ? NH.Dungeon.critBonus() : 0;
+    return Math.min(1, 0.05 + 0.02 * (this.state.stats.crit - 1) + this.traitSum('crit') + dg);
   },
   critMult(){
     return 1.6 + 0.08 * (this.state.stats.critDmg - 1) + this.traitSum('critDmg');
@@ -199,7 +205,7 @@ NH.Progress = {
   },
   moveSpeedMul(){
     const v = 1 + 0.03 * (this.state.stats.speed - 1) + this.traitSum('moveSpeed') + this.relicEffect('moveSpeed');
-    return Math.min(2.5, v);
+    return Math.min(2.5, v) * this.dungeonBuff('move');
   },
   bagCap(){
     return Math.round(20 + 2 * (this.state.stats.bag - 1) + 4 * this.state.buildings.warehouse + this.traitSum('bag') + this.relicEffect('bag') + this.petSum('bag'));

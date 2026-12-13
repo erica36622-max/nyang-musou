@@ -412,6 +412,14 @@ NH.UI = {
 
   updateZone(){
     if (!this.el.zone || !NH.Hero) return;
+    if (NH.Dungeon && NH.Dungeon.active){
+      const t = '4구역 · 심연의 회랑';
+      if (this.el.zone.textContent !== t) this.el.zone.textContent = t;
+      this.el.zone.classList.remove('locked');
+      this.el.zone.classList.add('dungeon');
+      return;
+    }
+    this.el.zone.classList.remove('dungeon');
     const z = NH.Hero.pos.z;
     const zi = z > -34 ? 1 : z > -68 ? 2 : 3;
     const name = zi === 1 ? '1구역 · 초원 숲' : zi === 2 ? '2구역 · 푸른 광산' : '3구역 · 별빛 동굴';
@@ -1345,6 +1353,7 @@ NH.UI = {
       this.openSheet(b.dataset.p);
     } else if (act === 'reviveNow'){
       NH.Hero.deadAt = NH.Game.elapsed - 5;
+      this.closeModal();
     } else if (act === 'gotoCamp'){
       NH.Game.debug.teleport(0, 2.6);
       NH.UI.toast('🏕 마을로 귀환', 'good');

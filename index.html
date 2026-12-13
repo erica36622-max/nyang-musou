@@ -8,8 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Fredoka:wght@600;700&family=Black+Han+Sans&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/game.css?v=7">
-<link rel="stylesheet" href="css/extra.css?v=7">
+<link rel="stylesheet" href="css/game.css?v=8">
+<link rel="stylesheet" href="css/extra.css?v=8">
+<link rel="stylesheet" href="css/dungeon.css?v=8">
 </head>
 <body>
 <div id="app">
@@ -66,6 +67,23 @@
     <div id="floaters"></div>
     <div id="hpBars"></div>
     <div id="hint" class="hint hidden"></div>
+  </div>
+
+  <!-- ================= DUNGEON (7차) ================= -->
+  <div id="dgHud" class="dg-hud hidden">
+    <div class="dg-head">
+      <span class="dg-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V9a7 7 0 0114 0v12" fill="none" stroke="#A794FF" stroke-width="3" stroke-linejoin="round"/><path d="M8.6 21V9.4a3.4 3.4 0 016.8 0V21" fill="#7C3AED" stroke="#090d16" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12.4" r="1.5" fill="#E9D5FF"/></svg></span>
+      <b>심연의 회랑</b>
+      <em id="dgPhase">대기 라운지</em>
+      <button id="dgLeave" aria-label="던전 탈출"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 4.6H6.4A1.8 1.8 0 004.6 6.4v11.2a1.8 1.8 0 001.8 1.8h8.2" fill="none" stroke="#FFE066" stroke-width="2.2" stroke-linecap="round"/><path d="M16 8.2L19.8 12 16 15.8" fill="none" stroke="#FFE066" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 12h8.4" stroke="#FFE066" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="dg-buffrow" id="dgBuffs"></div>
+  </div>
+
+  <div id="bossIntro" class="boss-intro hidden">
+    <div class="bi-ico"><svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path d="M5.2 9.2L6.6 4l3.2 2.6L12 3.6l2.2 3L17.4 4l1.4 5.2" fill="#A78BFA" stroke="#090d16" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M4.6 10.2h14.8v6.2c0 2-1.6 3.4-3.6 3.4H8.2c-2 0-3.6-1.4-3.6-3.4z" fill="#2B2440" stroke="#090d16" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="13.4" r="1.5" fill="#FF5D78"/><circle cx="15" cy="13.4" r="1.5" fill="#FF5D78"/></svg></div>
+    <div class="bi-name" id="bossIntroName">심연의 수호묘</div>
+    <div class="bi-title" id="bossIntroTitle">ABYSSAL WARDEN</div>
   </div>
 
   <!-- minimap -->
@@ -193,32 +211,33 @@
 </div>
 
 <script src="assets/js/three.min.js"></script>
-<script src="js/data/weapons.js?v=7"></script>
-<script src="js/data/enemies.js?v=7"></script>
-<script src="js/data/content.js?v=7"></script>
-<script src="js/core/util.js?v=7"></script>
-<script src="js/core/audio.js?v=7"></script>
-<script src="js/core/fx.js?v=7"></script>
-<script src="js/core/fly.js?v=7"></script>
-<script src="js/art/parts.js?v=7"></script>
-<script src="js/art/cat.js?v=7"></script>
-<script src="js/art/monsters.js?v=7"></script>
-<script src="js/art/props.js?v=7"></script>
-<script src="js/art/npc.js?v=7"></script>
-<script src="js/world/world.js?v=7"></script>
-<script src="js/systems/hero.js?v=7"></script>
-<script src="js/systems/enemies.js?v=7"></script>
-<script src="js/systems/loot.js?v=7"></script>
-<script src="js/systems/progress.js?v=7"></script>
-<script src="js/systems/town.js?v=7"></script>
-<script src="js/systems/construction.js?v=7"></script>
-<script src="js/systems/farm.js?v=7"></script>
-<script src="js/systems/factory.js?v=7"></script>
-<script src="js/systems/workers.js?v=7"></script>
-<script src="js/systems/trade.js?v=7"></script>
-<script src="js/ui/labels.js?v=7"></script>
-<script src="js/ui/icons.js?v=7"></script>
-<script src="js/ui/ui.js?v=7"></script>
-<script src="js/game.js?v=7"></script>
+<script src="js/data/weapons.js?v=8"></script>
+<script src="js/data/enemies.js?v=8"></script>
+<script src="js/data/content.js?v=8"></script>
+<script src="js/core/util.js?v=8"></script>
+<script src="js/core/audio.js?v=8"></script>
+<script src="js/core/fx.js?v=8"></script>
+<script src="js/core/fly.js?v=8"></script>
+<script src="js/art/parts.js?v=8"></script>
+<script src="js/art/cat.js?v=8"></script>
+<script src="js/art/monsters.js?v=8"></script>
+<script src="js/art/props.js?v=8"></script>
+<script src="js/art/npc.js?v=8"></script>
+<script src="js/world/world.js?v=8"></script>
+<script src="js/systems/hero.js?v=8"></script>
+<script src="js/systems/enemies.js?v=8"></script>
+<script src="js/systems/loot.js?v=8"></script>
+<script src="js/systems/progress.js?v=8"></script>
+<script src="js/systems/town.js?v=8"></script>
+<script src="js/systems/construction.js?v=8"></script>
+<script src="js/systems/farm.js?v=8"></script>
+<script src="js/systems/factory.js?v=8"></script>
+<script src="js/systems/workers.js?v=8"></script>
+<script src="js/systems/trade.js?v=8"></script>
+<script src="js/systems/dungeon.js?v=8"></script>
+<script src="js/ui/labels.js?v=8"></script>
+<script src="js/ui/icons.js?v=8"></script>
+<script src="js/ui/ui.js?v=8"></script>
+<script src="js/game.js?v=8"></script>
 </body>
 </html>

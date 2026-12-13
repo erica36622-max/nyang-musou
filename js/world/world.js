@@ -193,6 +193,14 @@ NH.World = {
     if (NH.Trade && NH.Trade.init) NH.Trade.init();
     if (NH.Construction && NH.Construction.init) NH.Construction.init();
 
+    /* 7차: 오버월드 그룹 — 던전 진입 시 통째로 visible=false (씬 전환으로 갱신·렌더 절약) */
+    this.overworldGroup = new THREE.Group();
+    this.overworldGroup.name = 'overworldGroup';
+    const keep = new Set([this.camera, this.hemi, this.sun, this.sun.target]);
+    const kids = this.scene.children.slice();
+    for (const o of kids){ if (keep.has(o)) continue; this.overworldGroup.add(o); }
+    this.scene.add(this.overworldGroup);
+
     this.camera.position.set(0, 14 + 20, 24);
     this.camera.lookAt(0, 0, 0);
     return this;
@@ -1429,6 +1437,7 @@ NH.World = {
   },
 
   canMoveTo(x, z, radius, currY){
+    if (NH.Dungeon && NH.Dungeon.active) return !NH.Dungeon.blocked(x, z, radius == null ? 0.65 : radius);
     const R = radius == null ? 0.65 : radius;
     const k = R * 0.7071;
     /* 바다(수면 아래)·물속은 자유 이동 — 보이지 않는 벽 없음 */
@@ -1453,6 +1462,7 @@ NH.World = {
 
   /* 이미 절벽에 끼었으면 가장 가까운 평지/계단 쪽으로 부드럽게 밀어내기 */
   pushOut(pos, radius){
+    if (NH.Dungeon && NH.Dungeon.active) return false;
     const R = radius == null ? 0.65 : radius;
     const cy = this.getGroundHeight(pos.x, pos.z);
     if (this.canMoveTo(pos.x, pos.z, R, cy)) return false;
@@ -1497,6 +1507,8 @@ NH.World = {
 
   /* 원-원 충돌 + 절벽/해안 차단 (슬라이딩 + 서브스텝) */
   resolve(pos, radius, dx, dz){
+    /* 7차: 던전 전용 벽·석주 슬라이딩 충돌 */
+    if (NH.Dungeon && NH.Dungeon.active) return NH.Dungeon.move(pos, radius, dx, dz);
     const prevZ0 = pos.z;
     const total = Math.hypot(dx, dz);
     const steps = Math.min(6, Math.max(1, Math.ceil(total / 0.32)));
@@ -1538,6 +1550,7 @@ NH.World = {
   },
 
   blockedAt(x, z, radius){
+    if (NH.Dungeon && NH.Dungeon.active) return NH.Dungeon.blocked(x, z, radius);
     for (const o of this.obstacles){
       if (o.type !== 'circle') continue;
       if (o.r < 0.05) continue;
@@ -1578,7 +1591,7 @@ NH.World = {
     const lead = h.vel ? h.vel.clone().multiplyScalar(this.CAM.lead) : new THREE.Vector3();
     const focus = new THREE.Vector3(h.pos.x + lead.x, gy + 0.85, h.pos.z + lead.z);
     focus.z -= this.CAM.ahead;
-    const bossZoom = (NH.Enemies && NH.Enemies.boss && NH.Enemies.boss.alive) ? 6.5 : 0;
+    const bossZoom = (NH.Enemies && NH.Enemies.boss && NH.Enemies.boss.alive) ? (NH.Enemies.boss.isDungeonBoss ? 2.0 : 6.5) : 0;
     this.camState.dist = NH.Util.damp(this.camState.dist, this.CAM.dist - bossZoom, 0.5, dt);
     const off = new THREE.Vector3(
       0,
@@ -1603,6 +1616,12 @@ NH.World = {
     this.camera.position.set(this.camState.pos.x + sx, this.camState.pos.y + sy, this.camState.pos.z);
     this.camera.lookAt(this.camState.target);
     if (sx || sy) this.camera.rotateZ(sx * 0.4);
+
+    /* 7차: 던전 안에서는 오버월드 연출·노드·NPC·채집 갱신을 멈춘다 (던전 전용 업데이트만) */
+    if (NH.Dungeon && NH.Dungeon.active){
+      this.renderer.setClearColor(this.scene.fog ? this.scene.fog.color : 0x171231);
+      return;
+    }
 
     /* 구역 안개 */
     const zi = this.zoneIndex(h.pos.z);
@@ -1926,6 +1945,7 @@ NH.World = {
   },
 
   drawMinimap(ctx, hero, enemies, boss, size){
+    if (NH.Dungeon && NH.Dungeon.active){ NH.Dungeon.drawMinimap(ctx, hero, enemies, size); return; }
     const S = size || 120;
     const dpr = 2;
     ctx.clearRect(0, 0, S * dpr, S * dpr);
