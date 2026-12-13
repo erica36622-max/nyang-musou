@@ -20,9 +20,9 @@ NH.DungeonBoss = class {
     this.arena = arena;
     const st = NH.Progress.state;
     const scale = NH_DATA.CURVE.enemyScale(st.level);
-    this.maxHp = Math.round(1500 * scale);
+    this.maxHp = Math.round(11000 * scale);
     this.hp = this.maxHp;
-    this.dmg = 26;
+    this.dmg = Math.round(22 + st.level * 1.3);
     this.radius = 1.9;
     this.speed = 2.15;
     this.level = st.level;
@@ -102,8 +102,8 @@ NH.DungeonBoss = class {
     /* 거리 유지 이동 */
     let moving = false;
     if (!this.casting){
-      if (dist > 6.4){ this.pos.addScaledVector(toH, this.speed * dt); moving = true; }
-      else if (dist < 3.2){ this.pos.addScaledVector(toH, -this.speed * 0.75 * dt); moving = true; }
+      if (dist > 2.5){ this.pos.addScaledVector(toH, this.speed * dt); moving = true; }
+      else if (dist < 1.5){ this.pos.addScaledVector(toH, -this.speed * 0.7 * dt); moving = true; }
     }
     this.pos.x = NH.Util.clamp(this.pos.x, this.arena.x0 + 1.8, this.arena.x1 - 1.8);
     this.pos.z = NH.Util.clamp(this.pos.z, this.arena.z0 + 1.8, this.arena.z1 - 1.8);
@@ -377,6 +377,14 @@ NH.Dungeon = {
     { id: 'aspd', stat: 'aspd', mul: 1.30, name: '질풍의 문장', desc: '공격 속도 +30%',              color: '#67E8F9' },
     { id: 'move', stat: 'move', mul: 1.22, name: '그림자 문장', desc: '이동 속도 +22% · 치명타 +12%', color: '#A78BFA' }
   ],
+
+  /* 허수아비를 적 타겟 목록에 등록 (죽지 않는 연습용) */
+  ensureDummyTarget(){
+    if (!this.dummy || !NH.Enemies) return;
+    const list = NH.Enemies.list;
+    for (let i = 0; i < list.length; i++) if (list[i] === this.dummy) return;
+    list.push(this.dummy);
+  },
 
   buffMul(kind){
     if (!this.active) return 1;
@@ -904,6 +912,7 @@ NH.Dungeon = {
     if (this.returnPortal) this.returnPortal.visible = false;
 
     NH.FX.clearAll();
+    this.ensureDummyTarget();
     const h = NH.Hero;
     h.dead = false; h.returning = false; h.swimming = false;
     h.vel.set(0, 0, 0);
@@ -943,6 +952,10 @@ NH.Dungeon = {
     this.buffs = {};
     this.clearBoss();
     NH.FX.clearAll();
+    if (this.dummy){
+      const i = NH.Enemies.list.indexOf(this.dummy);
+      if (i >= 0) NH.Enemies.list.splice(i, 1);
+    }
     this.group.visible = false;
     NH.World.overworldGroup.visible = true;
     for (const e of NH.Enemies.list){ if (e.group) e.group.visible = true; }
