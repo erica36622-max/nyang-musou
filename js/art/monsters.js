@@ -5,7 +5,8 @@
 window.NH = window.NH || {};
 
 NH.Monsters = {
-  build(kind, color, scale){
+  build(kind, color, scale, opts){
+    const OPT = opts || {};
     const C = color || '#7fe0a8';
     const root = new THREE.Group();
     const bodyMat = NH.Parts.clay(C, { roughness: 0.6, metalness: 0.05 });
@@ -194,10 +195,190 @@ NH.Monsters = {
         const foot = NH.Parts.capsule(0.1, 0.05, leather, 8);
         foot.position.set(s * 0.16, 0.06, 0.06); foot.rotation.x = Math.PI / 2; g.add(foot);
       }
+      /* ---- 8차: 엘리트 고블린 대장 (어깨 견갑 · 큰 뿔 · 망토) ---- */
+      if (OPT.elite){
+        for (const sd of [-1, 1]){
+          const pauldron = NH.Parts.sph(0.19, iron, 14);
+          pauldron.position.set(sd * 0.34, 1.02, 0.02);
+          pauldron.scale.set(1.05, 0.72, 1.05);
+          g.add(pauldron);
+          const rim = NH.Parts.torus(0.18, 0.028, goldMat, 16);
+          rim.position.set(sd * 0.34, 0.95, 0.02);
+          rim.rotation.x = Math.PI / 2;
+          rim.scale.set(1, 1, 0.8);
+          g.add(rim);
+          /* 큰 뿔 (위로 굽은 두 갈래) */
+          const hornA = NH.Parts.cone(0.085, 0.42, boneMat, 8);
+          hornA.position.set(sd * 0.36, 1.3, -0.02);
+          hornA.rotation.z = sd * 0.85;
+          hornA.rotation.x = -0.15;
+          g.add(hornA);
+          const hornB = NH.Parts.cone(0.05, 0.24, boneMat, 6);
+          hornB.position.set(sd * 0.5, 1.42, 0.02);
+          hornB.rotation.z = sd * 1.15;
+          g.add(hornB);
+        }
+        /* 망토 */
+        const capeGeo = new THREE.PlaneGeometry(0.86, 0.72, 8, 8);
+        const cp = capeGeo.attributes.position;
+        for (let i = 0; i < cp.count; i++){
+          const y = cp.getY(i), x = cp.getX(i);
+          cp.setZ(i, Math.sin(x * 3.4) * 0.05 + Math.max(0, -y) * 0.06);
+        }
+        cp.needsUpdate = true;
+        capeGeo.computeVertexNormals();
+        const cape = new THREE.Mesh(capeGeo, NH.Parts.clay('#7C1D3A', { roughness: 0.85, side: THREE.DoubleSide }));
+        cape.position.set(0, 0.78, -0.26);
+        cape.rotation.x = 0.18;
+        cape.userData.noOutline = true;
+        g.add(cape);
+        parts.cape = cape;
+        /* 투구 왕관 장식 */
+        const crest = NH.Parts.torus(0.2, 0.03, goldMat, 16);
+        crest.position.set(0, 1.34, -0.02);
+        crest.rotation.x = Math.PI / 2;
+        crest.scale.set(1, 1, 0.7);
+        g.add(crest);
+      }
       root.add(g);
       parts.body = g;
       parts.armR = armR;
       parts.armL = armL;
+    } else if (kind === 'wolf'){
+      /* ---- 8차: 신규 사족 보행 그림 늑대 ---- */
+      const g = new THREE.Group();
+      const fur = bodyMat;
+      const dark = NH.Parts.clay('#4B5468', { roughness: 0.8 });
+      const body = NH.Parts.capsule(0.26, 0.52, fur, 14);
+      body.rotation.z = Math.PI / 2;
+      body.position.set(0, 0.62, 0);
+      g.add(body);
+      const chest = NH.Parts.sph(0.28, fur, 14);
+      chest.position.set(0, 0.64, 0.3);
+      chest.scale.set(1, 0.95, 0.9);
+      g.add(chest);
+      const head = NH.Parts.sph(0.24, fur, 16);
+      head.position.set(0, 0.76, 0.6);
+      head.scale.set(1, 0.92, 1.05);
+      g.add(head);
+      const snout = NH.Parts.capsule(0.11, 0.12, fur, 10);
+      snout.rotation.x = Math.PI / 2;
+      snout.position.set(0, 0.7, 0.82);
+      g.add(snout);
+      const noseTip = NH.Parts.sph(0.05, dark, 8);
+      noseTip.position.set(0, 0.72, 0.95);
+      g.add(noseTip);
+      for (const sd of [-1, 1]){
+        const ear = NH.Parts.cone(0.09, 0.22, fur, 6);
+        ear.position.set(sd * 0.14, 0.96, 0.52);
+        ear.rotation.z = sd * 0.22;
+        ear.rotation.x = -0.15;
+        g.add(ear);
+        const eye = NH.Parts.sph(0.045, NH.Parts.clay('#FFE066', { emissive: '#FFB000', emissiveIntensity: 1.1, roughness: 0.3 }), 8);
+        eye.position.set(sd * 0.11, 0.8, 0.78);
+        g.add(eye);
+        for (const f of [0.28, -0.28]){
+          const leg = NH.Parts.capsule(0.075, 0.2, dark, 8);
+          leg.position.set(sd * 0.2, 0.28, f);
+          g.add(leg);
+          const paw = NH.Parts.sph(0.08, dark, 8);
+          paw.position.set(sd * 0.2, 0.08, f + 0.05);
+          paw.scale.set(1, 0.6, 1.3);
+          g.add(paw);
+        }
+      }
+      /* 꼬리 */
+      const tail = NH.Parts.cone(0.1, 0.5, fur, 8);
+      tail.position.set(0, 0.8, -0.42);
+      tail.rotation.x = 2.2;
+      g.add(tail);
+      /* 갈기 */
+      for (let i = 0; i < 4; i++){
+        const spike = NH.Parts.cone(0.06, 0.16, dark, 4);
+        spike.position.set(0, 0.86 - i * 0.02, 0.36 - i * 0.18);
+        spike.rotation.x = -0.4;
+        g.add(spike);
+      }
+      root.add(g);
+      parts.body = g;
+      parts.head = head;
+      parts.tail = tail;
+    } else if (kind === 'goblin_thrower'){
+      /* ---- 8차: 투척 고블린 (돌멩이 주머니 + 어깨 끈) ---- */
+      const g = new THREE.Group();
+      const skin = bodyMat;
+      const leather = NH.Parts.clay('#6B4A2A', { roughness: 0.86 });
+      const torso = NH.Parts.capsule(0.27, 0.22, skin, 14);
+      torso.position.y = 0.62;
+      g.add(torso);
+      const loin = NH.Parts.cyl(0.27, 0.31, 0.2, leather, 12);
+      loin.position.y = 0.4;
+      g.add(loin);
+      const head = NH.Parts.sph(0.3, skin, 16);
+      head.position.set(0, 1.0, 0.02);
+      head.scale.set(1.06, 0.94, 0.98);
+      g.add(head);
+      for (const sd of [-1, 1]){
+        const ear = NH.Parts.cone(0.11, 0.34, skin, 6);
+        ear.position.set(sd * 0.3, 1.1, -0.02);
+        ear.rotation.z = sd * 1.1;
+        g.add(ear);
+        const eye = NH.Parts.sph(0.06, NH.Parts.clay('#FFFFFF', { roughness: 0.3 }), 8);
+        eye.position.set(sd * 0.12, 1.02, 0.27);
+        g.add(eye);
+        const pupil = NH.Parts.sph(0.03, NH.Parts.clay('#231A33'), 6);
+        pupil.position.set(sd * 0.12, 1.02, 0.3);
+        g.add(pupil);
+      }
+      const nose = NH.Parts.cone(0.06, 0.16, skin, 5);
+      nose.position.set(0, 0.96, 0.3);
+      nose.rotation.x = 1.4;
+      g.add(nose);
+      const band = NH.Parts.torus(0.3, 0.03, leather, 16);
+      band.position.set(0, 1.06, 0);
+      band.rotation.x = Math.PI / 2;
+      band.scale.set(1, 1, 0.5);
+      g.add(band);
+      /* 어깨 끈 + 돌 주머니 */
+      const strap = NH.Parts.box(0.09, 0.62, 0.06, leather);
+      strap.position.set(-0.1, 0.72, 0.2);
+      strap.rotation.z = 0.42;
+      g.add(strap);
+      const pouch = NH.Parts.sph(0.16, leather, 12);
+      pouch.position.set(0.26, 0.44, -0.14);
+      pouch.scale.set(1, 0.9, 0.8);
+      g.add(pouch);
+      for (let i = 0; i < 3; i++){
+        const rock = NH.Parts.ico(0.055, NH.Parts.clay('#8A94A6', { roughness: 0.9 }), 0);
+        rock.position.set(0.24 + (i % 2) * 0.06, 0.52 + i * 0.03, -0.1);
+        g.add(rock);
+      }
+      /* 던지는 손 */
+      const armR = new THREE.Group();
+      armR.position.set(0.3, 0.78, 0.04);
+      const armm = NH.Parts.capsule(0.08, 0.2, skin, 10);
+      armm.position.y = -0.12;
+      armR.add(armm);
+      const hand = NH.Parts.sph(0.1, skin, 10);
+      hand.position.y = -0.26;
+      armR.add(hand);
+      const stone = NH.Parts.ico(0.07, NH.Parts.clay('#8A94A6', { roughness: 0.9 }), 0);
+      stone.position.set(0, -0.32, 0.04);
+      armR.add(stone);
+      armR.rotation.z = -0.6;
+      g.add(armR);
+      for (const sd of [-1, 1]){
+        const leg = NH.Parts.capsule(0.09, 0.12, skin, 8);
+        leg.position.set(sd * 0.14, 0.18, 0);
+        g.add(leg);
+        const foot = NH.Parts.capsule(0.09, 0.04, leather, 8);
+        foot.position.set(sd * 0.14, 0.05, 0.05);
+        foot.rotation.x = Math.PI / 2;
+        g.add(foot);
+      }
+      root.add(g);
+      parts.body = g;
+      parts.armR = armR;
     } else if (kind === 'boar'){
       const g = new THREE.Group();
       const hide = NH.Parts.clay('#8a6478', { roughness: 0.8 });
@@ -230,23 +411,86 @@ NH.Monsters = {
       root.add(g);
       parts.body = g;
     } else if (kind === 'spore'){
+      /* ---- 8차: 둥근 갓 처마 + 통통한 두 다리 포자 버섯 ---- */
       const g = new THREE.Group();
-      const stem = NH.Parts.capsule(0.22, 0.3, NH.Parts.clay('#ffe9d6', { roughness: 0.7 }), 12);
-      stem.position.y = 0.55; g.add(stem);
-      const cap = NH.Parts.sph(0.46, bodyMat, 18);
-      cap.position.y = 1.02; cap.scale.set(1.1, 0.62, 1.1); g.add(cap);
-      const under = NH.Parts.cyl(0.4, 0.36, 0.08, NH.Parts.clay('#e8c9ff', { roughness: 0.8 }), 14);
-      under.position.y = 0.86; g.add(under);
-      for (let i = 0; i < 6; i++){
-        const a = (i / 6) * Math.PI * 2;
-        const sp = NH.Parts.sph(0.08, NH.Parts.clay('#ffffff', { roughness: 0.5 }), 8);
-        sp.position.set(Math.cos(a) * 0.3, 1.16, Math.sin(a) * 0.3); sp.scale.y = 0.4; g.add(sp);
+      const CAP = C;
+      const stemMat = NH.Parts.clay('#FFF1E0', { roughness: 0.72 });
+      const capMat = NH.Parts.clay(CAP, { roughness: 0.55 });
+      const capDark = NH.Parts.clay('#3E9E8C', { roughness: 0.6 });
+      const gillMat = NH.Parts.clay('#E7CCFF', { roughness: 0.78 });
+      /* 두 다리 */
+      for (const sd of [-1, 1]){
+        const leg = NH.Parts.capsule(0.1, 0.12, stemMat, 10);
+        leg.position.set(sd * 0.16, 0.2, 0.01);
+        leg.scale.set(1, 1.1, 1);
+        g.add(leg);
+        const foot = NH.Parts.sph(0.12, NH.Parts.clay('#F3E0CB', { roughness: 0.7 }), 12);
+        foot.position.set(sd * 0.17, 0.055, 0.06);
+        foot.scale.set(1, 0.55, 1.25);
+        g.add(foot);
       }
-      eyes(g, 0.62, 0.2, 0.13, 0.07, '#9dffd8');
-      const mouth = NH.Parts.sph(0.06, darkMat, 8); mouth.position.set(0, 0.48, 0.21); mouth.scale.set(1.3, 0.8, 0.4); g.add(mouth);
+      /* 짧은 줄기 몸통 */
+      const stem = NH.Parts.lathe([[0.02, 0], [0.2, 0.02], [0.24, 0.14], [0.23, 0.3], [0.2, 0.42], [0.17, 0.5]], stemMat, 18);
+      g.add(stem);
+      /* 갓 아래 아가미 (살짝 들어간 밝은 판) */
+      const gills = NH.Parts.cyl(0.44, 0.3, 0.07, gillMat, 22);
+      gills.position.y = 0.5;
+      g.add(gills);
+      /* 둥근 갓 + 처마(플레어) */
+      const cap = NH.Parts.sph(0.5, capMat, 24);
+      cap.scale.set(1.12, 0.62, 1.12);
+      cap.position.y = 0.72;
+      g.add(cap);
+      const capLow = NH.Parts.sph(0.5, capDark, 22);
+      capLow.scale.set(1.14, 0.2, 1.14);
+      capLow.position.y = 0.6;
+      g.add(capLow);
+      const eave = NH.Parts.torus(0.47, 0.075, capMat, 26);
+      eave.rotation.x = Math.PI / 2;
+      eave.position.y = 0.585;
+      eave.scale.set(1.05, 1.05, 1);
+      g.add(eave);
+      /* 갓 무늬 */
+      for (let i = 0; i < 7; i++){
+        const a = (i / 7) * Math.PI * 2 + 0.4;
+        const r = 0.18 + (i % 3) * 0.1;
+        const sp = NH.Parts.sph(0.075 - (i % 2) * 0.015, NH.Parts.clay('#EFFFF6', { roughness: 0.6, emissive: '#9DFFD8', emissiveIntensity: 0.25 }), 10);
+        sp.position.set(Math.cos(a) * r, 0.86 - r * 0.28, Math.sin(a) * r);
+        sp.scale.set(1, 0.45, 1);
+        g.add(sp);
+      }
+      /* 얼굴 */
+      for (const sd of [-1, 1]){
+        const eye = NH.Parts.sph(0.072, NH.Parts.clay('#FFFFFF', { roughness: 0.3 }), 10);
+        eye.position.set(sd * 0.11, 0.36, 0.19);
+        eye.scale.set(1, 1.15, 0.7);
+        g.add(eye);
+        const pupil = NH.Parts.sph(0.038, NH.Parts.clay('#231A33', { roughness: 0.3 }), 8);
+        pupil.position.set(sd * 0.11, 0.36, 0.235);
+        g.add(pupil);
+        const hi = NH.Parts.sph(0.016, NH.Parts.clay('#FFFFFF', { roughness: 0.2 }), 6);
+        hi.position.set(sd * 0.095, 0.39, 0.255);
+        g.add(hi);
+        const blush = NH.Parts.sph(0.035, NH.Parts.clay('#FFB3C8', { transparent: true, opacity: 0.6 }), 8);
+        blush.position.set(sd * 0.18, 0.3, 0.16);
+        blush.scale.set(1, 0.6, 0.3);
+        g.add(blush);
+      }
+      const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.011, 6, 14, Math.PI), new THREE.MeshBasicMaterial({ color: '#5A4A6B' }));
+      mouth.position.set(0, 0.29, 0.225);
+      mouth.rotation.z = Math.PI;
+      g.add(mouth);
+      /* 가느다란 팔 */
+      for (const sd of [-1, 1]){
+        const arm = NH.Parts.capsule(0.045, 0.12, stemMat, 8);
+        arm.position.set(sd * 0.27, 0.34, 0.02);
+        arm.rotation.z = sd * 0.5;
+        g.add(arm);
+      }
       root.add(g);
       parts.body = g;
       parts.cap = cap;
+      parts.eave = eave;
     } else if (kind === 'bogcat' || kind === 'starcat'){
       const g = new THREE.Group();
       const isStar = kind === 'starcat';
@@ -278,24 +522,88 @@ NH.Monsters = {
       parts.body = g;
       parts.head = head;
     } else if (kind === 'wraith'){
+      /* ---- 8차: 물결 망토 꼬리 회색 유령 ---- */
       const g = new THREE.Group();
-      const robe = NH.Parts.cone(0.42, 0.95, NH.Parts.clay(C, { roughness: 0.75, transparent: true, opacity: 0.92 }), 14);
-      robe.position.y = 0.52; g.add(robe);
-      const hood = NH.Parts.sph(0.28, NH.Parts.clay(C, { roughness: 0.75 }), 14);
-      hood.position.y = 1.06; hood.scale.set(1, 1.1, 0.95); g.add(hood);
-      const dark = NH.Parts.sph(0.22, darkMat, 12);
-      dark.position.set(0, 1.02, 0.1); dark.scale.set(1, 1, 0.6); g.add(dark);
-      eyes(g, 1.06, 0.22, 0.1, 0.055, '#c8b6ff');
-      for (const s of [-1, 1]){
-        const arm = NH.Parts.capsule(0.05, 0.3, NH.Parts.clay(C, { roughness: 0.8 }), 8);
-        arm.position.set(s * 0.34, 0.65, 0.1); arm.rotation.z = s * 0.6; g.add(arm);
-        const claw = NH.Parts.sph(0.07, NH.Parts.clay('#e8e2ff', { roughness: 0.6 }), 8);
-        claw.position.set(s * 0.44, 0.46, 0.14); g.add(claw);
+      const ROBE = C || '#9AA4B8';
+      const robeMat = NH.Parts.clay(ROBE, { roughness: 0.72, transparent: true, opacity: 0.94 });
+      const robeDark = NH.Parts.clay('#5B6478', { roughness: 0.75 });
+      const hoodMat = NH.Parts.clay('#B9C2D2', { roughness: 0.7 });
+      /* 물결 꼬리: 라테 프로파일 + 밑단 정점 흔들림 */
+      const profile = [
+        [0.05, 0.02], [0.34, 0.04], [0.46, 0.22], [0.44, 0.5],
+        [0.38, 0.78], [0.3, 1.0], [0.22, 1.12]
+      ];
+      const bodyGeo = new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(p[0], p[1])), 24);
+      {
+        const pos = bodyGeo.attributes.position;
+        for (let i = 0; i < pos.count; i++){
+          const y = pos.getY(i), x = pos.getX(i), z = pos.getZ(i);
+          if (y < 0.34){
+            const a = Math.atan2(z, x);
+            const wave = Math.sin(a * 4 + 0.6) * 0.09 + Math.sin(a * 7) * 0.035;
+            const k = 1 - Math.max(0, y) / 0.34;
+            pos.setY(i, y + wave * k + 0.06 * k);
+            pos.setX(i, x + Math.sin(a * 3) * 0.03 * k);
+            pos.setZ(i, z + Math.cos(a * 3) * 0.03 * k);
+          }
+        }
+        pos.needsUpdate = true;
+        bodyGeo.computeVertexNormals();
+      }
+      const robe = new THREE.Mesh(bodyGeo, robeMat);
+      robe.castShadow = true;
+      g.add(robe);
+      /* 후드 */
+      const hood = NH.Parts.sph(0.33, hoodMat, 18);
+      hood.position.y = 1.16;
+      hood.scale.set(1.02, 1.1, 1.0);
+      g.add(hood);
+      const hoodTip = NH.Parts.cone(0.14, 0.34, hoodMat, 10);
+      hoodTip.position.set(0, 1.44, -0.06);
+      hoodTip.rotation.x = -0.35;
+      g.add(hoodTip);
+      /* 얼굴 그림자 */
+      const face = NH.Parts.sph(0.24, NH.Parts.clay('#1B1E2A', { roughness: 0.9 }), 14);
+      face.position.set(0, 1.13, 0.12);
+      face.scale.set(1, 1, 0.62);
+      g.add(face);
+      /* 발광 눈 */
+      for (const sd of [-1, 1]){
+        const eye = NH.Parts.sph(0.055, NH.Parts.clay('#C8B6FF', { emissive: '#8B72FF', emissiveIntensity: 1.5, roughness: 0.3 }), 10);
+        eye.position.set(sd * 0.09, 1.16, 0.26);
+        eye.scale.set(0.9, 1.2, 0.7);
+        g.add(eye);
+        const glow = NH.Parts.glowSprite('#B6A4FF', 0.5, 0.7);
+        glow.position.set(sd * 0.09, 1.16, 0.3);
+        g.add(glow);
+      }
+      /* 소매 + 손톱 */
+      for (const sd of [-1, 1]){
+        const sleeve = NH.Parts.cone(0.16, 0.42, robeMat, 10);
+        sleeve.position.set(sd * 0.33, 0.86, 0.1);
+        sleeve.rotation.set(0.2, 0, sd * 0.62);
+        g.add(sleeve);
+        for (let i = 0; i < 3; i++){
+          const claw = NH.Parts.cone(0.028, 0.13, NH.Parts.clay('#E8E2FF', { roughness: 0.4 }), 5);
+          claw.position.set(sd * 0.46, 0.66 - i * 0.05, 0.2 + i * 0.04);
+          claw.rotation.z = sd * 0.2;
+          claw.rotation.x = 0.5;
+          g.add(claw);
+        }
+      }
+      /* 망토 밑단 장식 */
+      for (let i = 0; i < 5; i++){
+        const a = (i / 5) * Math.PI * 2;
+        const tag = NH.Parts.sph(0.05, robeDark, 8);
+        tag.position.set(Math.cos(a) * 0.36, 0.24, Math.sin(a) * 0.36);
+        tag.scale.set(1, 1.4, 1);
+        g.add(tag);
       }
       root.add(g);
       parts.body = g;
+      parts.hood = hood;
+      parts.robe = robe;
     }
-
     /* ---------- 보스 ---------- */
     if (kind === 'bossSlime'){
       root.clear();
@@ -438,10 +746,23 @@ NH.Monsters = {
         } else if (kind === 'boar'){
           g.position.y = st.moving ? Math.abs(Math.sin(t * 11)) * 0.05 : Math.sin(t * 2) * 0.015;
         } else if (kind === 'spore'){
-          g.position.y = Math.sin(t * 1.8) * 0.05;
+          /* 통통 바운스 + 갓 흔들림 */
+          const hop = st.moving ? Math.abs(Math.sin(t * 5.4)) : Math.abs(Math.sin(t * 1.8)) * 0.35;
+          g.position.y = hop * 0.13;
+          if (parts.cap){ parts.cap.rotation.z = Math.sin(t * 2.2) * 0.04; parts.cap.scale.set(1.12, 0.62 + hop * 0.04, 1.12); }
+          if (parts.eave) parts.eave.rotation.z = Math.sin(t * 2.2) * 0.04;
         } else if (kind === 'wraith'){
-          g.position.y = 0.18 + Math.sin(t * 2.2) * 0.12;
-          g.rotation.z = Math.sin(t * 1.4) * 0.05;
+          g.position.y = 0.16 + Math.sin(t * 2.1) * 0.1;
+          g.rotation.z = Math.sin(t * 1.3) * 0.05;
+          if (parts.robe) parts.robe.rotation.y = Math.sin(t * 0.9) * 0.12;
+          if (parts.hood) parts.hood.rotation.z = Math.sin(t * 1.7) * 0.05;
+        } else if (kind === 'wolf'){
+          g.position.y = st.moving ? Math.abs(Math.sin(t * 10)) * 0.06 : Math.sin(t * 2) * 0.02;
+          if (parts.tail) parts.tail.rotation.z = Math.sin(t * 4) * 0.25;
+          if (parts.head) parts.head.rotation.z = Math.sin(t * 1.6) * 0.05;
+        } else if (kind === 'goblin_thrower'){
+          g.position.y = st.moving ? Math.abs(Math.sin(t * 8)) * 0.06 : Math.sin(t * 2) * 0.02;
+          if (parts.armR) parts.armR.rotation.x = st.moving ? Math.sin(t * 8) * 0.25 : 0;
         } else if (kind === 'bossMushroom'){
           g.rotation.z = Math.sin(t * 1.2) * 0.03;
           g.position.y = Math.sin(t * 1.6) * 0.04;

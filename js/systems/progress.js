@@ -32,7 +32,10 @@ NH.Progress = {
       invincible: false, lastSave: Date.now(), statBulk: 1, seenIntro: false,
       pads: {}, landmarks: {},
       /* 6-2차: 가공·전리품 재료 무한 적재 + 채집 도구 강화 */
-      mats: {}, tools: { axe: 1, pickaxe: 1, scythe: 1 }, barn: { lv: 1, stored: {} }, trade: { order: 0, done: 0, cooldown: 0 }
+      mats: {}, tools: { axe: 1, pickaxe: 1, scythe: 1 }, barn: { lv: 1, stored: {} }, trade: { order: 0, done: 0, cooldown: 0 },
+      /* 8차: 장비(투구·갑옷·방패·망토·부적) + 펫 */
+      gear: { owned: [], eq: { helmet: null, armor: null, shield: null, cape: null, charm: null } },
+      pets: { owned: [], active: [] }
     };
   },
 
@@ -117,6 +120,28 @@ NH.Progress = {
     s.barn.lv = NH.Util.safeInt(s.barn.lv, 1, 1, 5);
     s.barn.stored = (s.barn.stored && typeof s.barn.stored === 'object') ? s.barn.stored : {};
     s.trade = (raw.trade && typeof raw.trade === 'object') ? Object.assign({ order: 0, done: 0, cooldown: 0 }, raw.trade) : { order: 0, done: 0, cooldown: 0 };
+    /* 8차: 장비 검증 */
+    const gd = d.gear;
+    s.gear = { owned: [], eq: { helmet: null, armor: null, shield: null, cape: null, charm: null } };
+    if (raw.gear && typeof raw.gear === 'object'){
+      if (Array.isArray(raw.gear.owned)){
+        s.gear.owned = raw.gear.owned
+          .filter(g => g && g.uid && NH_DATA.GEAR && NH_DATA.GEAR.item(g.baseId))
+          .map(g => ({ uid: String(g.uid), baseId: g.baseId, lv: NH.Util.safeInt(g.lv, 1, 1, 99) }));
+      }
+      const src = raw.gear.eq && typeof raw.gear.eq === 'object' ? raw.gear.eq : {};
+      for (const slot in s.gear.eq){
+        const uid = src[slot];
+        if (uid && s.gear.owned.some(g => g.uid === uid)) s.gear.eq[slot] = uid;
+      }
+    }
+    /* 8차: 펫 검증 */
+    s.pets = { owned: [], active: [] };
+    if (raw.pets && typeof raw.pets === 'object'){
+      const valid = ['dragon', 'chick', 'slime'];
+      if (Array.isArray(raw.pets.owned)) s.pets.owned = raw.pets.owned.filter(x => valid.indexOf(x) >= 0);
+      if (Array.isArray(raw.pets.active)) s.pets.active = raw.pets.active.filter(x => s.pets.owned.indexOf(x) >= 0).slice(0, 2);
+    }
     return s;
   },
 
@@ -182,12 +207,16 @@ NH.Progress = {
     const traitAtk = this.traitSum('atk');
     const statue = (this.state.landmarks && this.state.landmarks.statue) ? 0.08 : 0;
     const global = 0.06 * this.state.buildings.forge + 0.05 * this.state.buildings.altar + this.codexBonus() + this.relicEffect('dmg') + statue;
-    return base * (1 + mastery + traitAtk + global) * this.dungeonBuff('atk');
+    const gearAtk = (NH.Gear && NH.Gear.atkPct) ? NH.Gear.atkPct() : 0;
+    const petAtk = (NH.Pets && NH.Pets.bonus) ? (NH.Pets.bonus().atkMul - 1) : 0;
+    return base * (1 + mastery + traitAtk + global + gearAtk + petAtk) * this.dungeonBuff('atk');
   },
   maxHp(){
     const s = this.state.stats.hp;
     const base = (100 + 22 * (s - 1)) * (1 + 0.06 * (s - 1));
-    return Math.round(base * (1 + this.traitSum('hp') * 0 + this.relicEffect('hpPct') + this.traitSum('hp')));
+    const gearHp = (NH.Gear && NH.Gear.hpFlat) ? NH.Gear.hpFlat() : 0;
+    const petHp = (NH.Pets && NH.Pets.bonus) ? NH.Pets.bonus().hpMul : 1;
+    return Math.round((base * (1 + this.traitSum('hp') * 0 + this.relicEffect('hpPct') + this.traitSum('hp')) + gearHp) * petHp);
   },
   aspdMul(){
     const v = 1 + 0.04 * (this.state.stats.aspd - 1) + this.traitSum('aspd') + this.relicEffect('aspd') + this.petSum('atk') * 0.8;
@@ -205,7 +234,8 @@ NH.Progress = {
   },
   moveSpeedMul(){
     const v = 1 + 0.03 * (this.state.stats.speed - 1) + this.traitSum('moveSpeed') + this.relicEffect('moveSpeed');
-    return Math.min(2.5, v) * this.dungeonBuff('move');
+    const pet = (NH.Pets && NH.Pets.bonus) ? NH.Pets.bonus().moveMul : 1;
+    return Math.min(2.5, v) * this.dungeonBuff('move') * pet;
   },
   bagCap(){
     return Math.round(20 + 2 * (this.state.stats.bag - 1) + 4 * this.state.buildings.warehouse + this.traitSum('bag') + this.relicEffect('bag') + this.petSum('bag'));

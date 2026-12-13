@@ -764,6 +764,33 @@ NH.World = {
     }
     return false;
   },
+
+  /* 두 지점이 단차로 갈릴 때, 계단(경사로)을 경유하는 웨이포인트 반환 (8차 일꾼 경로용) */
+  stairRoute(x1, z1, x2, z2, y1, y2){
+    const gy1 = y1 == null ? this.getGroundHeight(x1, z1) : y1;
+    const gy2 = y2 == null ? this.getGroundHeight(x2, z2) : y2;
+    if (Math.abs(gy2 - gy1) <= 0.35) return null;
+    const zLo = Math.min(z1, z2), zHi = Math.max(z1, z2);
+    const between = this.tiers.filter(e => e.z > zLo && e.z < zHi);
+    if (!between.length) return null;
+    const out = [];
+    let cx = x1;
+    for (const e of between){
+      let best = null, bd = 1e9;
+      for (const r of e.ramps){
+        const mid = (r[0] + r[1]) / 2;
+        const d = Math.abs(mid - cx);
+        if (d < bd){ bd = d; best = r; }
+      }
+      if (!best) return null;
+      const mid = (best[0] + best[1]) / 2;
+      const dir = z2 < z1 ? -1 : 1;
+      out.push({ x: mid, z: e.z - dir * 3.0 });
+      out.push({ x: mid, z: e.z + dir * 3.0 });
+      cx = mid;
+    }
+    return out;
+  },
   /* 나무·바위·풀·몹 등 필드 오브젝트 스폰 금지 판정 */
   spawnBlocked(x, z){
     return this.inFarmArea(x, z) || this.isInStairZone(x, z);

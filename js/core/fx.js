@@ -91,32 +91,63 @@ NH.FX = {
     }
   },
 
-  /* ---------- 검기 아크 ---------- */
+  /* ---------- 검기 아크 (8차: 초승달 모양 궤적) ---------- */
   _arcGeom(deg){
     this._arcCache = this._arcCache || {};
     const key = Math.round(deg / 5) * 5;
     if (!this._arcCache[key]){
-      const arc = key * Math.PI / 180;
-      this._arcCache[key] = new THREE.RingGeometry(0.62, 1.0, 26, 1, -arc / 2, arc);
+      const arc = Math.max(0.15, key * Math.PI / 180);
+      const N = 30, R = 1.0;
+      const pts = [];
+      /* 바깥 능선 */
+      for (let i = 0; i <= N; i++){
+        const t = i / N, a = -arc / 2 + arc * t;
+        pts.push(new THREE.Vector2(Math.cos(a) * R, Math.sin(a) * R));
+      }
+      /* 안쪽 능선: 가운데가 두껍고 양 끝은 칼날처럼 얇게 */
+      for (let i = N; i >= 0; i--){
+        const t = i / N, a = -arc / 2 + arc * t;
+        const th = 0.035 + 0.34 * Math.pow(Math.sin(Math.PI * t), 0.72);
+        const r = R - th;
+        pts.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r));
+      }
+      this._arcCache[key] = new THREE.ShapeGeometry(new THREE.Shape(pts));
     }
     return this._arcCache[key];
   },
   slashArc(pos, facing, color, opts){
     opts = opts || {};
     const arcDeg = opts.arc || 100;
-    const mat = new THREE.MeshBasicMaterial({
-      color: color || '#9fe8ff', transparent: true, opacity: 0.95,
+    const geo = this._arcGeom(arcDeg);
+    const life = opts.life || 0.24;
+    const y = (opts.y == null ? 0.95 : opts.y);
+    const rotX = -Math.PI / 2 + (opts.tilt == null ? 0.35 : opts.tilt);
+    const base = opts.size || 1;
+    /* 1) 바깥 잔상(색) — 살짝 크고 오래 남는다 */
+    const outerMat = new THREE.MeshBasicMaterial({
+      color: color || '#9fe8ff', transparent: true, opacity: 0.7,
       blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
     });
-    const mesh = new THREE.Mesh(this._arcGeom(arcDeg), mat);
-    mesh.position.copy(pos);
-    mesh.position.y = (opts.y == null ? 0.95 : opts.y);
-    mesh.rotation.x = -Math.PI / 2 + (opts.tilt == null ? 0.35 : opts.tilt);
-    mesh.rotation.z = facing;
-    mesh.scale.setScalar(opts.size || 1);
-    this.scene.add(mesh);
-    this.slashes.push({ mesh, life: opts.life || 0.24, max: opts.life || 0.24, from: opts.from || 0.7, to: opts.to || 1.25, spin: opts.spin || 0 });
-    return mesh;
+    const trail = new THREE.Mesh(geo, outerMat);
+    trail.position.copy(pos);
+    trail.position.y = y;
+    trail.rotation.set(rotX, 0, facing + (opts.spin0 || 0));
+    trail.scale.setScalar(base * 1.06);
+    this.scene.add(trail);
+    this.slashes.push({ mesh: trail, life: life * 1.35, max: life * 1.35, from: base * 0.92, to: base * 1.3, spin: opts.spin || 0, op: 0.62 });
+    /* 2) 밝은 코어 — 얇고 짧게 빛난다 */
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.95,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+    });
+    const core = new THREE.Mesh(geo, coreMat);
+    core.position.copy(pos);
+    core.position.y = y + 0.01;
+    core.rotation.set(rotX, 0, facing + (opts.spin0 || 0));
+    core.scale.setScalar(base * 0.92);
+    this.scene.add(core);
+    this.slashes.push({ mesh: core, life: life * 0.7, max: life * 0.7, from: base * 0.82, to: base * 1.06, spin: opts.spin || 0, op: 1 });
+    return trail;
   },
 
   /* ---------- 충격파 링 ---------- */
@@ -278,7 +309,7 @@ NH.FX = {
       const k = 1 - s.life / s.max;
       const sc = s.from + (s.to - s.from) * (1 - Math.pow(1 - k, 2));
       s.mesh.scale.setScalar(sc);
-      s.mesh.material.opacity = 0.95 * Math.pow(1 - k, 1.4);
+      s.mesh.material.opacity = (s.op == null ? 0.95 : s.op) * Math.pow(1 - k, 1.4);
       if (s.spin) s.mesh.rotation.z += s.spin * dt;
     }
 

@@ -576,6 +576,13 @@ NH.Dungeon = {
 
   _buildLounge(){
     const L = this.L;
+    /* 라운지 물체 원형 충돌체 (캐릭터가 올라타 겹치지 않게) */
+    this.propCols = [
+      { x: L.dummy.x, z: L.dummy.z, r: 0.62 },
+      { x: L.spring.x, z: L.spring.z, r: 1.62 },
+      { x: L.altar.x, z: L.altar.z, r: 1.42 },
+      { x: L.rack.x, z: L.rack.z, r: 1.0 }
+    ];
     /* ---- 연습용 허수아비 ---- */
     const dg = new THREE.Group();
     const wood = NH.Parts.clay('#8b6b46', { roughness: 0.9, map: NH.Parts.tex('bark') });
@@ -849,6 +856,14 @@ NH.Dungeon = {
 
   blocked(x, z, r){
     const R = r == null ? 0.42 : r;
+    /* 8차: 라운지 물체(허수아비·샘·제단·거치대)도 충돌체로 막아 겹침 방지 */
+    if (this.propCols){
+      for (let i = 0; i < this.propCols.length; i++){
+        const c = this.propCols[i];
+        const dx = x - c.x, dz = z - c.z, rr = R + c.r;
+        if (dx * dx + dz * dz < rr * rr) return true;
+      }
+    }
     if (x < -14.7 || x > 14.7 || z < 267.2 || z > 321.8) return true;
     for (let i = 0; i < this.walls.length; i++){
       if (this._hitRect(x, z, R, this.walls[i])) return true;
@@ -1445,7 +1460,7 @@ NH.Dungeon = {
     el.classList.remove('hidden');
     el.classList.add('on');
     clearTimeout(this._introT);
-    this._introT = setTimeout(() => { el.classList.remove('on'); el.classList.add('hidden'); }, 2600);
+    this._introT = setTimeout(() => { el.classList.remove('on'); el.classList.add('hidden'); }, 1500);
   },
 
   showHud(){

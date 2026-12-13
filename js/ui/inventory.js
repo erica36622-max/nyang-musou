@@ -1,0 +1,496 @@
+/* ============================================================
+ * 냥이 무쌍 · 8차: 실시간 3D 캐릭터 프리뷰 + [장비]/[재료] 통합 인벤토리
+ * 크림/목재 톤 · 컬러 SVG 아이콘 · 빨간 3D X · 배경 터치 닫기
+ * ============================================================ */
+window.NH = window.NH || {};
+
+NH.InvUI = {
+  open: false,
+  tab: 'gear',
+  sel: null,
+  ready: false,
+  dragging: false,
+  rotY: 0,
+  autoRot: true,
+
+  el(id){ return document.getElementById(id); },
+
+  /* ---------- 컬러 SVG 아이콘 ---------- */
+  icon(kind, size){
+    const K = 'stroke="#111827" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+    const svg = (inner) => '<svg viewBox="0 0 24 24" width="' + (size || 24) + '" height="' + (size || 24) + '">' + inner + '</svg>';
+    switch (kind){
+      case 'helmet': return svg('<path d="M5.6 15.2C5.6 9.6 8.4 5.4 12 5.4s6.4 4.2 6.4 9.8" fill="#CBD5E1" ' + K + '/><path d="M4.4 15.4h15.2v2.4H4.4z" fill="#94A3B8" ' + K + '/><path d="M11 12.4h2v5.6h-2z" fill="#E2E8F0" ' + K + '/><path d="M8.6 8.2L9.8 6M15.4 8.2L14.2 6" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>');
+      case 'weapon': return svg('<path d="M12 2.6l2.6 4.2v8.4h-5.2V6.8z" fill="#93C5FD" ' + K + '/><path d="M8.6 15.2h6.8v2H8.6z" fill="#F59E0B" ' + K + '/><path d="M11 17.4h2v3.6h-2z" fill="#7C2D12" ' + K + '/>');
+      case 'cape': return svg('<path d="M8.4 4.4h7.2l3.2 15.4c-4.6 1.6-9 1.6-13.6 0z" fill="#B91C1C" ' + K + '/><path d="M9.6 6.4l1.2 12M14.4 6.4l-1.2 12" stroke="#FCA5A5" stroke-width="1.6" stroke-linecap="round"/>');
+      case 'armor': return svg('<path d="M6.4 6.6l5.6-2.4 5.6 2.4c.6 4.8-1.6 9-5.6 11-4-2-6.2-6.2-5.6-11z" fill="#CBD5E1" ' + K + '/><path d="M12 6.2v9.6" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="10.6" r="1.6" fill="#FBBF24" ' + K + '/>');
+      case 'shield': return svg('<path d="M12 3.4l7 2.4c.4 5.4-2.2 10.4-7 12.8-4.8-2.4-7.4-7.4-7-12.8z" fill="#93C5FD" ' + K + '/><path d="M12 6.6l4.2 1.6c.2 3.2-1.4 6.2-4.2 7.6-2.8-1.4-4.4-4.4-4.2-7.6z" fill="#DBEAFE"/>');
+      case 'charm': return svg('<path d="M12 3.2l2.4 4.4 4.8.8-3.4 3.6.8 5.2L12 15l-4.6 2.2.8-5.2L4.8 8.4l4.8-.8z" fill="#FDE047" ' + K + '/>');
+      case 'bag': return svg('<path d="M6.6 8.4h10.8a2.4 2.4 0 012.4 2.4v6.8a2.4 2.4 0 01-2.4 2.4H6.6a2.4 2.4 0 01-2.4-2.4v-6.8a2.4 2.4 0 012.4-2.4z" fill="#C97B3F" ' + K + '/><path d="M8.8 9V7.6a3.2 3.2 0 016.4 0V9" fill="none" ' + K + '/>');
+      case 'sparkle': return svg('<path d="M12 3.4l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z" fill="#FDE047" ' + K + '/><path d="M18.6 15.4l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z" fill="#FDE047" ' + K + '/>');
+      case 'merge': return svg('<path d="M4.6 6.4h5.2l1.6 5.6-1.6 5.6H4.6" fill="none" ' + K + '/><path d="M19.4 6.4H14l-1.6 5.6 1.6 5.6h5.4" fill="none" ' + K + '/><circle cx="12" cy="12" r="2" fill="#F59E0B" ' + K + '/>');
+      case 'trash': return svg('<path d="M6.2 7.4h11.6l-1 12.2H7.2z" fill="#CBD5E1" ' + K + '/><path d="M5 7.4h14M9.4 7.4V4.6h5.2v2.8" fill="none" ' + K + '/><path d="M10.4 10.6v6M13.6 10.6v6" stroke="#64748B" stroke-width="1.6" stroke-linecap="round"/>');
+      case 'close': return svg('<path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>');
+      case 'map': return svg('<path d="M3.6 6.6l5.6-2 6 2 5.2-2v13.4l-5.2 2-6-2-5.6 2z" fill="#7DD3A0" ' + K + '/><path d="M9.2 4.6v13.4M15.2 6.6v13.4" stroke="#111827" stroke-width="1.8"/>');
+      case 'heart': return svg('<path d="M12 20.4s-7.4-4.6-7.4-9.6a4.2 4.2 0 017.4-2.6 4.2 4.2 0 017.4 2.6c0 5-7.4 9.6-7.4 9.6z" fill="#F43F5E" ' + K + '/>');
+      case 'swordAtk': return svg('<path d="M13.4 2.6h7.8v7.8l-8.6 8.6-7.8-7.8z" fill="#93C5FD" ' + K + '/><path d="M4.2 19.8l4.4-4.4" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/>');
+      default: return svg('<rect x="5" y="5" width="14" height="14" rx="3" fill="#CBD5E1" ' + K + '/>');
+    }
+  },
+  slotIcon(slot){ return this.icon(slot); },
+
+  /* ---------- 열기 / 닫기 ---------- */
+  init(){
+    const wrap = this.el('invModal');
+    if (!wrap) return;
+    wrap.addEventListener('click', (e) => {
+      if (e.target === wrap) this.close();
+    });
+    const x = this.el('invClose');
+    if (x) x.addEventListener('click', () => this.close());
+    const body = this.el('invBody');
+    if (body) body.addEventListener('click', (e) => this.onClick(e));
+    /* 탭 */
+    wrap.querySelectorAll('[data-invtab]').forEach(b => {
+      b.addEventListener('click', () => { this.tab = b.dataset.invtab; this.render(); });
+    });
+    const ba = this.el('invAuto'); if (ba) ba.addEventListener('click', () => this.doAutoEquip());
+    const bm = this.el('invMerge'); if (bm) bm.addEventListener('click', () => this.doMerge());
+    const bd = this.el('invAutoDis'); if (bd) bd.addEventListener('click', () => this.doAutoDis());
+    /* 프리뷰 드래그 회전 */
+    const cv = this.el('invCanvas');
+    if (cv){
+      const dn = (e) => { this.dragging = true; this.autoRot = false; this._lx = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch (err) {} };
+      const mv = (e) => {
+        if (!this.dragging) return;
+        this.rotY += (e.clientX - this._lx) * 0.012;
+        this._lx = e.clientX;
+        this.renderPreview();
+      };
+      const up = () => { this.dragging = false; };
+      cv.addEventListener('pointerdown', dn);
+      cv.addEventListener('pointermove', mv);
+      cv.addEventListener('pointerup', up);
+      cv.addEventListener('pointercancel', up);
+      cv.addEventListener('pointerleave', up);
+    }
+  },
+
+  /* ---------- 실시간 3D 프리뷰 ---------- */
+  ensurePreview(){
+    const cv = this.el('invCanvas');
+    if (!cv) return;
+    if (!this.renderer){
+      try {
+        this.renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+      } catch (e){ console.warn('preview renderer', e); return; }
+      this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      if ('outputEncoding' in this.renderer) this.renderer.outputEncoding = THREE.sRGBEncoding;
+      this.scene = new THREE.Scene();
+      this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 40);
+      this.camera.position.set(0, 1.5, 3.5);
+      this.camera.lookAt(0, 1.02, 0);
+      this.scene.add(new THREE.HemisphereLight('#FFF6E4', '#9A7A50', 1.25));
+      const dir = new THREE.DirectionalLight('#FFFFFF', 1.15);
+      dir.position.set(2.6, 4.6, 3.4);
+      this.scene.add(dir);
+      const rim = new THREE.DirectionalLight('#FFE0B0', 0.55);
+      rim.position.set(-3.2, 2.4, -2.8);
+      this.scene.add(rim);
+      const disc = new THREE.Mesh(
+        new THREE.CircleGeometry(0.95, 40),
+        new THREE.MeshBasicMaterial({ color: '#D9A05B', transparent: true, opacity: 0.35, depthWrite: false })
+      );
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.y = 0.01;
+      this.scene.add(disc);
+      this.pivot = new THREE.Group();
+      this.scene.add(this.pivot);
+    }
+    this.resizePreview();
+    const cv2 = this.el('invCanvas');
+    if (cv2){
+      const r = cv2.getBoundingClientRect();
+      const w = Math.max(60, Math.round(r.width));
+      const h = Math.max(60, Math.round(r.height));
+      this.renderer.setSize(w, h, false);
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+    }
+    this.renderPreview();
+    if (!this._loop){
+      let last = performance.now();
+      const step = (ts) => {
+        if (!this.open){ this._loop = 0; return; }
+        const dt = Math.min(0.06, (ts - last) / 1000);
+        last = ts;
+        if (this.autoRot && !this.dragging) this.rotY += dt * 0.5;
+        if (this.previewModel && this.previewModel.update) this.previewModel.update(dt, { moving: false, speedRatio: 0 });
+        if (this.pivot) this.pivot.rotation.y = this.rotY;
+        try { this.renderer.render(this.scene, this.camera); } catch (e){}
+        this._loop = requestAnimationFrame(step);
+      };
+      this._loop = requestAnimationFrame(step);
+    }
+  },
+
+  resizePreview(){
+    const cv = this.el('invCanvas');
+    if (!cv || !this.renderer) return;
+  },
+
+  renderPreview(){
+    if (!this.renderer) return;
+    this.renderPreview.needed = false;
+  },
+
+  buildPreviewModel(){
+    if (this._building) return;
+    this._building = true;
+    const finish = (gltf) => {
+      this._building = false;
+      if (!this.pivot) return;
+      let model = null;
+      try {
+        if (gltf && NH.Knight){ model = NH.Knight.buildModel(gltf, {}); }
+        else { model = NH.Cat.build({}); }
+      } catch (e){ console.warn('preview build', e); }
+      if (!model) return;
+      this.previewModel = model;
+      this.pivot.add(model.rig.root);
+      model.setVisible(true);
+      if (model.setRangeRadius) model.setRangeRadius(0.001);
+      if (model.rig && model.rig.rangeRing) model.rig.rangeRing.visible = false;
+      try {
+        if (model.applyGear) model.applyGear(NH.Gear.equippedMap());
+        else if (NH.Knight && NH.Knight.applyGearVisual) NH.Knight.applyGearVisual(model, NH.Gear.equippedMap());
+      } catch (e){ console.warn(e); }
+      const w = NH.Progress.state.equipped.map(u => NH.Progress.weaponByUid(u)).filter(Boolean)[0];
+      if (w && model.setWeapon) model.setWeapon(w.baseId, w.grade, w.level, false);
+    };
+    if (NH.Knight && NH.Knight.loadFresh) NH.Knight.loadFresh(finish);
+    else finish(null);
+  },
+
+  refreshPreview(){
+    if (!this.previewModel) return;
+    const w = NH.Progress.state.equipped.map(u => NH.Progress.weaponByUid(u)).filter(Boolean)[0];
+    try {
+      if (this.previewModel.applyGear) this.previewModel.applyGear(NH.Gear.equippedMap());
+      else if (NH.Knight && NH.Knight.applyGearVisual) NH.Knight.applyGearVisual(this.previewModel, NH.Gear.equippedMap());
+      if (this.previewModel.setWeapon) this.previewModel.setWeapon(w && w.baseId, w && w.grade, w && w.level, false);
+    } catch (e){ console.warn(e); }
+  },
+
+  show(tab){
+    const wrap = this.el('invModal');
+    if (!wrap) return;
+    this.tab = tab || this.tab || 'gear';
+    wrap.classList.remove('hidden');
+    this.open = true;
+    NH.Input.locked = true;
+    if (NH.UI){ NH.UI.invOpen = true; NH.UI.el.joy && NH.UI.el.joy.classList.add('hidden'); }
+    NH.Input.move.x = 0; NH.Input.move.y = 0;
+    this.render();
+    this.ensurePreview();
+    if (!this.previewModel) this.buildPreviewModel();
+    NH.Audio.ui();
+  },
+
+  close(){
+    const wrap = this.el('invModal');
+    if (wrap) wrap.classList.add('hidden');
+    this.open = false;
+    if (NH.UI){
+      NH.UI.invOpen = false;
+      NH.Input.locked = !!(NH.UI.modalOpen || NH.UI.sheetOpen || NH.UI.worldMapOpen);
+    } else NH.Input.locked = false;
+  },
+
+  /* ---------- 본문 렌더 ---------- */
+  render(){
+    const P = NH.Progress;
+    const s = P.state;
+    const hpNow = Math.ceil(NH.Hero.hp), hpMax = Math.max(1, P.maxHp());
+    const lvEl = this.el('invLv'); if (lvEl) lvEl.textContent = s.level;
+    const nmEl = this.el('invName'); if (nmEl) nmEl.textContent = '냥이 기사';
+    const hpFill = this.el('invHpFill');
+    if (hpFill) hpFill.style.width = Math.max(0, Math.min(1, hpNow / hpMax)) * 100 + '%';
+    const hpText = this.el('invHpText');
+    if (hpText) hpText.textContent = Math.round(hpNow) + ' / ' + Math.round(hpMax);
+    const atkEl = this.el('invAtk'); if (atkEl) atkEl.textContent = NH.Util.fmt(P.attackPower());
+    const cpEl = this.el('invCp'); if (cpEl) cpEl.textContent = NH.Util.fmt(P.cp());
+
+    /* 슬롯 6칸 */
+    const slots = this.el('invSlots');
+    if (slots){
+      const eqW = P.state.equipped.map(uid => P.weaponByUid(uid)).filter(Boolean);
+      const gear = NH.Gear.equippedMap();
+      const cellOf = (sl) => {
+        if (sl.id === 'weapon'){
+          const w = eqW[0];
+          const fam = w ? NH_DATA.WEAPON.familyById(w.baseId) : null;
+          const g = w ? NH_DATA.WEAPON.gradeById(w.grade) : null;
+          return '<button class="inv-slot' + (w ? ' filled' : '') + '" data-slot="weapon" data-uid="' + (w ? w.uid : '') + '" style="' + (g ? '--sc:' + g.color : '') + '">' +
+            '<i class="is-ico">' + this.icon('weapon', 22) + '</i>' +
+            (w ? '<em>Lv.' + w.level + '</em>' : '<em class="dim">＋</em>') +
+            '<span class="is-name">' + (w ? fam.name : '무기') + '</span>' + (w ? '<i class="is-eq">E</i>' : '') + '</button>';
+        }
+        const inst = gear[sl.id];
+        const def = inst ? NH_DATA.GEAR.item(inst.baseId) : null;
+        return '<button class="inv-slot' + (inst ? ' filled' : '') + '" data-slot="' + sl.id + '" data-uid="' + (inst ? inst.uid : '') + '" style="' + (def ? '--sc:' + NH_DATA.GEAR.tierColor(def.tier) : '') + '">' +
+          '<i class="is-ico">' + this.icon(sl.id, 22) + '</i>' +
+          (inst ? '<em class="is-lv">Lv.' + inst.lv + '</em>' : '<em class="dim">＋</em>') +
+          '<span class="is-name">' + (def ? def.name : sl.name) + '</span>' +
+          (inst ? '<i class="is-eq">E</i>' : '') + '</button>';
+      };
+      /* 2열 × 3행: 좌(투구·무기·망토) 우(갑옷·방패·부적) */
+      const order = ['helmet', 'armor', 'weapon', 'shield', 'cape', 'charm'];
+      slots.innerHTML = order.map(id => {
+        const sl = NH_DATA.GEAR.SLOTS.find(x => x.id === id);
+        return sl ? cellOf(sl) : '';
+      }).join('');
+    }
+
+    /* 탭 내용 */
+    const body = this.el('invBody');
+    if (body){
+      if (this.tab === 'gear') body.innerHTML = this.renderGearGrid();
+      else body.innerHTML = this.renderMatGrid();
+    }
+    this.syncTabs();
+    this.syncButtons();
+  },
+
+  syncTabs(){
+    document.querySelectorAll('[data-invtab]').forEach(b => b.classList.toggle('on', b.dataset.invtab === this.tab));
+  },
+
+  syncButtons(){
+    const P = NH.Progress;
+    const mergeN = P.mergeCandidates ? P.mergeCandidates().length : 0;
+    const mb = this.el('invMerge');
+    if (mb){
+      mb.classList.toggle('glow', mergeN > 0);
+      mb.querySelector('.btn-sub') && (mb.querySelector('.btn-sub').textContent = mergeN > 0 ? mergeN + '세트 가능' : '합성 불가');
+    }
+    const ad = this.el('invAutoDis');
+    if (ad){
+      const on = !!P.state.autoDisenchant;
+      ad.classList.toggle('on', on);
+      const sub = ad.querySelector('.btn-sub');
+      if (sub) sub.textContent = on ? '켜짐' : '꺼짐';
+    }
+  },
+
+  renderGearGrid(){
+    const P = NH.Progress;
+    const s = P.state;
+    const WP = NH_DATA.WEAPON;
+    const items = [];
+    /* 장비(투구·갑옷·방패·망토·부적) */
+    const gear = NH.Gear.all();
+    for (const inst of gear){
+      const def = NH_DATA.GEAR.item(inst.baseId);
+      if (!def) continue;
+      const eqd = NH.Gear.equipped(def.slot);
+      items.push({
+        kind: 'gear', uid: inst.uid, lv: inst.lv,
+        name: def.name, slot: def.slot,
+        color: NH_DATA.GEAR.tierColor(def.tier),
+        border: def.tier,
+        eq: !!(eqd && eqd.uid === inst.uid),
+        icon: this.icon(def.slot, 30),
+        tier: def.tier
+      });
+    }
+    /* 무기 */
+    const wsorted = s.weapons.slice().sort((a, b) => WP.dps(b) - WP.dps(a));
+    for (const w of wsorted){
+      const fam = WP.familyById(w.baseId);
+      const g = WP.gradeById(w.grade);
+      items.push({
+        kind: 'weapon', uid: w.uid, lv: w.level, name: WP.displayName(w), slot: 'weapon',
+        color: g.color, border: WP.GRADES.indexOf(g),
+        eq: s.equipped.indexOf(w.uid) >= 0, icon: this.icon('weapon', 30), fam: fam
+      });
+    }
+    /* 등급 높은 순, 장착 먼저 */
+    items.sort((a, b) => (b.eq ? 1 : 0) - (a.eq ? 1 : 0) || b.border - a.border || b.lv - a.lv);
+    let html = '<div class="inv-grid">';
+    for (const it of items){
+      html += '<button class="inv-cell" data-kind="' + it.kind + '" data-uid="' + it.uid + '" style="--ic:' + it.color + '">' +
+        '<span class="ic-ico">' + it.icon + '</span>' +
+        '<span class="ic-lv">Lv.' + it.lv + '</span>' +
+        (it.eq ? '<i class="ic-eq">E</i>' : '') +
+        '<span class="ic-bar"></span></button>';
+    }
+    html += '</div>';
+    if (!items.length) html = '<div class="inv-empty">보유 장비가 없습니다</div>';
+    return html + '<div class="inv-pad"></div>';
+  },
+
+  renderMatGrid(){
+    const s = NH.Progress.state;
+    const P = NH.Progress;
+    const groups = [
+      ['채집', ['wood', 'hardwood', 'stone', 'ore', 'apple', 'coconut', 'wheat', 'berry', 'pine_resin', 'wool', 'honey']],
+      ['가공', ['plank', 'brick', 'iron_ingot', 'bread']],
+      ['전리품', ['spore_cap', 'spore_jelly', 'mushroom_spore', 'soul_orb', 'ghost_cloth', 'rusty_scrap', 'rough_leather', 'goblin_badge', 'rune_crystal', 'slime_core', 'crown_jelly_core', 'ancient_gold_pile', 'gem_ruby', 'gem_sapphire', 'gem_emerald', 'gem_pink', 'rune_tablet', 'pet_egg', 'golden_key']],
+      ['재화', ['gold', 'gem']]
+    ];
+    let html = '';
+    for (const g of groups){
+      const cells = [];
+      for (const t of g[1]){
+        const n = t === 'gold' ? s.gold : t === 'gem' ? s.gems : P.matCount(t);
+        if (n <= 0) continue;
+        cells.push('<div class="inv-cell mat' + '"><span class="ic-ico">' + NH.UI.itemIcon(t) + '</span><span class="ic-lv">' + NH.Util.fmt(n) + '</span><span class="ic-bar"></span></div>');
+      }
+      if (cells.length){
+        html += '<div class="inv-sec">' + g[0] + '</div><div class="inv-grid">' + cells.join('') + '</div>';
+      }
+    }
+    return (html || '<div class="inv-empty">재료가 없습니다</div>') + '<div class="inv-pad"></div>';
+  },
+
+  /* ---------- 클릭 처리 ---------- */
+  onClick(e){
+    const cell = e.target.closest('.inv-cell');
+    if (cell){
+      const kind = cell.dataset.kind;
+      const uid = cell.dataset.uid;
+      if (kind === 'gear') this.showGear(uid);
+      else if (kind === 'weapon') NH.UI.showWeapon(uid);
+      return;
+    }
+    const slot = e.target.closest('.inv-slot');
+    if (slot){
+      const s = slot.dataset.slot;
+      const uid = slot.dataset.uid;
+      if (!uid){
+        NH.UI.toast(s === 'weapon' ? '아래 보유 무기를 탭해 장착하세요' : '아래 목록에서 ' + (NH_DATA.GEAR.SLOTS.find(x => x.id === s) || {}).name + ' 장비를 탭해 장착하세요', 'warn');
+        this.tab = 'gear';
+        this.render();
+        return;
+      }
+      if (s === 'weapon') NH.UI.showWeapon(uid);
+      else this.showGear(uid);
+    }
+  },
+
+  /* ---------- 버튼 액션 ---------- */
+  doAutoEquip(){
+    const n = NH.Gear.autoEquip();
+    this.render();
+    this.refreshPreview();
+    NH.UI.toast(n > 0 ? '최적 장비로 교체했습니다' : '이미 최적 장비를 착용 중입니다', n > 0 ? 'good' : 'warn');
+  },
+  doMerge(){
+    const P = NH.Progress;
+    const cands = P.mergeCandidates ? P.mergeCandidates() : [];
+    if (!cands.length){
+      NH.UI.toast('합성할 동일 무기 3개가 없습니다', 'warn');
+      NH.Audio.error();
+      return;
+    }
+    let n = 0;
+    for (let i = 0; i < 20; i++){
+      const c = P.mergeCandidates();
+      if (!c.length) break;
+      P.mergeAll();
+      n += c.length;
+    }
+    this.render();
+    this.refreshPreview();
+    NH.UI.toast(n + '세트 합성 완료', 'gold');
+  },
+  doAutoDis(){
+    const s = NH.Progress.state;
+    s.autoDisenchant = !s.autoDisenchant;
+    if (s.autoDisenchant && NH.Progress.autoDisenchantNew) NH.Progress.autoDisenchantNew();
+    NH.Progress.save();
+    this.render();
+    this.render();
+    NH.UI.toast('자동 분해 ' + (s.autoDisenchant ? 'ON · 새 일반/고급 장비가 자동 분해됩니다' : 'OFF'), s.autoDisenchant ? 'good' : 'warn');
+  },
+
+  /* ---------- 장비 상세 ---------- */
+  showGear(uid){
+    const inst = NH.Gear.byUid(uid);
+    if (!inst) return;
+    const def = NH_DATA.GEAR.item(inst.baseId);
+    if (!def) return;
+    const st = NH.Gear.stat(inst);
+    const eqd = NH.Gear.equipped(def.slot);
+    const on = !!(eqd && eqd.uid === uid);
+    const c = NH_DATA.GEAR.tierColor(def.tier);
+    const cost = NH.Gear.upgradeCost(inst);
+    const canUp = NH.Progress.state.gold >= cost.gold;
+    const slotName = (NH_DATA.GEAR.SLOTS.find(x => x.id === def.slot) || {}).name || '';
+    let html = '<div class="gear-detail" style="--ic:' + c + '">' +
+      '<div class="gd-head"><span class="gd-ico">' + this.icon(def.slot, 40) + '</span>' +
+      '<div><h2 style="text-align:left;margin:0">' + def.name + '</h2>' +
+      '<div class="gd-sub" style="color:' + c + '">' + slotName + ' · ' + NH_DATA.GEAR.TIER_NAME[def.tier] + ' · Lv.' + inst.lv + '</div></div></div>' +
+      '<div class="gd-stats"><div><small>공격력</small><b>+' + st.atk + '</b></div><div><small>체력</small><b>+' + st.hp + '</b></div></div>' +
+      '<div class="note">' + def.desc + '</div>';
+    html += '<button class="big-btn' + (canUp ? '' : ' dim') + '" data-act="gup" data-uid="' + uid + '"' + (canUp ? '' : ' data-why="골드가 ' + NH.Util.fmt(cost.gold - NH.Progress.state.gold) + ' 부족합니다"') + '>강화 Lv.' + (inst.lv + 1) +
+      ' <small>' + (canUp ? '골드 ' + NH.Util.fmt(cost.gold) : '골드 부족 · ' + NH.Util.fmt(cost.gold) + ' 필요') + '</small></button>';
+    html += on
+      ? '<button class="big-btn alt" data-act="gunw" data-slot="' + def.slot + '">장착 해제</button>'
+      : '<button class="big-btn alt" data-act="geq" data-uid="' + uid + '">장착하기</button>';
+    html += '<button class="mini-btn" style="width:100%;margin-top:8px" data-act="gdis" data-uid="' + uid + '">분해하기 (골드 환급)</button>';
+    html += '</div>';
+    NH.UI.openModal(html, def.name);
+  }
+};
+
+/* 모달 액션 위임 (장비) */
+(function(){
+  const orig = NH.UI.onModalClick;
+  NH.UI.onModalClick = function(e){
+    const b = e.target.closest('[data-act]');
+    const act = b ? b.dataset.act : null;
+    if (act === 'geq'){
+      NH.Gear.equip(b.dataset.uid);
+      NH.UI.closeModal();
+      if (NH.InvUI.open){ NH.InvUI.render(); NH.InvUI.refreshPreview(); }
+      NH.UI.updateAll();
+      NH.UI.toast('장비를 착용했습니다', 'good');
+      return;
+    }
+    if (act === 'gunw'){
+      NH.Gear.unequip(b.dataset.slot);
+      NH.UI.closeModal();
+      if (NH.InvUI.open){ NH.InvUI.render(); NH.InvUI.refreshPreview(); }
+      NH.UI.updateAll();
+      return;
+    }
+    if (act === 'gup'){
+      const ok = NH.Gear.upgrade(b.dataset.uid);
+      if (NH.InvUI.open){ NH.InvUI.render(); }
+      if (ok) NH.InvUI.showGear(b.dataset.uid);
+      return;
+    }
+    if (act === 'gdis'){
+      NH.Gear.dismantle(b.dataset.uid);
+      NH.UI.closeModal();
+      if (NH.InvUI.open) NH.InvUI.render();
+      return;
+    }
+    if (act === 'petHatch'){
+      NH.Pets.hatch();
+      return;
+    }
+    if (act === 'petToggle'){
+      NH.Pets.toggleActive(b.dataset.id);
+      return;
+    }
+    if (act === 'newgameYes'){
+      NH.Progress.reset();
+      location.reload();
+      return;
+    }
+    return orig.call(this, e);
+  };
+})();

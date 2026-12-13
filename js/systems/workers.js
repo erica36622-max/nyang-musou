@@ -151,14 +151,18 @@ NH.Workers = {
     return w;
   },
 
-  /* ---------- 대상 찾기 ---------- */
+  /* ---------- 대상 찾기 (8차: 절벽/벽 너머 타겟 금지 + 계단 경유) ---------- */
   findTarget(w){
+    const wy = NH.World.getGroundHeight(w.pos.x, w.pos.z);
+    const SAME = 0.35;               /* 같은 지형 층으로 볼 단차 */
     if (w.kind === 'farmer'){
       const f = NH.Farm && NH.Farm.field;
       if (!f) return null;
       let best = null, bd = 26 * 26;
       for (const p of f.plants){
         if (p.isCut) continue;
+        const py = NH.World.getGroundHeight(p.x, p.z);
+        if (Math.abs(py - wy) > SAME) continue;
         const d = (p.x - w.pos.x) * (p.x - w.pos.x) + (p.z - w.pos.z) * (p.z - w.pos.z);
         if (d < bd){ bd = d; best = p; }
       }
@@ -166,14 +170,25 @@ NH.Workers = {
     }
     const want = w.kind === 'miner' ? ['rock', 'ore'] : ['tree', 'apple', 'pine', 'palm'];
     let best = null, bd = 26 * 26;
+    let cross = null, cd = 30 * 30;
     for (const n of NH.World.nodes){
       if (!n.alive || n.state !== 'READY') continue;
       if (want.indexOf(n.kind) < 0) continue;
       if (NH.World.isInStairZone(n.x, n.z)) continue;
+      const gy = NH.World.getGroundHeight(n.x, n.z);
       const d = (n.x - w.pos.x) * (n.x - w.pos.x) + (n.z - w.pos.z) * (n.z - w.pos.z);
-      if (d < bd){ bd = d; best = n; }
+      if (Math.abs(gy - wy) <= SAME){
+        if (d < bd){ bd = d; best = n; }
+      } else if (d < cd){
+        /* 다른 층: 계단으로 갈 수 있는지 확인 후 후보 */
+        const route = NH.World.stairRoute(w.pos.x, w.pos.z, n.x, n.z, wy, gy);
+        if (route){ cd = d; cross = { node: n, route }; }
+      }
     }
-    return best ? { type: 'node', node: best, x: best.x, z: best.z, r: best.radius } : null;
+    const pick = (n, route) => ({ type: 'node', node: n, x: n.x, z: n.z, r: n.radius, route: route || null, wp: 0 });
+    if (best) return pick(best);
+    if (cross) return pick(cross.node, cross.route);
+    return null;
   },
 
   /* ---------- 일꾼 채집 결과 → 창고 ---------- */
@@ -244,14 +259,49 @@ NH.Workers = {
       }
 
       if (w.target){
-        const dx = w.target.x - w.pos.x, dz = w.target.z - w.pos.z;
+        /* 계단 경유 목적지가 있으면 웨이포인트를 먼저 통과한다 */
+        let tx = w.target.x, tz = w.target.z;
+        if (w.target.route && w.target.route.length){
+          const wp = w.target.route[Math.min(w.target.wp || 0, w.target.route.length - 1)];
+          const dwp = Math.hypot(wp.x - w.pos.x, wp.z - w.pos.z);
+          if (dwp < 1.05){
+            w.target.wp = (w.target.wp || 0) + 1;
+            if (w.target.wp >= w.target.route.length) w.target.route = null;
+          } else { tx = wp.x; tz = wp.z; }
+        }
+        const dx = tx - w.pos.x, dz = tz - w.pos.z;
         const d = Math.hypot(dx, dz);
         const reach = w.target.type === 'wheat' ? 1.0 : (w.target.r || 0.55) + 1.15;
-        if (d > reach){
-          const sp = w.speed * dt;
-          NH.World.resolve(w.pos, 0.34, dx / (d || 1) * sp, dz / (d || 1) * sp);
+        const arrived = d <= reach && !(w.target.route && w.target.route.length);
+        if (!arrived){
+          const sp = Math.min(w.speed * dt, Math.max(0, d - 0.02));
+          let sx = dx / (d || 1) * sp, sz = dz / (d || 1) * sp;
+          const cy = NH.World.getGroundHeight(w.pos.x, w.pos.z);
+          /* 단차 0.35 초과(절벽·벽)로는 절대 나아가지 않는다 (계단 위는 허용) */
+          const ok = (px, pz) => {
+            const ny = NH.World.getGroundHeight(px, pz);
+            if (Math.abs(ny - cy) > 0.35 && !NH.World.inRamp(px, pz)) return false;
+            if (NH.World.blockedAt(px, pz, 0.34)) return false;
+            return true;
+          };
+          if (!ok(w.pos.x + sx, w.pos.z + sz)){
+            if (ok(w.pos.x + sx, w.pos.z)) sz = 0;
+            else if (ok(w.pos.x, w.pos.z + sz)) sx = 0;
+            else { sx = 0; sz = 0; w.stuck = (w.stuck || 0) + dt; }
+          }
+          if (sx || sz){
+            w.stuck = 0;
+            NH.World.resolve(w.pos, 0.34, sx, sz);
+            moving = true;
+          }
           w.root.rotation.y = Math.atan2(dx, dz);
-          moving = true;
+          /* 오래 막히면 다른 자원으로 전환 */
+          if (w.stuck > 0.8){
+            w.stuck = 0;
+            w.target = null;
+            w.tip = 0;
+            NH.World.pushOut(w.pos, 0.34);
+          }
         } else {
           /* 채집 */
           w.chopCd -= dt;
@@ -265,13 +315,18 @@ NH.Workers = {
           w.root.rotation.y = Math.atan2(dx, dz);
         }
       } else {
-        /* 할 일이 없으면 오두막 근처로 */
+        /* 할 일이 없으면 오두막 근처로 (같은 층 안에서만) */
         const hx = w.home.x - w.pos.x, hz = w.home.z - w.pos.z;
         const hd = Math.hypot(hx, hz);
         if (hd > 2.4){
-          NH.World.resolve(w.pos, 0.34, hx / hd * w.speed * 0.7 * dt, hz / hd * w.speed * 0.7 * dt);
-          w.root.rotation.y = Math.atan2(hx, hz);
-          moving = true;
+          const sp = Math.min(w.speed * 0.7 * dt, hd);
+          const cy = NH.World.getGroundHeight(w.pos.x, w.pos.z);
+          const nx = w.pos.x + hx / hd * sp, nz = w.pos.z + hz / hd * sp;
+          if (Math.abs(NH.World.getGroundHeight(nx, nz) - cy) <= 0.35){
+            NH.World.resolve(w.pos, 0.34, hx / hd * sp, hz / hd * sp);
+            w.root.rotation.y = Math.atan2(hx, hz);
+            moving = true;
+          }
         }
       }
 

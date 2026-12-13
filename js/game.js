@@ -39,6 +39,17 @@ NH.Game = {
       /* 건물 상태 반영 */
       for (const id in NH.Progress.state.buildings) NH.World.refreshBuilding(id, NH.Progress.state.buildings[id]);
       NH.UI.init();
+      /* 8차: 고양이 기사 하이브리드 모델(비동기) + 장비 외형 */
+      if (NH.Knight) NH.Knight.attach(NH.Hero);
+      /* 8차: 펫 부화기 + 동행 펫 */
+      if (NH.Pets){
+        try {
+          NH.Pets.ensure();
+          NH.Pets.spawnNest();
+          NH.Pets.spawnVisuals();
+        } catch (e){ console.warn('pets init', e); }
+      }
+      if (NH.Gear){ try { NH.Gear.ensure(); NH.Gear.refresh(); } catch (e){ console.warn(e); } }
       NH.UI.el.mute.textContent = NH.Progress.state.muted ? '🔇' : '🔊';
       NH.UI.el.mute.classList.toggle('off', !!NH.Progress.state.muted);
       NH.UI.el.auto.classList.toggle('on', NH.Input.autoHunt);
@@ -81,15 +92,63 @@ NH.Game = {
     if (o && o.gold > 0){
       NH.Progress.addGold(o.gold);
       NH.Progress.addXp(o.xp);
-      setTimeout(() => NH.UI.toast('🌙 오프라인 보상: 🪙' + NH.Util.fmt(o.gold) + ' · EXP +' + NH.Util.fmt(o.xp) + ' (' + o.mins + '분)', 'gold'), 700);
+      setTimeout(() => NH.UI.toast('오프라인 보상: ' + NH.Util.fmt(o.gold) + ' 골드 · EXP +' + NH.Util.fmt(o.xp) + ' (' + o.mins + '분)', 'gold'), 700);
     }
     if (!NH.Progress.state.seenIntro){
       NH.Progress.state.seenIntro = true;
-      NH.UI.hint('드래그해서 이동 · 자동으로 사냥해요!\n가방이 차면 마을 초록 원에서 정산 🎒', 6000);
+      NH.UI.hint('드래그해서 이동 · 자동으로 사냥해요!\n가방이 차면 마을 초록 원에서 정산', 6000);
     }
     /* 보스 준비 상태 갱신 */
     NH.UI.updateAll();
     NH.Progress.save();
+  },
+
+  /* ---------- 8차: [모험 시작] / [새로 시작] ---------- */
+  startAdventure(){
+    if (this._lockStart) return;
+    this._lockStart = true;
+    setTimeout(() => { this._lockStart = false; }, 500);
+    const st = NH.Save.status();
+    if (st === 'bad'){
+      /* 손상된 세이브 → 에러 없이 초기 상태로 안전 복구 */
+      try { NH.Save.clear(); } catch (e) {}
+      NH.Progress.state = NH.Progress.defaults();
+      NH.Progress.applySettings();
+      NH.Progress.save();
+      try { NH.World.rebuildFromState && NH.World.rebuildFromState(); } catch (e) {}
+      NH.UI.toast('저장 데이터가 손상되어 새 모험으로 복구했습니다', 'warn');
+      this.start();
+      return;
+    }
+    const fresh = !NH.Progress.state.seenIntro && NH.Progress.state.level <= 1;
+    this.start();
+    if (st === 'ok' && !fresh){
+      setTimeout(() => NH.UI.toast('Lv.' + NH.Progress.state.level + ' · 이어서 모험을 시작합니다', 'good'), 300);
+    } else {
+      setTimeout(() => NH.UI.toast('새 모험을 시작합니다', 'gold'), 300);
+    }
+  },
+
+  askNewGame(){
+    if (this._lockReset) return;
+    this._lockReset = true;
+    setTimeout(() => { this._lockReset = false; }, 400);
+    const st = NH.Save.status();
+    if (st !== 'ok'){
+      /* 세이브 없음 → 즉시 초기화 후 시작 */
+      NH.Progress.reset();
+      location.reload();
+      return;
+    }
+    NH.UI.openModal(
+      '<div class="confirm-body">' +
+      '<div class="confirm-ico">' + (NH.InvUI ? NH.InvUI.icon('trash', 34) : '') + '</div>' +
+      '<h2>새로 시작</h2>' +
+      '<p>기존 진행 데이터가 초기화됩니다.<br>새로 시작하시겠습니까?</p>' +
+      '<div class="confirm-btns">' +
+      '<button class="big-btn alt" data-act="closeModal">취소</button>' +
+      '<button class="big-btn danger" data-act="newgameYes">확인 (새로 시작)</button>' +
+      '</div></div>', '새로 시작');
   },
 
   schedule(delay, fn){
@@ -121,8 +180,8 @@ NH.Game = {
         try { fn(); } catch (e){ console.warn(e); }
       }
     }
-    /* 모달/시트/지도가 열려 있으면 전투 일시정지 */
-    const uiPause = !!(NH.UI && (NH.UI.modalOpen || NH.UI.sheetOpen || NH.UI.worldMapOpen));
+    /* 모달/시트/지도/인벤토리가 열려 있으면 전투 일시정지 */
+    const uiPause = !!(NH.UI && (NH.UI.modalOpen || NH.UI.sheetOpen || NH.UI.worldMapOpen || (NH.InvUI && NH.InvUI.open)));
     if (this.started && uiPause){
       NH.UI.tick(dt);
       this.saveTimer += dt;
@@ -132,6 +191,7 @@ NH.Game = {
       NH.Enemies.update(dt, this.elapsed);
       NH.Projectiles.update(dt);
       NH.Loot.update(dt, this.elapsed);
+      if (NH.Pets) NH.Pets.update(dt, this.elapsed);
       this.bossLogic(dt);
       if (NH.Dungeon) NH.Dungeon.update(dt, this.elapsed);
       NH.UI.tick(dt);

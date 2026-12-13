@@ -73,5 +73,13 @@ NH.Save = {
   read(){
     try { const raw = localStorage.getItem(this.KEY); return raw ? JSON.parse(raw) : null; } catch (e){ return null; }
   },
-  clear(){ try { localStorage.removeItem(this.KEY); } catch (e) {} }
+  clear(){ try { localStorage.removeItem(this.KEY); } catch (e) {} },
+  /* 세이브 상태: ok | none | bad */
+  status(){
+    let raw = null;
+    try { raw = localStorage.getItem(this.KEY); } catch (e) { return 'none'; }
+    if (!raw) return 'none';
+    try { const o = JSON.parse(raw); return o && typeof o === 'object' ? 'ok' : 'bad'; } catch (e) { return 'bad'; }
+  },
+  has(){ return this.status() === 'ok'; }
 };

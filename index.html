@@ -8,9 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Fredoka:wght@600;700&family=Black+Han+Sans&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/game.css?v=8">
-<link rel="stylesheet" href="css/extra.css?v=8">
-<link rel="stylesheet" href="css/dungeon.css?v=8">
+<link rel="stylesheet" href="css/game.css?v=9">
+<link rel="stylesheet" href="css/extra.css?v=9">
+<link rel="stylesheet" href="css/dungeon.css?v=9">
+<link rel="stylesheet" href="css/inventory.css?v=9">
 </head>
 <body>
 <div id="app">
@@ -86,11 +87,11 @@
     <div class="bi-title" id="bossIntroTitle">ABYSSAL WARDEN</div>
   </div>
 
-  <!-- minimap -->
-  <div id="minimapWrap">
-    <canvas id="minimap" width="240" height="240"></canvas>
-    <span class="mm-label">N</span>
-  </div>
+  <!-- ================= 8차: 지도 버튼(상시 미니맵 제거) ================= -->
+  <button id="mapBtn" class="map-btn" aria-label="지도">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 6.6l5.6-2 6 2 5.2-2v13.4l-5.2 2-6-2-5.6 2z" fill="#7DD3A0" stroke="#090d16" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M9.2 4.6v13.4M15.2 6.6v13.4" stroke="#090d16" stroke-width="1.8"/></svg>
+    <span>지도</span>
+  </button>
   <div id="arrows"></div>
 
   <!-- ================= CONTROLS ================= -->
@@ -189,55 +190,97 @@
     <div class="cheat-note">Lv 배지 5회 연속 탭 또는 F9</div>
   </div>
 
-  <!-- ================= TITLE ================= -->
+  <!-- ================= TITLE (8차 · IMG_0758 메인화면) ================= -->
   <div id="title" class="title-screen">
-    <div class="title-glow"></div>
-    <div class="title-logo">
-      <div class="logo-cat">🐱</div>
-      <h1>냥이 무쌍</h1>
-      <p class="sub">CAT SLASH RPG · 별빛 초원의 고양이 기사</p>
-      <div class="title-badges">
-        <span>3D 자동사냥</span><span>6무기 동시 공격</span><span>전리품 정산</span><span>무기 뽑기</span>
+    <div class="title-stage">
+      <div class="title-art" aria-hidden="true"></div>
+      <button id="startBtn" class="title-cta cta-green" aria-label="모험 시작">
+        <span class="tc-shine"></span>
+        <span class="tc-inner">
+          <svg class="tc-paw" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.6c2.6 0 4.8 2 4.8 4.2 0 1.5-1.2 2.4-2.7 2.4-.9 0-1.4-.3-2.1-.3s-1.2.3-2.1.3c-1.5 0-2.7-.9-2.7-2.4 0-2.2 2.2-4.2 4.8-4.2z" fill="#FFF6D8" stroke="#0b3d16" stroke-width="1.6" stroke-linejoin="round"/><circle cx="7.1" cy="8.6" r="1.5" fill="#FFF6D8" stroke="#0b3d16" stroke-width="1.4"/><circle cx="10.6" cy="6.4" r="1.5" fill="#FFF6D8" stroke="#0b3d16" stroke-width="1.4"/><circle cx="14.2" cy="6.4" r="1.5" fill="#FFF6D8" stroke="#0b3d16" stroke-width="1.4"/><circle cx="17.3" cy="8.9" r="1.5" fill="#FFF6D8" stroke="#0b3d16" stroke-width="1.4"/></svg>
+          <b>모험 시작</b>
+        </span>
+      </button>
+      <button id="resetBtn" class="title-cta cta-blue" aria-label="새로 시작">
+        <span class="tc-shine"></span>
+        <span class="tc-inner"><b>새로 시작</b></span>
+      </button>
+      <div class="title-foot-plate">드래그 이동 · 자동 공격 · 마을에서 정산</div>
+    </div>
+  </div>
+
+  <!-- ================= 8차: 통합 인벤토리 (크림/목재) ================= -->
+  <div id="invModal" class="inv-modal hidden">
+    <div class="inv-frame">
+      <button id="invClose" class="inv-x" aria-label="닫기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg>
+      </button>
+      <div class="inv-top">
+        <div class="inv-name" id="invName">냥이 기사</div>
+        <div class="inv-lvrow">
+          <span class="inv-lv" id="invLv">1</span>
+          <div class="inv-hp"><i id="invHpFill"></i><span id="invHpText">100 / 100</span></div>
+        </div>
+      </div>
+      <div class="inv-stage">
+        <div class="inv-slots" id="invSlots"></div>
+        <div class="inv-canvas-wrap"><canvas id="invCanvas"></canvas><span class="inv-rot-hint">드래그로 회전</span></div>
+      </div>
+      <div class="inv-statline">
+        <span class="ist"><i class="ist-ico"><svg viewBox="0 0 24 24"><path d="M13.4 2.6h7.8v7.8l-8.6 8.6-7.8-7.8z" fill="#93C5FD" stroke="#111827" stroke-width="2" stroke-linejoin="round"/><path d="M4.2 19.8l4.4-4.4" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/></svg></i>공격력 <b id="invAtk">0</b></span>
+        <span class="ist"><i class="ist-ico"><svg viewBox="0 0 24 24"><path d="M12 20.4s-7.4-4.6-7.4-9.6a4.2 4.2 0 017.4-2.6 4.2 4.2 0 017.4 2.6c0 5-7.4 9.6-7.4 9.6z" fill="#F43F5E" stroke="#111827" stroke-width="2" stroke-linejoin="round"/></svg></i>전투력 <b id="invCp">0</b></span>
+      </div>
+      <div class="inv-tabs">
+        <button class="inv-tab on" data-invtab="gear">장비</button>
+        <button class="inv-tab" data-invtab="mat">재료</button>
+      </div>
+      <div class="inv-body" id="invBody"></div>
+      <div class="inv-btns">
+        <button class="inv-btn" id="invAuto"><i class="ib-ico"><svg viewBox="0 0 24 24"><path d="M12 3.4l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z" fill="#FDE047" stroke="#111827" stroke-width="2" stroke-linejoin="round"/><path d="M18.6 15.4l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z" fill="#FDE047" stroke="#111827" stroke-width="1.8" stroke-linejoin="round"/></svg></i><span>최적 장착</span><em class="btn-sub">자동</em></button>
+        <button class="inv-btn" id="invMerge"><i class="ib-ico"><svg viewBox="0 0 24 24"><path d="M4.6 6.4h5.2l1.6 5.6-1.6 5.6H4.6" fill="none" stroke="#111827" stroke-width="2" stroke-linejoin="round"/><path d="M19.4 6.4H14l-1.6 5.6 1.6 5.6h5.4" fill="none" stroke="#111827" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="#F59E0B" stroke="#111827" stroke-width="1.8"/></svg></i><span>일괄 합성</span><em class="btn-sub">합성</em></button>
+        <button class="inv-btn" id="invAutoDis"><i class="ib-ico"><svg viewBox="0 0 24 24"><path d="M6.2 7.4h11.6l-1 12.2H7.2z" fill="#CBD5E1" stroke="#111827" stroke-width="2" stroke-linejoin="round"/><path d="M5 7.4h14M9.4 7.4V4.6h5.2v2.8" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round"/><path d="M10.4 10.6v6M13.6 10.6v6" stroke="#64748B" stroke-width="1.6" stroke-linecap="round"/></svg></i><span>자동 분해</span><em class="btn-sub">꺼짐</em></button>
       </div>
     </div>
-    <div class="title-actions">
-      <button id="startBtn" class="cta">모험 시작</button>
-      <button id="resetBtn" class="ghost-btn">새로 시작</button>
-    </div>
-    <div class="title-foot">드래그 이동 · 자동 공격 · 마을에서 정산</div>
   </div>
 
   <div id="loading" class="loading">고양이 기사를 부리는 중… <span>🐾</span></div>
 </div>
 
 <script src="assets/js/three.min.js"></script>
-<script src="js/data/weapons.js?v=8"></script>
-<script src="js/data/enemies.js?v=8"></script>
-<script src="js/data/content.js?v=8"></script>
-<script src="js/core/util.js?v=8"></script>
-<script src="js/core/audio.js?v=8"></script>
-<script src="js/core/fx.js?v=8"></script>
-<script src="js/core/fly.js?v=8"></script>
-<script src="js/art/parts.js?v=8"></script>
-<script src="js/art/cat.js?v=8"></script>
-<script src="js/art/monsters.js?v=8"></script>
-<script src="js/art/props.js?v=8"></script>
-<script src="js/art/npc.js?v=8"></script>
-<script src="js/world/world.js?v=8"></script>
-<script src="js/systems/hero.js?v=8"></script>
-<script src="js/systems/enemies.js?v=8"></script>
-<script src="js/systems/loot.js?v=8"></script>
-<script src="js/systems/progress.js?v=8"></script>
-<script src="js/systems/town.js?v=8"></script>
-<script src="js/systems/construction.js?v=8"></script>
-<script src="js/systems/farm.js?v=8"></script>
-<script src="js/systems/factory.js?v=8"></script>
-<script src="js/systems/workers.js?v=8"></script>
-<script src="js/systems/trade.js?v=8"></script>
-<script src="js/systems/dungeon.js?v=8"></script>
-<script src="js/ui/labels.js?v=8"></script>
-<script src="js/ui/icons.js?v=8"></script>
-<script src="js/ui/ui.js?v=8"></script>
-<script src="js/game.js?v=8"></script>
+<script src="js/GLTFLoader.js?v=9"></script>
+<script src="js/data/weapons.js?v=9"></script>
+<script src="js/data/enemies.js?v=9"></script>
+<script src="js/data/content.js?v=9"></script>
+<script src="js/data/gear.js?v=9"></script>
+<script src="js/core/util.js?v=9"></script>
+<script src="js/core/audio.js?v=9"></script>
+<script src="js/core/fx.js?v=9"></script>
+<script src="js/core/fly.js?v=9"></script>
+<script src="js/art/parts.js?v=9"></script>
+<script src="js/art/cat.js?v=9"></script>
+<script src="js/art/knight.js?v=9"></script>
+<script src="js/art/pets.js?v=9"></script>
+<script src="js/art/monsters.js?v=9"></script>
+<script src="js/art/props.js?v=9"></script>
+<script src="js/art/npc.js?v=9"></script>
+<script src="js/world/world.js?v=9"></script>
+<script src="js/systems/hero.js?v=9"></script>
+<script src="js/systems/enemies.js?v=9"></script>
+<script src="js/systems/loot.js?v=9"></script>
+<script src="js/systems/progress.js?v=9"></script>
+<script src="js/systems/gear.js?v=9"></script>
+<script src="js/systems/pets.js?v=9"></script>
+<script src="js/systems/town.js?v=9"></script>
+<script src="js/systems/construction.js?v=9"></script>
+<script src="js/systems/farm.js?v=9"></script>
+<script src="js/systems/factory.js?v=9"></script>
+<script src="js/systems/workers.js?v=9"></script>
+<script src="js/systems/trade.js?v=9"></script>
+<script src="js/systems/dungeon.js?v=9"></script>
+<script src="js/ui/labels.js?v=9"></script>
+<script src="js/ui/icons.js?v=9"></script>
+<script src="js/ui/ui.js?v=9"></script>
+<script src="js/ui/inventory.js?v=9"></script>
+<script src="js/game.js?v=9"></script>
 </body>
 </html>

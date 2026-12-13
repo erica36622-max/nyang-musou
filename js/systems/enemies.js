@@ -36,7 +36,7 @@ NH.Enemy = class {
     this.enraged = false;
     /* 크기 차별화: 일반 1.0 · 엘리트 1.4 · 보스 1.3(보스 모델 자체가 큼) */
     const sizeMul = this.isBoss ? 1.3 : (this.isElite ? 1.4 : 1);
-    const built = NH.Monsters.build(def.kind, def.color, def.scale * sizeMul);
+    const built = NH.Monsters.build(def.kind, def.color, def.scale * sizeMul, { elite: this.isElite, boss: this.isBoss });
     this.model = built;
     this.group = built.group;
     this.mats = built.mats;

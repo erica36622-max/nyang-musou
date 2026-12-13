@@ -116,9 +116,10 @@ NH.UI = {
     };
     this.hpMap = new Map();
     this.hpPool = [];
-    this.mmCtx = this.el.minimap.getContext('2d');
+    this.mmCtx = this.el.minimap ? this.el.minimap.getContext('2d') : null;
     this.bind();
     this.updateAll();
+    if (NH.InvUI) NH.InvUI.init();
   },
 
   bind(){
@@ -223,6 +224,7 @@ NH.UI = {
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const p = btn.dataset.panel;
+        if (p === 'weapons'){ this.openInventory('gear'); return; }
         if (this.sheetOpen && this.panel === p) this.closeSheet();
         else this.openSheet(p);
       });
@@ -239,11 +241,16 @@ NH.UI = {
     this.el.modalCard.addEventListener('click', (e) => this.onModalClick(e));
     const mc = $('modalClose');
     if (mc) mc.addEventListener('click', () => this.closeModal());
-    /* 미니맵 터치 → 전체 지도 */
+    /* 미니맵 → [지도] 버튼으로 전체 지도 */
     const mm = $('minimapWrap');
     if (mm){
       mm.style.pointerEvents = 'auto';
       mm.addEventListener('click', (e) => { e.preventDefault(); this.toggleWorldMap(); });
+    }
+    const mb = $('mapBtn');
+    if (mb){
+      mb.style.pointerEvents = 'auto';
+      mb.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); NH.Audio.ui(); this.toggleWorldMap(); });
     }
     const wmClose = $('worldMapClose');
     if (wmClose) wmClose.addEventListener('click', () => this.closeWorldMap());
@@ -270,12 +277,8 @@ NH.UI = {
       this.runCheat(b.dataset.cheat, b);
     });
     /* 시작 */
-    $('startBtn').addEventListener('click', () => NH.Game.start());
-    $('resetBtn').addEventListener('click', () => {
-      this.openModal('<h2>새로 시작할까요?</h2><p>저장된 레벨·무기·건물이 모두 사라집니다.<br>세이브 코드를 먼저 복사해 두면 되돌릴 수 있어요.</p>' +
-        '<button class="big-btn alt" data-act="resetYes">모두 지우고 시작</button>' +
-        '<button class="big-btn" data-act="closeModal" style="margin-top:8px">취소</button>');
-    });
+    $('startBtn').addEventListener('click', () => NH.Game.startAdventure());
+    $('resetBtn').addEventListener('click', () => NH.Game.askNewGame());
     /* 키보드 */
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
@@ -298,6 +301,10 @@ NH.UI = {
         if (!NH.Input.pressed) NH.Input.move.x = 0, NH.Input.move.y = 0;
       }
     });
+    document.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest ? e.target.closest('button[disabled]') : null;
+      if (b) this.whyDisabled(b);
+    }, true);
     window.addEventListener('resize', () => { NH.World.resize(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) NH.Progress.save(); });
   },
@@ -346,6 +353,7 @@ NH.UI = {
     this.updateNavDots();
     this.updateBossTimer();
     if (this.sheetOpen) this.renderPanel();
+    if (NH.InvUI && NH.InvUI.open) NH.InvUI.render();
   },
 
   updateBars(){
@@ -354,7 +362,15 @@ NH.UI = {
     if (h.maxHp !== maxHp){ h.maxHp = maxHp; h.hp = Math.min(h.hp, maxHp); }
     const hpR = NH.Util.clamp(h.hp / maxHp, 0, 1);
     this.el.hpFill.style.transform = 'scaleX(' + hpR.toFixed(3) + ')';
-    this.el.hpText.textContent = NH.Util.fmt(Math.ceil(h.hp)) + ' / ' + NH.Util.fmt(maxHp);
+    const nowTxt = NH.Util.fmt(Math.ceil(h.hp));
+    const maxTxt = NH.Util.fmt(maxHp);
+    if (this.el.hpText){
+      const stamp = nowTxt + '|' + maxTxt;
+      if (this._hpStamp !== stamp){
+        this._hpStamp = stamp;
+        this.el.hpText.innerHTML = '<b>' + nowTxt + '</b><i>/</i><b>' + maxTxt + '</b>';
+      }
+    }
     const req = NH_DATA.CURVE.xpReq(s.level);
     const xpR = NH.Util.clamp(s.xp / req, 0, 1);
     this.el.xpFill.style.transform = 'scaleX(' + xpR.toFixed(3) + ')';
@@ -744,14 +760,20 @@ NH.UI = {
     /* 같은 문구 중복 금지 */
     const same = Array.from(wrap.children).find(c => c.dataset.msg === msg);
     if (same){ same.classList.remove('in'); void same.offsetWidth; same.classList.add('in'); return; }
-    /* 한 번에 최대 2개 */
-    while (wrap.children.length >= 2) wrap.removeChild(wrap.firstChild);
+    /* 한 번에 최대 1개 (중복·홍수 억제) */
+    while (wrap.children.length >= 1) wrap.removeChild(wrap.firstChild);
     const d = document.createElement('div');
     d.className = 'toast ' + (kind || '');
     d.dataset.msg = msg;
     d.textContent = msg;
     wrap.appendChild(d);
     setTimeout(() => d.remove(), 2100);
+  },
+  /* 비활성 버튼을 눌렀을 때 부족 사유 안내 */
+  whyDisabled(btn){
+    if (!btn) return;
+    const why = btn.dataset ? btn.dataset.why : '';
+    if (why){ this.toast(why, 'warn'); NH.Audio.error(); }
   },
   hint(msg, ms){
     if (!msg){ this.el.hint.classList.add('hidden'); return; }
@@ -783,8 +805,14 @@ NH.UI = {
     this.el.sheet.classList.add('hidden');
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     this.sheetCooldown = NH.Game.elapsed + 2.5;
-    NH.Input.locked = this.modalOpen;
+    NH.Input.locked = this.modalOpen || !!(NH.InvUI && NH.InvUI.open);
     this.updateAll();
+  },
+  /* 8차: [무기] 탭 → 통합 인벤토리(3D 프리뷰) */
+  openInventory(tab){
+    if (this.sheetOpen) this.closeSheet();
+    if (NH.InvUI) NH.InvUI.show(tab || 'gear');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.panel === 'weapons'));
   },
   renderPanel(){
     if (!this.sheetOpen || !this.panel) return;
@@ -932,7 +960,9 @@ NH.UI = {
             '<div class="note" style="margin:6px 0 0">대장간 자리로 걸어가면 통나무가 자동으로 날아가 완공됩니다.</div>'
           : cost
           ? '<div class="cost"><span class="' + (s.wood >= cost.wood ? 'ok' : 'no') + '">🪵 ' + cost.wood + '</span>' + (cost.ore ? '<span class="' + (s.ore >= cost.ore ? 'ok' : 'no') + '">🪨 ' + cost.ore + '</span>' : '') + '</div>' +
-            '<button class="big-btn ' + (can ? 'alt' : '') + '" data-act="build" data-id="' + b.id + '" ' + (can ? '' : 'disabled') + '>' + (lv ? '업그레이드' : b.name + ' 짓기') + '</button>'
+            '<button class="big-btn ' + (can ? 'alt' : '') + '" data-act="build" data-id="' + b.id + '" ' + (can ? '' : 'disabled') +
+            ' data-why="목재 ' + (cost ? cost.wood : 0) + ' · 광석 ' + (cost && cost.ore ? cost.ore : 0) + ' 가 필요합니다 (현재 목재 ' + NH.Util.fmt(s.wood) + ' · 광석 ' + NH.Util.fmt(s.ore) + ')">' +
+            (lv ? '업그레이드' : b.name + ' 짓기') + '</button>'
           : '<div class="note" style="margin:8px 0 0">최대 레벨 달성 ✓</div>') +
         '</div>';
     }
@@ -1372,7 +1402,7 @@ NH.UI = {
     this.minimapTimer -= dt;
     if (this.minimapTimer <= 0){
       this.minimapTimer = 0.12;
-      NH.World.drawMinimap(this.mmCtx, NH.Hero, NH.Enemies.list, NH.Enemies.boss, 120);
+      if (this.mmCtx) NH.World.drawMinimap(this.mmCtx, NH.Hero, NH.Enemies.list, NH.Enemies.boss, 120);
       this.updateBossTimer();
       this.updateNavDots();
     }
