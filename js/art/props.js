@@ -1493,18 +1493,26 @@ NH.Props = {
     const wood = NH.Parts.clay('#9A7040', { roughness: 0.88, map: NH.Parts.tex('bark') });
     const bed = NH.Parts.box(w, 0.16, d, soilDark);
     bed.position.y = 0.08; bed.receiveShadow = true; g.add(bed);
-    /* 이랑 ridges */
+    /* 이랑 ridges — 둥근 흙두둑 */
     const rows = 6;
     const step = d / rows;
     for (let i = 0; i < rows; i++){
-      const ridge = NH.Parts.box(w - 0.34, 0.14, step * 0.62, soil);
+      const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, w - 0.5, 10, 1, false), soil);
+      ridge.rotation.z = Math.PI / 2;
       ridge.position.set(0, 0.2, -d / 2 + step * (i + 0.5));
+      ridge.scale.set(1, 1, 0.82);
       ridge.receiveShadow = true;
       g.add(ridge);
       /* 이랑 사이 그늘 골 */
-      const furrow = NH.Parts.box(w - 0.3, 0.03, step * 0.16, NH.Parts.clay('#6B4220', { roughness: 0.98 }));
-      furrow.position.set(0, 0.14, -d / 2 + step * (i + 0.83));
+      const furrow = NH.Parts.box(w - 0.34, 0.04, step * 0.2, NH.Parts.clay('#6B4220', { roughness: 0.98 }));
+      furrow.position.set(0, 0.14, -d / 2 + step * (i + 0.85));
       g.add(furrow);
+      /* 흙덩이 */
+      for (let k = 0; k < 4; k++){
+        const clod = NH.Parts.ico(0.07 + Math.random() * 0.05, soilDark, 0);
+        clod.position.set((Math.random() - 0.5) * (w - 0.9), 0.24, -d / 2 + step * (i + 0.5) + (Math.random() - 0.5) * step * 0.3);
+        g.add(clod);
+      }
     }
     /* 나무 테두리 */
     for (const s of [-1, 1]){
