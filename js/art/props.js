@@ -607,8 +607,8 @@ NH.Props = {
     const tw = NH.Parts.clay('#2B2140', { map: NH.Parts.tex('bark'), roughness: 0.94 });
     for (let i = 0; i < 3; i++){
       const a = (i / 3) * Math.PI * 2 + 0.4;
-      const br = NH.Parts.cyl(0.045, 0.13, 1.1, tw, 6);
-      br.position.set(Math.cos(a) * 0.34, S.topY - 0.55, Math.sin(a) * 0.34);
+      const br = NH.Parts.cyl(0.045, 0.13, 0.75, tw, 6);
+      br.position.set(Math.cos(a) * 0.34, S.topY - 0.4, Math.sin(a) * 0.34);
       br.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6);
       grow.add(br);
     }
@@ -619,9 +619,9 @@ NH.Props = {
     /* 별 모양 잎 = 납작한 5각 조각 */
     for (let i = 0; i < 8; i++){
       const a = (i / 8) * Math.PI * 2;
-      const rr = 0.3 + (i % 3) * 0.18;
-      const st = NH.Parts.cone(0.16 + (i % 2) * 0.05, 0.07, i % 2 ? goldA : goldB, 5);
-      st.position.set(Math.cos(a) * rr, 0.1 + (i % 4) * 0.16, Math.sin(a) * rr);
+      const rr = 0.26 + (i % 3) * 0.2;
+      const st = NH.Parts.cone(0.24 + (i % 2) * 0.07, 0.09, i % 2 ? goldA : goldB, 5);
+      st.position.set(Math.cos(a) * rr, 0.12 + (i % 4) * 0.17, Math.sin(a) * rr);
       st.rotation.set(Math.PI / 2, a, 0.2);
       st.scale.z = 0.55;
       top.add(st);
