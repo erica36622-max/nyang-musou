@@ -182,9 +182,12 @@ NH.InvUI = {
     const root = this.previewModel.rig.root;
     const box = new THREE.Box3();
     root.updateMatrixWorld(true);
+    const wm = this.previewModel.rig.weaponMesh;
     root.traverse(o => {
       if (!o.isMesh || o.userData.isOutline) return;
       if (o.geometry && o.geometry.type === 'CircleGeometry') return;   /* 사거리 링 제외 */
+      /* 들고 있는 무기는 프레이밍에서 제외 — 고양이 몸에 맞춰 크게 보여준다 */
+      for (let a = o; a; a = a.parent){ if (a === wm) return; if (a === root) break; }
       const g = o.geometry;
       if (!g.boundingBox) g.computeBoundingBox();
       const b = g.boundingBox.clone().applyMatrix4(o.matrixWorld);
