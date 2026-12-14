@@ -400,6 +400,13 @@ NH.Props910 = {
       const pl = NH.Parts.box(1.3, 0.06, 0.2, cream);
       pl.position.set(0, 0.7 + i * 0.07, 1.5); g.add(pl);
     }
+    /* 9-11차: 제재소 옆 통나무·목판 묶음 (SD 비율로 큼직하게) */
+    if (NH.Props911){
+      const st = NH.Props911.plankStack({ w: 1.55, d: 0.5, layers: 3 });
+      st.position.set(-2.05, 0, 1.35); st.rotation.y = 0.18; g.add(st);
+      const lb = NH.Props911.logBundle({ r: 0.28, len: 1.45 });
+      lb.position.set(2.35, 0, -1.15); lb.rotation.y = -0.16; g.add(lb);
+    }
     /* 간판 */
     const sign = NH.Parts.box(1.1, 0.4, 0.08, cream); sign.position.set(0, 1.3, 1.36); g.add(sign);
     const signBar = NH.Parts.box(0.9, 0.08, 0.04, woodD); signBar.position.set(0, 1.3, 1.42); g.add(signBar);

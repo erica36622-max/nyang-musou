@@ -166,11 +166,6 @@ NH.Nyang911 = {
     g.position.set(p.x, gy, p.z);
     g.rotation.y = rot;
     g.scale.setScalar(1.18);
-    /* 공사 터 이름표 */
-    const tag = NH.Props911.tag(d.name, '공사 터 · 목판 ' + d.cost.plank + (d.cost.spore_jelly ? ' · 젤리 ' + d.cost.spore_jelly : ''), d.deep);
-    tag.position.set(0, 2.9, 0);
-    tag.scale.set(2.5, 0.82, 1);
-    g.add(tag);
     (W.overworldGroup || W.scene).add(g);
     const rec = this.builds[d.id] || {};
     rec.x = p.x; rec.z = p.z; rec.y = gy; rec.rot = rot; rec.plot = g; rec.def = d; rec.unlocked = false;

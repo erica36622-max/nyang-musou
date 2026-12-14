@@ -27,16 +27,19 @@ NH_DATA.BODY = {
 /* ---------------- 성장 곡선 ---------------- */
 NH_DATA.CURVE = {
   /* 9-5차: 레벨업 필요 경험치 점증 곡선
-   *   RequiredXP = baseExp * growthRate^(Lv-1) + linearStep * (Lv-1)
+   *   RequiredXP = (baseExp * growthRate^(Lv-1) + linearStep * (Lv-1)) * XP_MUL
    *   · 저레벨(1~10)은 지수항이 작아 경쾌하게, 고레벨(30~50+)은 지수+선형이 함께 커져
-   *     한 레벨의 무게가 확실히 늘어난다. 기존 세이브(level/xp)는 그대로 이어진다. */
-  XP_BASE: 100, XP_GROWTH: 1.14, XP_LINEAR: 60,
-  xpReq(lv){
+   *     한 레벨의 무게가 확실히 늘어난다. 기존 세이브(level/xp)는 그대로 이어진다.
+   * 9-11차: 초반 레벨업이 너무 빠르다는 피드백 → 필요 경험치 2.35배 완만화
+   *   (처치 XP는 기존 기준을 유지해 실제 레벨업 속도만 2.2~2.5배 느려진다) */
+  XP_BASE: 100, XP_GROWTH: 1.14, XP_LINEAR: 60, XP_MUL: 2.35,
+  xpReqBase(lv){
     const L = Math.max(0, (lv | 0) - 1);
     return Math.floor(this.XP_BASE * Math.pow(this.XP_GROWTH, L) + this.XP_LINEAR * L);
   },
-  /* 몬스터 1마리 처치 기본 XP — 같은 레벨 기준 약 15마리로 1레벨 */
-  killXp(lv, mult){ return Math.max(1, Math.round(this.xpReq(lv) / 15 * (mult == null ? 1 : mult))); },
+  xpReq(lv){ return Math.floor(this.xpReqBase(lv) * this.XP_MUL); },
+  /* 몬스터 1마리 처치 기본 XP — 같은 레벨 기준 약 15마리로 1레벨(완만화 이전 기준 유지) */
+  killXp(lv, mult){ return Math.max(1, Math.round(this.xpReqBase(lv) / 15 * (mult == null ? 1 : mult))); },
   /* UpgradeCost = floor(base * 1.15^(Lv-1)) */
   statCost(base, lv){ return Math.floor(base * Math.pow(1.15, Math.max(0, lv - 1))); },
   enemyScale(lv){ return 1 + 0.22 * (Math.max(1, lv) - 1); },

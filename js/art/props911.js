@@ -9,6 +9,60 @@ window.NH = window.NH || {};
 NH.Props911 = {
   _m(color, opts){ return NH.Parts.clay(color, opts || {}); },
 
+  /* ---------- 통나무 3-2-1 피라미드 묶음 (SD 비율) ---------- */
+  logBundle(opt){
+    opt = opt || {};
+    const g = new THREE.Group();
+    const R = opt.r || 0.28, L = opt.len || 1.5;
+    const bark = this._m(opt.color || '#8B5A2B');
+    const barkD = this._m('#6E4220');
+    const cut = this._m('#E7C79A');
+    const ring = this._m('#C8A274');
+    const rows = [opt.base || [-0.68, 0, 0.68], [-0.34, 0.34], [0]];
+    for (let r = 0; r < rows.length; r++){
+      for (const z of rows[r]){
+        const y = R + r * R * 1.74;
+        const log = NH.Parts.cyl(R, R, L, r === 1 ? barkD : bark, 10);
+        log.rotation.z = Math.PI / 2;
+        log.position.set(0, y, z);
+        g.add(log);
+        for (const s of [-1, 1]){
+          const end = NH.Parts.cyl(R * 0.94, R * 0.94, 0.05, cut, 10);
+          end.rotation.z = Math.PI / 2;
+          end.position.set(s * (L / 2 + 0.01), y, z);
+          g.add(end);
+          const rg = NH.Parts.cyl(R * 0.48, R * 0.48, 0.02, ring, 8);
+          rg.rotation.z = Math.PI / 2;
+          rg.position.set(s * (L / 2 + 0.04), y, z);
+          g.add(rg);
+        }
+      }
+    }
+    g.userData = { bundle: true };
+    return g;
+  },
+
+  /* ---------- 목판 더미 (2열 x 3단) ---------- */
+  plankStack(opt){
+    opt = opt || {};
+    const g = new THREE.Group();
+    const w = opt.w || 1.5, d = opt.d || 0.46, layers = opt.layers || 3;
+    const a = this._m('#FFFBEB'), b = this._m('#FFF3E0'), edge = this._m('#D4A373');
+    for (let i = 0; i < layers; i++){
+      for (const s of [-1, 1]){
+        const pl = NH.Parts.box(w, 0.14, d, i % 2 ? b : a);
+        pl.position.set(0, 0.07 + i * 0.148, s * (d / 2 + 0.02) + (i % 2 ? 0.03 : 0));
+        pl.rotation.y = 0.07 * (i + 1) * s;
+        g.add(pl);
+      }
+      const band = NH.Parts.box(w + 0.02, 0.02, 0.05, edge);
+      band.position.set(0, 0.14 + i * 0.148, 0);
+      g.add(band);
+    }
+    g.userData = { stack: true };
+    return g;
+  },
+
   /* ---------- 캔버스 글자판 (간판·게시판 공용) ---------- */
   tex(lines, opt){
     opt = opt || {};
@@ -439,18 +493,20 @@ NH.Props911 = {
         bar.rotation.y = r.rot; g.add(bar);
       }
     }
-    /* 자재 더미: 목판 + 원목 (게시판 뒤편, 통행 앞은 비워 둔다) */
-    for (let i = 0; i < 4; i++){
-      const pl = NH.Parts.box(1.15, 0.09, 0.32, cream);
-      pl.position.set(-1.28, 0.1 + i * 0.1, -0.28); pl.rotation.y = 0.12 + (i % 2) * 0.05; g.add(pl);
-    }
-    for (let i = 0; i < 3; i++){
-      const log = NH.Parts.cyl(0.16, 0.18, 1.0, this._m('#8B5A2B'), 8);
-      log.rotation.z = Math.PI / 2;
-      log.position.set(1.02, 0.2 + i * 0.32, -0.62 + (i % 2) * 0.1); g.add(log);
-      const end = NH.Parts.cyl(0.15, 0.15, 0.04, this._m('#D7B899'), 8);
-      end.rotation.z = Math.PI / 2; end.position.set(1.54, 0.2 + i * 0.32, -0.62 + (i % 2) * 0.1); g.add(end);
-    }
+    /* 자재 더미: 통나무 3-2-1 묶음 + 목판 2열 3단 (게시판 뒤편, 통행 앞은 비워 둔다) */
+    const logs = this.logBundle({ r: 0.3, len: 1.55, color: kind === 'store' ? '#9C6B45' : '#8B5A2B' });
+    logs.position.set(1.02, 0, -0.5);
+    logs.rotation.y = 0.12;
+    g.add(logs);
+    const planks = this.plankStack({ w: 1.55, d: 0.5, layers: 3 });
+    planks.position.set(-1.22, 0, -0.42);
+    planks.rotation.y = -0.1;
+    g.add(planks);
+    /* 끈으로 묶은 자루 하나 (여백 채우기) */
+    const sack = NH.Parts.sph(0.34, this._m('#E9C46A'), 10);
+    sack.position.set(0.02, 0.32, -1.28); sack.scale.set(0.9, 1.0, 0.9); g.add(sack);
+    const tie = NH.Parts.cyl(0.1, 0.14, 0.1, woodD, 6);
+    tie.position.set(0.02, 0.64, -1.28); g.add(tie);
     /* 게시판 */
     const board = this.signPlate([name, costText], C, 2.3, 1.06);
     board.position.set(0, 1.42, 1.28);
