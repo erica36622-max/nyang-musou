@@ -37,37 +37,59 @@ NH_DATA.WEAPON = {
    *  shape = 3D 실루엣 키 (js/art/cat.js buildWeapon)
    * ============================================================ */
   FAMILIES: [
-    { id:'churu_sword',       name:'츄르검',        type:'SWORD',  dmg:12, shape:'churu',      cat:true, starter:true,
+    { id:'churu_sword',       name:'츄르검',        type:'SWORD',  dmg:12, shape:'churu',      cat:true, starter:true, elem:'fire',   fx:'standard',
       c1:'#FF758F', c2:'#FF9E6D', c3:'#FFF8F0', tint:'#FF758F', icon:'churu',
       desc:'통통한 츄르 파우치 검신. 딸기·연어·크림 팁이 달린 기본 무기.' },
-    { id:'claw_sword',        name:'발톱검',        type:'DAGGER', dmg:9,  shape:'claw',       cat:true,
+    { id:'claw_sword',        name:'발톱검',        type:'DAGGER', dmg:9,  shape:'claw',       cat:true, elem:'thunder', fx:'light',
       c1:'#E2E8F0', c2:'#94A3B8', c3:'#FF8FAB', tint:'#E2E8F0', icon:'claw',
       desc:'3단 발톱 칼날 · 꾹꾹이 젤리 가드의 초고속 단검.' },
-    { id:'catnip_greatsword', name:'캣닢 대검',     type:'SWORD',  dmg:27, shape:'catnip',     cat:true, intervalMul:1.16, rangeMul:1.12,
+    { id:'catnip_greatsword', name:'캣닢 대검',     type:'SWORD',  dmg:27, shape:'catnip',     cat:true, intervalMul:1.16, rangeMul:1.12, elem:'nature', fx:'heavy',
       c1:'#52B788', c2:'#A7C957', c3:'#7C4D25', tint:'#52B788', icon:'catnip',
       desc:'묵직한 캣닢 잎·줄기 광폭 검신. 느리지만 한 방이 강하다.' },
-    { id:'fishbone_spear',    name:'생선가시 창',   type:'SPEAR',  dmg:16, shape:'fishbone',   cat:true, intervalMul:0.95,
+    { id:'fishbone_spear',    name:'생선가시 창',   type:'SPEAR',  dmg:16, shape:'fishbone',   cat:true, intervalMul:0.95, elem:'water', fx:'long',
       c1:'#48CAE4', c2:'#F7EFE2', c3:'#FFB703', tint:'#48CAE4', icon:'fishbone',
       desc:'생선 뼈마디 창날 + 꼬리 장식. 길게 찌르는 관통 창.' },
-    { id:'starbell_wand',     name:'별빛 방울봉',   type:'WAND',   dmg:13, shape:'starbell',   cat:true,
+    { id:'starbell_wand',     name:'별빛 방울봉',   type:'WAND',   dmg:13, shape:'starbell',   cat:true, elem:'star', fx:'ranged',
       c1:'#9B5DE5', c2:'#FFD166', c3:'#4CC9F0', tint:'#9B5DE5', icon:'starbell',
       desc:'둥근 방울·별 코어가 달린 무쌍 마법봉. 별빛이 적을 쫓는다.' },
-    { id:'scratcher_saw',     name:'스크래처 톱검', type:'SWORD',  dmg:14, shape:'scratcher',  cat:true, intervalMul:0.9,
+    { id:'scratcher_saw',     name:'스크래처 톱검', type:'SWORD',  dmg:14, shape:'scratcher',  cat:true, intervalMul:0.9, elem:'nature', fx:'standard',
       c1:'#D4A373', c2:'#A97142', c3:'#E63946', tint:'#D4A373', icon:'scratcher',
       desc:'긁기 판자 톱니 결이 살아있는 거친 칼날.' },
-    { id:'paw_hammer',        name:'솜방망이 망치', type:'MACE',   dmg:24, shape:'pawhammer',  cat:true,
+    { id:'paw_hammer',        name:'솜방망이 망치', type:'MACE',   dmg:24, shape:'pawhammer',  cat:true, elem:'star', fx:'heavy',
       c1:'#FF8FAB', c2:'#FFF8F0', c3:'#7C4D25', tint:'#FF8FAB', icon:'pawhammer',
       desc:'커다란 분홍 젤리 펀치 헤드 + 목재 손잡이. 내려치면 퐁.' },
-    { id:'mackerel_katana',   name:'고등어 태도',   type:'SWORD',  dmg:18, shape:'mackerel',   cat:true, intervalMul:0.84,
+    { id:'mackerel_katana',   name:'고등어 태도',   type:'SWORD',  dmg:18, shape:'mackerel',   cat:true, intervalMul:0.84, elem:'water', fx:'standard',
       c1:'#4EA8DE', c2:'#64DFDF', c3:'#334155', tint:'#4EA8DE', icon:'mackerel',
       desc:'길고 날렵한 등지느러미·줄무늬 검신. 빠른 연격.' },
-    { id:'moon_fishing_whip', name:'달빛 낚싯대 채찍', type:'WHIP', dmg:17, shape:'moonwhip',   cat:true,
+    { id:'moon_fishing_whip', name:'달빛 낚싯대 채찍', type:'WHIP', dmg:17, shape:'moonwhip',   cat:true, elem:'star', fx:'long',
       c1:'#90E0EF', c2:'#FFD166', c3:'#5E60CE', tint:'#90E0EF', icon:'moonwhip',
       desc:'구부러지는 낚싯대와 반짝이는 미끼 추. 넓게 휘두른다.' },
-    { id:'abyss_cat_blade',   name:'심연의 흑묘검', type:'SWORD',  dmg:34, shape:'abyssblade', cat:true, intervalMul:1.1, rangeMul:1.06,
+    { id:'abyss_cat_blade',   name:'심연의 흑묘검', type:'SWORD',  dmg:34, shape:'abyssblade', cat:true, intervalMul:1.1, rangeMul:1.06, elem:'fire', fx:'heavy',
       c1:'#3A2E5C', c2:'#C77DFF', c3:'#FF5400', tint:'#3A2E5C', icon:'abyssblade',
       desc:'짙은 자정·보라 코어에 붉은 엣지가 빛나는 최상위 무쌍 검.' }
   ],
+
+  /* ============================================================
+   * 9-14차: 무기 속성 5종 — 궤적 색 + 고유 입자
+   *  (기본은 무기 계열(family)에 고정, 염색과 무관하게 전투 가독성 유지)
+   * ============================================================ */
+  ELEMENTS: {
+    fire:    { id:'fire',    name:'불꽃', a:'#FF758F', b:'#FB923C', c:'#FBBF24', desc:'오렌지·코랄 코어 + 상승 불똥' },
+    water:   { id:'water',   name:'물결', a:'#38BDF8', b:'#2DD4BF', c:'#BAE6FD', desc:'스카이·민트 + 사방 물방울' },
+    thunder: { id:'thunder', name:'번개', a:'#FDE047', b:'#C4B5FD', c:'#FFFBEB', desc:'옐로·라벤더 + 지그재그 스파크' },
+    nature:  { id:'nature',  name:'자연', a:'#059669', b:'#A3E635', c:'#FFFBEB', desc:'에메랄드·라임 + 회전 잎·포자' },
+    star:    { id:'star',    name:'별빛', a:'#FF8FAB', b:'#FBBF24', c:'#FFFDF7', desc:'파스텔 골드·화이트 + 별 마름모' }
+  },
+  /* 무기 공격 궤적 5종: light(단검 X자) · standard(부채꼴) · heavy(반원) · long(리본) · ranged(발사체)' */
+  FX_SHAPES: {
+    light:    { id:'light',    name:'X자 교차 베기', life:0.10 },
+    standard: { id:'standard', name:'부채꼴 호',      life:0.14 },
+    heavy:    { id:'heavy',    name:'넓은 반원 호',   life:0.22 },
+    long:     { id:'long',     name:'리본 아크',      life:0.16 },
+    ranged:   { id:'ranged',   name:'발사체 꼬리',    life:0.16 }
+  },
+  elemOf(inst){ const fam = this.familyById(inst && inst.baseId); return (fam && fam.elem) || 'star'; },
+  fxOf(inst){ const fam = this.familyById(inst && inst.baseId); return (fam && fam.fx) || 'standard'; },
 
   /* 구세이브(9-7 이전) 무기 → 고양이 무기 자동 매핑 */
   LEGACY: {

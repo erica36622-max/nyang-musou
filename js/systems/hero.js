@@ -46,7 +46,7 @@ NH.Projectiles = {
       mesh, pos: mesh.position, vel: opts.vel.clone(), life: opts.life || 1.6,
       dmg: opts.dmg, crit: !!opts.crit, pierce: opts.pierce || 0, hit: [],
       homing: opts.homing || 0, target: opts.target || null, friendly: opts.friendly !== false,
-      color, radius: 0.35, type: opts.type || 'orb'
+      color, radius: 0.35, type: opts.type || 'orb', elem: opts.elem || null, trailT: 0
     });
   },
   update(dt){
@@ -63,6 +63,14 @@ NH.Projectiles = {
       }
       p.pos.addScaledVector(p.vel, dt);
       p.mesh.rotation.y += dt * 12;
+      /* 9-14차: 날아가는 발사체 꼬리 트레일 (풀링 스트릭 + 입자) */
+      if (NH.FX14 && p.friendly){
+        p.trailT = (p.trailT || 0) - dt;
+        if (p.trailT <= 0){
+          p.trailT = 0.03;
+          NH.FX14.trail(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.z, p.color);
+        }
+      }
       /* 장애물 차단 */
       if (NH.World.blockedAt(p.pos.x, p.pos.z, 0.2)){
         NH.FX.spawnSparks(p.pos, p.color, 5, { speed: 2, up: 1.5, life: 0.3 });
@@ -77,6 +85,8 @@ NH.Projectiles = {
             NH.Enemies.damage(e, p.dmg, { crit: p.crit, from: p.pos.clone(), source: 'projectile' });
             p.hit.push(e);
             NH.FX.spawnSparks(p.pos, p.color, 6, { speed: 2, up: 2, life: 0.3 });
+            /* 9-14차: 명중 시 작은 별/원형 탄착 폭발 */
+            if (NH.FX14) NH.FX14.impact(p.pos.x, p.pos.y, p.pos.z, p.elem || 'star');
             if (p.pierce > 0){ p.pierce--; } else { this.remove(i); break; }
           }
         }
@@ -943,10 +953,16 @@ NH.Hero = {
     /* 9-12차: 연속 공격 교차 베기 (오른→왼 번갈아) + 짧은 궤적 */
     this.swingSide = !this.swingSide;
     const side = this.swingSide ? 1 : -1;
-    NH.FX.slashArc(this.pos.clone(), ang, smash ? '#ffcf5c' : col, {
-      arc: smash ? 78 : (type.arc || 100), y: smash ? 0.72 : 0.95, size: 1.15, tilt: 0.35,
-      spin0: smash ? side * 0.08 : side * 0.24, life: smash ? 0.2 : 0.26
-    });
+    /* 9-14차: 무기별 궤적(단검 X자·표준 호·대검 반원·창/채찍 리본) + 속성 입자 */
+    const fx14 = (kind !== 'node' && kind !== 'chest' && NH.FX14)
+      ? NH.FX14.hit({ inst: w, x: this.pos.x, z: this.pos.z, gy: this.pos.y, ang, type, scale: smash ? 0.92 : 1 })
+      : false;
+    if (!fx14){
+      NH.FX.slashArc(this.pos.clone(), ang, smash ? '#ffcf5c' : col, {
+        arc: smash ? 78 : (type.arc || 100), y: smash ? 0.72 : 0.95, size: 1.15, tilt: 0.35,
+        spin0: smash ? side * 0.08 : side * 0.24, life: smash ? 0.2 : 0.26
+      });
+    }
     this.manualCount = (this.manualCount || 0) + 1;
     if (NH.Tut) NH.Tut.notify('attack');
     if (kind === 'enemy'){
@@ -985,13 +1001,16 @@ NH.Hero = {
     const col = NH_DATA.WEAPON.gradeById(w.grade).color;
     if (type.motion === 'slash' || type.motion === 'smash'){
       this.model.attack(type.motion);
-      const y = type.motion === 'smash' ? 0.7 : 0.95;
-      NH.FX.slashArc(this.pos.clone(), ang, type.motion === 'smash' ? '#ffcf5c' : col, {
-        arc: type.motion === 'smash' ? 80 : type.arc, y, size: 1.05 + (NH_DATA.WEAPON.GRADES.findIndex(g => g.id === w.grade) * 0.05),
-        tilt: type.motion === 'smash' ? 0.15 : 0.4
-      });
+      /* 9-14차: 무기 궤적·속성 입자는 FX14가 담당 (없으면 기존 9-12 검기로 폴백) */
+      const fx14 = NH.FX14 ? NH.FX14.hit({ inst: w, x: this.pos.x, z: this.pos.z, gy: this.pos.y, ang, type }) : false;
+      if (!fx14){
+        NH.FX.slashArc(this.pos.clone(), ang, type.motion === 'smash' ? '#ffcf5c' : col, {
+          arc: type.motion === 'smash' ? 80 : type.arc, y: type.motion === 'smash' ? 0.7 : 0.95, size: 1.05 + (NH_DATA.WEAPON.GRADES.findIndex(g => g.id === w.grade) * 0.05),
+          tilt: type.motion === 'smash' ? 0.15 : 0.4
+        });
+      }
       if (type.motion === 'smash'){
-        NH.FX.ring(this.pos.clone().add(new THREE.Vector3(Math.sin(ang) * 1.6, 0.08, Math.cos(ang) * 1.6)), '#ffcf5c', { to: 2.6, life: 0.28, from: 0.2 });
+        if (!fx14) NH.FX.ring(this.pos.clone().add(new THREE.Vector3(Math.sin(ang) * 1.6, 0.08, Math.cos(ang) * 1.6)), '#ffcf5c', { to: 2.6, life: 0.28, from: 0.2 });
         NH.Audio.smash();
         NH.World.shake(0.06);
       } else {
@@ -1012,7 +1031,8 @@ NH.Hero = {
           NH.Game.schedule(delay, () => {
             if (first && first.alive){
               NH.Enemies.damage(first, dmgRoll.dmg * 0.7, { crit: dmgRoll.crit, from: NH.Hero.pos.clone(), label: k === 2 ? 'TRIPLE' : 'DOUBLE' });
-              NH.FX.slashArc(NH.Hero.pos.clone(), ang + (Math.random() - 0.5) * 0.5, col, { arc: type.arc, y: 0.95, size: 0.9 });
+              if (NH.FX14) NH.FX14.hit({ inst: w, x: NH.Hero.pos.x, z: NH.Hero.pos.z, gy: NH.Hero.pos.y, ang: ang + (Math.random() - 0.5) * 0.5, type, mini: true });
+              else NH.FX.slashArc(NH.Hero.pos.clone(), ang + (Math.random() - 0.5) * 0.5, col, { arc: type.arc, y: 0.95, size: 0.9 });
             }
           });
         }
@@ -1029,7 +1049,9 @@ NH.Hero = {
           from: from.clone(),
           vel: new THREE.Vector3(Math.sin(a), 0, Math.cos(a)).multiplyScalar(type.proj.speed),
           dmg: dmgRoll.dmg, crit: dmgRoll.crit, pierce: type.proj.pierce || 0,
-          homing: type.proj.homing || 0, target: tgt, color: col, size: 1
+          homing: type.proj.homing || 0, target: tgt, color: col, size: 1,
+          /* 9-14차: 발사체 꼬리 트레일·탄착 폭발의 속성 */
+          elem: NH.FX14 ? NH.FX14.elemOf(w) : null
         });
       }
       NH.FX.spawnSparks(from, col, 5, { speed: 2, up: 1.4, life: 0.25 });

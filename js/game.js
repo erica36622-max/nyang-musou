@@ -28,6 +28,8 @@ NH.Game = {
       NH.World.init(document.getElementById('stage'));
       if (NH.Dungeon) NH.Dungeon.init();
       NH.FX.init(NH.World.scene, NH.World.camera, document.getElementById('stage'));
+      /* 9-14차: 무기별·속성별 공격 이펙트 풀 */
+      if (NH.FX14) NH.FX14.init(NH.World.scene);
       NH.Projectiles.init(NH.World.scene);
       NH.Loot.init(NH.World.scene);
       NH.Hero.init(NH.World.scene);
@@ -233,6 +235,7 @@ NH.Game = {
       if (NH.Hero.model) NH.Hero.model.update(dt, { speedRatio: 0, moving: false });
     }
     NH.FX.update(dt);
+    if (NH.FX14) NH.FX14.update(dt);
     NH.World.update(dt, this.elapsed);
   },
 
@@ -339,6 +342,7 @@ NH.Game = {
           if (NH.P912) NH.P912.update(d);
           if (NH.P913) NH.P913.update(d);
           NH.FX.update(d);
+          if (NH.FX14) NH.FX14.update(d);
           NH.World.update(d, el);
           NH.UI.tick(d);
         } catch (e){ console.warn(e); }
@@ -361,7 +365,28 @@ NH.Game = {
     },
     giveQuick(id, n){ NH.P913.addQuick(id, n == null ? 3 : n); return NH.P913.st().quick; },
     openChestNear(){ const h = NH.Hero; const c = NH.P913.chests.filter(x => !x.opened).sort((a, b) => Math.hypot(a.x - h.pos.x, a.z - h.pos.z) - Math.hypot(b.x - h.pos.x, b.z - h.pos.z))[0]; if (!c) return null; this.teleport(c.x, c.z + 1.6); return { x: c.x, z: c.z }; },
-    offlineNow(sec){ const s = NH.Progress.state; s.lastSave = Date.now() - (sec || 7200) * 1000; const o = NH.P913.computeOffline(s); NH.P913.queueOffline(o); return o; }
+    offlineNow(sec){ const s = NH.Progress.state; s.lastSave = Date.now() - (sec || 7200) * 1000; const o = NH.P913.computeOffline(s); NH.P913.queueOffline(o); return o; },
+    /* 9-14차 검증 훅 */
+    n14(){ return NH.FX14 ? NH.FX14.status() : null; },
+    equipOne(id, grade, lvl){
+      const st = NH.Progress.state;
+      const w = NH.Progress.addWeapon(id, grade || 'NORMAL', true);
+      w.level = lvl || 1;
+      st.equipped = [w.uid, null, null, null, null, null];
+      NH.Hero.refreshWeapons(false);
+      return {
+        uid: w.uid, baseId: w.baseId, grade: w.grade, level: w.level,
+        elem: NH.FX14.elemOf(w), shape: NH.FX14.shapeOf(w), tier: NH.FX14.tierOf(w),
+        type: NH_DATA.WEAPON.typeOf(w).id
+      };
+    },
+    fxHit(id, grade, lvl, ang){
+      const st = NH.Progress.state;
+      const w = NH.Progress.addWeapon(id, grade || 'RARE', true);
+      w.level = lvl || 1;
+      NH.FX14.hit({ inst: w, x: NH.Hero.pos.x, z: NH.Hero.pos.z, gy: NH.Hero.pos.y, ang: ang == null ? NH.Hero.facing : ang });
+      return { elem: NH.FX14.elemOf(w), shape: NH.FX14.shapeOf(w), tier: NH.FX14.tierOf(w) };
+    }
   }
 };
 
