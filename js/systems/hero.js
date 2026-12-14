@@ -1039,7 +1039,7 @@ NH.Gather = {
       drop('stone', 1, 0.7);
       if (Math.random() < 0.35) drop('stone', 1, 0.55);
       /* 9-3차: 구역마다 다른 바위 재료 (유령 이끼·흑요석·만년빙·심연 결정) */
-      if (zm && zm.rock && zm.rock !== 'stone' && Math.random() < 0.55) drop(zm.rock, 1, 0.62);
+      if (zm && zm.rock && zm.rock !== 'stone' && Math.random() < 0.72) drop(zm.rock, 1, 0.62);
       else if (zm && zm.rock === 'stone' && Math.random() < 0.3) drop('stone', 1, 0.6);
       if (zm && zm.extra && Math.random() < 0.12) drop(zm.extra[Math.floor(Math.random() * zm.extra.length)], 1, 0.6);
       if (Math.random() < 0.14) drop('rusty_scrap', 1, 0.6);
@@ -1048,7 +1048,7 @@ NH.Gather = {
       if (Math.random() < 0.2) drop('stone', 1, 0.8);
       if (Math.random() < 0.12) drop('rusty_scrap', 1, 0.7);
       /* 9-3차: 구역 광맥 — 사파이어/루비 원석 · 영혼 파편 · 유황 */
-      if (zm && zm.ore && Math.random() < 0.45) drop(zm.ore, 1, 0.85);
+      if (zm && zm.ore && Math.random() < 0.6) drop(zm.ore, 1, 0.85);
       else if (Math.random() < 0.16){
         const gems = ['gem_ruby', 'gem_sapphire', 'gem_emerald'];
         drop(gems[Math.floor(Math.random() * gems.length)], 1, 0.8);
