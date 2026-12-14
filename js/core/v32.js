@@ -212,6 +212,10 @@ NH.V32.pawFloor = function(renderer, maskCanvas, onReady){
     for (let y = 0; y < N; y++){
       for (let x = 0; x < N; x++) g.drawImage(img, x * T, y * T, T + 1, T + 1);
     }
+    /* 살짝 밝게 — 기준 시안의 크림 테라코타 톤에 맞춤 */
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = 'rgba(255,248,235,.16)';
+    g.fillRect(0, 0, S, S);
     if (maskCanvas){
       g.globalCompositeOperation = 'destination-in';
       g.drawImage(maskCanvas, 0, 0, S, S);
