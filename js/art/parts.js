@@ -4,6 +4,49 @@
 window.NH = window.NH || {};
 
 NH.Parts = {
+  /* 9-5차: 지오메트리 공유 캐시 — 같은 형태는 한 번만 만들어 모든 개체가 재사용 */
+  geo(key, make){
+    this._geo = this._geo || {};
+    let g = this._geo[key];
+    if (!g){ g = this._geo[key] = make(); }
+    return g;
+  },
+  geoCount(){ return this._geo ? Object.keys(this._geo).length : 0; },
+  /* 캐시된 기본 도형 메쉬 (몬스터 전용 — 지오메트리를 공유한다) */
+  gSph(r, mat, seg){
+    const s = seg || 18;
+    const m = new THREE.Mesh(this.geo('sph' + r + '_' + s, () => new THREE.SphereGeometry(r, s, Math.max(6, s - 4))), mat);
+    m.castShadow = true; return m;
+  },
+  gCap(r, len, mat, seg){
+    const s = seg || 12;
+    const m = new THREE.Mesh(this.geo('cap' + r + '_' + len + '_' + s, () => new THREE.CapsuleGeometry(r, len, 4, s)), mat);
+    m.castShadow = true; return m;
+  },
+  gBox(w, h, d, mat){
+    const m = new THREE.Mesh(this.geo('box' + w + '_' + h + '_' + d, () => new THREE.BoxGeometry(w, h, d)), mat);
+    m.castShadow = true; return m;
+  },
+  gCone(r, h, mat, seg){
+    const s = seg || 10;
+    const m = new THREE.Mesh(this.geo('cone' + r + '_' + h + '_' + s, () => new THREE.ConeGeometry(r, h, s)), mat);
+    m.castShadow = true; return m;
+  },
+  gIco(r, mat, detail){
+    const d = detail || 0;
+    const m = new THREE.Mesh(this.geo('ico' + r + '_' + d, () => new THREE.IcosahedronGeometry(r, d)), mat);
+    m.castShadow = true; return m;
+  },
+  gCyl(rt, rb, h, mat, seg){
+    const s = seg || 12;
+    const m = new THREE.Mesh(this.geo('cyl' + rt + '_' + rb + '_' + h + '_' + s, () => new THREE.CylinderGeometry(rt, rb, h, s)), mat);
+    m.castShadow = true; return m;
+  },
+  gTorus(r, tube, mat, seg){
+    const s = seg || 20;
+    return new THREE.Mesh(this.geo('tor' + r + '_' + tube + '_' + s, () => new THREE.TorusGeometry(r, tube, 8, s)), mat);
+  },
+
   /* 툰 셰이딩 그라디언트 (3~4단) */
   gradientMap(){
     if (this._grad) return this._grad;

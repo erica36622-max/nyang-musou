@@ -10,12 +10,15 @@ NH.Enemy = class {
     if (a && typeof a === 'object') opts = a;
     else { opts.isBoss = !!a; opts.isElite = !!b; }
     this.def = def; this.zone = zone; this.isBoss = !!opts.isBoss; this.isElite = !!opts.isElite && !opts.isBoss;
+    /* 9-5차: 시그니처 상위 개체(전조 장판 사용) · 개체 레벨 */
+    this.isSig = !this.isBoss && (!!opts.isSig || !!def.signature);
+    this.lv = Math.max(1, opts.lv || def.lv || (NH_DATA.ZONES[zone - 1] ? NH_DATA.ZONES[zone - 1].lv[0] : 1));
     this.camp = opts.camp || null;
     this.pos = new THREE.Vector3(x, 0, z);
     this.home = this.pos.clone();
     const BODY = NH_DATA.BODY || { monster: 1.62, monRadius: 1.34 };
     /* 9-4차: 주인공 2.5배 체급에 맞춰 몬스터 몸집·충돌 반경을 함께 키운다 */
-    this.radius = def.radius * (this.isElite ? 1.25 : 1) * BODY.monRadius;
+    this.radius = def.radius * (this.isElite ? 1.25 : 1) * (this.isSig ? 1.15 : 1) * BODY.monRadius;
     const scale = NH_DATA.CURVE.enemyScale(NH.Progress.state.level);
     const eliteHp = this.isElite ? 2.3 : 1;
     this.maxHp = Math.round(def.hp * scale * eliteHp * (opts.hpMul || 1));
@@ -41,37 +44,35 @@ NH.Enemy = class {
     this.pattern = def.pattern || 'circle';
     this.patternIdx = 0;
     this.enraged = false;
-    /* 크기 차별화: 일반 1.0 · 엘리트 1.46 · 보스 1.5 (모델 자체가 큼) — 9-4차 주인공 대비 1.62배 동기화 */
-    const sizeMul = this.isBoss ? BODY.boss : (this.isElite ? BODY.elite : 1);
+    /* 크기 차별화: 일반 1.0 · 엘리트 1.46 · 시그니처 1.45 · 보스 1.5 (모델 자체가 큼) — 9-4차 주인공 대비 1.62배 동기화 */
+    const sizeMul = this.isBoss ? BODY.boss : (this.isSig ? 1.2 : (this.isElite ? BODY.elite : 1));
     this.sizeMul = sizeMul;
     this.bodyScale = (def.scale || 1) * sizeMul * BODY.monster;
-    const built = NH.Monsters.build(def.kind, def.color, this.bodyScale, { elite: this.isElite, boss: this.isBoss });
+    const built = NH.Monsters.build(def.kind, def.color, this.bodyScale, { elite: this.isElite, boss: this.isBoss, sig: this.isSig, lv: this.lv });
     this.model = built;
     this.group = built.group;
     this.mats = built.mats;
     this.group.position.copy(this.pos);
     this.group.rotation.y = this.facing;
-    /* 블롭 그림자 */
-    const sh = new THREE.Mesh(
-      new THREE.CircleGeometry(this.radius * 1.25, 16),
-      new THREE.MeshBasicMaterial({ color: 0x0a1420, transparent: true, opacity: 0.26, depthWrite: false })
-    );
+    /* 블롭 그림자 (9-5차: 지오메트리·재질 공유 — 스폰/해제 반복에도 GPU 자원이 쌓이지 않게) */
+    const shGeo = NH.Parts.geo('eshadow' + this.radius.toFixed(2), () => new THREE.CircleGeometry(this.radius * 1.25, 16));
+    const sh = new THREE.Mesh(shGeo, NH.Enemies.sharedMat('shadow', 0x0a1420, { transparent: true, opacity: 0.26, depthWrite: false }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02;
     this.group.add(sh);
-    /* 엘리트·보스 발밑 링 */
+    /* 엘리트·시그니처·보스 발밑 링 */
     if (isBossLike(this)){
-      const ringCol = this.isBoss ? '#ff2f4e' : '#b088ff';
+      const ringCol = this.isBoss ? '#ff2f4e' : (this.isSig ? '#FFD166' : '#b088ff');
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(this.radius * 1.15, this.radius * 1.5, 36),
-        new THREE.MeshBasicMaterial({ color: ringCol, transparent: true, opacity: this.isBoss ? 0.65 : 0.5, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+        NH.Parts.geo('ering' + this.radius.toFixed(2), () => new THREE.RingGeometry(this.radius * 1.15, this.radius * 1.5, 36)),
+        NH.Enemies.sharedMat('ring' + ringCol, ringCol, { transparent: true, opacity: this.isBoss ? 0.65 : 0.5, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
       );
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06;
       this.group.add(ring);
       this.auraRing = ring;
       if (this.isBoss){
         const ring2 = new THREE.Mesh(
-          new THREE.RingGeometry(this.radius * 1.7, this.radius * 1.95, 40),
-          new THREE.MeshBasicMaterial({ color: '#ff7a5c', transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+          NH.Parts.geo('ering2' + this.radius.toFixed(2), () => new THREE.RingGeometry(this.radius * 1.7, this.radius * 1.95, 40)),
+          NH.Enemies.sharedMat('ring2', '#ff7a5c', { transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
         );
         ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.05;
         this.group.add(ring2);
@@ -94,8 +95,25 @@ NH.Enemy = class {
     /* 머리 위 HP바 앵커 높이 */
     const bbox = new THREE.Box3().setFromObject(this.group);
     this.topY = Math.max(1.2, bbox.max.y);
+    /* 시그니처 상위 개체: 머리 위에서 도는 금빛 표식 (topY 확정 후 배치) */
+    if (this.isSig){
+      const inv = 1 / (this.group.scale.x || 1);
+      const mark = new THREE.Group();
+      mark.position.y = (this.topY + 0.5) * inv;
+      mark.scale.setScalar(inv);
+      for (let i = 0; i < 2; i++){
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.26 - i * 0.07, 0.024, 6, 18),
+          new THREE.MeshBasicMaterial({ color: i ? '#FFF1B8' : '#FFD166', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        ring.rotation.x = Math.PI / 2 + i * 0.5;
+        mark.add(ring);
+      }
+      this.group.add(mark);
+      this.sigMark = mark;
+    }
     NH.World.scene.add(this.group);
-    function isBossLike(e){ return e.isBoss || e.isElite; }
+    function isBossLike(e){ return e.isBoss || e.isElite || e.isSig; }
   }
 
   knock(dir, force){
@@ -152,7 +170,7 @@ NH.Enemy = class {
     const speedMul = (this.slowT > 0 ? 0.5 : 1) * (this.enraged ? 1.25 : 1);
     let moving = false;
     const BODYR = NH_DATA.BODY || { monReach: 1.45 };
-    const reach = this.isBoss ? 4.2 * 1.28 : (this.def.reach || 1.6) * BODYR.monReach;
+    const reach = this.isBoss ? 4.2 * 1.28 : (this.def.reach || 1.6) * BODYR.monReach * (this.isSig ? 1.4 : 1);
 
     /* 무리 리쉬 거리: 거점에서 9m 이상 벌어지면 즉시 복귀 */
     const leash = this.camp ? this.camp.def : null;
@@ -245,9 +263,11 @@ NH.Enemy = class {
           this.facing = Math.atan2(toHero.x, toHero.z);
         } else {
           this.state = 'windup';
-          this.windupT = this.isBoss ? 1.0 : 0.42;
+          this.windupT = this.isBoss ? 1.0 : (this.isSig ? 1.2 : 0.42);
+          this.windupMax = this.windupT;
           this.timer = 0;
           if (this.isBoss) this.beginBossTelegraph();
+          else if (this.isSig) this.beginSigTelegraph();
         }
       }
     } else if (this.state === 'windup'){
@@ -270,19 +290,23 @@ NH.Enemy = class {
       if (this.timer <= 0) this.state = 'chase';
     }
 
-    /* 분리력 (겹침 방지) */
+    /* 분리력 (겹침 방지) — 부드러운 상호 밀어내기 (작은 개체가 더 많이 밀린다) */
     for (const o of NH.Enemies.list){
       if (o === this || !o.alive) continue;
-      const dx = this.pos.x - o.pos.x, dz = this.pos.z - o.pos.z;
+      let dx = this.pos.x - o.pos.x, dz = this.pos.z - o.pos.z;
       const d2 = dx * dx + dz * dz;
-      const rr = (this.radius + o.radius) * 0.92;
-      if (d2 < rr * rr && d2 > 0.0001){
-        const d = Math.sqrt(d2);
-        const push = (rr - d) * 0.5;
-        this.pos.x += (dx / d) * push;
-        this.pos.z += (dz / d) * push;
-        if (o.isBoss){ this.pos.x += (dx / d) * push; this.pos.z += (dz / d) * push; }
+      const minD = (this.radius + o.radius) * 0.94;
+      if (d2 >= minD * minD) continue;
+      let d = Math.sqrt(d2);
+      if (d < 0.0001){
+        const ra = Math.random() * Math.PI * 2;
+        dx = Math.cos(ra); dz = Math.sin(ra); d = 1;
       }
+      const overlap = (minD - d) * 0.5;
+      const wO = (o.radius * o.radius) / (this.radius * this.radius + o.radius * o.radius + 0.0001);
+      const heavy = (o.isBoss || o.isSig) ? 0.22 : 1;
+      this.pos.x += (dx / d) * overlap * (0.5 + wO) * heavy;
+      this.pos.z += (dz / d) * overlap * (0.5 + wO) * heavy;
     }
     /* 장애물 회피 (3방향 스티어링) */
     if (NH.World.blockedAt(this.pos.x, this.pos.z, this.radius * 0.9)){
@@ -315,9 +339,10 @@ NH.Enemy = class {
     this.group.position.set(this.pos.x, gy, this.pos.z);
     this.group.rotation.y = NH.Util.rotateTowards(this.group.rotation.y, this.facing, 8 * dt);
     this.model.update(dt, {
-      t: elapsed, moving, windup: this.state === 'windup' ? 1 - this.windupT / (this.isBoss ? 1.0 : 0.42) : 0,
+      t: elapsed, moving, windup: this.state === 'windup' ? 1 - this.windupT / (this.windupMax || 0.42) : 0,
       attackAnim: this.attackAnim
     });
+    if (this.sigMark) this.sigMark.rotation.y += dt * 1.6;
     /* 발밑 링 펄스 */
     if (this.auraRing){
       const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.2 + this.facing);
@@ -382,27 +407,59 @@ NH.Enemy = class {
     NH.Audio.bossRoar();
   }
 
+  /* 9-5차: 시그니처 상위 개체 전조 장판 — 0%→100% 충전 예고 후 발동 */
+  beginSigTelegraph(){
+    const hero = NH.Hero;
+    const pat = this.def.pattern || 'circle';
+    const useCone = pat === 'cone' || (pat === 'mix' && this.patternIdx % 2 === 1);
+    const dur = this.windupT || 1.2;
+    const zoneCol = (NH_DATA.ZONES[this.zone - 1] || {}).gateColor || '#FFE066';
+    if (useCone){
+      const ang = Math.atan2(hero.pos.x - this.pos.x, hero.pos.z - this.pos.z);
+      const radius = 7.2;
+      this.pendingCone = { ang, radius, half: 0.52 };
+      this.tg = NH.FX.telegraph(new THREE.Vector3(this.pos.x, this.pos.y || NH.World.getGroundHeight(this.pos.x, this.pos.z), this.pos.z), radius, dur,
+        { charge: true, arc: 1.04, rot: -ang, color: '#FF3B5C', edge: zoneCol });
+    } else {
+      const px = hero.pos.x, pz = hero.pos.z;
+      const radius = 4.6;
+      this.pendingCircle = { x: px, z: pz, radius };
+      this.tg = NH.FX.telegraph(new THREE.Vector3(px, NH.World.getGroundHeight(px, pz), pz), radius, dur,
+        { charge: true, color: '#FF3B5C', edge: zoneCol });
+    }
+    NH.Audio.bossRoar();
+  }
+
+  /* 레벨 차이로 인해 이 몬스터에게 받는 피해 배율 */
+  takenMul(){
+    const st = NH.Progress && NH.Progress.state;
+    if (!st || this.isBoss) return 1;
+    return NH_DATA.balance(st.level, this.lv).taken;
+  }
+
   doAttack(dist){
     const hero = NH.Hero;
-    if (this.isBoss){
+    if (this.isBoss || this.isSig){
+      const zoneCol = (NH_DATA.ZONES[this.zone - 1] || {}).gateColor || '#FF7D9E';
       if (this.pendingCone){
         const { ang, radius, half } = this.pendingCone;
         const d = Math.hypot(hero.pos.x - this.pos.x, hero.pos.z - this.pos.z);
         const a = Math.atan2(hero.pos.x - this.pos.x, hero.pos.z - this.pos.z);
         if (d < radius && Math.abs(NH.Util.angleDiff(ang, a)) < half){
-          hero.hit(this.dmg, this.pos.clone());
+          hero.hit(this.dmg * this.takenMul(), this.pos.clone());
         }
         for (let i = 0; i < 14; i++){
           const t = i / 14;
           const px = this.pos.x + Math.sin(ang) * radius * t, pz = this.pos.z + Math.cos(ang) * radius * t;
-          NH.FX.spawnSparks(new THREE.Vector3(px, 0.6, pz), '#ff7d9e', 3, { speed: 1.5, up: 1.2, life: 0.4 });
+          NH.FX.spawnSparks(new THREE.Vector3(px, 0.6, pz), zoneCol, 3, { speed: 1.5, up: 1.2, life: 0.4 });
         }
         this.pendingCone = null;
       } else if (this.pendingCircle){
         const { x, z, radius } = this.pendingCircle;
-        if (Math.hypot(hero.pos.x - x, hero.pos.z - z) < radius) hero.hit(this.dmg * 1.2, this.pos.clone());
+        if (Math.hypot(hero.pos.x - x, hero.pos.z - z) < radius) hero.hit(this.dmg * (this.isBoss ? 1.2 : 1.0) * this.takenMul(), this.pos.clone());
         NH.FX.ring(new THREE.Vector3(x, 0.1, z), '#ff3b5c', { to: radius, life: 0.4, from: 0.2 });
-        NH.FX.spawnSparks(new THREE.Vector3(x, 0.5, z), '#ff7d9e', 22, { speed: 6, up: 5, life: 0.6 });
+        NH.FX.ring(new THREE.Vector3(x, 0.12, z), zoneCol, { to: radius * 0.8, life: 0.3, from: 0.15 });
+        NH.FX.spawnSparks(new THREE.Vector3(x, 0.5, z), zoneCol, 22, { speed: 6, up: 5, life: 0.6 });
         this.pendingCircle = null;
         NH.World.shake(0.18);
       }
@@ -432,14 +489,26 @@ NH.Enemy = class {
   damage(dmg, opts){
     if (!this.alive) return;
     opts = opts || {};
-    this.hp -= dmg;
+    /* 9-5차: 레벨 차이 보정 — 내 레벨보다 높은 몬스터는 피해가 깎인다 */
+    let dealt = dmg;
+    const st = NH.Progress && NH.Progress.state;
+    if (st && !this.isBoss){
+      const bal = NH_DATA.balance(st.level, this.lv);
+      dealt = dmg * bal.dmg;
+      if (bal.dmg < 0.86 && !this._resistShown){
+        this._resistShown = true;
+        NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, this.topY + 0.9, 0)),
+          'Lv차이 · 피해 -' + Math.round((1 - bal.dmg) * 100) + '%', 'dmg', { color: '#9AA2C8', life: 1.0, size: 12 });
+      }
+    }
+    this.hp -= dealt;
     NH.Parts.flash(this.mats, 0xffffff, 1.3);
     this.flashT = 0.08;
     if (opts.knock){
       const dir = new THREE.Vector3(this.pos.x - NH.Hero.pos.x, 0, this.pos.z - NH.Hero.pos.z).normalize();
       this.knock(dir, opts.knock);
     }
-    const txt = NH.Util.fmt(Math.round(dmg));
+    const txt = NH.Util.fmt(Math.round(dealt));
     NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, this.topY + 0.35, 0)),
       (opts.label ? opts.label + ' ' : '') + txt, opts.crit ? 'crit' : 'dmg', { scale: opts.crit ? 1.25 : 1 });
     if (opts.crit) NH.Audio.crit(); else NH.Audio.hit();
@@ -465,11 +534,12 @@ NH.Enemy = class {
         else if (Math.random() < 0.03){ NH.Gear.grant(zone, { silent: false }); }
       }
     } catch (e){}
-    /* 전리품 — 몬스터 종류별 1:1 드롭 출처 (6-2차) */
+    /* 전리품 — 9-5차: 구역 테마 재료 1:1 드롭 + 종류별 부산물 */
     const kd = this.def.kind || '';
     const gemSet = ['gem_ruby', 'gem_sapphire', 'gem_emerald'];
     const randGem = () => gemSet[Math.floor(Math.random() * gemSet.length)];
     const drop = (t, v) => NH.Loot._add(t, this.pos.clone(), v == null ? undefined : v);
+    const mats = this.def.mats || [];
     if (this.isBoss){
       drop('crown_jelly_core', 3);
       drop('ancient_gold_pile', 5);
@@ -480,66 +550,46 @@ NH.Enemy = class {
       drop('gold', 30);
       drop('xp_gem', 12);
       drop('rune_tablet');
-    } else if (this.isElite){
-      if (kd === 'spore' || kd === 'bossMushroom'){
-        drop('spore_cap'); drop('spore_cap'); drop('spore_cap');
-        drop('spore_jelly');
-        drop(randGem());
-        drop('gold', 18);
-        drop('gold', 14);
-      } else if (kd === 'goblin' || kd === 'goblin_thrower'){
-        drop(Math.random() < 0.55 ? 'iron_ingot' : 'rune_crystal');
-        drop('rusty_scrap'); drop('rusty_scrap');
-        drop('rough_leather');
-        drop('gold', 22);
-        drop('gold', 18);
-        drop('goblin_badge');
-      } else {
-        drop('soul_orb');
-        drop(randGem());
-        drop('gold', 16);
-      }
-    } else if (kd === 'spore' || kd === 'bossMushroom'){
-      drop('spore_cap');
-      if (Math.random() < 0.55) drop('spore_cap');
-      if (Math.random() < 0.3) drop('mushroom_spore');
-      drop('gold', 3);
-    } else if (kd === 'wraith'){
-      drop('soul_orb');
-      if (Math.random() < 0.35) drop('ghost_cloth');
-      if (Math.random() < 0.4) drop('gold', 6);
-    } else if (kd === 'goblin' || kd === 'goblin_thrower'){
-      drop('rusty_scrap');
-      if (Math.random() < 0.6) drop('rough_leather');
-      drop('gold', 3);
-    } else if (kd === 'slime' || kd === 'bossSlime'){
-      if (Math.random() < 0.35) drop('slime_core');
-      drop('jelly');
-      drop('gold', 3);
-    } else if (kd === 'boar' || kd === 'wolf' || kd === 'bogcat'){
-      drop('meat');
-      if (Math.random() < 0.5) drop('rough_leather');
-      drop('gold', 4);
-    } else if (kd === 'starcat'){
-      drop('soul_orb');
-      if (Math.random() < 0.3) drop('ghost_cloth');
-      drop('gold', 5);
     } else {
-      drop('gold', 3);
-      if (Math.random() < 0.5) drop('xp_gem');
-    }
-    /* 9-3차: 구역별 채집 재료도 몬스터가 떨어뜨린다 (유령 이끼·흑요석·서리 결정·심연 결정 등) */
-    const zid = NH.World.zoneAt(this.pos.x, this.pos.z);
-    const zmat = zid > 0 ? NH_DATA.ZONE_MATS[zid] : null;
-    if (zmat && !this.isBoss){
-      if (Math.random() < 0.22) drop(zmat.extra[Math.floor(Math.random() * zmat.extra.length)]);
-      if (zid >= 4 && Math.random() < 0.18) drop(zmat.rock);
-      if (zid >= 2 && Math.random() < 0.12) drop(zmat.ore);
+      /* 이 몬스터 = 그 구역 재료의 출처 (최소 1개 확정, 시그니처는 다량) */
+      if (mats.length){
+        drop(mats[0]);
+        if (Math.random() < (this.isSig ? 0.95 : 0.42)) drop(mats[1 + ((Math.random() * Math.max(1, mats.length - 1)) | 0)] || mats[0]);
+        if (this.isSig){ drop(mats[0]); drop(mats[mats.length - 1]); }
+      }
+      if (kd === 'slime' || kd === 'flame_slime' || kd === 'snow_slime' || kd === 'bossSlime'){
+        if (Math.random() < 0.35) drop('slime_core');
+        drop('jelly');
+      } else if (kd === 'wraith' || kd === 'mist_wisp' || kd === 'abyss_eye' || kd === 'void_mage'){
+        drop('soul_orb');
+        if (Math.random() < 0.32) drop('ghost_cloth');
+      } else if (kd === 'golem' || kd === 'bat' || kd === 'mole' || kd === 'crystal_guardian'){
+        drop('rusty_scrap');
+        if (Math.random() < 0.4) drop('stone');
+      } else if (kd === 'wolf' || kd === 'magma_lizard' || kd === 'lava_giant' || kd === 'boar' || kd === 'bogcat'){
+        drop('meat');
+        if (Math.random() < 0.5) drop('rough_leather');
+      } else if (kd === 'mushroom_boy' || kd === 'mushroom_king' || kd === 'spore'){
+        drop('spore_cap');
+        if (Math.random() < 0.3) drop('mushroom_spore');
+      } else if (kd === 'forest_goblin' || kd === 'goblin' || kd === 'goblin_thrower'){
+        drop('rusty_scrap');
+        if (Math.random() < 0.45) drop('goblin_badge');
+      } else if (kd === 'starcat'){
+        drop('soul_orb');
+        if (Math.random() < 0.3) drop('ghost_cloth');
+      } else if (kd === 'lantern_imp' || kd === 'ash_imp' || kd === 'lantern_knight'){
+        drop('soul_orb');
+        if (Math.random() < 0.3) drop('rusty_scrap');
+      } else {
+        if (Math.random() < 0.5) drop('xp_gem');
+      }
+      drop('gold', Math.max(2, Math.round((this.def.gold || 2) * 0.4)));
+      if (Math.random() < (this.isSig ? 0.9 : 0.22)) drop('xp_gem');
     }
     /* 정예: 보상 3배 + 장비 드롭 */
     if (this.isElite){
       NH.Progress.addGold(Math.round(this.def.gold * 3));
-      NH.Progress.addXp(Math.round(this.def.xp * 3));
       NH.UI.toast('💜 엘리트 ' + this.def.name + ' 처치! 보상 3배', 'gold');
       if (Math.random() < 0.75) NH.Loot._add('scroll_wpn', this.pos.clone());
       if (Math.random() < 0.4) NH.Loot._add('blueprint', this.pos.clone());
@@ -548,6 +598,8 @@ NH.Enemy = class {
     else NH.Enemies.onKilled(this);
     /* 9-4차: 보스·엘리트 처치 시 거대 보물상자 등장 */
     if (NH.Destruct && NH.Destruct.onKill) NH.Destruct.onKill(this);
+    /* 9-5차: 회수한 재질·지오메트리를 풀로 돌려준다 */
+    if (NH.Monsters && NH.Monsters.release) NH.Monsters.release(this.mats);
   }
 };
 
@@ -559,6 +611,13 @@ NH.Enemies = {
   spawnTimer: 1.2,
   MAX: 46,
   lastZone: 1,
+  /* 9-5차: 몬스터가 공유하는 기본 재질 (그림자·발밑 링) — 개체 해제와 무관하게 1개만 유지 */
+  _sharedMats: {},
+  sharedMat(key, color, opts){
+    const k = key + '|' + (typeof color === 'number' ? color.toString(16) : color);
+    if (!this._sharedMats[k]) this._sharedMats[k] = new THREE.MeshBasicMaterial(Object.assign({ color: new THREE.Color(color) }, opts || {}));
+    return this._sharedMats[k];
+  },
 
   spawnTimerInit(){ this.spawnTimer = 1.0; },
 
@@ -600,7 +659,8 @@ NH.Enemies = {
           z += (z >= d.z ? 1 : -1) * 1.6;
         }
         const e = new NH.Enemy(def, camp.zone, x, z, {
-          isElite: !!m.elite, hpMul: m.hp, dmgMul: m.dmg, camp
+          isElite: !!m.elite, isSig: !!m.sig || !!def.signature, lv: d.lv || def.lv,
+          hpMul: m.hp, dmgMul: m.dmg, camp
         });
         this.list.push(e);
         members.push(e);
@@ -625,6 +685,20 @@ NH.Enemies = {
     for (const camp of this.camps){
       const d = camp.def;
       if (!NH.World.unlockedZone(camp.zone)) continue;
+      /* 9-5차: 멀리 떨어진 무리는 정리 — 원격 구역 몬스터가 쌓여 프레임·GPU를 잡아먹지 않게 */
+      const campDist = Math.hypot(hero.pos.x - d.x, hero.pos.z - d.z);
+      if (campDist > 62 && camp.members.length){
+        for (const m of camp.members){
+          if (m && m.alive){
+            m.alive = false;
+            NH.World.scene.remove(m.group);
+            if (NH.Monsters && NH.Monsters.release) NH.Monsters.release(m.mats);
+          }
+        }
+        camp.members = [];
+        camp.state = 'idle';
+        continue;
+      }
       const alive = camp.members.filter(e => e.alive).length;
       if (alive > 0){ camp.state = 'active'; continue; }
       if (camp.state === 'active'){
@@ -703,7 +777,7 @@ NH.Enemies = {
     let bz = zi ? zi.boss.z : hero.pos.z - 8;
     /* 제단 쪽에서 영웅을 바라보며 등장 */
     const ang = Math.atan2(hero.pos.x - bx, hero.pos.z - bz);
-    const b = new NH.Enemy(def, zone, bx + Math.sin(ang) * 3.2, bz + Math.cos(ang) * 3.2, { isBoss: true });
+    const b = new NH.Enemy(def, zone, bx + Math.sin(ang) * 3.2, bz + Math.cos(ang) * 3.2, { isBoss: true, lv: def.lv });
     b.aggro = true;
     this.boss = b;
     this.list.push(b);
@@ -718,9 +792,19 @@ NH.Enemies = {
     const st = NH.Progress.state;
     st.counters.kill++;
     st.counters.zoneKill = (st.counters.zoneKill || 0) + 1;
+    /* 9-5차: 개체 레벨 기준 점증 XP — 레벨 차이·시그니처/정예 배율 반영 */
+    const bal = NH_DATA.balance(st.level, e.lv);
+    const tier = e.isSig ? 5 : (e.isElite ? 3 : 1);
+    const xp = Math.round(NH_DATA.CURVE.killXp(e.lv, e.def.xpTier || 1) * bal.xp * tier);
+    NH.Progress.addXp(xp);
+    if (e.isSig){
+      NH.Progress.addGold(Math.round((e.def.gold || 10) * bal.gold), true);
+      NH.UI.toast('✦ 시그니처 ' + e.def.name + ' (Lv.' + e.lv + ') 처치! EXP +' + NH.Util.fmt(xp), 'gold');
+      NH.FX.ring(e.pos.clone(), '#FFD166', { to: 7, life: 0.8, from: 0.4 });
+    }
     NH.Progress.questEvent('kill', 1);
     NH.Progress.dailyEvent('kill', 1);
-    NH.Hero.addUltCharge(e.isElite ? 8 : 5);
+    NH.Hero.addUltCharge(e.isSig ? 12 : (e.isElite ? 8 : 5));
     NH.UI.updateQuest();
   },
 
@@ -734,6 +818,11 @@ NH.Enemies = {
     NH.Hero.addUltCharge(25);
     NH.Progress.addGems(boss.def.gems);
     NH.Progress.addGold(boss.def.gold);
+    /* 9-5차: 보스 XP도 점증 곡선·레벨 차이를 따른다 */
+    try {
+      const bal = NH_DATA.balance(st.level, boss.lv || 1);
+      NH.Progress.addXp(Math.round(NH_DATA.CURVE.killXp(boss.lv || 1) * 14 * bal.xp));
+    } catch (e) {}
     try { if (NH.Gear) NH.Gear.grant(zone, { slot: 'helmet' }); } catch (e) {}
     st.bossReadyAt[zone] = NH.Game.elapsed + boss.def.respawn;
     const nextZone = zone + 1;

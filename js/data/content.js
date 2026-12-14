@@ -26,12 +26,64 @@ NH_DATA.BODY = {
 
 /* ---------------- 성장 곡선 ---------------- */
 NH_DATA.CURVE = {
-  /* RequiredXP = floor(100 * 1.18^(Lv-1)) */
-  xpReq(lv){ return Math.floor(100 * Math.pow(1.18, Math.max(0, lv - 1))); },
+  /* 9-5차: 레벨업 필요 경험치 점증 곡선
+   *   RequiredXP = baseExp * growthRate^(Lv-1) + linearStep * (Lv-1)
+   *   · 저레벨(1~10)은 지수항이 작아 경쾌하게, 고레벨(30~50+)은 지수+선형이 함께 커져
+   *     한 레벨의 무게가 확실히 늘어난다. 기존 세이브(level/xp)는 그대로 이어진다. */
+  XP_BASE: 100, XP_GROWTH: 1.14, XP_LINEAR: 60,
+  xpReq(lv){
+    const L = Math.max(0, (lv | 0) - 1);
+    return Math.floor(this.XP_BASE * Math.pow(this.XP_GROWTH, L) + this.XP_LINEAR * L);
+  },
+  /* 몬스터 1마리 처치 기본 XP — 같은 레벨 기준 약 15마리로 1레벨 */
+  killXp(lv, mult){ return Math.max(1, Math.round(this.xpReq(lv) / 15 * (mult == null ? 1 : mult))); },
   /* UpgradeCost = floor(base * 1.15^(Lv-1)) */
   statCost(base, lv){ return Math.floor(base * Math.pow(1.15, Math.max(0, lv - 1))); },
   enemyScale(lv){ return 1 + 0.22 * (Math.max(1, lv) - 1); },
   zoneScale: { 1: 1.0, 2: 3.1, 3: 6.4, 4: 11.5, 5: 19.0, 6: 30.0 }
+};
+
+/* ============================================================
+ * 9-5차: 몬스터 레벨 vs 플레이어 레벨 밸런스
+ *  - 적정(±2): 가장 효율 좋은 파밍 구간 (XP·골드 +12%)
+ *  - 높은 구역(+3~): 내 피해 감소 / 받는 피해 증가 → 진입 주의
+ *  - 낮은 구역(-3~): XP·골드 감소 → 위 구역으로 갈 이유를 만든다
+ * ============================================================ */
+NH_DATA.BALANCE = {
+  okBand: 2, warnDiff: 3, dangerDiff: 6,
+  hiDmgPerLv: 0.06, hiMinDmg: 0.25,
+  takenPerLv: 0.05, takenMax: 1.9,
+  lowXpPerLv: 0.14, lowXpMin: 0.35,
+  lowGoldPerLv: 0.10, lowGoldMin: 0.40,
+  okBonus: 0.12
+};
+NH_DATA.balance = function(playerLv, monLv){
+  const B = NH_DATA.BALANCE;
+  const pl = Math.max(1, playerLv | 0), ml = Math.max(1, monLv | 0);
+  const diff = ml - pl;                     /* +면 몬스터가 높다 */
+  let dmg = 1, taken = 1, xp = 1, gold = 1, state = 'ok';
+  if (diff > B.okBand){
+    const over = diff - B.okBand;
+    dmg = Math.max(B.hiMinDmg, 1 - B.hiDmgPerLv * over);
+    taken = Math.min(B.takenMax, 1 + B.takenPerLv * over);
+    state = diff >= B.dangerDiff ? 'danger' : 'warn';
+  } else if (diff < -B.okBand){
+    const under = -diff - B.okBand;
+    xp = Math.max(B.lowXpMin, 1 - B.lowXpPerLv * under);
+    gold = Math.max(B.lowGoldMin, 1 - B.lowGoldPerLv * under);
+    state = 'easy';
+  } else {
+    xp = 1 + B.okBonus;
+    gold = 1 + B.okBonus * 0.5;
+    state = 'ok';
+  }
+  return { diff, dmg, taken, xp, gold, state };
+};
+NH_DATA.balanceColor = function(state){
+  return state === 'danger' ? '#FF3B5C' : state === 'warn' ? '#FFA24C' : state === 'easy' ? '#7FD8C0' : '#FFE066';
+};
+NH_DATA.balanceLabel = function(state){
+  return state === 'danger' ? '위험' : state === 'warn' ? '주의' : state === 'easy' ? '쉬움' : '적정';
 };
 
 /* ---------------- 능력치 ---------------- */

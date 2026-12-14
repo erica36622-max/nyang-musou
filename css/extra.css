@@ -624,3 +624,69 @@ body.title-mode #atkBtn{opacity:0;pointer-events:none;transition:opacity .3s}
 .wm-chip{display:inline-flex;align-items:center;gap:3px;font-family:Jua,sans-serif;font-size:9.5px;color:#E8EEFF;
   background:rgba(9,13,22,.55);border:1.5px solid rgba(255,255,255,.14);border-radius:999px;padding:1px 6px 1px 3px}
 .wm-chip i{width:9px;height:9px;border-radius:3px;border:1.5px solid #090d16;display:block}
+
+/* ============================================================
+ * 9-5차: 몬스터 Lv 이름표 · 구역 적정 레벨 안내
+ * ============================================================ */
+.hpb{width:52px}
+.hpb .nm{display:block;font-size:8.5px;letter-spacing:.2px;padding:1px 5px}
+.hpb.st-easy .nm{color:#9EF7DA}
+.hpb.st-ok .nm{color:#FFE9A8}
+.hpb.st-warn .nm{color:#FFB060}
+.hpb.st-danger .nm{color:#FF6B84}
+.hpb.st-easy>i{background:linear-gradient(180deg,#8EF0C8,#199C7A)}
+.hpb.st-ok>i{background:linear-gradient(180deg,#FFD9A0,#D9691F)}
+.hpb.st-warn>i{background:linear-gradient(180deg,#FFB060,#D9531F)}
+.hpb.st-danger>i{background:linear-gradient(180deg,#FF8095,#C81E3C)}
+.hpb.sig{width:66px;height:8px;border-color:#FFD166;box-shadow:0 0 12px rgba(255,209,102,.55)}
+.hpb.sig>i{background:linear-gradient(180deg,#FFEFC0,#E0A32A)}
+.hpb.sig .nm{color:#FFE9A8;font-size:9.5px;border-color:rgba(255,209,102,.55)}
+.hpb.elite.sig{width:66px}
+
+/* 구역 칩 옆 경고 칩 */
+.chip.lv-warn{display:inline-flex;align-items:center;gap:3px;padding:4px 9px;border-radius:999px;
+  background:linear-gradient(180deg,#FF9A6B,#E0492B);color:#fff;font-size:10px;font-weight:900;
+  border:2px solid #090d16;box-shadow:0 3px 0 #090d16;white-space:nowrap;
+  animation:lvWarnPulse 1.5s ease-in-out infinite}
+.chip.lv-warn.hidden{display:none}
+@keyframes lvWarnPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+
+/* 구역 진입 안내 배너 */
+.zone-banner{position:absolute;left:50%;top:calc(var(--safe-t) + 92px);z-index:26;pointer-events:none;
+  transform:translate(-50%,-10px);opacity:0;transition:opacity .24s ease,transform .24s ease;
+  min-width:230px;max-width:calc(100% - 26px);padding:9px 16px 10px;border-radius:16px;text-align:center;
+  background:linear-gradient(180deg,rgba(48,38,72,.96),rgba(20,15,34,.96));
+  border:2px solid #090d16;box-shadow:0 6px 0 #090d16, inset 0 2px 0 rgba(255,255,255,.14);
+  font-family:var(--game-font);color:#fff}
+.zone-banner.hidden{display:none}
+.zone-banner.show{opacity:1;transform:translate(-50%,0)}
+.zone-banner .zb-top{display:flex;align-items:baseline;justify-content:center;gap:7px;line-height:1.15}
+.zone-banner .zb-top b{font-size:13px;color:#FFE066;text-shadow:0 2px 0 #090d16}
+.zone-banner .zb-top span{font-size:12.5px;color:#fff;text-shadow:0 2px 0 #090d16}
+.zone-banner .zb-band{margin-top:3px;font-family:var(--num-font);font-size:11px;font-weight:700;color:#8FE3FF;letter-spacing:.4px}
+.zone-banner .zb-tag{margin-top:4px;font-size:10.5px;font-weight:800;color:#E7E3F5}
+.zone-banner.ok{border-color:#FFD166;box-shadow:0 6px 0 #090d16, 0 0 16px rgba(255,209,102,.4)}
+.zone-banner.warn{border-color:#FFA24C;box-shadow:0 6px 0 #090d16, 0 0 16px rgba(255,162,76,.45)}
+.zone-banner.danger{border-color:#FF4D6D;box-shadow:0 6px 0 #090d16, 0 0 18px rgba(255,77,109,.5)}
+.zone-banner.danger .zb-tag{color:#FFB3C0}
+.zone-banner.easy{border-color:#5EEAD4}
+.zone-banner.easy .zb-tag{color:#B6F5EA}
+.zone-banner.safe{border-color:#86EFAC}
+
+/* 9-5차: 우측 하단 전투 버튼(공격·대시·궁극기) 슬림 + 반투명 — 시야 가림 완화 */
+.atk-btn{width:82px;height:82px;opacity:.82}
+.atk-btn .btn-svg{width:41px;height:41px}
+.atk-btn .atk-label{font-size:10px;bottom:10px}
+.dash-btn{width:61px;height:61px;opacity:.82}
+.dash-btn .dash-ico{font-size:21px}
+.dash-btn .dash-label{font-size:8px;bottom:7px}
+.ult-btn{width:56px;height:56px;opacity:.82}
+.ult-btn .btn-svg{width:21px;height:21px}
+.ult-btn .ult-label{font-size:7.5px;bottom:6px}
+.atk-btn:active,.dash-btn:active,.ult-btn:active{opacity:.95}
+@media (max-height:720px){
+  .atk-btn{width:74px;height:74px}
+  .atk-btn .btn-svg{width:36px;height:36px}
+  .dash-btn{width:55px;height:55px}
+  .ult-btn{width:50px;height:50px}
+}

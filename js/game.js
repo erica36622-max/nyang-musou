@@ -101,6 +101,8 @@ NH.Game = {
     /* 보스 준비 상태 갱신 */
     NH.UI.updateAll();
     NH.Progress.save();
+    /* 9-5차: 현재 구역 적정 레벨 안내 */
+    try { NH.UI.showZoneBanner(NH.World.zoneAt(NH.Hero.pos.x, NH.Hero.pos.z)); } catch (e) {}
   },
 
   /* ---------- 8차: [모험 시작] / [새로 시작] ---------- */

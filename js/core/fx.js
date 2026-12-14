@@ -198,10 +198,46 @@ NH.FX = {
     const edge = new THREE.Mesh(edgeGeo, edgeMat);
     edge.rotation.x = -Math.PI / 2; edge.rotation.z = opts.rot || 0;
     group.add(fill); group.add(edge);
-    group.position.copy(pos); group.position.y = 0.05;
+    group.position.copy(pos); group.position.y = (pos.y || 0) + 0.85;
     group.scale.setScalar(radius * 0.35);
     this.scene.add(group);
-    const t = { group, fill, edge, fillMat, edgeMat, radius, dur: duration, life: duration, pulse: 0, scaleFrom: 0.35 };
+    const t = { group, fill, edge, fillMat, edgeMat, radius, dur: duration, life: duration, pulse: 0, scaleFrom: 0.35, charge: !!opts.charge, edgeCol: opts.edge || null };
+    if (opts.charge){
+      /* 9-5차: 0→100% 충전 장판 — 테두리는 즉시 전체 크기, 내부가 차오른다 */
+      group.scale.setScalar(radius);
+      fill.scale.setScalar(0.04);
+      t.fillMat.opacity = 0.2;
+      const ringGeo = new THREE.RingGeometry(0.94, 1.0, 48, 1, 0, arc);
+      const ringMat = new THREE.MeshBasicMaterial({ color: '#FF2470', transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false });
+      const thick = new THREE.Mesh(ringGeo, ringMat);
+      thick.rotation.x = -Math.PI / 2; thick.rotation.z = opts.rot || 0;
+      thick.position.y = 1.28;
+      group.add(thick);
+      t.thick = thick; t.thickMat = ringMat;
+      /* 스커트 위쪽 경계: 밝은 지면에서도 보이는 짙은 띠 */
+      const dkTopGeo = new THREE.RingGeometry(1.0, 1.05, 48, 1, 0, arc);
+      const dkTopMat = new THREE.MeshBasicMaterial({ color: '#1B1024', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false });
+      const dkTop = new THREE.Mesh(dkTopGeo, dkTopMat);
+      dkTop.rotation.x = -Math.PI / 2; dkTop.rotation.z = opts.rot || 0;
+      dkTop.position.y = 1.3;
+      group.add(dkTop);
+      t.darkTop = dkTop; t.darkTopMat = dkTopMat;
+      /* 경사진 지면·두꺼운 타일에서도 잘 보이게: 위로 솟는 위험 반경 스커트 */
+      const skirtGeo = NH.Parts.geo('tgSkirt' + Math.round(arc * 100), () => new THREE.CylinderGeometry(1, 1, 1.3, 40, 1, true, 0, arc));
+      const skirtMat = new THREE.MeshBasicMaterial({ color: opts.color || '#FF3B5C', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
+      const skirt = new THREE.Mesh(skirtGeo, skirtMat);
+      skirt.position.y = 0.65; skirt.rotation.y = -(opts.rot || 0);
+      group.add(skirt);
+      t.skirt = skirt; t.skirtMat = skirtMat;
+      /* 고대비 보조 테두리: 밝은 지면(설원)에서도 경계가 보이게 어두운 링 */
+      const dkGeo = new THREE.RingGeometry(0.90, 0.94, 48, 1, 0, arc);
+      const dkMat = new THREE.MeshBasicMaterial({ color: '#2B1020', transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false });
+      const dk = new THREE.Mesh(dkGeo, dkMat);
+      dk.rotation.x = -Math.PI / 2; dk.rotation.z = opts.rot || 0;
+      dk.position.y = 0.008;
+      group.add(dk);
+      t.darkRing = dk; t.darkMat = dkMat;
+    }
     this.telegraphs.push(t);
     return t;
   },
@@ -384,12 +420,34 @@ NH.FX = {
     for (let i = this.telegraphs.length - 1; i >= 0; i--){
       const t = this.telegraphs[i];
       t.life -= dt;
-      if (t.life <= 0){ this.scene.remove(t.group); t.fill.geometry.dispose(); t.edge.geometry.dispose(); t.fillMat.dispose(); t.edgeMat.dispose(); this.telegraphs.splice(i, 1); continue; }
+      if (t.life <= 0){
+        this.scene.remove(t.group);
+        t.fill.geometry.dispose(); t.edge.geometry.dispose(); t.fillMat.dispose(); t.edgeMat.dispose();
+        if (t.thick){ t.thick.geometry.dispose(); t.thickMat.dispose(); }
+        if (t.darkRing){ t.darkRing.geometry.dispose(); t.darkMat.dispose(); }
+        if (t.skirtMat){ t.skirtMat.dispose(); }
+        if (t.darkTopMat){ t.darkTop.geometry.dispose(); t.darkTopMat.dispose(); }
+        this.telegraphs.splice(i, 1); continue;
+      }
       const k = 1 - t.life / t.dur;
-      const sc = t.radius * (0.35 + 0.65 * Math.min(1, k * 1.15));
-      t.group.scale.setScalar(sc);
-      t.fillMat.opacity = 0.18 + 0.16 * Math.sin(this.time * 22);
-      t.edgeMat.opacity = 0.55 + 0.4 * Math.sin(this.time * 22);
+      if (t.charge){
+        /* 0% → 100% 충전: 내부 채움·테두리 점멸이 함께 빨라진다 */
+        const kk = Math.min(1, k / 0.92);
+        t.fill.scale.setScalar(Math.max(0.03, kk));
+        t.fillMat.opacity = 0.32 + 0.4 * kk;
+        t.edgeMat.opacity = 0.8 + 0.2 * Math.sin(this.time * (10 + kk * 34));
+        if (t.skirtMat) t.skirtMat.opacity = 0.22 + 0.3 * kk;
+        if (t.darkTopMat) t.darkTopMat.opacity = 0.55 + 0.35 * Math.abs(Math.sin(this.time * (8 + kk * 26)));
+        if (t.thick){
+          t.thickMat.opacity = 0.7 + 0.3 * Math.abs(Math.sin(this.time * (8 + kk * 26)));
+          t.thick.scale.setScalar(1 + Math.sin(this.time * 18) * 0.008 * (1 + kk * 2));
+        }
+      } else {
+        const sc = t.radius * (0.35 + 0.65 * Math.min(1, k * 1.15));
+        t.group.scale.setScalar(sc);
+        t.fillMat.opacity = 0.18 + 0.16 * Math.sin(this.time * 22);
+        t.edgeMat.opacity = 0.55 + 0.4 * Math.sin(this.time * 22);
+      }
     }
 
     /* floating DOM text */
@@ -415,7 +473,7 @@ NH.FX = {
   clearAll(){
     for (const s of this.slashes){ this.scene.remove(s.mesh); s.mesh.material.dispose(); }
     for (const r of this.rings){ this.scene.remove(r.mesh); r.mesh.geometry.dispose(); r.mesh.material.dispose(); }
-    for (const t of this.telegraphs){ this.scene.remove(t.group); t.fill.geometry.dispose(); t.edge.geometry.dispose(); t.fillMat.dispose(); t.edgeMat.dispose(); }
+    for (const t of this.telegraphs){ this.scene.remove(t.group); t.fill.geometry.dispose(); t.edge.geometry.dispose(); t.fillMat.dispose(); t.edgeMat.dispose(); if (t.thick){ t.thick.geometry.dispose(); t.thickMat.dispose(); } if (t.darkRing){ t.darkRing.geometry.dispose(); t.darkMat.dispose(); } if (t.darkTop){ t.darkTop.geometry.dispose(); t.darkTopMat.dispose(); } if (t.skirtMat) t.skirtMat.dispose(); }
     for (const b of this.beams){ this.scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); }
     this.slashes = []; this.rings = []; this.telegraphs = []; this.beams = [];
     this.sparkData = [];

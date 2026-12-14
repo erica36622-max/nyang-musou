@@ -120,6 +120,7 @@ NH.UI = {
       zone: $('zoneChip'), bag: $('bagChip'), bagText: $('bagText'), bagRing: $('bagRing'),
       quest: $('questPill'), questText: $('questText'), questNum: $('questNum'),
       bossBar: $('bossBar'), bossName: $('bossName'), bossFill: $('bossFill'),
+      zoneBanner: $('zoneBanner'), lvWarn: $('lvWarn'),
       bossTimer: $('bossTimer'), bossTimerText: $('bossTimerText'),
       sheet: $('sheet'), sheetBody: $('sheetBody'), sheetTitle: $('sheetTitle'),
       sheetGold: $('sheetGold'), sheetStone: $('sheetStone'), sheetWood: $('sheetWood'),
@@ -427,7 +428,7 @@ NH.UI = {
     if (NH.Enemies.boss && NH.Enemies.boss.alive){
       const b = NH.Enemies.boss;
       this.el.bossBar.classList.remove('hidden');
-      this.el.bossName.textContent = b.name || b.def.name;
+      this.el.bossName.textContent = (b.lv ? 'Lv.' + b.lv + ' ' : '') + (b.name || b.def.name);
       this.el.bossFill.style.transform = 'scaleX(' + NH.Util.clamp(b.hp / b.maxHp, 0, 1).toFixed(3) + ')';
     } else {
       this.el.bossBar.classList.add('hidden');
@@ -460,9 +461,68 @@ NH.UI = {
     /* 9-2차: 6구역 + 마을 + 무인도 — 구역 경계를 넘으면 즉시 갱신 */
     const id = NH.World.zoneAt(NH.Hero.pos.x, NH.Hero.pos.z);
     const lab = NH.World.zoneLabel(id);
-    if (this.el.zone.textContent !== lab.text) this.el.zone.textContent = lab.text;
     const st = NH.Progress.state;
+    /* 9-5차: 구역 칩에 적정 레벨을 함께 표시 */
+    let text = lab.text;
+    let warn = '';
+    if (id > 0){
+      const zi = NH_DATA.ZONES[id - 1];
+      text = zi.short + ' · Lv.' + zi.lv[0] + (id === 6 ? '~50+' : '~' + zi.lv[1]);
+      const bal = NH_DATA.balance(st.level, zi.lv[0]);
+      if (st.level < zi.lv[0]){
+        const pen = Math.round((1 - bal.dmg) * 100);
+        warn = '⚠ 권장 Lv.' + zi.lv[0] + '~' + zi.lv[1] + (pen > 0 ? ' · 피해 -' + pen + '%' : '');
+      } else if (st.level > zi.lv[1]){
+        warn = '아래 구역 · 보상 -' + Math.round((1 - bal.xp) * 100) + '%';
+      }
+    }
+    if (this.el.zone.textContent !== text) this.el.zone.textContent = text;
+    if (this.el.lvWarn){
+      if (warn){
+        if (this.el.lvWarn.textContent !== warn) this.el.lvWarn.textContent = warn;
+        this.el.lvWarn.classList.remove('hidden');
+      } else {
+        this.el.lvWarn.classList.add('hidden');
+      }
+    }
     this.el.zone.classList.toggle('locked', id > 0 && st.zoneMax < id);
+  },
+
+  /* 9-5차: 구역 진입 안내 배너 (적정 레벨 + 레벨 차이 경고) */
+  showZoneBanner(id){
+    const el = this.el.zoneBanner;
+    if (!el) return;
+    const st = NH.Progress.state;
+    if (id > 0){
+      const zi = NH_DATA.ZONES[id - 1];
+      const bal = NH_DATA.balance(st.level, zi.lv[0]);
+      const band = 'Lv.' + zi.lv[0] + '~' + zi.lv[1] + (id === 6 ? '+' : '');
+      let tag, cls;
+      if (st.level < zi.lv[0]){
+        const pen = Math.round((1 - bal.dmg) * 100);
+        tag = '내 Lv.' + st.level + ' · 권장보다 ' + (zi.lv[0] - st.level) + ' 낮음' + (pen > 0 ? ' — 피해 -' + pen + '%' : ' — 곷 더 올려보세요');
+        cls = (zi.lv[0] - st.level >= 6) ? 'danger' : 'warn';
+      } else if (st.level > zi.lv[1]){
+        tag = '내 Lv.' + st.level + ' · 아래 구역 — 보상 -' + Math.round((1 - bal.xp) * 100) + '%';
+        cls = 'easy';
+      } else {
+        tag = '내 Lv.' + st.level + ' · 적정 구역 (효율 +12%)';
+        cls = 'ok';
+      }
+      el.innerHTML = '<div class="zb-top"><b>' + zi.short + '</b><span>' + zi.name + '</span></div>' +
+        '<div class="zb-band">적정 ' + band + '</div>' +
+        '<div class="zb-tag">' + tag + '</div>';
+      el.className = 'zone-banner ' + cls;
+    } else {
+      const nm = id === 0 ? '냥이 마을' : id === -2 ? '무인도 · 보물섬' : '마을 외곽 들판';
+      el.innerHTML = '<div class="zb-top"><b>' + nm + '</b></div>';
+      el.className = 'zone-banner safe';
+    }
+    el.classList.remove('hidden');
+    void el.offsetWidth;
+    el.classList.add('show');
+    clearTimeout(this._zbT);
+    this._zbT = setTimeout(() => { el.classList.remove('show'); }, 2600);
   },
 
   updateBag(){
@@ -1608,7 +1668,7 @@ NH.UI = {
     if (NH.Labels && NH.Labels.update) NH.Labels.update();
   },
 
-  /* ================= 몬스터 머리 위 HP바 (2D 오버레이) ================= */
+  /* ================= 몬스터 머리 위 HP바 + Lv 이름표 ================= */
   updateHpBars(){
     const layer = this.el.hpBars;
     if (!layer) return;
@@ -1616,9 +1676,22 @@ NH.UI = {
     const W = layer.clientWidth || 390, H = layer.clientHeight || 844;
     const v = this._hpV || (this._hpV = new THREE.Vector3());
     const seen = new Set();
+    const pl = NH.Progress.state.level;
+    /* 9-5차: 가까운 순 최대 14개 — 살아있는 모든 몬스터에 Lv.XX 이름표 */
+    const list = this._hpList || (this._hpList = []);
+    list.length = 0;
+    const hx = NH.Hero.pos.x, hz = NH.Hero.pos.z;
     for (const e of NH.Enemies.list){
       if (!e.alive) continue;
-      if (e.hp >= e.maxHp - 0.01) continue;          /* 피격된 적만 */
+      const dx = e.pos.x - hx, dz = e.pos.z - hz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 > 576) continue;                 /* 24m 이내 */
+      list.push({ e, d2 });
+    }
+    list.sort((a, b) => a.d2 - b.d2);
+    const MAXP = 14;
+    for (let i = 0; i < list.length && i < MAXP; i++){
+      const e = list[i].e;
       v.copy(e.pos);
       v.y = (e.topY || 1.6) + 0.4;
       v.project(cam);
@@ -1626,18 +1699,22 @@ NH.UI = {
       const x = (v.x * 0.5 + 0.5) * W;
       const y = (-v.y * 0.5 + 0.5) * H;
       /* 화면 가장자리에서 이름표가 반쯤 잘리지 않게 안쪽 여백 확보 */
-      const MARGIN = (e.isElite || e.isBoss) ? 46 : 26;
-      if (x < MARGIN || x > W - MARGIN || y < 18 || y > H - 150) continue;
+      const MARGIN = (e.isElite || e.isSig || e.isBoss) ? 54 : 32;
+      if (x < MARGIN || x > W - MARGIN || y < 24 || y > H - 150) continue;
       let rec = this.hpMap.get(e);
       if (!rec){
         const d = document.createElement('div');
-        d.className = 'hpb' + (e.isElite ? ' elite' : '') + (e.isBoss ? ' boss' : '');
         d.innerHTML = '<b></b><i></i><em class="nm"></em>';
         layer.appendChild(d);
-        rec = { el: d, ghost: 1, i: d.querySelector('i'), b: d.querySelector('b'), nm: d.querySelector('.nm') };
-        if (e.isElite || e.isBoss) rec.nm.textContent = e.name;
+        rec = { el: d, ghost: 1, i: d.querySelector('i'), b: d.querySelector('b'), nm: d.querySelector('.nm'), cls: '' };
         this.hpMap.set(e, rec);
       }
+      const bal = NH_DATA.balance(pl, e.lv);
+      const cls = 'hpb' + (e.isElite ? ' elite' : '') + (e.isSig ? ' sig' : '') + (e.isBoss ? ' boss' : '') +
+        (e.hp < e.maxHp - 0.01 ? ' hurt' : '') + ' st-' + bal.state;
+      if (rec.cls !== cls){ rec.el.className = cls; rec.cls = cls; }
+      const lab = 'Lv.' + e.lv + ' ' + e.def.name;
+      if (rec.nm.textContent !== lab) rec.nm.textContent = lab;
       const ratio = Math.max(0, e.hp / e.maxHp);
       rec.i.style.width = (ratio * 100).toFixed(1) + '%';
       if (rec.ghost < ratio) rec.ghost = ratio;

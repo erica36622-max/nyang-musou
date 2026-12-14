@@ -5,6 +5,18 @@
  * ============================================================ */
 window.NH = window.NH || {};
 
+/* 9-5차: 구역 특색 나무 8종 볼륨 균일화 (h=가로·z, v=세로) — 큰 벚꽃나무 기준 */
+const TREE_VOLUME = {
+  cherry: { h: 1.95, v: 1.95 },
+  oak:    { h: 1.86, v: 1.95 },
+  palm:   { h: 1.79, v: 1.95 },
+  willow: { h: 2.10, v: 1.95 },
+  fossil: { h: 2.10, v: 1.95 },
+  maple:  { h: 2.10, v: 1.95 },
+  frost:  { h: 2.10, v: 1.80 },
+  star:   { h: 2.00, v: 1.95 }
+};
+
 NH.World = {
   scene: null, camera: null, renderer: null, camRig: null, container: null,
   obstacles: [], nodes: [], chests: [], teleports: [], hazards: [],
@@ -179,21 +191,45 @@ NH.World = {
     const a = this.gateAngle(zi);
     return { ux: Math.sin(a), uz: Math.cos(a), vx: Math.cos(a), vz: -Math.sin(a) };
   },
-  /* 관문 통로 안인지 (폭 gateW + 여유) */
+  /* 관문 통로 안인지 (폭 gateW + 여유) — 9-5차: 다리 양 끝 진입/착지 구간까지 11.5m로 확대 */
   inGate(x, z, pad){
     const p = pad == null ? 0 : pad;
+    const ALONG = 11.5;
     for (const zi of NH_DATA.ZONES){
       const g = zi.gate;
       const dx = x - g.x, dz = z - g.z;
       const d = Math.hypot(dx, dz);
-      if (d > 7 + p) continue;
+      if (d > ALONG + p) continue;
       const b = this.zoneBasis(zi);
       /* 통로 축 = 관문 법선(u) 방향 */
       const along = dx * b.ux + dz * b.uz;
       const side = dx * b.vx + dz * b.vz;
-      if (Math.abs(side) < this.gateW / 2 + p && Math.abs(along) < 7 + p) return zi.id;
+      if (Math.abs(side) < this.gateW / 2 + p && Math.abs(along) < ALONG + p) return zi.id;
     }
     return 0;
+  },
+
+  /* 9-5차: 관문 다리 위에서 끼지 않도록 축선으로 부드럽게 끌어당기기 */
+  snapToGateAxis(pos, force){
+    for (const zi of NH_DATA.ZONES){
+      const g = zi.gate;
+      const dx = pos.x - g.x, dz = pos.z - g.z;
+      if (Math.hypot(dx, dz) > 12) continue;
+      const b = this.zoneBasis(zi);
+      const along = dx * b.ux + dz * b.uz;
+      const side = dx * b.vx + dz * b.vz;
+      if (Math.abs(along) > 12) continue;
+      const lim = this.gateW / 2 - 0.6;
+      if (Math.abs(side) <= lim) return false;
+      const want = Math.sign(side) * Math.max(0, lim - 0.35);
+      const k = force == null ? 0.35 : force;
+      const nx = g.x + b.ux * along + b.vx * want;
+      const nz = g.z + b.uz * along + b.vz * want;
+      pos.x = NH.Util.lerp(pos.x, nx, k);
+      pos.z = NH.Util.lerp(pos.z, nz, k);
+      return true;
+    }
+    return false;
   },
 
   /* 물에 빠지지 않게 / 월드 밖으로 못 나가게 */
@@ -1533,10 +1569,11 @@ NH.World = {
         n.group.scale.setScalar(1.08 + rand() * 0.4);
         n.scaleK = n.group.scale.x;
       } else if (n && NH_DATA.TREE_LOG && NH_DATA.TREE_LOG[kind]){
-        /* 9-3차 특색 나무: 주인공(2.5배)보다 큰 수형으로 우뚝 서게
-           9-4차: 커진 몬스터 체급에 맞춰 수형도 한 단계 더 */
-        n.group.scale.setScalar(1.56 + rand() * 0.46);
-        n.scaleK = n.group.scale.x;
+        /* 9-5차: 8종 특색 나무 볼륨 균일화 — 개체별 편차 없이 같은 크기로 듬직하게 */
+        const V = TREE_VOLUME[kind] || { h: 1.95, v: 1.95 };
+        const j = 1 + (rand() - 0.5) * 0.06;
+        n.group.scale.set(V.h * j, V.v * j, V.h * j);
+        n.scaleK = n.group.scale.y;
       }
       return n;
     };
@@ -1601,6 +1638,11 @@ NH.World = {
       : NH.Props.ore(variant);
     group.position.set(x, this.getGroundHeight(x, z), z);
     group.rotation.y = Math.random() * 6;
+    /* 9-5차: 8종 특색 나무 볼륨 균일화 — 큰 벚꽃나무 기준으로 왜소한 나무를 상향 */
+    if (TREE_VOLUME[kind]){
+      const v = TREE_VOLUME[kind];
+      group.scale.set(v.h, v.v, v.h);
+    }
     this.scene.add(group);
     const u = group.userData;
     const maxHits = u.maxHits || 3;
@@ -2032,9 +2074,10 @@ NH.World = {
     const cy = currY == null ? this.getGroundHeight(x, z) : currY;
     const inWater = cy <= this.beach.waterY + 0.06;
     /* 9-2차: 구역 고도는 완만(최대 경사 ~0.12) — 관문 통로는 더 관대하게 */
-    const inGate = this.inGate(x, z, 1.2) > 0;
-    const upLimit = inGate ? 1.2 : (inWater ? 1.4 : 0.6);
-    const downLimit = inGate ? 1.5 : 1.0;
+    const inGate = this.inGate(x, z, 2.0) > 0;
+    /* 9-5차: 6구역 2.3m 계단 다리에서도 8방향 높이 검사에 걸리지 않게 크게 완화 */
+    const upLimit = inGate ? 2.6 : (inWater ? 1.4 : 0.6);
+    const downLimit = inGate ? 2.6 : 1.0;
     for (let i = 0; i < pts.length; i++){
       const g = this.getGroundHeight(x + pts[i][0], z + pts[i][1]);
       if (g - cy > upLimit){
@@ -2050,6 +2093,8 @@ NH.World = {
     if (NH.Dungeon && NH.Dungeon.active) return false;
     const R = radius == null ? 0.65 : radius;
     const cy = this.getGroundHeight(pos.x, pos.z);
+    /* 9-5차: 관문 다리 위면 먼저 축선으로 끌어당겨 난간 틈새·모서리에서 탈출 */
+    if (this.inGate(pos.x, pos.z, 2.0) > 0 && this.snapToGateAxis(pos, 0.45)) return true;
     if (this.canMoveTo(pos.x, pos.z, R, cy)) return false;
     for (let ring = 1; ring <= 4; ring++){
       const rad = 0.35 * ring;
@@ -2220,6 +2265,10 @@ NH.World = {
       if (bz !== next && NH.UI && NH.UI.el && NH.UI.el.bossBar) NH.UI.el.bossBar.classList.add('hidden');
     }
     this.lastZone = next;
+    /* 9-5차: 구역 진입 시 적정 레벨 안내 배너 */
+    try {
+      if (NH.Game && NH.Game.started && NH.UI && NH.UI.showZoneBanner) NH.UI.showZoneBanner(next);
+    } catch (e) {}
   },
 
   setHero(hero){ this.hero = hero; },

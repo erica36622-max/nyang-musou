@@ -237,8 +237,11 @@ NH.Knight = {
       out.receiveShadow = false;
       out.renderOrder = (mesh.renderOrder || 0) - 1;
       out.userData.isOutline = true;
+      out.userData.srcMesh = mesh;
       mesh.userData.outline = out;
       mesh.parent.add(out);
+      this._outlines = this._outlines || [];
+      this._outlines.push(out);
     }
   },
 
@@ -516,7 +519,16 @@ NH.Knight = {
         rig.t = (rig.t || 0) + dt;
         /* 이동/대기 전환 */
         if (atkT <= 0) setLoco(locoName(), 0.2);
-        if (rig.running && A.run) A.run.setEffectiveTimeScale(0.85 + Math.min(0.5, (st.speedRatio || 0) * 0.5));
+        /* 9-5차: 원본 메쉬가 꾸어졌는데 외곽선(검은 막대)만 남는 문제 방지 */
+        if (this._outlines){
+          for (let i = 0; i < this._outlines.length; i++){
+            const o = this._outlines[i];
+            const sm = o.userData.srcMesh;
+            if (sm && o.visible !== sm.visible) o.visible = sm.visible;
+          }
+        }
+        /* 9-5차: 달리기 애니메이션 배속 (rig.running 미정의 → rig.moving) · 기본 1.42배 */
+        if (A.run) A.run.setEffectiveTimeScale(1.42 + Math.min(0.25, (st.speedRatio || 0) * 0.25));
         /* 점프/스쿼시 */
         if (rig.squashV){
           rig.squashV *= Math.max(0, 1 - dt * 8);
@@ -550,7 +562,7 @@ NH.Knight = {
         a.fadeIn(0.06).play();
         if (cur && cur !== a) cur.fadeOut(0.08);
         atkAction = a;
-        atkT = Math.max(0.25, (a.getClip().duration || 0.7) * 0.72);
+        atkT = Math.max(0.2, (a.getClip().duration || 0.7) * 0.55);
       },
       gather(){ this.attack('smash'); },
       squash(v){ rig.squashV = v; },

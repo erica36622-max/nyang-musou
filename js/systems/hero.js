@@ -211,9 +211,8 @@ NH.Hero = {
   },
 
   get speed(){
-    const st = NH.Progress.state;
-    const base = 4.6 * (0.88 + st.magnet * 0); /* 기준 속도 */
-    return 4.6 * NH.Progress.moveSpeedMul();
+    /* 9-5차: 주인공 체급(SCALE 2.5)에 맞춰 기준 이동 속도 4.6 → 6.9로 상향 */
+    return 6.9 * NH.Progress.moveSpeedMul();
   },
 
   update(dt, elapsed){
@@ -301,7 +300,8 @@ NH.Hero = {
     this.updateGhosts(dt);
     NH.Input.dash = false;
 
-    const accel = mag > 0.02 ? 18 : 22;
+    /* 9-5차: 가속 18/22 → 30/32 (더 빠른게 반응·발진) */
+    const accel = mag > 0.02 ? 30 : 32;
     this.vel.x = NH.Util.lerp(this.vel.x, target.x, Math.min(1, accel * dt));
     this.vel.z = NH.Util.lerp(this.vel.z, target.z, Math.min(1, accel * dt));
     const sp = Math.hypot(this.vel.x, this.vel.z);
@@ -372,14 +372,14 @@ NH.Hero = {
       if (this.toolT <= 0) this.restoreWeapon();
     }
 
-    /* 회전 720°/s */
+    /* 회전 1140°/s (9-5차: 720 → 1140, 방향 전환 즉각 반응) */
     if (this.moving){
       this.targetFacing = Math.atan2(this.vel.x, this.vel.z);
     } else {
       const tgt = this.autoTarget || (NH.Enemies.nearest ? NH.Enemies.nearest(this.pos, 9) : null);
       if (tgt) this.targetFacing = Math.atan2(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z);
     }
-    this.facing = NH.Util.rotateTowards(this.facing, this.targetFacing, (720 * Math.PI / 180) * dt);
+    this.facing = NH.Util.rotateTowards(this.facing, this.targetFacing, (1140 * Math.PI / 180) * dt);
     this.rig.root.rotation.y = this.facing;
 
     /* ---------- 자동 공격 (AUTO ON일 때만 · 6슬롯 동시) ---------- */
