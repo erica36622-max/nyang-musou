@@ -324,9 +324,15 @@ NH.Tut = {
     const c = this.cur();
     if (!c) return;
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    /* 9-13차: 터치 기기에서는 키보드 안내 대신 버튼 안내로 */
+    const TIP_TOUCH = {
+      move: '화면을 끌어 조이스틱처럼 이동해요',
+      attack: '공격 버튼을 눌러 나무·광석을 캐요',
+      dash: '대시 버튼으로 빠르게 이동하면 자유 플레이!'
+    };
     set('tutStep', (this.step + 1) + '/5');
     set('tutTitle', c.title);
-    set('tutTip', c.tip);
+    set('tutTip', (this.touchOnly() && TIP_TOUCH[c.key]) ? TIP_TOUCH[c.key] : c.tip);
     /* 카툰 바운스 팝 */
     if (this.bar){
       this.bar.classList.remove('pop');
