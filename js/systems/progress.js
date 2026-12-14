@@ -102,7 +102,7 @@ NH.Progress = {
     if (raw.buildings) for (const k in s.buildings) s.buildings[k] = NH.Util.safeInt(raw.buildings[k], 0, 0, 5);
     s.bossKills = raw.bossKills && typeof raw.bossKills === 'object' ? raw.bossKills : {};
     s.bossReadyAt = raw.bossReadyAt && typeof raw.bossReadyAt === 'object' ? raw.bossReadyAt : {};
-    s.zoneMax = NH.Util.safeInt(raw.zoneMax, 1, 1, 3);
+    s.zoneMax = NH.Util.safeInt(raw.zoneMax, 1, 1, 6);
     s.questIdx = NH.Util.safeInt(raw.questIdx, 0, 0, NH_DATA.QUESTS.length - 1);
     s.questProg = NH.Util.safeNum(raw.questProg, 0);
     s.counters = Object.assign({}, d.counters, raw.counters || {});

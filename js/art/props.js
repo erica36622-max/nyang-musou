@@ -1206,7 +1206,9 @@ NH.Props = {
   },
 
   /* ---------- 곡선 길 리본 (여러 커브를 한 메시로) ---------- */
-  pathRibbon(curves, width){
+  pathRibbon(curves, width, opts){
+    opts = opts || {};
+    const yFn = opts.yFn || null;
     const pos = [], uv = [], idx = [];
     let base = 0;
     for (const curve of curves){
@@ -1219,7 +1221,10 @@ NH.Props = {
         const t = curve.getTangentAt(u);
         const nx = -t.z, nz = t.x;
         const w = w0 * (1 + Math.sin(u * 9.1) * 0.12);
-        pos.push(p.x + nx * w, 0.055, p.z + nz * w, p.x - nx * w, 0.055, p.z - nz * w);
+        const y0 = yFn ? yFn(p.x, p.z) : 0.055;
+        const y1 = yFn ? yFn(p.x + nx * w, p.z + nz * w) : 0.055;
+        const y2 = yFn ? yFn(p.x - nx * w, p.z - nz * w) : 0.055;
+        pos.push(p.x + nx * w, Math.max(y0, y1), p.z + nz * w, p.x - nx * w, Math.max(y0, y2), p.z - nz * w);
         uv.push(0, u * len * 0.35, 1, u * len * 0.35);
       }
       for (let i = 0; i < N; i++){
@@ -1235,7 +1240,7 @@ NH.Props = {
     geo.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({
       map: this.pathTexture(), color: '#a08c6a', roughness: 1, metalness: 0,
-      transparent: true, depthWrite: false
+      transparent: true, depthWrite: false, side: THREE.DoubleSide
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
@@ -1251,8 +1256,8 @@ NH.Props = {
     const stone2 = NH.Parts.clay('#6f6a5f', { map: NH.Parts.tex('rock'), roughness: 0.96 });
     /* 9-1차: 거점 길 폭에 맞춰 틈을 넓힌다 (북쪽 포털 출구는 4.5m+) */
     const gapHalf = (a) => {
-      if (opts.northWide && Math.abs(Math.abs(a) - Math.PI) < 0.4) return 0.62;
-      return 0.34;
+      if (opts.northWide && Math.abs(Math.abs(a) - Math.PI) < 0.4) return 0.7;
+      return 0.44;
     };
     const N = 56;
     const geo = new THREE.BoxGeometry(0.52, 0.3, 0.36);

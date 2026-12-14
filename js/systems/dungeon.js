@@ -952,7 +952,7 @@ NH.Dungeon = {
     NH.UI.updateZone();
     NH.UI.updateAll();
     NH.Audio.teleport();
-    NH.UI.toast('4구역 · 심연의 회랑 입장', 'good');
+    NH.UI.toast('던전 · 심연의 회랑 입장', 'good');
     NH.UI.hint('허수아비로 연습 · 치유의 샘에서 회복 · 제단에서 버프 선택', 4600);
     NH.FX.ring(new THREE.Vector3(h.pos.x, 0.12, h.pos.z), '#a794ff', { to: 6, life: 0.8, from: 0.3 });
     NH.FX.spawnSparks(new THREE.Vector3(h.pos.x, 0.8, h.pos.z), '#c4b5fd', 26, { speed: 4, up: 5, life: 0.8 });

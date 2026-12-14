@@ -219,7 +219,16 @@ NH.Knight = {
         cache.set(geo, outGeo);
       }
       if (!outGeo) continue;
-      const out = new THREE.Mesh(outGeo, ink);
+      /* 9-2차: 스킨 메쉬는 SkinnedMesh 외곽선으로 만들어야 본 포즈를 따라간다.
+         (기존 Mesh 외곽선은 바인드 포즈=T포즈에 굳어 어깨 양옆으로 검은 원통이 튀어나왔다) */
+      let out;
+      if (mesh.isSkinnedMesh && mesh.skeleton){
+        out = new THREE.SkinnedMesh(outGeo, ink);
+        out.bindMode = mesh.bindMode || 'attached';
+        out.bind(mesh.skeleton, mesh.bindMatrix);
+      } else {
+        out = new THREE.Mesh(outGeo, ink);
+      }
       out.position.copy(mesh.position);
       out.quaternion.copy(mesh.quaternion);
       out.scale.copy(mesh.scale);

@@ -618,3 +618,9 @@ body.title-mode #atkBtn{opacity:0;pointer-events:none;transition:opacity .3s}
 .auto-btn.on .auto-label::after{content:' ON'}
 .auto-btn:not(.on) .auto-label::after{content:' OFF'}
 .auto-btn:not(.on) .led{background:#475569}
+
+/* --- 9-2차: 전체 지도 범례 --- */
+.wm-legend{display:flex;flex-wrap:wrap;gap:5px 7px;justify-content:center;margin-top:8px;max-width:400px}
+.wm-chip{display:inline-flex;align-items:center;gap:3px;font-family:Jua,sans-serif;font-size:9.5px;color:#E8EEFF;
+  background:rgba(9,13,22,.55);border:1.5px solid rgba(255,255,255,.14);border-radius:999px;padding:1px 6px 1px 3px}
+.wm-chip i{width:9px;height:9px;border-radius:3px;border:1.5px solid #090d16;display:block}

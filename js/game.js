@@ -33,7 +33,7 @@ NH.Game = {
       NH.Hero.init(NH.World.scene);
       NH.World.setHero(NH.Hero);
       /* 이미 해금된 구역 장벽 열기 */
-      for (let z = 2; z <= 3; z++){
+      for (let z = 2; z <= NH_DATA.ZONES.length; z++){
         if (NH.Progress.state.zoneMax >= z) NH.World.setBarrierOpen(z, true);
       }
       /* 건물 상태 반영 */
@@ -218,11 +218,13 @@ NH.Game = {
     const st = NH.Progress.state;
     if (NH.Dungeon && NH.Dungeon.active) return;
     if (NH.Enemies.boss && NH.Enemies.boss.alive) return;
-    const zone = h.pos.z > -34 ? 1 : h.pos.z > -68 ? 2 : 3;
-    /* 현재 구역의 게이트 근처에 가면 보스 등장 (레벨 4 이상) */
+    const zone = NH.World.zoneAt(h.pos.x, h.pos.z);
+    if (zone <= 0) return;
+    /* 현재 구역의 보스 제단에 가까워지면 보스 등장 (레벨 3 이상) */
     if (zone > st.zoneMax) return;
-    const gateZ = NH_DATA.ZONES[zone - 1].gateZ;
-    const nearGate = Math.abs(h.pos.z - (gateZ + 6)) < 12;
+    const zi = NH_DATA.ZONES[zone - 1];
+    if (!zi || !zi.boss) return;
+    const nearGate = Math.hypot(h.pos.x - zi.boss.x, h.pos.z - zi.boss.z) < 15;
     if (nearGate && NH.Progress.bossReady(zone) && st.level >= 3 && !h.dead){
       NH.Enemies.spawnBoss(zone);
     }
@@ -248,7 +250,7 @@ NH.Game = {
     eliteAt(id, x, z){ return NH.Enemies.spawnAt(id, x, z, false, true); },
     spawnItem(t, x, z){ return NH.Loot._add(t, new THREE.Vector3(x, NH.World.getGroundHeight(x, z) + 0.6, z)); },
     ground(x, z){ return NH.World.getGroundHeight(x, z); },
-    bossNow(){ const z = NH.Hero.pos.z > -34 ? 1 : NH.Hero.pos.z > -68 ? 2 : 3; return NH.Enemies.spawnBoss(z); },
+    bossNow(){ const z = NH.World.zoneAt(NH.Hero.pos.x, NH.Hero.pos.z); return NH.Enemies.spawnBoss(z > 0 ? z : 1); },
     teleport(x, z){ NH.Hero.pos.set(x, NH.World.getGroundHeight(x, z), z); NH.Hero.rig.root.position.set(x, NH.Hero.pos.y, z); },
     fillBag(){ const cap = NH.Progress.bagCap(); while (NH.Loot.bag.length < cap) NH.Loot.bag.push({ type: 'stone', value: 5, bag: 'stone' }); NH.UI.updateBag(); },
     state(){ return NH.Progress.state; },

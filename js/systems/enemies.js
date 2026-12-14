@@ -454,7 +454,8 @@ NH.Enemy = class {
     /* 8차: 장비 드롭 (일반 드물게 · 엘리트 종종 · 보스 확정) */
     try {
       if (NH.Gear){
-        const zone = this.pos.z > -34 ? 1 : this.pos.z > -68 ? 2 : 3;
+        const zi = NH.World.zoneAt(this.pos.x, this.pos.z);
+        const zone = zi > 0 ? Math.min(3, zi) : 1;
         if (this.isBoss || this.isElite){ NH.Gear.grant(zone, { silent: false }); }
         else if (Math.random() < 0.03){ NH.Gear.grant(zone, { silent: false }); }
       }
@@ -548,15 +549,11 @@ NH.Enemies = {
 
   initCamps(){
     this.camps = [];
-    for (const zi of [1, 2, 3]){
+    for (let zi = 1; zi <= NH_DATA.ZONES.length; zi++){
       const arr = NH_DATA.CAMPS[zi] || [];
       for (const c of arr){
         const camp = { def: c, zone: zi, state: 'idle', members: [], respawnAt: 0, land: null };
-        /* 거점 랜드마크 */
-        const land = NH.Props.campLandmark(c.landmark, c.name);
-        land.position.set(c.x, 0, c.z);
-        NH.World.scene.add(land);
-        camp.land = land;
+        /* 거점 랜드마크는 World._camps()가 이미 세웠다 (중복 생성 방지) */
         this.camps.push(camp);
       }
     }
@@ -663,7 +660,7 @@ NH.Enemies = {
       if (z > hero.pos.z + 4.5) continue;
       const camP = NH.World.camera.position;
       if (Math.hypot(x - camP.x, z - camP.z) < 7) continue;
-      const zoneOfSpot = z > -34 ? 1 : z > -68 ? 2 : 3;
+      const zoneOfSpot = NH.World.zoneAt(x, z);
       if (zoneOfSpot !== zone) continue;
       const e = new NH.Enemy(def, zone, x, z, false, false);
       this.list.push(e);
@@ -673,7 +670,8 @@ NH.Enemies = {
   },
 
   spawnAt(defId, x, z, isBoss, isElite){
-    const zone = x == null ? 1 : (z > -34 ? 1 : z > -68 ? 2 : 3);
+    const zi0 = NH.World.zoneAt(x == null ? NH.Hero.pos.x : x, z == null ? NH.Hero.pos.z : z);
+    const zone = zi0 > 0 ? zi0 : 1;
     const def = NH_DATA.ENEMIES[defId] || defId;
     const e = new NH.Enemy(def, zone, x, z, { isBoss: !!isBoss, isElite: !!isElite });
     this.list.push(e);
@@ -683,9 +681,14 @@ NH.Enemies = {
   spawnBoss(zone){
     if (this.boss && this.boss.alive) return this.boss;
     const def = NH_DATA.BOSSES[zone];
+    if (!def) return null;
+    const zi = NH_DATA.ZONES[zone - 1];
     const hero = NH.Hero;
-    const z = Math.max(NH.World.bounds.minZ + 12, hero.pos.z - 8);
-    const b = new NH.Enemy(def, zone, hero.pos.x, z, { isBoss: true });
+    let bx = zi ? zi.boss.x : hero.pos.x;
+    let bz = zi ? zi.boss.z : hero.pos.z - 8;
+    /* 제단 쪽에서 영웅을 바라보며 등장 */
+    const ang = Math.atan2(hero.pos.x - bx, hero.pos.z - bz);
+    const b = new NH.Enemy(def, zone, bx + Math.sin(ang) * 3.2, bz + Math.cos(ang) * 3.2, { isBoss: true });
     b.aggro = true;
     this.boss = b;
     this.list.push(b);
@@ -719,13 +722,14 @@ NH.Enemies = {
     try { if (NH.Gear) NH.Gear.grant(zone, { slot: 'helmet' }); } catch (e) {}
     st.bossReadyAt[zone] = NH.Game.elapsed + boss.def.respawn;
     const nextZone = zone + 1;
-    if (nextZone <= 3) NH.Progress.unlockZone(nextZone);
+    if (nextZone <= NH_DATA.ZONES.length) NH.Progress.unlockZone(nextZone);
     if (NH.UI.hideBoss) NH.UI.hideBoss();
     NH.World.shake(0.4);
     NH.FX.ring(boss.pos.clone(), '#ffd166', { to: 10, life: 0.9, from: 0.5 });
     NH.UI.toast('🏆 ' + boss.def.name + ' 처치! 보석 +' + boss.def.gems, 'gold');
     this.boss = null;
-    const relics = NH_DATA.RELICS[zone];
+    const relicKey = (boss.def && boss.def.relicZone) || zone;
+    const relics = NH_DATA.RELICS[relicKey] || [];
     const owned = st.relics;
     const choices = relics.filter(r => owned.indexOf(r.id) < 0);
     if (choices.length){

@@ -429,19 +429,19 @@ NH.UI = {
   updateZone(){
     if (!this.el.zone || !NH.Hero) return;
     if (NH.Dungeon && NH.Dungeon.active){
-      const t = '4구역 · 심연의 회랑';
+      const t = '던전 · 심연의 회랑';
       if (this.el.zone.textContent !== t) this.el.zone.textContent = t;
       this.el.zone.classList.remove('locked');
       this.el.zone.classList.add('dungeon');
       return;
     }
     this.el.zone.classList.remove('dungeon');
-    const z = NH.Hero.pos.z;
-    const zi = z > -34 ? 1 : z > -68 ? 2 : 3;
-    const name = zi === 1 ? '1구역 · 초원 숲' : zi === 2 ? '2구역 · 푸른 광산' : '3구역 · 별빛 동굴';
-    if (this.el.zone.textContent !== name) this.el.zone.textContent = name;
+    /* 9-2차: 6구역 + 마을 + 무인도 — 구역 경계를 넘으면 즉시 갱신 */
+    const id = NH.World.zoneAt(NH.Hero.pos.x, NH.Hero.pos.z);
+    const lab = NH.World.zoneLabel(id);
+    if (this.el.zone.textContent !== lab.text) this.el.zone.textContent = lab.text;
     const st = NH.Progress.state;
-    this.el.zone.classList.toggle('locked', st.zoneMax < zi);
+    this.el.zone.classList.toggle('locked', id > 0 && st.zoneMax < id);
   },
 
   updateBag(){
@@ -711,10 +711,15 @@ NH.UI = {
     NH.Input.locked = true;
     const wrap = document.createElement('div');
     wrap.id = 'worldMap';
+    const chips = NH_DATA.ZONES.map(z =>
+      '<span class="wm-chip"><i style="background:' + z.floorA + ';border-color:' + z.color + '"></i>' + z.short + '</span>'
+    ).join('');
     wrap.innerHTML = '<div class="wm-frame"><div class="wm-ribbon">전체 지도</div>' +
       '<button id="worldMapClose" class="corner-x" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg></button>' +
       '<canvas id="worldMapCanvas" width="640" height="640"></canvas>' +
-      '<div class="wm-foot">바다 · 무인도 · 마을 · 절벽 · 던전 · 보스 거점</div></div>';
+      '<div class="wm-legend"><span class="wm-chip"><i style="background:#74C69D;border-color:#2F855A"></i>마을</span>' +
+      '<span class="wm-chip"><i style="background:#F4D35E;border-color:#B45309"></i>무인도</span>' + chips + '</div>' +
+      '<div class="wm-foot">해금 관문은 초록 · 잠긴 관문은 회색 · 붉은 해골은 보스 제단</div></div>';
     document.getElementById('app').appendChild(wrap);
     const cv = wrap.querySelector('#worldMapCanvas');
     const S = Math.min(window.innerWidth - 56, 400);
@@ -797,7 +802,7 @@ NH.UI = {
   updateBossTimer(){
     const s = NH.Progress.state;
     let zone = null, remain = 0;
-    for (let z = 1; z <= 3; z++){
+    for (let z = 1; z <= NH_DATA.ZONES.length; z++){
       if (s.bossKills[z] && s.bossReadyAt[z]){
         const r = NH.Progress.bossRemain(z);
         if (r > 0 && (zone === null || r < remain)) { zone = z; remain = r; }
@@ -1622,7 +1627,8 @@ NH.UI = {
         const b = NH.World.buildings[need];
         if (b) targets.push({ pos: new THREE.Vector3(b.x, 2.2, b.z), label: '건설', color: '#ffd166', cam: true });
       } else if (q.type === 'boss' && NH.Progress.state.zoneMax >= q.target){
-        const gate = new THREE.Vector3(0, 1.5, NH_DATA.ZONES[q.target - 1].gateZ);
+        const bz = NH_DATA.ZONES[q.target - 1].boss;
+        const gate = new THREE.Vector3(bz.x, 1.5, bz.z);
         targets.push({ pos: gate, label: '보스', color: '#ffd166' });
       }
     }

@@ -10,7 +10,7 @@ NH_DATA.CURVE = {
   /* UpgradeCost = floor(base * 1.15^(Lv-1)) */
   statCost(base, lv){ return Math.floor(base * Math.pow(1.15, Math.max(0, lv - 1))); },
   enemyScale(lv){ return 1 + 0.22 * (Math.max(1, lv) - 1); },
-  zoneScale: { 1: 1.0, 2: 3.1, 3: 6.4 }
+  zoneScale: { 1: 1.0, 2: 3.1, 3: 6.4, 4: 11.5, 5: 19.0, 6: 30.0 }
 };
 
 /* ---------------- 능력치 ---------------- */
@@ -63,6 +63,21 @@ NH_DATA.RELICS = {
     { id:'star_crown', name:'별의 왕관', icon:'👑', desc:'전체 피해 +35%', effect:{ dmg:0.35 } },
     { id:'endless_sword', name:'무쌍의 검', icon:'🗡️', desc:'더블 어택 +15%', effect:{ double:0.15 } },
     { id:'eternal_heart', name:'영원의 심장', icon:'💖', desc:'흡혈 +8%', effect:{ lifesteal:0.08 } }
+  ],
+  4: [
+    { id:'magma_core', name:'용암 심장석', icon:'🔥', desc:'공격 시 3초 화상 · 전체 피해 +12%', effect:{ burn:1, dmg:0.12 } },
+    { id:'basalt_armor', name:'현무암 갑주', icon:'🛡️', desc:'최대 체력 +30%', effect:{ hpPct:0.30 } },
+    { id:'fire_step', name:'불꽃 발걸음', icon:'👟', desc:'이동 속도 +18% · 대시 쿨 -18%', effect:{ moveSpeed:0.18, dashCd:0.18 } }
+  ],
+  5: [
+    { id:'frost_heart', name:'빙하 심장', icon:'❄️', desc:'공격 시 40% 빙결 둔화 · 전체 피해 +12%', effect:{ frost:1, dmg:0.12 } },
+    { id:'glacier_plate', name:'빙벽 판금', icon:'🛡️', desc:'최대 체력 +35%', effect:{ hpPct:0.35 } },
+    { id:'snow_hunter', name:'설원 사냥꾼', icon:'⚡', desc:'공격 속도 +22%', effect:{ aspd:0.22 } }
+  ],
+  6: [
+    { id:'abyss_crown', name:'심연의 왕관', icon:'👑', desc:'전체 피해 +45%', effect:{ dmg:0.45 } },
+    { id:'star_veil', name:'별빛 장막', icon:'💖', desc:'흡혈 +10% · 최대 체력 +15%', effect:{ lifesteal:0.10, hpPct:0.15 } },
+    { id:'void_edge', name:'공허의 날', icon:'🗡️', desc:'더블 어택 +18% · 이동 속도 +10%', effect:{ double:0.18, moveSpeed:0.10 } }
   ]
 };
 
@@ -88,7 +103,10 @@ NH_DATA.QUESTS = [
   { id:'q7',  text:'창고 짓기',                  type:'build', target:2,  reward:{gems:40} },
   { id:'q8',  text:'무기 3개 합성 (장비 탭)',     type:'merge', target:1,  reward:{gems:60} },
   { id:'q9',  text:'2구역 보스 「독버섯 여왕」 처치', type:'boss', target:2, reward:{gems:200,blue:30} },
-  { id:'q10', text:'3구역 보스 「별을 삼킨 흑묘」 처치', type:'boss', target:3, reward:{gems:400,blue:60} }
+  { id:'q10', text:'3구역 보스 「별을 삼킨 흑묘」 처치', type:'boss', target:3, reward:{gems:400,blue:60} },
+  { id:'q11', text:'4구역 보스 「용암 심장」 처치', type:'boss', target:4, reward:{gems:600,blue:90} },
+  { id:'q12', text:'5구역 보스 「서리 표범」 처치', type:'boss', target:5, reward:{gems:900,blue:130} },
+  { id:'q13', text:'6구역 보스 「심연의 별망령」 처치', type:'boss', target:6, reward:{gems:1400,blue:200} }
 ];
 
 /* ---------------- 일일 미션 ---------------- */
