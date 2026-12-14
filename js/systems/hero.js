@@ -23,9 +23,21 @@ NH.Projectiles = {
   },
   spawn(opts){
     const color = opts.color || '#9fe8ff';
+    const hostile = opts.friendly === false;
     const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
     const mesh = new THREE.Mesh(this.geo, mat);
-    const glow = NH.Parts.glowSprite(color, 0.9, 0.8);
+    /* 9-6차: 적 투사체는 밝은 설원·어두운 심연 양쪽에서 보이도록 짙은 외곽 + 흰 코어 */
+    if (hostile){
+      const shell = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({ color: '#120A1C', side: THREE.BackSide, transparent: true, opacity: 0.9 }));
+      shell.scale.setScalar(1.62);
+      shell.userData.noOutline = true;
+      mesh.add(shell);
+      const core = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({ color: '#FFFFFF' }));
+      core.scale.setScalar(0.62);
+      core.userData.noOutline = true;
+      mesh.add(core);
+    }
+    const glow = NH.Parts.glowSprite(color, hostile ? 1.25 : 0.9, hostile ? 0.9 : 0.8);
     mesh.add(glow);
     mesh.position.copy(opts.from);
     mesh.scale.setScalar(opts.size || 1);
@@ -141,6 +153,14 @@ NH.Hero = {
     this.auraLight = new THREE.PointLight('#ff5d78', 0, 10, 2);
     this.auraLight.position.y = 1.2;
     scene.add(this.auraLight);
+    /* 9-6차: 무적 보호 프레임 — 발밑에 옅게 도는 보호 링(점멸과 함께 표시) */
+    const shieldMat = new THREE.MeshBasicMaterial({ color: '#8FE9FF', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
+    this.shield = new THREE.Mesh(new THREE.RingGeometry(0.84, 1.0, 44), shieldMat);
+    this.shield.rotation.x = -Math.PI / 2;
+    this.shield.position.y = 0.1;
+    this.shield.scale.setScalar(1.7);
+    this.shield.visible = false;
+    scene.add(this.shield);
     this.refreshWeapons(true);
     return this;
   },
@@ -243,9 +263,20 @@ NH.Hero = {
       this.hitFlash -= dt;
       if (this.hitFlash <= 0) NH.Parts.unflash(this.mats);
     }
-    /* 깜빡임 (무적) */
+    /* 깜빡임 (무적) — 피격·부활·입장 직후 짧은 보호 프레임 */
     this.blink += dt;
-    this.model.setVisible(!(this.invuln > 0 && Math.floor(this.blink * 14) % 2 === 0));
+    const blinkRate = this.invuln > 1.0 ? 11 : 16;
+    this.model.setVisible(!(this.invuln > 0 && Math.floor(this.blink * blinkRate) % 2 === 0));
+    if (this.shield){
+      const on = this.invuln > 0.06;
+      this.shield.visible = on;
+      if (on){
+        this.shield.position.set(this.pos.x, (this.pos.y || 0) + 0.1, this.pos.z);
+        this.shield.material.opacity = 0.16 + 0.26 * Math.abs(Math.sin(this.blink * 9));
+        this.shield.scale.setScalar(1.62 + Math.sin(this.blink * 6) * 0.06);
+        this.shield.rotation.z += dt * 1.2;
+      }
+    }
 
     /* ---------- 이동 ---------- */
     let mx = NH.Input.move.x, mz = NH.Input.move.y;
@@ -861,7 +892,9 @@ NH.Hero = {
     this.totalDamage += dmg;
     NH.Parts.flash(this.mats, 0xff5d78, 1.1);
     this.hitFlash = 0.08;
-    this.invuln = Math.max(this.invuln, 0.25);
+    this.invuln = Math.max(this.invuln, 0.45);   /* 피격 직후 보호 프레임 */
+    this.blink = 0;
+    NH.FX.ring(this.pos.clone(), '#8FE9FF', { to: 3.2, life: 0.25, from: 0.2, y: 0.12 });
     NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, 1.7, 0)), '-' + NH.Util.fmt(dmg), 'player');
     NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 1, 0)), '#ff5d78', 8, { speed: 2, up: 2, life: 0.4 });
     if (!silent) { NH.Audio.hurt(); NH.World.shake(0.12); NH.Util.vibrate(25); }
@@ -896,8 +929,10 @@ NH.Hero = {
     this.vel.set(0, 0, 0);
     this.rig.root.position.set(this.pos.x, this.pos.y || 0, this.pos.z);
     this.model.setVisible(true);
-    this.invuln = 1.5;
+    this.invuln = 1.9;                 /* 부활 직후 보호 프레임 */
+    this.blink = 0;
     this.returning = false;
+    NH.FX.ring(this.pos.clone(), '#8FE9FF', { to: 5.5, life: 0.7, from: 0.3, y: 0.12 });
     NH.Enemies.resetAggro();
     NH.Audio.heal();
     NH.FX.ring(this.pos.clone(), '#5ff0c6', { to: 6, life: 0.6 });

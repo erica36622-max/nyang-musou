@@ -469,6 +469,16 @@ NH.Knight = {
     rangeRing.position.y = 0.05;
     root.add(rangeRing);
     rig.rangeRing = rangeRing;
+    /* 9-6차: 사거리 링 대비 보강 — 짙은 보조 링 */
+    const rangeDark = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 40),
+      new THREE.MeshBasicMaterial({ map: ringTex, color: 0x141024, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })
+    );
+    rangeDark.rotation.x = -Math.PI / 2;
+    rangeDark.position.y = 0.046;
+    rangeDark.scale.setScalar(1.035);
+    root.add(rangeDark);
+    rig.rangeDark = rangeDark;
 
     /* ============================================================
      * 스킨/장비 부착 앵커 (기본 스킨 아키텍처)
@@ -548,7 +558,7 @@ NH.Knight = {
         if (rig.earL) rig.earL.rotation.z = 0.3 + Math.sin(rig.t * 3.1) * 0.045;
         if (rig.earR) rig.earR.rotation.z = -0.3 - Math.sin(rig.t * 3.4) * 0.045;
         mixer.update(dt);
-        if (rangeRing) rangeRing.material.opacity = 0.16 + Math.sin(rig.t * 2.6) * 0.03;
+        if (rangeRing) rangeRing.material.opacity = 0.3 + Math.sin(rig.t * 2.6) * 0.05;
       },
       attack(kind){
         const a = kind === 'smash' ? A.smash : kind === 'shot' ? A.shot : kind === 'cast' ? A.cast : A.slash;
@@ -566,7 +576,11 @@ NH.Knight = {
       },
       gather(){ this.attack('smash'); },
       squash(v){ rig.squashV = v; },
-      setRangeRadius(r){ if (rangeRing) rangeRing.scale.setScalar(r / (NH.Hero && NH.Hero.SCALE ? NH.Hero.SCALE : 1)); },
+      setRangeRadius(r){
+        const k = r / (NH.Hero && NH.Hero.SCALE ? NH.Hero.SCALE : 1);
+        if (rangeRing) rangeRing.scale.setScalar(k);
+        if (rig.rangeDark) rig.rangeDark.scale.setScalar(k * 1.035);
+      },
       setVisible(v){ root.visible = v; },
       setWeapon(famId, gradeId, level, animate){
         if (rig.weaponMesh){ rig.socket.remove(rig.weaponMesh); rig.weaponMesh = null; }

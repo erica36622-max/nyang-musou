@@ -155,6 +155,7 @@ NH.FX = {
     trail.position.y = y;
     trail.rotation.set(rotX, 0, facing + (opts.spin0 || 0));
     trail.scale.setScalar(base * 1.06);
+    trail.renderOrder = 7;
     this.scene.add(trail);
     this.slashes.push({ mesh: trail, life: life * 1.35, max: life * 1.35, from: base * 0.92, to: base * 1.3, spin: opts.spin || 0, op: 0.62 });
     /* 2) 밝은 코어 — 얇고 짧게 빛난다 */
@@ -167,6 +168,7 @@ NH.FX = {
     core.position.y = y + 0.01;
     core.rotation.set(rotX, 0, facing + (opts.spin0 || 0));
     core.scale.setScalar(base * 0.92);
+    core.renderOrder = 7;
     this.scene.add(core);
     this.slashes.push({ mesh: core, life: life * 0.7, max: life * 0.7, from: base * 0.82, to: base * 1.06, spin: opts.spin || 0, op: 1 });
     return trail;
@@ -184,6 +186,7 @@ NH.FX = {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.copy(pos); mesh.position.y = opts.y == null ? 0.06 : opts.y;
+    mesh.renderOrder = 6;
     this.scene.add(mesh);
     this.rings.push({
       mesh, life: opts.life || 0.45, max: opts.life || 0.45,
@@ -192,67 +195,178 @@ NH.FX = {
     });
   },
 
-  /* ---------- 바닥 전조 (원/부채꼴) ---------- */
+  /* ---------- 바닥 전조 (원형·부채꼴·직선) ----------
+   * 9-6차: 모든 보스/시그니처 전조를 "0%→100% 차오르는" 충전형으로 통일.
+   *  밝은 바닥(설원 #F8F9FA)과 어두운 바닥(심연 #241B35) 양쪽에서 경계가 보이도록
+   *   · 바깥쪽 짙은 테두리(어두운 바닥에서도 경계)  · 안쪽 흰 고리(밝은 바닥에서도 경계)
+   *  를 함께 깐다.  kind: 'circle' | 'fan' | 'line'
+   * ------------------------------------------------ */
+  _tgRectShape(w, l, rim){
+    const s = new THREE.Shape();
+    s.moveTo(-w / 2, -0.0);
+    s.lineTo(w / 2, 0);
+    s.lineTo(w / 2, l);
+    s.lineTo(-w / 2, l);
+    s.closePath();
+    if (rim){
+      const h = new THREE.Path();
+      const iw = Math.max(0.05, w - rim * 2), il = Math.max(0.05, l - rim);
+      h.moveTo(-iw / 2, rim);
+      h.lineTo(-iw / 2, il);
+      h.lineTo(iw / 2, il);
+      h.lineTo(iw / 2, rim);
+      h.closePath();
+      s.holes.push(h);
+    }
+    return s;
+  },
+
   telegraph(pos, radius, duration, opts){
     if (!this._ensureScene()) return null;
     opts = opts || {};
+    const kind = opts.kind === 'line' ? 'line' : (opts.kind === 'fan' ? 'fan' : 'circle');
+    const arc = kind === 'fan' ? (opts.arc || 1.1) : Math.PI * 2;
+    const width = opts.width || Math.max(2.2, radius * 0.34);
+    const color = opts.color || '#ff3b5c';
+    const edge = opts.edge || '#ff7b93';
+    const geos = [], mats = [];
+    const lift = opts.lift == null ? 0.05 : opts.lift;   /* 지면 기복 대비 띄움 */
     const group = new THREE.Group();
-    const arc = opts.arc || Math.PI * 2;
-    const fillGeo = new THREE.CircleGeometry(1, 40, 0, arc);
-    const fillMat = new THREE.MeshBasicMaterial({
-      color: opts.color || '#ff3b5c', transparent: true, opacity: 0.26,
-      depthWrite: false, side: THREE.DoubleSide
-    });
-    const fill = new THREE.Mesh(fillGeo, fillMat);
-    fill.rotation.x = -Math.PI / 2;
-    fill.rotation.z = opts.rot || 0;
-    const edgeGeo = new THREE.RingGeometry(0.93, 1.0, 44, 1, 0, arc);
-    const edgeMat = new THREE.MeshBasicMaterial({ color: opts.edge || '#ff7b93', transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
-    const edge = new THREE.Mesh(edgeGeo, edgeMat);
-    edge.rotation.x = -Math.PI / 2; edge.rotation.z = opts.rot || 0;
-    group.add(fill); group.add(edge);
-    group.position.copy(pos); group.position.y = (pos.y || 0) + 0.85;
-    group.scale.setScalar(radius * 0.35);
-    this.scene.add(group);
-    const t = { group, fill, edge, fillMat, edgeMat, radius, dur: duration, life: duration, pulse: 0, scaleFrom: 0.35, charge: !!opts.charge, edgeCol: opts.edge || null };
-    if (opts.charge){
-      /* 9-5차: 0→100% 충전 장판 — 테두리는 즉시 전체 크기, 내부가 차오른다 */
-      group.scale.setScalar(radius);
-      fill.scale.setScalar(0.04);
-      t.fillMat.opacity = 0.2;
-      const ringGeo = new THREE.RingGeometry(0.94, 1.0, 48, 1, 0, arc);
-      const ringMat = new THREE.MeshBasicMaterial({ color: '#FF2470', transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false });
-      const thick = new THREE.Mesh(ringGeo, ringMat);
-      thick.rotation.x = -Math.PI / 2; thick.rotation.z = opts.rot || 0;
-      thick.position.y = 1.28;
-      group.add(thick);
-      t.thick = thick; t.thickMat = ringMat;
-      /* 스커트 위쪽 경계: 밝은 지면에서도 보이는 짙은 띠 */
-      const dkTopGeo = new THREE.RingGeometry(1.0, 1.05, 48, 1, 0, arc);
-      const dkTopMat = new THREE.MeshBasicMaterial({ color: '#1B1024', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false });
-      const dkTop = new THREE.Mesh(dkTopGeo, dkTopMat);
-      dkTop.rotation.x = -Math.PI / 2; dkTop.rotation.z = opts.rot || 0;
-      dkTop.position.y = 1.3;
-      group.add(dkTop);
-      t.darkTop = dkTop; t.darkTopMat = dkTopMat;
-      /* 경사진 지면·두꺼운 타일에서도 잘 보이게: 위로 솟는 위험 반경 스커트 */
-      const skirtGeo = NH.Parts.geo('tgSkirt' + Math.round(arc * 100), () => new THREE.CylinderGeometry(1, 1, 1.3, 40, 1, true, 0, arc));
-      const skirtMat = new THREE.MeshBasicMaterial({ color: opts.color || '#FF3B5C', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
-      const skirt = new THREE.Mesh(skirtGeo, skirtMat);
-      skirt.position.y = 0.65; skirt.rotation.y = -(opts.rot || 0);
+    const layers = [];
+    const mk = (geo, mat, y, scale) => {
+      geos.push(geo);
+      mats.push(mat);
+      const m = new THREE.Mesh(geo, mat);
+      m.userData.noOutline = true;
+      if (kind === 'line') m.rotation.x = Math.PI / 2; else m.rotation.x = -Math.PI / 2;
+      if (kind !== 'line') m.rotation.z = opts.rot || 0;
+      else m.rotation.z = 0;
+      m.position.y = y;
+      m.renderOrder = 6;          /* 구역 HEX 바닥(renderOrder 2) 위에 그린다 */
+      if (scale) m.scale.copy(scale);
+      group.add(m);
+      layers.push(m);
+      return m;
+    };
+    /* 1) 짙은 바깥 테두리 — 설원 같은 밝은 바닥에서 경계를 잡아준다 */
+    const darkMat = new THREE.MeshBasicMaterial({ color: '#120A1C', transparent: true, opacity: 0.82, side: THREE.DoubleSide, depthWrite: false });
+    /* 2) 안쪽 바닥(어두운 톤) — 밝은 바닥에서 장판이 묻히지 않게 대비를 만든다 */
+    /* 바닥은 요소색을 아주 어둡게 깔아, 밝은 바닥에서도 위험 반경이 도드라지게 */
+    const baseCol = new THREE.Color(opts.base || '#160A1E').multiplyScalar(0.3);
+    const baseMat = new THREE.MeshBasicMaterial({ color: baseCol, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false });
+    /* 3) 차오르는 채움 — 채도 높은 위험색 */
+    const fillMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false });
+    /* 4) 흰 고리 — 어두운 바닥에서 경계 */
+    const rimMat = new THREE.MeshBasicMaterial({ color: '#FFF3F6', transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+    /* 5) 요소색 얇은 고리 — 속성 구분 */
+    const edgeMat = new THREE.MeshBasicMaterial({ color: edge, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false });
+
+    let fill, rim, dark, base, elem, front = null;
+    if (kind === 'line'){
+      const L = radius;
+      fill = mk(new THREE.PlaneGeometry(width, 1).translate(0, 0.5, 0), fillMat, 0.055, new THREE.Vector3(1, L * 0.04, 1));
+      base = mk(new THREE.PlaneGeometry(width, L).translate(0, L / 2, 0), baseMat, 0.045);
+      dark = mk(new THREE.ShapeGeometry(this._tgRectShape(width + 0.62, L + 0.3, 0.34)), darkMat, 0.035, null);
+      rim = mk(new THREE.ShapeGeometry(this._tgRectShape(width + 0.26, L + 0.12, 0.13)), rimMat, 0.062, null);
+      elem = mk(new THREE.ShapeGeometry(this._tgRectShape(width + 0.06, L + 0.02, 0.07)), edgeMat, 0.066, null);
+      /* 충전 경계선 — 차오르는 앞머리를 밝게 표시 */
+      const frontMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false });
+      geos.push(new THREE.PlaneGeometry(width + 0.1, 0.34).translate(0, 0.17, 0));
+      mats.push(frontMat);
+      front = new THREE.Mesh(geos[geos.length - 1], frontMat);
+      front.rotation.x = Math.PI / 2;
+      front.position.y = 0.072;
+      front.renderOrder = 7;
+      front.userData.noOutline = true;
+      group.add(front);
+    } else {
+      fill = mk(new THREE.CircleGeometry(1, 52, 0, arc), fillMat, 0.055, new THREE.Vector3(radius * 0.04, radius * 0.04, 1));
+      base = mk(new THREE.CircleGeometry(1, 52, 0, arc), baseMat, 0.045, new THREE.Vector3(radius, radius, 1));
+      dark = mk(new THREE.RingGeometry(1.0, 1.075, 56, 1, 0, arc), darkMat, 0.035, new THREE.Vector3(radius, radius, 1));
+      rim = mk(new THREE.RingGeometry(0.95, 1.0, 56, 1, 0, arc), rimMat, 0.062, new THREE.Vector3(radius, radius, 1));
+      elem = mk(new THREE.RingGeometry(0.9, 0.945, 56, 1, 0, arc), edgeMat, 0.056, new THREE.Vector3(radius, radius, 1));
+      /* 충전 경계선 — 0%→100% 가 어디까지 찼는지 한눈에 */
+      const frontMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false });
+      const fg = new THREE.RingGeometry(0.955, 1.0, 56, 1, 0, arc);
+      geos.push(fg); mats.push(frontMat);
+      front = new THREE.Mesh(fg, frontMat);
+      front.rotation.x = -Math.PI / 2;
+      front.rotation.z = opts.rot || 0;
+      front.position.y = 0.072;
+      front.renderOrder = 7;
+      front.userData.noOutline = true;
+      group.add(front);
+    }
+
+    /* 6) 위로 솟는 스커트 — 경사·단차에서도 위험 반경이 보인다 */
+    let skirt = null, skirtMat = null;
+    if (kind !== 'line'){
+      /* 낮은 커튼 — 경사에서도 경계가 보이되, 위에서 내려다볼 때 화면을 덮지 않게 낮게 */
+      const skH = Math.max(lift + 0.3, Math.min(0.9, Math.max(0.3, radius * 0.06)));
+      const skirtGeo = new THREE.CylinderGeometry(1, 1, 1, 48, 1, true, 0, arc);
+      skirtMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false });
+      geos.push(skirtGeo); mats.push(skirtMat);
+      skirt = new THREE.Mesh(skirtGeo, skirtMat);
+      skirt.position.y = (0.35 - lift) / 2;
+      skirt.rotation.y = -(opts.rot || 0);
+      skirt.scale.set(radius, skH, radius);
+      skirt.userData.noOutline = true;
+      skirt.renderOrder = 5;
       group.add(skirt);
-      t.skirt = skirt; t.skirtMat = skirtMat;
-      /* 고대비 보조 테두리: 밝은 지면(설원)에서도 경계가 보이게 어두운 링 */
-      const dkGeo = new THREE.RingGeometry(0.90, 0.94, 48, 1, 0, arc);
-      const dkMat = new THREE.MeshBasicMaterial({ color: '#2B1020', transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false });
-      const dk = new THREE.Mesh(dkGeo, dkMat);
-      dk.rotation.x = -Math.PI / 2; dk.rotation.z = opts.rot || 0;
-      dk.position.y = 0.008;
-      group.add(dk);
-      t.darkRing = dk; t.darkMat = dkMat;
+    }
+
+    group.position.copy(pos);
+    /* 기복 있는 필드에서 장판이 지면에 파묻히지 않게 살짝 띄운다.
+       띄운 만큼 카메라 쪽으로 당겨, 화면에 보이는 위치가 실제 판정 중심과 겹치게 보정. */
+    group.position.y = (pos.y || 0) + lift;
+    if (lift > 0.15){
+      const pitch = (NH.World && NH.World.CAM) ? NH.World.CAM.pitch : 0.9076;
+      group.position.z += lift / Math.max(0.25, Math.tan(pitch));
+    }
+    this.scene.add(group);
+    const t = {
+      kind, group, fill, rim, dark, base, elem, front, skirt,
+      fillMat, darkMat, baseMat, rimMat, edgeMat, skirtMat,
+      radius, width, dur: duration, life: duration, charge: !!opts.charge,
+      color, edgeCol: edge, geos, mats, growFor: opts.growFor || 0.9
+    };
+    if (!opts.charge){
+      /* 비충전(기존 호환): 테두리는 전체 크기, 채움은 점점 자란다 */
+      this._tgSetFill(t, 0.3);
+    } else {
+      this._tgSetFill(t, 0.035);
+      rimMat.opacity = 0.95;
+      darkMat.opacity = 0.86;
     }
     this.telegraphs.push(t);
     return t;
+  },
+
+  _tgSetFill(t, k){
+    if (!t || !t.fill) return;
+    const kk = Math.max(0.02, k);
+    if (t.kind === 'line'){
+      t.fill.scale.set(1, kk * t.radius, 1);
+      if (t.front){ t.front.position.z = kk * t.radius; t.front.visible = kk > 0.04; }
+    } else {
+      t.fill.scale.set(kk * t.radius, kk * t.radius, 1);
+      if (t.front){ t.front.scale.set(kk * t.radius, kk * t.radius, 1); t.front.visible = kk > 0.04; }
+    }
+  },
+
+  _tgDispose(t){
+    if (!t) return;
+    if (t.group && t.group.parent) t.group.parent.remove(t.group);
+    for (const g of (t.geos || [])){ try { g.dispose(); } catch (e){} }
+    for (const m of (t.mats || [])){ try { m.dispose(); } catch (e){} }
+    t.geos = []; t.mats = [];
+  },
+
+  killTelegraph(t){
+    if (!t) return;
+    const i = this.telegraphs.indexOf(t);
+    if (i >= 0) this.telegraphs.splice(i, 1);
+    this._tgDispose(t);
   },
 
   /* ---------- 빛기둥 / 광선 ---------- */
@@ -267,6 +381,7 @@ NH.FX = {
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.copy(pos); mesh.position.y = h / 2;
+    mesh.renderOrder = 6;
     this.scene.add(mesh);
     this.beams.push({ mesh, life: opts.life || 0.8, max: opts.life || 0.8, mat });
   },
@@ -430,37 +545,38 @@ NH.FX = {
       b.mat.opacity = 0.55 * (1 - k);
     }
 
-    /* telegraphs */
+    /* telegraphs — 0%→100% 충전 · 마지막 12%는 흰색 점멸로 "지금!" 타이밍을 알린다 */
     for (let i = this.telegraphs.length - 1; i >= 0; i--){
       const t = this.telegraphs[i];
       t.life -= dt;
-      if (t.life <= 0){
-        this.scene.remove(t.group);
-        t.fill.geometry.dispose(); t.edge.geometry.dispose(); t.fillMat.dispose(); t.edgeMat.dispose();
-        if (t.thick){ t.thick.geometry.dispose(); t.thickMat.dispose(); }
-        if (t.darkRing){ t.darkRing.geometry.dispose(); t.darkMat.dispose(); }
-        if (t.skirtMat){ t.skirtMat.dispose(); }
-        if (t.darkTopMat){ t.darkTop.geometry.dispose(); t.darkTopMat.dispose(); }
-        this.telegraphs.splice(i, 1); continue;
-      }
+      if (t.life <= 0){ this._tgDispose(t); this.telegraphs.splice(i, 1); continue; }
       const k = 1 - t.life / t.dur;
       if (t.charge){
-        /* 0% → 100% 충전: 내부 채움·테두리 점멸이 함께 빨라진다 */
-        const kk = Math.min(1, k / 0.92);
-        t.fill.scale.setScalar(Math.max(0.03, kk));
-        t.fillMat.opacity = 0.32 + 0.4 * kk;
-        t.edgeMat.opacity = 0.8 + 0.2 * Math.sin(this.time * (10 + kk * 34));
-        if (t.skirtMat) t.skirtMat.opacity = 0.22 + 0.3 * kk;
-        if (t.darkTopMat) t.darkTopMat.opacity = 0.55 + 0.35 * Math.abs(Math.sin(this.time * (8 + kk * 26)));
-        if (t.thick){
-          t.thickMat.opacity = 0.7 + 0.3 * Math.abs(Math.sin(this.time * (8 + kk * 26)));
-          t.thick.scale.setScalar(1 + Math.sin(this.time * 18) * 0.008 * (1 + kk * 2));
+        const kk = Math.min(1, k / (t.growFor || 0.9));
+        this._tgSetFill(t, Math.max(0.03, kk));
+        t.fillMat.opacity = 0.55 + 0.4 * kk;
+        t.baseMat.opacity = 0.72 + 0.14 * (1 - kk);
+        t.edgeMat.opacity = 0.75 + 0.25 * Math.sin(this.time * (9 + kk * 26));
+        t.rimMat.opacity = 0.72 + 0.28 * Math.abs(Math.sin(this.time * (7 + kk * 22)));
+        t.darkMat.opacity = 0.62 + 0.3 * kk;
+        if (t.skirtMat) t.skirtMat.opacity = 0.04 + 0.12 * kk;
+        /* 임박: 채움·테두리가 흰색으로 타오른다 */
+        if (kk > 0.88){
+          const f = (kk - 0.88) / 0.12;
+          const pulse = 0.5 + 0.5 * Math.sin(this.time * 46);
+          t.rimMat.color.setRGB(1, 1, 1);
+          t.rimMat.opacity = 0.85 + 0.15 * pulse;
+          t.fillMat.color.lerpColors(new THREE.Color(t.color), new THREE.Color('#FFFFFF'), 0.35 + 0.5 * f * pulse);
+          if (t.front) t.front.material.opacity = 0.9 + 0.1 * pulse;
+          t.fillMat.opacity = 0.72 + 0.26 * pulse * f;
+        } else {
+          t.rimMat.color.set('#FFF3F6');
+          t.fillMat.color.set(t.color);
         }
       } else {
-        const sc = t.radius * (0.35 + 0.65 * Math.min(1, k * 1.15));
-        t.group.scale.setScalar(sc);
-        t.fillMat.opacity = 0.18 + 0.16 * Math.sin(this.time * 22);
-        t.edgeMat.opacity = 0.55 + 0.4 * Math.sin(this.time * 22);
+        this._tgSetFill(t, 0.35 + 0.65 * Math.min(1, k * 1.15));
+        t.fillMat.opacity = 0.26 + 0.14 * Math.sin(this.time * 22);
+        t.rimMat.opacity = 0.62 + 0.28 * Math.sin(this.time * 22);
       }
     }
 
@@ -487,7 +603,7 @@ NH.FX = {
   clearAll(){
     for (const s of this.slashes){ this.scene.remove(s.mesh); s.mesh.material.dispose(); }
     for (const r of this.rings){ this.scene.remove(r.mesh); r.mesh.geometry.dispose(); r.mesh.material.dispose(); }
-    for (const t of this.telegraphs){ this.scene.remove(t.group); t.fill.geometry.dispose(); t.edge.geometry.dispose(); t.fillMat.dispose(); t.edgeMat.dispose(); if (t.thick){ t.thick.geometry.dispose(); t.thickMat.dispose(); } if (t.darkRing){ t.darkRing.geometry.dispose(); t.darkMat.dispose(); } if (t.darkTop){ t.darkTop.geometry.dispose(); t.darkTopMat.dispose(); } if (t.skirtMat) t.skirtMat.dispose(); }
+    for (const t of this.telegraphs){ this._tgDispose(t); }
     for (const b of this.beams){ this.scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); }
     this.slashes = []; this.rings = []; this.telegraphs = []; this.beams = [];
     this.sparkData = [];

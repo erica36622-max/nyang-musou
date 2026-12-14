@@ -179,6 +179,7 @@ NH.Enemy = class {
       if (dh > 9 && this.state !== 'return'){
         this.state = 'return'; this.aggro = false;
         this.invulnReturn = true;
+        this.clearTelegraph();
       }
     }
     /* 플레이어가 마을 안전구역에 있으면 즉시 타겟 해제 */
@@ -324,8 +325,7 @@ NH.Enemy = class {
       this.pos.x *= k; this.pos.z *= k;
       this.aggro = false;
       if (this.state !== 'return') this.state = 'return';
-      if (this.pendingCircle) this.pendingCircle = null;
-      if (this.tg){ NH.World.scene.remove(this.tg); this.tg = null; }
+      this.clearTelegraph();
     }
     /* 몬스터는 깊은 물에 들어가지 못한다 (얕은 물까지만 추격) */
     if (!this.isBoss && NH.World.waterDepth(this.pos.x, this.pos.z) > 0.45){
@@ -377,6 +377,7 @@ NH.Enemy = class {
     }
     this.pos.set(sx, NH.World ? NH.World.getGroundHeight(sx, sz) : 0, sz);
     if (this.group) this.group.position.copy(this.pos);
+    this.clearTelegraph();
     this.state = 'idle';
     this.aggro = false;
     this.invulnReturn = false;
@@ -391,18 +392,44 @@ NH.Enemy = class {
     }
   }
 
+  /* 9-6차: 구역별 속성 팔레트 — 전조 장판이 밝은 바닥(설원)·어두운 바닥(심연) 양쪽에서 읽히게 */
+  tgStyle(zone){
+    const T = {
+      1: { color: '#B983FF', edge: '#F3E8FF', base: '#2B1140' },
+      2: { color: '#7FE3FF', edge: '#EAFDFF', base: '#0B2430' },
+      3: { color: '#93C5FD', edge: '#EFF6FF', base: '#152238' },
+      4: { color: '#FF6B1A', edge: '#FFD166', base: '#3A1206' },
+      5: { color: '#3FD0FF', edge: '#E6FBFF', base: '#0B2A3C' },
+      6: { color: '#C084FC', edge: '#F5E8FF', base: '#240D2E' }
+    };
+    return T[zone] || T[1];
+  }
+
   beginBossTelegraph(){
     const hero = NH.Hero;
     const pat = this.pattern;
-    const useCone = pat === 'cone' || (pat === 'mix' && this.patternIdx % 3 === 1);
-    const at = useCone ? this.pos.clone() : hero.pos.clone();
-    if (useCone){
+    const S = this.tgStyle(this.zone);
+    const mode = pat === 'mix' ? (this.patternIdx % 3) : (pat === 'line' ? 2 : (pat === 'cone' ? 1 : 0));
+    const dur = this.windupT || 1.0;
+    const gy = this.pos.y || NH.World.getGroundHeight(this.pos.x, this.pos.z);
+    if (mode === 2){
+      /* 직선 — 보스 → 플레이어 방향으로 길게 */
       const ang = Math.atan2(hero.pos.x - this.pos.x, hero.pos.z - this.pos.z);
-      this.pendingCone = { ang, radius: 7.5, half: 0.55 };
-      this.tg = NH.FX.telegraph(at, 7.5, 1.0, { arc: 1.1, rot: -ang, color: '#ff3b5c' });
+      const len = 18, width = 3.0;
+      this.pendingLine = { x: this.pos.x, z: this.pos.z, ang, len, width };
+      this.tg = NH.FX.telegraph(new THREE.Vector3(this.pos.x, gy, this.pos.z), len, dur,
+        { kind: 'line', width, charge: true, color: S.color, edge: S.edge, base: S.base, growFor: 0.9, lift: 1.0 });
+      if (this.tg) this.tg.group.rotation.y = ang;
+    } else if (mode === 1){
+      const ang = Math.atan2(hero.pos.x - this.pos.x, hero.pos.z - this.pos.z);
+      const half = 0.55, radius = 8.4;
+      this.pendingCone = { ang, radius, half };
+      this.tg = NH.FX.telegraph(new THREE.Vector3(this.pos.x, gy, this.pos.z), radius, dur,
+        { kind: 'fan', arc: half * 2, rot: ang - Math.PI / 2 - half, charge: true, color: S.color, edge: S.edge, base: S.base, growFor: 0.9, lift: 0.85 });
     } else {
-      this.pendingCircle = { x: hero.pos.x, z: hero.pos.z, radius: 4.6 };
-      this.tg = NH.FX.telegraph(new THREE.Vector3(hero.pos.x, 0, hero.pos.z), 4.6, 1.0, { color: '#ff3b5c' });
+      this.pendingCircle = { x: hero.pos.x, z: hero.pos.z, radius: 4.8 };
+      this.tg = NH.FX.telegraph(new THREE.Vector3(hero.pos.x, NH.World.getGroundHeight(hero.pos.x, hero.pos.z), hero.pos.z), 4.8, dur,
+        { kind: 'circle', charge: true, color: S.color, edge: S.edge, base: S.base, growFor: 0.9, lift: 0.85 });
     }
     NH.Audio.bossRoar();
   }
@@ -411,23 +438,39 @@ NH.Enemy = class {
   beginSigTelegraph(){
     const hero = NH.Hero;
     const pat = this.def.pattern || 'circle';
-    const useCone = pat === 'cone' || (pat === 'mix' && this.patternIdx % 2 === 1);
+    const S = this.tgStyle(this.zone);
+    let mode = pat === 'cone' ? 1 : 0;
+    /* 9-6차: 패턴이 반복되면 세 번째마다 직선 예고를 섞어 단조로움을 없앤다 */
+    if (this.patternIdx % 3 === 2) mode = 2;
     const dur = this.windupT || 1.2;
-    const zoneCol = (NH_DATA.ZONES[this.zone - 1] || {}).gateColor || '#FFE066';
-    if (useCone){
+    const gy = this.pos.y || NH.World.getGroundHeight(this.pos.x, this.pos.z);
+    if (mode === 2){
       const ang = Math.atan2(hero.pos.x - this.pos.x, hero.pos.z - this.pos.z);
-      const radius = 7.2;
-      this.pendingCone = { ang, radius, half: 0.52 };
-      this.tg = NH.FX.telegraph(new THREE.Vector3(this.pos.x, this.pos.y || NH.World.getGroundHeight(this.pos.x, this.pos.z), this.pos.z), radius, dur,
-        { charge: true, arc: 1.04, rot: -ang, color: '#FF3B5C', edge: zoneCol });
+      const len = 14, width = 2.6;
+      this.pendingLine = { x: this.pos.x, z: this.pos.z, ang, len, width };
+      this.tg = NH.FX.telegraph(new THREE.Vector3(this.pos.x, gy, this.pos.z), len, dur,
+        { kind: 'line', width, charge: true, color: S.color, edge: S.edge, base: S.base, growFor: 0.9, lift: 0.95 });
+      if (this.tg) this.tg.group.rotation.y = ang;
+    } else if (mode === 1){
+      const ang = Math.atan2(hero.pos.x - this.pos.x, hero.pos.z - this.pos.z);
+      const radius = 7.2, half = 0.52;
+      this.pendingCone = { ang, radius, half };
+      this.tg = NH.FX.telegraph(new THREE.Vector3(this.pos.x, gy, this.pos.z), radius, dur,
+        { kind: 'fan', arc: half * 2, rot: ang - Math.PI / 2 - half, charge: true, color: S.color, edge: S.edge, base: S.base, growFor: 0.9, lift: 0.75 });
     } else {
       const px = hero.pos.x, pz = hero.pos.z;
       const radius = 4.6;
       this.pendingCircle = { x: px, z: pz, radius };
       this.tg = NH.FX.telegraph(new THREE.Vector3(px, NH.World.getGroundHeight(px, pz), pz), radius, dur,
-        { charge: true, color: '#FF3B5C', edge: zoneCol });
+        { kind: 'circle', charge: true, color: S.color, edge: S.edge, base: S.base, growFor: 0.9, lift: 0.75 });
     }
     NH.Audio.bossRoar();
+  }
+
+  /* 예고 장판 회수 (복귀·사망·구역 이탈) */
+  clearTelegraph(){
+    if (this.tg){ try { NH.FX.killTelegraph(this.tg); } catch (e){} this.tg = null; }
+    this.pendingCircle = null; this.pendingCone = null; this.pendingLine = null;
   }
 
   /* 레벨 차이로 인해 이 몬스터에게 받는 피해 배율 */
@@ -441,7 +484,23 @@ NH.Enemy = class {
     const hero = NH.Hero;
     if (this.isBoss || this.isSig){
       const zoneCol = (NH_DATA.ZONES[this.zone - 1] || {}).gateColor || '#FF7D9E';
-      if (this.pendingCone){
+      if (this.pendingLine){
+        const pl = this.pendingLine;
+        const dx = hero.pos.x - pl.x, dz = hero.pos.z - pl.z;
+        const along = dx * Math.sin(pl.ang) + dz * Math.cos(pl.ang);
+        const side = Math.abs(dx * Math.cos(pl.ang) - dz * Math.sin(pl.ang));
+        if (along > -0.8 && along < pl.len && side < pl.width / 2 + hero.radius * 0.5){
+          hero.hit(this.dmg * 1.3 * this.takenMul(), new THREE.Vector3(pl.x, 0, pl.z));
+          hero.stunT = Math.max(hero.stunT || 0, 0.3);
+        }
+        for (let i = 0; i < 16; i++){
+          const t = i / 16;
+          const px = pl.x + Math.sin(pl.ang) * pl.len * t, pz = pl.z + Math.cos(pl.ang) * pl.len * t;
+          NH.FX.spawnSparks(new THREE.Vector3(px, 0.6, pz), zoneCol, 3, { speed: 1.6, up: 2.6, life: 0.4 });
+        }
+        this.pendingLine = null;
+        NH.World.shake(0.22);
+      } else if (this.pendingCone){
         const { ang, radius, half } = this.pendingCone;
         const d = Math.hypot(hero.pos.x - this.pos.x, hero.pos.z - this.pos.z);
         const a = Math.atan2(hero.pos.x - this.pos.x, hero.pos.z - this.pos.z);
@@ -521,6 +580,7 @@ NH.Enemy = class {
     if (!this.alive) return;
     this.alive = false;
     this.hp = 0;
+    this.clearTelegraph();
     NH.World.scene.remove(this.group);
     const pos = this.pos.clone().add(new THREE.Vector3(0, 0.6, 0));
     NH.FX.spawnSparks(pos, this.def.color, this.isBoss ? 60 : this.isElite ? 30 : 16, { speed: this.isBoss ? 8 : 4, up: this.isBoss ? 8 : 4, life: this.isBoss ? 1.2 : 0.6 });
@@ -713,6 +773,18 @@ NH.Enemies = {
         this.spawnCamp(camp);
         camp.state = 'active';
       }
+    }
+  },
+
+  /* 9-6차: 구역 전환·던전 입장 시 남은 예고 장판 정리 */
+  clearTransient(){
+    for (const e of this.list){
+      if (!e) continue;
+      if (e.tg){ try { NH.FX.killTelegraph(e.tg); } catch (err){} e.tg = null; }
+      if (e.pendingCircle || e.pendingCone || e.pendingLine){
+        e.pendingCircle = null; e.pendingCone = null; e.pendingLine = null;
+      }
+      if (e.state === 'windup'){ e.state = 'chase'; e.windupT = 0; }
     }
   },
 

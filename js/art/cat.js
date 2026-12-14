@@ -493,6 +493,16 @@ NH.Cat = {
     rangeRing.rotation.x = -Math.PI / 2;
     rangeRing.position.y = 0.05;
     root.add(rangeRing);
+    /* 9-6차: 밝은 설원·어두운 심연 어디서도 사거리가 보이게 짙은 보조 링을 함께 깐다 */
+    const rangeDark = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 40),
+      new THREE.MeshBasicMaterial({ map: ringTex, color: 0x141024, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })
+    );
+    rangeDark.rotation.x = -Math.PI / 2;
+    rangeDark.position.y = 0.046;
+    rangeDark.scale.setScalar(1.035);
+    rangeDark.userData.isRangeDark = true;
+    root.add(rangeDark);
 
     /* 고양이 실제 키 (무기 크기 기준) */
     const catBox = this.meshBounds(root);
@@ -500,7 +510,7 @@ NH.Cat = {
 
     const rig = {
       root, bodyG, headG, armL, armR, legL, legR, tailG: tailRoot, tailMesh, tailTip,
-      cape, capeOutline, capePivot, capeBase, mantle, orbit, socket, rangeRing, earL, earR,
+      cape, capeOutline, capePivot, capeBase, mantle, orbit, socket, rangeRing, rangeDark, earL, earR,
       catHeight, capeTilt: 0.44,
       walk: 0, t: 0, squash: 0, attackT: -1, attackKind: 'slash', gatherT: -1,
       swimK: 0, swimPhase: 0,
@@ -666,7 +676,7 @@ NH.Cat = {
           if (k >= 1 && w.userData.scaleVec){ w.scale.copy(w.userData.scaleVec); w.userData.popT = null; }
         }
         /* 사거리 링 */
-        rangeRing.material.opacity = 0.2 + Math.sin(rig.t * 2.6) * 0.04;
+        rangeRing.material.opacity = 0.3 + Math.sin(rig.t * 2.6) * 0.05;
       },
       attack(kind){
         rig.attackT = 0; rig.attackKind = kind || 'slash';
@@ -674,7 +684,9 @@ NH.Cat = {
       gather(){ rig.gatherT = 0; },
       squash(v){ rig.squash = v; },
       setRangeRadius(r){
-        rig.rangeRing.scale.setScalar(r / (NH.Hero && NH.Hero.SCALE ? NH.Hero.SCALE : 1));
+        const k = r / (NH.Hero && NH.Hero.SCALE ? NH.Hero.SCALE : 1);
+        rig.rangeRing.scale.setScalar(k);
+        if (rig.rangeDark) rig.rangeDark.scale.setScalar(k * 1.035);
       },
       setVisible(v){ root.visible = v; }
     };

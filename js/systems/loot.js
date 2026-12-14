@@ -1229,16 +1229,36 @@ NH.Loot = {
       free: !!def.free, beam: def.beam, extra: extra || null
     };
     if (it.beam){
-      /* 수직 빛기둥 + 발밑 링 (바닥을 쓸지 않게 부모 회전과 분리) */
+      /* 수직 빛기둥 + 발밑 링 (바닥을 쓸지 않게 부모 회전과 분리)
+         9-6차: 설원(#F8F9FA)처럼 밝은 바닥에서도 기둥이 보이도록
+         짙은 외곽 기둥을 안쪽에 겹치고, 바닥에는 이중 링을 깐다. */
+      const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.29, 1.7, 10, 1, true),
+        new THREE.MeshBasicMaterial({ color: '#120A1C', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }));
+      shell.position.y = 0.75;
+      shell.renderOrder = 5;
+      shell.userData.noOutline = true;
+      mesh.add(shell);
+      it.beamShell = shell;
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.22, 1.7, 10, 1, true),
-        new THREE.MeshBasicMaterial({ color: it.beam, map: this._beamTex(), transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+        new THREE.MeshBasicMaterial({ color: it.beam, map: this._beamTex(), transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
       beam.position.y = 0.75;
       beam.rotation.set(0, 0, 0);
+      beam.renderOrder = 6;
+      beam.userData.noOutline = true;
       mesh.add(beam);
       it.beamMesh = beam;
+      const darkRing = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.4, 18),
+        new THREE.MeshBasicMaterial({ color: '#120A1C', transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }));
+      darkRing.rotation.x = -Math.PI / 2; darkRing.position.y = -0.145;
+      darkRing.renderOrder = 5;
+      darkRing.userData.noOutline = true;
+      mesh.add(darkRing);
+      it.darkRingMesh = darkRing;
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.34, 16),
-        new THREE.MeshBasicMaterial({ color: it.beam, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-      ring.rotation.x = -Math.PI / 2; ring.position.y = -0.14;
+        new THREE.MeshBasicMaterial({ color: it.beam, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = -0.138;
+      ring.renderOrder = 6;
+      ring.userData.noOutline = true;
       mesh.add(ring);
       it.ringMesh = ring;
     }
@@ -1343,7 +1363,9 @@ NH.Loot = {
       const h = Math.max(0, it.pos.y - gy2);
       it.shadow.scale.setScalar(Math.max(0.5, (1.15 + it.sizeK * 0.35) - h * 0.55));
       it.shadow.material.opacity = 0.3;
-      if (it.beamMesh) it.beamMesh.material.opacity = 0.09 + Math.sin(it.t * 4) * 0.035;
+      if (it.beamMesh) it.beamMesh.material.opacity = 0.24 + Math.abs(Math.sin(it.t * 4)) * 0.1;
+      if (it.beamShell) it.beamShell.material.opacity = 0.22 + Math.abs(Math.sin(it.t * 4)) * 0.06;
+      if (it.ringMesh) it.ringMesh.material.opacity = 0.34 + Math.abs(Math.sin(it.t * 3)) * 0.16;
       if (it.t > 60) this.remove(i);
     }
   },

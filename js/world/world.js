@@ -2258,6 +2258,9 @@ NH.World = {
     if (prev === next) return;
     try { NH.Projectiles.clear(); } catch (e) {}
     try { NH.FX.clearAll(); } catch (e) {}
+    /* 9-6차: 이전 구역 몬스터의 전조 장판 참조·대기 판정을 모두 해제 */
+    try { if (NH.Enemies && NH.Enemies.clearTransient) NH.Enemies.clearTransient(); } catch (e) {}
+    try { if (NH.Hero) NH.Hero.invuln = Math.max(NH.Hero.invuln || 0, 0.6); } catch (e) {}
     /* 보스가 다른 구역에 있으면 보스 바만 숨긴다 (전투는 유지) */
     const boss = NH.Enemies && NH.Enemies.boss;
     if (boss && boss.alive){
@@ -2285,7 +2288,7 @@ NH.World = {
     const lead = h.vel ? h.vel.clone().multiplyScalar(this.CAM.lead) : new THREE.Vector3();
     const focus = new THREE.Vector3(h.pos.x + lead.x, gy + 1.7, h.pos.z + lead.z);
     focus.z -= this.CAM.ahead;
-    const bossZoom = (NH.Enemies && NH.Enemies.boss && NH.Enemies.boss.alive) ? (NH.Enemies.boss.isDungeonBoss ? 2.0 : 6.5) : 0;
+    const bossZoom = (NH.Enemies && NH.Enemies.boss && NH.Enemies.boss.alive) ? (NH.Enemies.boss.isDungeonBoss ? -7.5 : 6.5) : 0;
     this.camState.dist = NH.Util.damp(this.camState.dist, this.CAM.dist - bossZoom, 0.5, dt);
     const off = new THREE.Vector3(
       0,
