@@ -5,16 +5,19 @@
  * ============================================================ */
 window.NH = window.NH || {};
 
-/* 9-5차: 구역 특색 나무 8종 볼륨 균일화 (h=가로·z, v=세로) — 큰 벚꽃나무 기준 */
+/* 9-5차+: 구역 특색 나무 8종 볼륨 균일화 + 2.5배 주인공 기준 듬직한 높이(약 9m) 상향 */
 const TREE_VOLUME = {
-  cherry: { h: 1.95, v: 1.95 },
-  oak:    { h: 1.86, v: 1.95 },
-  palm:   { h: 1.79, v: 1.95 },
-  willow: { h: 2.10, v: 1.95 },
-  fossil: { h: 2.10, v: 1.95 },
-  maple:  { h: 2.10, v: 1.95 },
-  frost:  { h: 2.10, v: 1.80 },
-  star:   { h: 2.00, v: 1.95 }
+  cherry: { h: 2.50, v: 2.50 },
+  oak:    { h: 2.40, v: 2.50 },
+  palm:   { h: 2.30, v: 2.50 },
+  willow: { h: 2.65, v: 2.50 },
+  fossil: { h: 2.65, v: 2.50 },
+  maple:  { h: 2.65, v: 2.50 },
+  frost:  { h: 2.65, v: 2.35 },
+  star:   { h: 2.55, v: 2.50 },
+  tree:   { h: 2.40, v: 2.45 },
+  pine:   { h: 2.40, v: 2.45 },
+  apple:  { h: 2.35, v: 2.40 }
 };
 
 NH.World = {
@@ -1566,12 +1569,8 @@ NH.World = {
     const rand = this._rng(44177);
     const put = (kind, x, z, variant) => {
       const n = this.addNode(kind, x, z, variant);
-      if (n && (kind === 'tree' || kind === 'pine' || kind === 'apple' || kind === 'palm')){
-        n.group.scale.setScalar(1.08 + rand() * 0.4);
-        n.scaleK = n.group.scale.x;
-      } else if (n && NH_DATA.TREE_LOG && NH_DATA.TREE_LOG[kind]){
-        /* 9-5차: 8종 특색 나무 볼륨 균일화 — 개체별 편차 없이 같은 크기로 듬직하게 */
-        const V = TREE_VOLUME[kind] || { h: 1.95, v: 1.95 };
+      if (n && (TREE_VOLUME[kind] || (NH_DATA.TREE_LOG && NH_DATA.TREE_LOG[kind]))){
+        const V = TREE_VOLUME[kind] || { h: 2.50, v: 2.50 };
         const j = 1 + (rand() - 0.5) * 0.06;
         n.group.scale.set(V.h * j, V.v * j, V.h * j);
         n.scaleK = n.group.scale.y;
