@@ -457,8 +457,24 @@
     const scene = W.scene;
     const G = (x, z) => W.getGroundHeight(x, z);
     const rand = W._rng(93117);
+    this.counts = { bridge2: 0, bridge3: 0, stairs: 0, mushroom: 0, snowman: 0, crystal: 0, slime: 0, ice: 0 };
     const z2 = NH_DATA.ZONES[1];
     const z3 = NH_DATA.ZONES[2];
+    /* _zoneSpot 이 자리를 못 찾으면 구역 안 임의 지점으로 폴백 */
+    const spotOr = (zi, minR, maxR) => {
+      const p = W._zoneSpot(zi, rand, minR, maxR, 1.6);
+      if (p) return p;
+      for (let i = 0; i < 24; i++){
+        const a = rand() * Math.PI * 2;
+        const rr = (minR + rand() * (maxR - minR)) * zi.r;
+        const x = zi.cx + Math.sin(a) * rr, z = zi.cz + Math.cos(a) * rr;
+        if (Math.hypot(x - zi.gate.x, z - zi.gate.z) < 6) continue;
+        if (Math.hypot(x - zi.boss.x, z - zi.boss.z) < 6) continue;
+        if (W.getGroundHeight(x, z) < W.beach.waterY + 0.3) continue;
+        return { x, z };
+      }
+      return null;
+    };
     const place = (g, x, z, ry, s) => {
       g.position.set(x, G(x, z), z);
       g.rotation.y = ry == null ? rand() * 6.28 : ry;
@@ -473,7 +489,6 @@
     for (let i = 0; i < 2; i++){
       const sx = z2.gate.x - b2.ux * (7 + i * 9) + b2.vx * (7 - i * 6);
       const sz = z2.gate.z - b2.uz * (7 + i * 9) + b2.vz * (7 - i * 6);
-      if (W.blockedAt(sx, sz, 2.0)) continue;
       const st = logStairs(4 + i);
       st.rotation.y = Math.atan2(z2.cx - sx, z2.cz - sz);
       place(st, sx, sz, st.rotation.y, 1.25);
@@ -489,7 +504,7 @@
     }
     /* ---- 2구역: 파스텔 발광 버섯 무리 ---- */
     for (let i = 0; i < 26; i++){
-      const p = W._zoneSpot(z2, rand, 0.18, 0.92, 1.8);
+      const p = spotOr(z2, 0.18, 0.92);
       if (!p) continue;
       const s = 0.75 + rand() * 0.75;
       const m = glowMushroom(s);
@@ -527,10 +542,9 @@
       place(br, b[0], b[1], b[2], 1.2);
       this.counts.bridge3++;
     }
-    this.counts = { bridge2: 0, bridge3: 0, stairs: 0, mushroom: 0, snowman: 0, crystal: 0, slime: 0, ice: 0 };
     /* ---- 3구역: 눈사람 5기 ---- */
     for (let i = 0; i < 5; i++){
-      const p = W._zoneSpot(z3, rand, 0.25, 0.9, 2.2);
+      const p = spotOr(z3, 0.25, 0.9);
       if (!p) continue;
       const sm = snowman();
       place(sm, p.x, p.z, rand() * 6.28, 1.15);
@@ -539,7 +553,7 @@
     }
     /* ---- 3구역: 베이비블루 수정 군락 ---- */
     for (let i = 0; i < 10; i++){
-      const p = W._zoneSpot(z3, rand, 0.2, 0.92, 1.8);
+      const p = spotOr(z3, 0.2, 0.92);
       if (!p) continue;
       const c = crystalCluster(1.1 + rand() * 0.6, i % 3 === 0 ? '#D8F0FF' : '#BFE4F7');
       place(c, p.x, p.z, null, 1.2);
@@ -548,7 +562,7 @@
     }
     /* ---- 3구역: 파스텔 슬라임 웅덩이 ---- */
     for (let i = 0; i < 4; i++){
-      const p = W._zoneSpot(z3, rand, 0.3, 0.85, 2.4);
+      const p = spotOr(z3, 0.3, 0.85);
       if (!p) continue;
       const sg = new THREE.Group();
       const pool = NH.Parts.cyl(0.9, 1.0, 0.10, clay('#CFEAF7', { roughness: 0.3, transparent: true, opacity: 0.85 }), 18);
@@ -564,7 +578,7 @@
     }
     /* ---- 3구역: 서리 전나무 사이 작은 눈더미 ---- */
     for (let i = 0; i < 12; i++){
-      const p = W._zoneSpot(z3, rand, 0.2, 0.9, 1.6);
+      const p = spotOr(z3, 0.2, 0.9);
       if (!p) continue;
       const m = NH.Parts.sph(0.35 + rand() * 0.35, clay('#FFFFFF', { roughness: 0.95 }), 12);
       m.position.set(p.x, G(p.x, p.z) + 0.1, p.z);
