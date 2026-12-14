@@ -284,6 +284,7 @@ NH.World = {
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(new THREE.Color('#bfe6d8').getHex(), 0.0085);
     if (NH.Fly) NH.Fly.init(this.scene);
+    if (NH.FX && !NH.FX.scene) NH.FX.scene = this.scene;
 
     this.camera = new THREE.PerspectiveCamera(this.CAM.fov, W / H, 0.1, 420);
     this.scene.add(this.camera);

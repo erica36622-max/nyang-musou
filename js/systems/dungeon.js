@@ -399,7 +399,8 @@ NH.Dungeon = {
    * ============================================================ */
   init(){
     if (this.built) return this;
-    this.scene = NH.World.scene;
+    this.scene = NH.World && NH.World.scene;
+    if (!this.scene) return this;
     this.group = new THREE.Group();
     this.group.name = 'dungeonGroup';
     this.group.visible = false;

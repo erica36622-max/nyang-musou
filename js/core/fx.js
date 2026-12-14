@@ -14,9 +14,17 @@ NH.FX = {
 
   init(scene, camera, container){
     this.scene = scene; this.camera = camera; this.container = container;
+    if (!this.scene) return;
     this._initSparks();
     this._initDebris();
     this._initFloaters();
+  },
+  _ensureScene(){
+    if (!this.scene && NH.World && NH.World.scene) {
+      this.scene = NH.World.scene;
+      if (!this.camera && NH.World.camera) this.camera = NH.World.camera;
+    }
+    return !!this.scene;
   },
 
   /* ---------- 스파크 (Points) ---------- */
@@ -41,6 +49,7 @@ NH.FX = {
     this.MAX_SPARK = MAX;
   },
   spawnSparks(at, color, count, opts){
+    if (!this._ensureScene() || !this.sparks) return;
     opts = opts || {};
     if (NH.Progress && NH.Progress.state && NH.Progress.state.lowFx) count = Math.max(1, Math.ceil(count * 0.35));
     const c = new THREE.Color(color || '#ffffff');
@@ -83,6 +92,7 @@ NH.FX = {
     this.debris = this.debrisSets.box.mesh;
   },
   spawnDebris(at, color, count, opts){
+    if (!this._ensureScene() || !this.debrisSets) return;
     opts = opts || {};
     if (NH.Progress && NH.Progress.state && NH.Progress.state.lowFx) count = Math.max(1, Math.ceil(count * 0.4));
     const set = this.debrisSets[opts.shape] || this.debrisSets.box;
@@ -127,6 +137,7 @@ NH.FX = {
     return this._arcCache[key];
   },
   slashArc(pos, facing, color, opts){
+    if (!this._ensureScene()) return null;
     opts = opts || {};
     const arcDeg = opts.arc || 100;
     const geo = this._arcGeom(arcDeg);
@@ -163,6 +174,7 @@ NH.FX = {
 
   /* ---------- 충격파 링 ---------- */
   ring(pos, color, opts){
+    if (!this._ensureScene()) return;
     opts = opts || {};
     const geo = new THREE.RingGeometry(0.82, 1.0, 48);
     const mat = new THREE.MeshBasicMaterial({
@@ -182,6 +194,7 @@ NH.FX = {
 
   /* ---------- 바닥 전조 (원/부채꼴) ---------- */
   telegraph(pos, radius, duration, opts){
+    if (!this._ensureScene()) return null;
     opts = opts || {};
     const group = new THREE.Group();
     const arc = opts.arc || Math.PI * 2;
@@ -244,6 +257,7 @@ NH.FX = {
 
   /* ---------- 빛기둥 / 광선 ---------- */
   beam(pos, color, opts){
+    if (!this._ensureScene()) return;
     opts = opts || {};
     const h = opts.height || 9;
     const geo = new THREE.CylinderGeometry(opts.r0 || 0.35, opts.r1 || 1.5, h, 20, 1, true);
