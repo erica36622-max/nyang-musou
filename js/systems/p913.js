@@ -1016,6 +1016,11 @@ NH.P913 = {
     if (NH.Nyang910 && NH.Nyang910.mill && near(NH.Nyang910.mill.padX, NH.Nyang910.mill.padZ, 2.4)){
       return { kind: 'use', target: { kind: 'mill' }, label: '사용' };
     }
+    /* 11차 C: 시설 — 지나가면 자동으로 열리지 않고, 가까울 때만 「확인」 버튼 */
+    if (NH.P934 && NH.P934.nearStation){
+      const st = NH.P934.nearStation(NH.Hero);
+      if (st) return st;
+    }
     /* 포탈·던전 입구 */
     if (NH.World.town && NH.World.town.portal && near(NH.World.town.portal.x, NH.World.town.portal.z, 2.4)){
       return { kind: 'enter', target: { kind: 'portal' }, label: '입장' };
@@ -1061,6 +1066,7 @@ NH.P913 = {
       if (k === 'paw'){ NH.Nyang910.startPaw(); return; }
       if (k === 'mill'){ NH.UI._modalSource = 'mill'; NH.Nyang910.openMill(); return; }
       if (k === 'shrine'){ NH.UI.hint('신단 가까이 서 있으면 축복이 깃들어요', 1200); NH.Audio.ui(); return; }
+      if (k === 'station' && target.fn){ target.fn(); return; }
       if (target.action){ NH.UI.openHub(target.action); return; }
     }
   },

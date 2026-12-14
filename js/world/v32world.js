@@ -70,7 +70,8 @@
     /* ---------- 1) 렌더러 톤매핑 ---------- */
     if (THREE.ACESFilmicToneMapping != null){
       R.toneMapping = THREE.ACESFilmicToneMapping;
-      R.toneMappingExposure = 0.92;
+      /* 11차 C: 파스텔 과노출로 물빠져 보이던 화면 → 대비 살리기 */
+      R.toneMappingExposure = 0.81;
     }
     R.shadowMap.enabled = true;
     R.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -93,7 +94,7 @@
     if (W.hemi){
       W.hemi.color.set('#FFF7E8');
       W.hemi.groundColor.set('#B9CFA2');
-      W.hemi.intensity = 0.72;
+      W.hemi.intensity = 0.52;
     }
     scene.children.forEach(o => {
       if (o.isDirectionalLight && o !== W.sun){
@@ -157,7 +158,8 @@
     W.zoneFog = [palVillage].concat(palZones);
     if (scene.fog){
       scene.fog.color.set(palVillage.fog);
-      scene.fog.density = 0.0062;
+      /* 11차 C: 카메라 시야 안이 뿌옇지 않게 안개를 뒤로 민다 */
+      scene.fog.density = 0.0034;
     }
     R.setClearColor(new THREE.Color(palVillage.fog));
 

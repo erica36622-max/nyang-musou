@@ -635,7 +635,7 @@ NH.Nyang911 = {
         const fd = Math.hypot(h.pos.x - frontX, h.pos.z - frontZ);
         const busy = NH.Input.locked || NH.UI.modalOpen || NH.UI.sheetOpen;
         this._plotDwell = this._plotDwell || {};
-        if (fd < 2.4 && NH.Game.started && !busy &&
+        if (fd < 2.4 && NH.Hero.autoOpenEnabled && NH.Game.started && !busy &&
             (NH.Game.elapsed > (NH.UI.sheetCooldown || 0)) &&
             h._autoOpenOk && h._autoOpenOk('n11_' + rec.def.id, frontX, frontZ, 2.4)){
           this._plotDwell[id] = (this._plotDwell[id] || 0) + dt;

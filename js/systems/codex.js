@@ -147,9 +147,36 @@ NH.Codex = {
       }
     }
     if (steps >= 16){ atk += 0.05; hp += 0.05; gold += 0.05; }
+    /* 11차 C: 세트 도감 보너스 — 무기 타입(검·단검·창·둔기 등) 한 세트를 모두 모으면 +2% 공격력 */
+    try {
+      const sets = this.sets();
+      for (const k in sets){
+        const st = sets[k];
+        if (st.total > 1 && st.owned >= st.total) atk += 0.02;
+      }
+    } catch (e){}
     this._bonusKey = key;
     this._bonusCache = { atkPct: atk, hpPct: hp, goldPct: gold, steps };
     return this._bonusCache;
+  },
+  /* 세트(무기 타입) 진행도 — 완성 시 +2% 공격력 */
+  sets(){
+    const out = {};
+    const fams = (NH_DATA.WEAPON && NH_DATA.WEAPON.FAMILIES) || [];
+    const owned = (NH.Progress.state.codex || []);
+    for (const f of fams){
+      const k = f.type || 'ETC';
+      if (!out[k]) out[k] = { total: 0, owned: 0, name: (NH_DATA.WEAPON.TYPES[k] || {}).name || k };
+      out[k].total++;
+      if (owned.indexOf(f.id) >= 0) out[k].owned++;
+    }
+    return out;
+  },
+  setBonusPct(){
+    const sets = this.sets();
+    let n = 0;
+    for (const k in sets) if (sets[k].total > 1 && sets[k].owned >= sets[k].total) n++;
+    return n * 0.02;
   },
   atkPct(){ return this.bonus().atkPct; },
   hpPct(){ return this.bonus().hpPct; },

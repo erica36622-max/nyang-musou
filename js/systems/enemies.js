@@ -22,7 +22,9 @@ NH.Enemy = class {
     this.radius = def.radius * (this.isElite ? 1.25 : 1) * (this.isSig ? 1.15 : 1) * BODY.monRadius;
     const scale = NH_DATA.CURVE.enemyScale(NH.Progress.state.level);
     const eliteHp = this.isElite ? (this.ambush ? 3.4 : 2.3) : 1;
-    this.maxHp = Math.round(def.hp * scale * eliteHp * (opts.hpMul || 1));
+    /* 11차 C: 일반 몹 2~4방 컷 밸런스 — 1구역 ×2.5, 2구역 이상 ×2.3 (원킬 방지) */
+    const hitBal = this.isBoss ? 1 : (this.isElite ? 1.18 : (zone <= 1 ? 2.5 : 2.3));
+    this.maxHp = Math.round(def.hp * scale * eliteHp * hitBal * (opts.hpMul || 1));
     this.hp = this.maxHp;
     this.dmg = def.dmg * (this.isElite ? 1.25 : 1) * (opts.dmgMul || 1);
     this.name = (this.ambush ? '현상수배 ' : (this.isElite ? '엘리트 ' : '')) + def.name;
@@ -53,6 +55,16 @@ NH.Enemy = class {
     this.model = built;
     this.group = built.group;
     this.mats = built.mats;
+    /* 11차 C: 파스텔 과노출로 물빠져 보이던 몹 색을 한 단계 또렷하게 (채도 +14%, 명도 -3%) */
+    try {
+      for (const m of this.mats){
+        if (!m || !m.color || !m.color.getHSL) continue;
+        const hsl = { h: 0, s: 0, l: 0 };
+        m.color.getHSL(hsl);
+        if (hsl.l > 0.94) continue;                 /* 흰 하이라이트는 건드리지 않음 */
+        m.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.14 + 0.03), Math.max(0.04, hsl.l * 0.97));
+      }
+    } catch (e){}
     this.group.position.copy(this.pos);
     this.group.rotation.y = this.facing;
     /* 블롭 그림자 (9-5차: 지오메트리·재질 공유 — 스폰/해제 반복에도 GPU 자원이 쌓이지 않게) */

@@ -1439,7 +1439,7 @@ NH.World = {
             l.scale.setScalar(1.25);
             l.position.set(x, G(x, z), z);
             this.scene.add(l);
-            this.obstacles.push({ type: 'circle', x, z, r: 0.3 });
+            /* 11차 C: 가로등은 얇은 장식 — 통과 가능 */
           } else if (it.k === 'gravestone'){
             const gs = NH.Props.gravestone();
             gs.position.set(x, G(x, z), z); gs.rotation.y = rand() * 0.9 - 0.45;
@@ -1456,7 +1456,7 @@ NH.World = {
             const c = this._crystalCluster(it.color || '#7FD4FF');
             c.position.set(x, G(x, z), z); c.rotation.y = rand() * 6;
             this.scene.add(c);
-            this.obstacles.push({ type: 'circle', x, z, r: 0.5 });
+            /* 11차 C: 수정 군락 장식은 통과 가능 */
           } else if (it.k === 'lava'){
             const lp = NH.Props.lavaPool(1.5 + rand() * 1.4);
             lp.position.set(x, G(x, z), z);
@@ -1466,7 +1466,7 @@ NH.World = {
             const ice = this._iceShards();
             ice.position.set(x, G(x, z), z); ice.rotation.y = rand() * 6;
             this.scene.add(ice);
-            this.obstacles.push({ type: 'circle', x, z, r: 0.45 });
+            /* 11차 C: 얼음 조각 장식은 통과 가능 */
           } else if (it.k === 'rune'){
             const rn = this._runeRing('#FFD166');
             rn.position.set(x, G(x, z) + 0.02, z);
@@ -2548,7 +2548,7 @@ NH.World = {
         sign.position.set(sx, G(sx, sz), sz);
         sign.rotation.y = Math.atan2(zi.boss.x - sx, zi.boss.z - sz);
         this.scene.add(sign);
-        this.obstacles.push({ type: 'circle', x: sx, z: sz, r: 0.35 });
+        /* 11차 C: 이정표 간판은 통과 가능 */
       }
     }
     /* 서쪽 무인도 · 마을 주변 잔디 디테일 */
@@ -2607,13 +2607,16 @@ NH.World = {
           if (kind === 'shrub') g = NH.Props.shrub(Math.floor(rand() * 3));
           else if (kind === 'flower') g = NH.Props.flowerCluster(Math.floor(rand() * 4));
           else if (kind === 'mushroom') g = NH.Props.mushroom(0.9 + rand() * 0.7);
-          else g = NH.Props.rock(0.55 + rand() * 0.6);
+          else g = NH.Props.rock(0.62 + rand() * 0.5);
           if (!g) continue;
           g.position.set(x, G(x, z), z);
           g.rotation.y = rand() * 6;
-          g.scale.setScalar(1.15 + rand() * 0.35);
+          /* 11차 C: 잔디 장식은 주인공(1.57) 대비 큼직하게, 바위만 충돌 유지 */
+          if (kind === 'shrub') g.scale.setScalar(1.45 + rand() * 0.35);
+          else if (kind === 'rock') g.scale.setScalar(1.5 + rand() * 0.4);
+          else g.scale.setScalar(1.22 + rand() * 0.3);
           this.scene.add(g);
-          if (kind === 'rock') this.obstacles.push({ type: 'circle', x, z, r: 0.55 });
+          if (kind === 'rock') this.obstacles.push({ type: 'circle', x, z, r: 0.8 });
         }
         placed++;
       }
@@ -2997,6 +3000,25 @@ NH.World = {
   unlockedZone(zone){
     const b = this.barriers.find(x => x.zone === zone);
     return b ? !b.locked : true;
+  },
+
+  /* 11차 C: 봉인 관문 — 열쇠/물약으로 조기 돌파 */
+  trySealUnlock(zone){
+    const b = this.barriers.find(x => x.zone === zone);
+    if (!b || !b.locked) return false;
+    const P = NH.Progress;
+    const items = [['golden_key', '황금 열쇠'], ['vine_potion', '덩굴 지우는 물약']];
+    for (const it of items){
+      if (P.matCount(it[0]) > 0){
+        P.takeMat(it[0], 1);
+        this.setBarrierOpen(zone, true);
+        NH.Progress.unlockZone(zone);
+        NH.UI.toast(it[1] + ' 사용 · ' + (NH_DATA.ZONES[zone - 1].name) + ' 봉인 해제', 'gold');
+        return true;
+      }
+    }
+    NH.UI.toast('봉인 열쇠가 없어요 · 수호 엘리트를 처치해 모아보세요', 'warn');
+    return false;
   },
 
   setBarrierOpen(zone, open){

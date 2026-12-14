@@ -786,18 +786,19 @@ NH.Nyang910 = {
   /* 소품에 붙일 상호작용 정보 (힌트 · 반응 · 보상) */
   _tagInteract(kind, g){
     const u = g.userData || (g.userData = {});
-    if (kind === 'gacha'){ u.hint = '냥이 뽑기 머신 · 잠시 서면 무기 소환'; u.open = 'gacha'; }
-    else if (kind === 'stall'){ u.hint = '간식 가판대 · 잠시 서면 냥이 간식 상점'; u.open = 'shop910'; }
-    else if (kind === 'sign'){ u.hint = '고양이 이정표 · 4방향을 가리킨다'; u.sign = true; }
-    else if (kind === 'lantern'){ u.hint = '캠프 랜턴 · 따뜻한 기운이 돈다'; u.warm = true; }
-    else if (kind === 'kiln'){ u.hint = '숯가마 · 쉬어 가면 체력이 회복돼요'; u.warm = true; }
-    else if (kind === 'banner'){ u.hint = '고양이 깃발 말뚝 · 바람에 펄럭'; u.sign = true; }
-    else if (kind === 'flag'){ u.hint = '작은 깃발 포인트'; u.sign = true; }
-    else if (kind === 'mush'){ u.hint = '버섯 군락 · 툭 치면 흔들린다'; u.pick = 'spore_cap'; }
-    else if (kind === 'moss'){ u.hint = '이끼 바위 · 툭 치면 흔들린다'; u.pick = 'stone'; }
-    else if (kind === 'shell'){ u.hint = '조개·소라 포켓 · 툭 치면 조개가 나온다'; u.pick = 'shell'; }
-    else if (kind === 'crates'){ u.hint = '생선 상자 · 상점에서 정산하세요'; u.sign = true; }
-    else if (kind === 'pinwheel'){ u.hint = '바람개비 · 사르르 돈다'; u.spin = true; }
+    /* 11차 C: 환경 소품 안내 말풍선 제거 — 기능(열기/채집)만 남긴다 */
+    if (kind === 'gacha'){ u.open = 'gacha'; }
+    else if (kind === 'stall'){ u.open = 'shop910'; }
+    else if (kind === 'sign'){ u.sign = true; }
+    else if (kind === 'lantern'){ u.warm = true; }
+    else if (kind === 'kiln'){ u.warm = true; }
+    else if (kind === 'banner'){ u.sign = true; }
+    else if (kind === 'flag'){ u.sign = true; }
+    else if (kind === 'mush'){ u.pick = 'spore_cap'; }
+    else if (kind === 'moss'){ u.pick = 'stone'; }
+    else if (kind === 'shell'){ u.pick = 'shell'; }
+    else if (kind === 'crates'){ u.sign = true; }
+    else if (kind === 'pinwheel'){ u.spin = true; }
     return g;
   },
   /* 근접 상호작용: 힌트/반응/열기 + 휴식 회복 */
@@ -819,7 +820,7 @@ NH.Nyang910 = {
           h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.012 * tick);
           if (Math.random() < 0.25) NH.FX.spawnSparks(new THREE.Vector3(g.position.x + (Math.random() - 0.5), g.position.y + 1.1, g.position.z + (Math.random() - 0.5)), '#FFB703', 1, { speed: 0.5, up: 1.4, life: 0.8 });
         }
-        if (d < 2.4 && !this._warmHintT){ this._warmHintT = 4; NH.UI.hint('따뜻한 자리 · 잠시 쉬면 체력이 차요', 1400); }
+        /* 11차 C: 휴식 자리 안내 말풍선 제거 (회복만 유지) */
       }
       if (u.spin) u.spinK = Math.min(1, (u.spinK || 0) + 0.04);
       if (u.hint && d < bd){ bd = d; best = g; }
@@ -1319,7 +1320,7 @@ NH.Nyang910 = {
     }
 
     /* --- 제재소 발판 상호작용 --- */
-    if (this.mill && !NH.Input.locked && NH.Game.started && !h.dead){
+    if (this.mill && NH.Hero.autoOpenEnabled && !NH.Input.locked && NH.Game.started && !h.dead){
       const d = Math.hypot(h.pos.x - this.mill.padX, h.pos.z - this.mill.padZ);
       if (d < 2.3 && !h.moving && NH.Game.elapsed > (NH.UI.sheetCooldown || 0) && h._autoOpenOk('n10_mill', this.mill.padX, this.mill.padZ, 2.3)){
         this._millDwell = (this._millDwell || 0) + dt;

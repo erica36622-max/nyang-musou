@@ -143,7 +143,7 @@ NH.Land = {
     const g = NH.Props.landPlot(site.def);
     g.position.set(site.x, site.y, site.z);
     g.rotation.y = site.rot;
-    g.scale.setScalar(0.86);
+    g.scale.setScalar(1.08);   /* 11차 C: 마을 건물 체급에 맞춰 축소 해제 */
     this.addToWorld(g);
     site.group = g;
     /* 안쪽(통나무 더미)은 못 지나가게 막는다 */

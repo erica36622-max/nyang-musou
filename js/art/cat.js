@@ -913,7 +913,8 @@ NH.Cat = {
     gloveL.position.set(0, -0.30, 0.03); gloveL.scale.set(1, 1.02, 1.05); armL.add(gloveL);
     const studL = NH.Parts.sph(0.020, M.gold, 8);
     studL.position.set(0, -0.29, 0.098); studL.rotation.z = Math.PI / 4; studL.scale.set(1, 1, 0.5); armL.add(studL);
-    armL.rotation.z = 0.20;
+    /* 11차 C: 왼팔도 몸 바깥으로 살짝 벌려 옷·망토 관통 방지 */
+    armL.rotation.z = -0.16;
     bodyG.add(armL);
 
     const armR = new THREE.Group(); armR.position.set(0.245, 0.30, 0.015);
@@ -926,7 +927,9 @@ NH.Cat = {
     gloveR.position.set(0, -0.30, 0.03); gloveR.scale.set(1, 1.02, 1.05); armR.add(gloveR);
     const studR = NH.Parts.sph(0.020, M.gold, 8);
     studR.position.set(0, -0.29, 0.098); studR.rotation.z = Math.PI / 4; studR.scale.set(1, 1, 0.5); armR.add(studR);
-    armR.rotation.z = -0.20;
+    /* 11차 C: 무기 든 오른팔은 몸통 바깥(+x)으로 벌려 걷기 스윙에도 몸을 파고들지 않게 */
+    armR.rotation.z = 0.26;
+    armR.position.x = 0.268;
     bodyG.add(armR);
 
     /* 은빛 둥근 견갑 + 금 테두리 */
@@ -950,8 +953,9 @@ NH.Cat = {
 
     /* 무기 소켓 (오른손) */
     const socket = new THREE.Group();
-    socket.position.set(0.020, -0.295, 0.055);
-    socket.rotation.set(0.10, 0.12, 0.10);
+    /* 11차 C: 손 소켓을 바깥·앞으로 — 무기 날이 몸통·망토 안으로 들어가지 않게 */
+    socket.position.set(0.055, -0.288, 0.078);
+    socket.rotation.set(0.05, 0.20, 0.16);
     armR.add(socket);
 
     /* ---------------- 다리 · 가죽 부츠 ---------------- */
@@ -1117,6 +1121,8 @@ NH.Cat = {
     rangeDark.position.y = 0.046;
     rangeDark.scale.setScalar(1.035);
     rangeDark.userData.isRangeDark = true;
+    /* 11차 C: 사거리 링 2중 중첩 제거 — 어두운 안쪽 링은 그리지 않는다 */
+    rangeDark.visible = false;
     root.add(rangeDark);
 
     /* 고양이 실제 키 (무기 크기 기준) */
@@ -1144,7 +1150,7 @@ NH.Cat = {
         const w = NH.Cat.buildWeapon(famId, gradeId, level, rig.catHeight * 0.88, 0.98, dye);
         NH.Parts.addOutline(w, 0.09, 1.05);
         /* 칼끝이 아래·앞을 향하게 (몸통·얼굴을 가리지 않음) */
-        w.rotation.set(0.18, 0.30, 2.92);
+        w.rotation.set(0.12, 0.42, 2.98);
         w.position.set(0, 0.02, 0);
         w.userData.scaleBase = w.scale.x;
         w.userData.scaleVec = w.scale.clone();
@@ -1193,7 +1199,8 @@ NH.Cat = {
         bodyG.rotation.z += Math.sin(rig.walk) * 0.016 * wA;
         const armSwing = -Math.sin(rig.walk) * 0.55 * wA;
         armL.rotation.x = -armSwing * 0.6;
-        armR.rotation.x = armSwing;
+        /* 11차 C: 무기 팔은 뒤로 젖히는 폭을 줄이고 살짝 앞쪽으로만 흔든다 */ 
+        armR.rotation.x = armSwing > 0 ? armSwing * 0.34 : armSwing * 0.62;
         if (rig.attackT >= 0){
           rig.attackT += dt / (rig.attackDur || 0.3);
           const k = Math.min(1, rig.attackT);
@@ -1208,9 +1215,9 @@ NH.Cat = {
             ang = -1.9 + 2.6 * (1 - Math.pow(1 - k, 2.2));
           }
           armR.rotation.x = ang;
-          armR.rotation.z = -0.20 - Math.sin(k * Math.PI) * (rig.attackKind === 'smash' ? 0.42 : 0.5);
+          armR.rotation.z = 0.26 + Math.sin(k * Math.PI) * (rig.attackKind === 'smash' ? 0.30 : 0.36);
           bodyG.rotation.y = Math.sin(k * Math.PI) * 0.28;
-          if (k >= 1){ rig.attackT = -1; bodyG.rotation.y = 0; armR.rotation.z = -0.20; armR.rotation.x = 0; }
+          if (k >= 1){ rig.attackT = -1; bodyG.rotation.y = 0; armR.rotation.z = 0.26; armR.rotation.x = 0; }
         }
         if (rig.gatherT >= 0){
           rig.gatherT += dt / 0.5;
@@ -1220,9 +1227,9 @@ NH.Cat = {
           else if (k < 0.72){ const q = (k - 0.32) / 0.4; ang = -2.0 + 2.85 * (1 - Math.pow(1 - q, 2.2)); }
           else { const q = (k - 0.72) / 0.28; ang = 0.85 - 0.85 * (q * q * (3 - 2 * q)); }
           armR.rotation.x = ang;
-          armR.rotation.z = -0.20 - Math.sin(k * Math.PI) * 0.35;
+          armR.rotation.z = 0.26 + Math.sin(k * Math.PI) * 0.26;
           bodyG.rotation.y = -Math.sin(k * Math.PI) * 0.2;
-          if (k >= 1){ rig.gatherT = -1; bodyG.rotation.y = 0; armR.rotation.z = -0.20; armR.rotation.x = 0; }
+          if (k >= 1){ rig.gatherT = -1; bodyG.rotation.y = 0; armR.rotation.z = 0.26; armR.rotation.x = 0; }
         }
         /* 귀 쫑긋 */
         earL.rotation.z = 0.26 + Math.sin(rig.t * 3.1) * 0.05;
@@ -1298,7 +1305,7 @@ NH.Cat = {
           w.scale.copy(base).multiplyScalar(s);
           if (k >= 1 && w.userData.scaleVec){ w.scale.copy(w.userData.scaleVec); w.userData.popT = null; }
         }
-        rangeRing.material.opacity = 0.3 + Math.sin(rig.t * 2.6) * 0.05;
+        rangeRing.material.opacity = 0.20 + Math.sin(rig.t * 2.6) * 0.04;   /* 얇고 은은한 단일 링 */
       },
       attack(kind){
         rig.attackT = 0; rig.attackKind = kind || 'slash';

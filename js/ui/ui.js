@@ -135,7 +135,11 @@ NH.UI = {
       sparkle_bell:'반짝이 방울', nyang_stamp:'냥이 우표',
       /* 9-13차: 보물상자 신규 아이템 */
       jelly_ribbon:'젤리 리본', treasure_map:'보물 지도 조각', silver_thread:'은빛 실패',
-      sugar_star:'설탕 별사탕', nya_medal:'냥이 인장' };
+      sugar_star:'설탕 별사탕', nya_medal:'냥이 인장',
+      /* 11차 배치 C: 다단계 가공 재료 */
+      beam:'고급 각목', starlight_ply:'별빛 합판', alloy:'단련 합금', mythril:'신화 미스릴',
+      vine_potion:'덩굴 지우는 물약', sun_lantern:'햇살 랜턴', gold_catnip:'황금 캣닢 비약',
+      star_dust:'별빛 가루', hourglass:'냥이 모래시계' };
     if (NH_DATA.PET_EGG_BY_ID && NH_DATA.PET_EGG_BY_ID[t]) return NH_DATA.PET_EGG_BY_ID[t].name;
     return m[t] || t;
   },
@@ -590,6 +594,8 @@ NH.UI = {
     const r = cap ? n / cap : 0;
     this.el.bagRing.style.strokeDashoffset = String(94.2 * (1 - r));
     this.el.bag.classList.toggle('full', full);
+    /* 11차 C: 평소 가방 알약 숨김 — 80% 이상 찼을 때만 경고로 노출 */
+    this.el.bag.classList.toggle('warn80', r >= 0.8);
     /* 9-13차: 85% 이상 골드/코랄 경고 톤만 (중앙 팝업 없음) */
     if (NH.P913 && NH.P913.decorateBag) NH.P913.decorateBag();
     if (this.el.bagFull) {
@@ -1043,6 +1049,8 @@ NH.UI = {
     this.wmCtx = cv.getContext('2d');
     this.wmSize = S;
     NH.World.drawWorldMap(this.wmCtx, S, dpr);
+    /* 11차 C: 미개척 구역 안개 */
+    try { if (NH.P934 && NH.P934.paintFog) NH.P934.paintFog(this.wmCtx, S); } catch (e){}
     wrap.addEventListener('click', (e) => {
       if (e.target === wrap) this.closeWorldMap();
     });
@@ -1131,10 +1139,19 @@ NH.UI = {
     this.openModal(html, '가방');
   },
 
+  /* 11차 C: HUD 1줄 — 괄호 설명·서술어를 걷어내고 목표만 남긴다 (말줄임 금지) */
+  shortQuest(text){
+    let t = String(text || '');
+    t = t.replace(/\s*\([^)]*\)/g, '');           /* (다가가면 자동 채집) 등 괄호 안내 제거 */
+    t = t.replace(/\s*(처치|캐기|모으기|납품|정산|완료|만들기|짓기|잡기)\s*$/,'');
+    t = t.replace(/\s*(마리|개)\s*$/,'');
+    t = t.replace(/\s{2,}/g,' ').trim();
+    return t || String(text || '');
+  },
   updateQuest(){
     const q = NH.Progress.quest();
-    if (!q){ this.el.questText.textContent = '모든 퀘스트 완료! 자유롭게 사냥하세요'; this.el.questNum.textContent = ''; return; }
-    this.el.questText.textContent = q.text;
+    if (!q){ this.el.questText.textContent = '모든 퀘스트 완료 · 자유 사냥'; this.el.questNum.textContent = ''; return; }
+    this.el.questText.textContent = this.shortQuest(q.text);
     this.el.questNum.textContent = Math.min(q.target, Math.floor(NH.Progress.state.questProg)) + '/' + q.target;
   },
 
@@ -1152,6 +1169,11 @@ NH.UI = {
   },
 
   updateNavDots(){
+    /* 11차 C: 하단 5탭 빨간 점은 전부 끈다 (시선 분산) */
+    const nav = this.el.nav || document.getElementById('nav');
+    if (nav) nav.querySelectorAll('.reddot, .badge-dot').forEach(d => d.classList.add('hidden'));
+    return;
+    /* eslint-disable no-unreachable */
     const s = NH.Progress.state;
     const dots = {};
     /* 레드닷: '지금 당장 실제로 할 수 있는 핵심 행동'만 */
@@ -1221,8 +1243,14 @@ NH.UI = {
     const why = btn.dataset ? btn.dataset.why : '';
     if (why){ this.toast(why, 'warn'); NH.Audio.error(); }
   },
+  /* 11차 C: 환경 소품·NPC 잡담 말풍선은 화면을 가리므로 띄우지 않는다 (전투·해금 안내만) */
+  _decorHint(msg){
+    const t = String(msg || '');
+    return /(툭 치면|사르르|따뜻한 자리|바람개비|이정표|깃발|버섯 군락|이끼 바위|조개·소라|생선 상자|수고했어요|오늘도|냥이 주민|간식 가판대|숯가마|캠프 랜턴|방금 챙겼어요|다시 자라|얻었어요)/.test(t);
+  },
   hint(msg, ms){
     if (!msg){ this.el.hint.classList.add('hidden'); return; }
+    if (this.quietHints !== false && this._decorHint(msg)) return;
     const el = this.el.hint;
     /* 9-12차: 카툰 말푼선 — 발바닥 배지 + 꼬리 */
     if (!el.querySelector('.hint-txt')){
@@ -1508,6 +1536,14 @@ NH.UI = {
   panelBuild(){
     const s = NH.Progress.state;
     let html = '<div class="note">마을 캠프 주변에 건물을 세우면 영구 능력치가 올라갑니다. 나무·광석은 필드에서 자동 채집!</div>';
+    /* 11차 C: 가공 공방 · 일꾼 관리 진입 */
+    if (NH.P934){
+      const q = (NH.P934.st().craft || []).length;
+      const rd = NH.P934.ready ? NH.P934.ready().length : 0;
+      html += '<div style="display:flex;gap:6px;margin:0 0 10px">' +
+        '<button class="big-btn alt" data-act="p934craft" style="flex:1;margin:0;height:40px;font-size:12px">🍳 가공 공방' + (q ? ' ' + q + '/' + NH.P934.slots() : '') + (rd ? ' · 수령 ' + rd : '') + '</button>' +
+        '<button class="big-btn alt" data-act="p934workers" style="flex:1;margin:0;height:40px;font-size:12px">🐾 일꾼 관리</button></div>';
+    }
     html += '<div class="cost" style="margin-bottom:10px"><span class="' + (s.wood >= 0 ? 'ok' : '') + '">🪵 목재 ' + NH.Util.fmt(s.wood) + '</span><span>🪨 광석 ' + NH.Util.fmt(s.ore) + '</span></div>';
     for (const b of NH_DATA.BUILDINGS){
       const lv = s.buildings[b.id];
@@ -1555,6 +1591,7 @@ NH.UI = {
       const free = s.freePullDay !== NH.Progress.todayKey();
       html += '<div class="gacha-box"><div class="gacha-chest">🎁</div><h3>무기 소환</h3>' +
         '<p>8단계 등급 · 천장 ' + G.PITY + '회 (현재 ' + s.pity + '/' + G.PITY + ')<br>3개 모으면 합성으로 다음 등급!</p>' +
+        '<div class="n34-pity"><div class="n34-bar"><i style="width:' + Math.min(100, Math.round(s.pity / G.PITY * 100)) + '%"></i></div><small>' + s.pity + '/' + G.PITY + '</small></div>' +
         '<div class="pull-row">' +
         '<button class="pull" data-act="pull" data-n="1">' + (free ? '무료 1회' : '1회') + '<small>' + (free ? '오늘의 무료' : '💎' + G.COST1) + '</small></button>' +
         '<button class="pull ten" data-act="pull" data-n="10">10회<small>💎' + G.COST10 + '</small></button>' +
@@ -1689,6 +1726,10 @@ NH.UI = {
     } else if (act === 'exchange'){
       NH.Town.exchange(b.dataset.v);
       this.showMerchant('ex');
+    } else if (act === 'p934craft'){
+      if (NH.P934) NH.P934.open('craft');
+    } else if (act === 'p934workers'){
+      if (NH.P934) NH.P934.open('workers');
     } else if (act === 'craft'){
       NH.Town.craft(b.dataset.v);
       /* 모달을 닫지 않고 수량·버튼 즉시 갱신 */
@@ -2194,6 +2235,13 @@ NH.UI = {
       if (this.mmCtx) NH.World.drawMinimap(this.mmCtx, NH.Hero, NH.Enemies.list, NH.Enemies.boss, 120);
       this.updateBossTimer();
       this.updateNavDots();
+    }
+    /* 11차 C: 마을·외곽으로 돌아오면 보스 HP바 100% 숨김 */
+    if (this.bossRef){
+      try {
+        const zid = NH.World.zoneAt(NH.Hero.pos.x, NH.Hero.pos.z);
+        if (zid <= 0) this.hideBoss();
+      } catch (e){}
     }
     this.updateArrows();
     this.updateHpBars();

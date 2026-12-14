@@ -118,12 +118,13 @@ NH.Hero = {
   /* 9-1차: 주인공(고양이 기사) 본체 스케일 — 기존 대비 약 2배
      9-4차: 이 체급에 맞춰 충돌 반경·사거리를 함께 보정
      11차 배치 B: 새 만두형 모델(높이 1.85)에 맞춰 2.2 — 화면 체급은 v32와 동일하게 유지 */
-  SCALE: 2.2,
+  /* 11차 C: 실기 피드백 — NPC·건물보다 거대해 보이던 체급을 1.57로 낮춰 아담하게 */
+  SCALE: 1.57,
   pos: new THREE.Vector3(0, 0, 3.4),
   vel: new THREE.Vector3(),
   facing: Math.PI,
   targetFacing: Math.PI,
-  radius: 0.95,
+  radius: 0.86,
   hp: 100, maxHp: 100,
   dead: false, deadAt: 0,
   invuln: 0, hitFlash: 0, blink: 0,
@@ -145,6 +146,8 @@ NH.Hero = {
   lastHpNotified: 0,
   /* 9-9차: 상호작용 발판 · 신단 · 패드 상태 */
   uiHold: null, shrineDwell: 0, shrineHintT: 0, padBoostT: 0, padHintT: 0,
+  /* 11차 C: 시설 자동 열림 금지 — 근처에서 「확인」을 눌렀을 때만 연다 */
+  autoOpenEnabled: false,
 
   init(scene){
     const built = NH.Cat.build();
@@ -300,6 +303,7 @@ NH.Hero = {
 
   /* 9-9차: 5대 거점·상호작용 건물 발판 — 올라서면 0.42초 뒤 모달/시트 */
   updateHubPads(dt){
+    if (!this.autoOpenEnabled) return;          /* 11차 C */
     const W = NH.World;
     if (!W || !W.hubPads || !W.hubPads.length) return;
     if (this.dead || !NH.Game || !NH.Game.started) return;
@@ -710,7 +714,7 @@ NH.Hero = {
     this.updatePads(dt);
     this.updateHubPads(dt);
     this.updateShrines(dt);
-    if (!NH.Input.locked && NH.Game.elapsed > (NH.UI.sheetCooldown || 0)){
+    if (this.autoOpenEnabled && !NH.Input.locked && NH.Game.elapsed > (NH.UI.sheetCooldown || 0)){
       for (const id in NH.World.buildings){
         const b = NH.World.buildings[id];
         if (!b || !b.mesh) continue;
@@ -1436,7 +1440,8 @@ NH.Gather = {
         : node.kind === 'berry' ? '베리를 땄어요!'
         : node.kind === 'rock' ? '바위를 캐서 돌을 얻었어요'
         : '광석을 캐었어요! 다시 자라는 중';
-      NH.UI.toast(msg, 'good');
+      /* 11차 C: 채집 완료 토스트는 띄우지 않는다 (+1 플로팅 텍스트와 중복 → 시야 가림) */
+      void msg;
     }
   },
 

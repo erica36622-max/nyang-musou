@@ -104,11 +104,14 @@ NH.DungeonBoss = class {
 
   /* ---------- HP 구간별 페이즈 ---------- */
   static get PHASES(){
+    /* 11차 C: HP 70% / 35%에서 패턴이 바뀌는 3단계 페이즈 */
     return [
-      { hp: 1.00, name: '1페이즈', pool: ['abyss', 'frostFan', 'laser'],               cd: 2.9, tell: '수호묘가 심연의 장판을 새깁니다' },
-      { hp: 0.75, name: '2페이즈', pool: ['abyss', 'fireFan', 'laser', 'boltLine'],     cd: 2.5, tell: '화염과 번개가 섞입니다 · 직선 전조를 옆으로 피하세요' },
-      { hp: 0.50, name: '3페이즈', pool: ['fireFan', 'frostRing', 'boltLine', 'laser', 'abyssDual'], cd: 2.1, tell: '광폭화 · 서리 결빙과 이중 장판이 겹칩니다' },
-      { hp: 0.25, name: '4페이즈', pool: ['abyssDual', 'laser', 'frostRing', 'fireFan', 'boltLine'], cd: 1.65, tell: '최후의 발악 · 모든 속성이 쏟아집니다' }
+      { hp: 1.00, name: '1페이즈', pool: ['abyss', 'frostFan', 'laser'], cd: 2.8,
+        tell: '수호묘가 장판을 새깁니다 · 파스텔 경계선 밖으로 피하세요' },
+      { hp: 0.70, name: '2페이즈', pool: ['fireFan', 'boltLine', 'abyssDual', 'dash', 'summon', 'frostRing'], cd: 2.3,
+        tell: '2페이즈 · 십자 장판과 돌진, 수하 소환이 시작됩니다' },
+      { hp: 0.35, name: '3페이즈', pool: ['shockwave', 'donut', 'chase', 'laser', 'fireFan', 'boltLine'], cd: 1.7,
+        tell: '광폭화 · 3연속 충격파와 도넛 장판 · 대시로 피하세요' }
     ];
   }
 
@@ -155,6 +158,28 @@ NH.DungeonBoss = class {
     const pad = this.radius * 0.55 + 0.6;
     this.pos.x = NH.Util.clamp(this.pos.x, this.arena.x0 + pad, this.arena.x1 - pad);
     this.pos.z = NH.Util.clamp(this.pos.z, this.arena.z0 + pad, this.arena.z1 - pad);
+
+    /* 11차 C: 돌진 패턴 — 예고 후 8m 고속 돌진 */
+    if (this._dashPlan){
+      const dp = this._dashPlan;
+      dp.t -= dt;
+      if (dp.t <= 0){
+        dp.run = (dp.run || 0) + dt;
+        const step = Math.min(dp.dist, dp.spd * dt);
+        dp.dist -= step;
+        this.pos.x += Math.sin(dp.ang) * step;
+        this.pos.z += Math.cos(dp.ang) * step;
+        NH.FX.spawnSparks(new THREE.Vector3(this.pos.x, 0.7, this.pos.z), '#FF9AB4', 3, { speed: 1.6, up: 2.2, life: 0.3 });
+        const hd = Math.hypot(hero.pos.x - this.pos.x, hero.pos.z - this.pos.z);
+        if (hd < this.radius + (hero.radius || 0.86) + 0.6 && (dp.hitCd || 0) <= 0){
+          dp.hitCd = 0.6;
+          hero.hit(this.dmg * 1.15, this.pos.clone());
+          NH.UI.hint('돌진 명중 · 대시로 피했어야 해요', 1400);
+        }
+        if (dp.hitCd > 0) dp.hitCd -= dt;
+        if (dp.dist <= 0.01 || dp.run > 0.6) this._dashPlan = null;
+      }
+    }
 
     /* 근접 할퀴기 — 몸집에 맞춘 판정 반경 */
     this.contactCd -= dt;
@@ -209,8 +234,8 @@ NH.DungeonBoss = class {
     this.phaseIdx = i;
     const PH = NH.DungeonBoss.PHASES[i];
     const E = (NH.DungeonBoss.ELEM[this.elem] || NH.DungeonBoss.ELEM.abyss);
-    if (i >= 2 && !this.enraged){ this.enraged = true; this.speed *= 1.12; }
-    if (i >= 3 && !this.finale){ this.finale = true; this.speed *= 1.08; }
+    if (i >= 1 && !this.enraged){ this.enraged = true; this.speed *= 1.16; }   /* 2페이즈: 공속·이속 */
+    if (i >= 2 && !this.finale){ this.finale = true; this.speed *= 1.14; }      /* 3페이즈: 광폭화 */
     this.flashT = 0.3;
     NH.Parts.flash(this.mats, 0xff3b5c, 0.85);
     NH.UI.toast(this.name + ' · ' + PH.name, i >= 2 ? 'warn' : 'gold');
@@ -227,7 +252,7 @@ NH.DungeonBoss = class {
     NH.FX.ring(this.pos.clone(), E.color, { to: this.radius * 4, life: 0.7, from: this.radius * 0.4 });
     NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, this.topY * 0.5, 0)), '#ff6b8a', 46, { speed: 8, up: 8, life: 1.0 });
     /* 이번 페이즈의 속성을 발밑 링에 반영 */
-    this.elem = ['abyss', 'fire', 'frost', 'bolt'][i] || 'abyss';
+    this.elem = ['abyss', 'fire', 'abyss'][i] || 'abyss';
   }
 
   /* ---------- 패턴 ---------- */
@@ -272,6 +297,30 @@ NH.DungeonBoss = class {
     } else if (key === 'frostRing'){
       const r = 6.4;
       this.addPending({ kind: 'circle', elem: 'frost', x: hero.pos.x, z: hero.pos.z, radius: r, dur: D(1.15), power: 0.9, freeze: true });
+    } else if (key === 'shockwave'){
+      /* 3연속 충격파 — 작은 원 → 중간 원 → 큰 원 */
+      const rings = [[4.2, 0.85], [6.2, 1.0], [8.4, 1.15]];
+      rings.forEach((rr, i) => {
+        this.addPending({ kind: 'circle', elem: 'abyss', x: this.pos.x, z: this.pos.z, radius: rr[0], dur: D(rr[1]), power: 0.8 + i * 0.12, delay: i * 0.5 });
+      });
+      this.anim = 0.001;
+    } else if (key === 'donut'){
+      /* 도넛형 안전지대 — 보스 바로 앞(반경 2.6m)만 안전, 바깥 2.6~7.6m 대폭발 */
+      this.addPending({ kind: 'donut', elem: 'fire', x: this.pos.x, z: this.pos.z, radius: 7.6, inner: 2.6, dur: D(1.35), power: 1.25 });
+      this.anim = 0.001;
+    } else if (key === 'chase'){
+      /* 플레이어 위치 추적 연속 장판 3발 (0.55초 간격) */
+      for (let i = 0; i < 3; i++){
+        this.addPending({ kind: 'circle', elem: 'bolt', x: hero.pos.x, z: hero.pos.z, radius: 2.7, dur: D(0.95), power: 0.9, delay: i * 0.55, follow: true });
+      }
+    } else if (key === 'dash'){
+      /* 돌진 — 붉은 직선 예고 후 8m 고속 돌진 */
+      this.addPending({ kind: 'line', elem: 'laser', x: this.pos.x, z: this.pos.z, ang: ang, len: 9.5, width: 2.4, dur: D(1.15), power: 0.1, dashTell: true });
+      this._dashPlan = { t: D(1.15), ang: ang, dist: 8.2, spd: 26 };
+      this.anim = 0.001;
+    } else if (key === 'summon'){
+      /* 수하 쫄몹 2~3마리 소환 */
+      this.summonAdds(2 + (Math.random() < 0.5 ? 1 : 0));
     }
     NH.Audio.bossRoar();
   }
@@ -294,8 +343,22 @@ NH.DungeonBoss = class {
       opts.width = p.width;
     }
     const radius = p.kind === 'line' ? p.len : p.radius;
+    if (p.kind === 'donut'){
+      opts.kind = 'circle';
+      opts.color = '#FFB27A';
+      opts.edge = '#FFE6C4';
+    }
     p.tg = NH.FX.telegraph(new THREE.Vector3(p.x, 0, p.z), radius, p.dur, opts);
     if (p.tg && p.kind === 'line'){ p.tg.group.rotation.y = p.ang; }
+    if (p.kind === 'donut'){
+      /* 가운데 안전지대 표시 — 초록 파스텔 링 */
+      const safe = new THREE.Mesh(new THREE.CircleGeometry(p.inner, 40),
+        new THREE.MeshBasicMaterial({ color: '#B9F3C8', transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }));
+      safe.rotation.x = -Math.PI / 2; safe.position.set(p.x, 0.09, p.z);
+      safe.userData.noOutline = true;
+      (p.tg && p.tg.group ? p.tg.group : (NH.Dungeon.group || NH.World.scene)).add(safe);
+      p.safeMesh = safe;
+    }
   }
 
   disposeTg(p){
@@ -312,6 +375,7 @@ NH.DungeonBoss = class {
       if (p.delay > 0){
         p.delay -= dt;
         if (p.delay > 0){ active++; continue; }
+        if (p.follow){ const hp = NH.Hero.pos; p.x = hp.x; p.z = hp.z; }   /* 11차 C: 추적 장판 */
         this.spawnTelegraph(p);
       }
       p.left -= dt;
@@ -323,7 +387,7 @@ NH.DungeonBoss = class {
     if (!active && this.casting){
       this.casting = false;
       const PH = NH.DungeonBoss.PHASES[this.phaseIdx];
-      this.atkCd = PH.cd * (this.finale ? 0.9 : 1);
+      this.atkCd = PH.cd * (this.finale ? 0.82 : 1);
     }
   }
 
@@ -338,6 +402,9 @@ NH.DungeonBoss = class {
       const d = Math.hypot(hero.pos.x - p.x, hero.pos.z - p.z);
       const a = Math.atan2(hero.pos.x - p.x, hero.pos.z - p.z);
       hit = d < p.radius && Math.abs(NH.Util.angleDiff(p.ang, a)) < p.half + hero.radius / Math.max(0.8, d);
+    } else if (p.kind === 'donut'){
+      const d = Math.hypot(hero.pos.x - p.x, hero.pos.z - p.z);
+      hit = d > p.inner && d < p.radius;
     } else if (p.kind === 'line'){
       /* 직선: 진행축 거리 + 수직 거리로 판정 */
       const dx = hero.pos.x - p.x, dz = hero.pos.z - p.z;
@@ -352,7 +419,16 @@ NH.DungeonBoss = class {
     }
 
     /* 판정 연출 */
-    if (p.kind === 'circle'){
+    if (p.kind === 'donut'){
+      NH.FX.ring(new THREE.Vector3(p.x, 0.12, p.z), E.color, { to: p.radius, life: 0.5, from: p.inner });
+      NH.FX.ring(new THREE.Vector3(p.x, 0.14, p.z), '#FFFFFF', { to: p.inner * 0.96, life: 0.42, from: 0.2 });
+      for (let k = 0; k < 26; k++){
+        const a = k / 26 * Math.PI * 2;
+        const rr = p.inner + Math.random() * (p.radius - p.inner);
+        NH.FX.spawnSparks(new THREE.Vector3(p.x + Math.sin(a) * rr, 0.6, p.z + Math.cos(a) * rr), E.edge, 3, { speed: 3, up: 4, life: 0.5 });
+      }
+      this.addHazard(p.x, p.z, p.radius * 0.9, 'fire');
+    } else if (p.kind === 'circle'){
       NH.FX.ring(new THREE.Vector3(p.x, 0.12, p.z), E.color, { to: p.radius, life: 0.45, from: 0.2 });
       NH.FX.ring(new THREE.Vector3(p.x, 0.14, p.z), '#FFFFFF', { to: p.radius * 0.82, life: 0.3, from: 0.15 });
       NH.FX.spawnSparks(new THREE.Vector3(p.x, 0.5, p.z), E.edge, 26, { speed: 6, up: 5, life: 0.6 });
@@ -1550,12 +1626,46 @@ NH.Dungeon = {
     NH.Enemies.boss = b;
     NH.UI.showBoss(b);
     this.showBossIntro(b);
+    /* 11차 C: 아레나 진입 → 입구 철창 자동 닫힘 (처치 시 열림) */
+    this.closeGate();
     NH.Audio.bossRoar();
     NH.World.shake(0.36);
     NH.FX.ring(new THREE.Vector3(this.L.boss.x, 0.12, this.L.boss.z), '#a894ff', { to: 10, life: 1.0, from: 0.4 });
     NH.FX.beam(new THREE.Vector3(this.L.boss.x, 0, this.L.boss.z), '#a894ff', { height: 14, life: 1.1, r0: 0.4, r1: 2.0, opacity: 0.3 });
     document.body.classList.add('boss-on');
     return b;
+  },
+
+  /* 11차 C: 보스전 진입 시 문 닫힘 / 처치 시 열림 */
+  closeGate(){
+    this.gate.open = false;
+    if (this.props.gateBars) this.props.gateBars.position.y = Math.min(this.props.gateBars.position.y || 0, 0.01);
+    NH.FX.spawnSparks(new THREE.Vector3(0, 1.2, this.L.gate.z), '#FFD9A8', 18, { speed: 2.4, up: 3, life: 0.5 });
+    NH.World.shake(0.16);
+    NH.Audio.smash && NH.Audio.smash();
+  },
+
+  /* 11차 C: 2페이즈 수하 소환 */
+  summonAdds(n){
+    const b = this.boss;
+    if (!b) return;
+    const pool = ['lantern_imp', 'cloak_ghost', 'mine_bat', 'slime'];
+    b.adds = b.adds || [];
+    for (let i = 0; i < n; i++){
+      const a = Math.random() * Math.PI * 2;
+      const rr = 3.6 + Math.random() * 2.2;
+      const x = b.pos.x + Math.sin(a) * rr, z = b.pos.z + Math.cos(a) * rr;
+      const id = pool[Math.floor(Math.random() * pool.length)];
+      let e = null;
+      try { e = NH.Enemies.spawnAt(id, x, z, false, false); } catch (err){}
+      if (!e) continue;
+      e.aggro = true;
+      e.summoned = true;
+      b.adds.push(e);
+      NH.FX.ring(new THREE.Vector3(x, 0.12, z), '#C9A7FF', { to: 2.6, life: 0.5, from: 0.2 });
+      NH.FX.spawnSparks(new THREE.Vector3(x, 0.8, z), '#E7D6FF', 12, { speed: 3, up: 4, life: 0.5 });
+    }
+    NH.UI.hint('보스가 수하를 불러냅니다', 1800);
   },
 
   clearBoss(){
@@ -1565,6 +1675,12 @@ NH.Dungeon = {
       b.pending = [];
       try { b.clearHazards(); } catch (e){}
       b.alive = false;
+      for (const ad of (b.adds || [])){
+        ad.alive = false;
+        if (ad.group && ad.group.parent) ad.group.parent.remove(ad.group);
+        const ai = NH.Enemies.list.indexOf(ad);
+        if (ai >= 0) NH.Enemies.list.splice(ai, 1);
+      }
       if (b.group && b.group.parent) b.group.parent.remove(b.group);
       const i = NH.Enemies.list.indexOf(b);
       if (i >= 0) NH.Enemies.list.splice(i, 1);
@@ -1596,6 +1712,8 @@ NH.Dungeon = {
   onBossDead(boss){
     if (this.phase === 'cleared') return;
     this.phase = 'cleared';
+    /* 11차 C: 처치 → 철창 열림 */
+    this.openGate();
     NH.Enemies.boss = null;
     if (NH.UI.hideBoss) NH.UI.hideBoss();
     document.body.classList.remove('boss-on');
@@ -1667,8 +1785,12 @@ NH.Dungeon = {
       const d = Math.hypot(h.pos.x, h.pos.z - this.L.gate.z);
       if (d < 5.0 && h.pos.z > this.L.gate.z - 0.5 && h.pos.z < this.L.gate.z + 6.0) this.openGate();
     }
-    if (this.gate.open && this.props.gateBars && this.props.gateBars.position.y < 4.25){
-      this.props.gateBars.position.y = Math.min(4.25, this.props.gateBars.position.y + dt * 4.4);
+    if (this.props.gateBars){
+      const target = this.gate.open ? 4.25 : 0;
+      const cur = this.props.gateBars.position.y || 0;
+      if (Math.abs(cur - target) > 0.01){
+        this.props.gateBars.position.y = cur + (target - cur > 0 ? 1 : -1) * Math.min(Math.abs(target - cur), dt * 4.4);
+      }
     }
 
     /* 허수아비 반응 */

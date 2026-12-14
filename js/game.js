@@ -58,6 +58,8 @@ NH.Game = {
       if (NH.P912){ try { NH.P912.init(); } catch (e){ console.warn('p912 init', e); } }
       /* 9-13차: 가방/창고·도우미·분해·보물상자·퀵슬롯 */
       if (NH.P913){ try { NH.P913.init(); } catch (e){ console.warn('p913 init', e); } }
+      /* 11차 배치 C: 가공 타이머 · 일꾼 관리 · 황금 태엽 생쥐 · 3컷 오프닝 */
+      if (NH.P934){ try { NH.P934.init(); } catch (e){ console.warn('p934 init', e); } }
       /* 11차 배치 B: GLB 기사 하이브리드 대신 절차적 3D 고양이 기사(redesign_3_hero.png 1:1) 사용
          → 장비창 마네킹과 필드 주인공이 같은 모델을 공유한다 */
       NH.Hero.useProceduralCat = true;
@@ -242,6 +244,7 @@ NH.Game = {
       /* 9-13차: 모달/시트 중에도 튜토리얼 단계·퀵슬롯·오프라인 카드가 진행되게 */
       if (NH.P912) NH.P912.update(dt);
       if (NH.P913) NH.P913.update(dt);
+      if (NH.P934) NH.P934.update(dt);
       this.saveTick(dt);
     } else if (this.started){
       NH.Hero.update(gdt, this.elapsed);
@@ -256,6 +259,7 @@ NH.Game = {
       if (NH.Nyang911) NH.Nyang911.update(gdt, this.elapsed);
       if (NH.P912) NH.P912.update(gdt);
       if (NH.P913) NH.P913.update(gdt);
+      if (NH.P934) NH.P934.update(gdt);
       this.bossLogic(gdt);
       if (NH.Dungeon) NH.Dungeon.update(gdt, this.elapsed);
       NH.UI.tick(dt);

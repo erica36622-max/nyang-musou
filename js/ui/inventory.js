@@ -10,7 +10,8 @@ NH.InvUI = {
   sel: null,
   ready: false,
   dragging: false,
-  rotY: 0.0,
+  /* 11차 C: 열자마자 정면-약간 측면(0.25rad)에서 귀여운 얼굴이 보이게 */
+  rotY: 0.25,
   autoRot: true,
 
   el(id){ return document.getElementById(id); },
@@ -112,6 +113,20 @@ NH.InvUI = {
     }
     this.resizePreview();
     const cv2 = this.el('invCanvas');
+    if (cv2 && !this._ro && window.ResizeObserver){
+      try {
+        this._ro = new ResizeObserver(() => {
+          if (!this.open) return;
+          const r = cv2.getBoundingClientRect();
+          if (r.width < 40 || r.height < 40) return;
+          this.renderer.setSize(Math.round(r.width), Math.round(r.height), false);
+          this.camera.aspect = r.width / r.height;
+          this.camera.updateProjectionMatrix();
+          this.framePreviewOnce();
+        });
+        this._ro.observe(cv2);
+      } catch (e){}
+    }
     if (cv2){
       const r = cv2.getBoundingClientRect();
       const w = Math.max(60, Math.round(r.width));
@@ -161,6 +176,10 @@ NH.InvUI = {
       if (!model) return;
       this.previewModel = model;
       this.pivot.add(model.rig.root);
+      /* 11차 C: 마네킹 초기 각도를 정면-약간 측면으로 고정 (열자마자 얼굴 노출) */
+      if (model.rig && model.rig.root) model.rig.root.rotation.y = 0.25;
+      this.rotY = 0.25;
+      if (this.pivot) this.pivot.rotation.y = 0.25;
       model.setVisible(true);
       if (model.setRangeRadius) model.setRangeRadius(0.001);
       if (model.rig && model.rig.rangeRing) model.rig.rangeRing.visible = false;
@@ -197,13 +216,40 @@ NH.InvUI = {
     const size = new THREE.Vector3(), center = new THREE.Vector3();
     box.getSize(size); box.getCenter(center);
     const vfov = (this.camera.fov || 30) * Math.PI / 180;
+    /* 캔버스 실제 크기로 aspect를 매번 다시 확정 (모달이 열리기 전 0px로 잡히던 문제) */
+    const cv = this.el('invCanvas');
+    if (cv){
+      const r = cv.getBoundingClientRect();
+      const w = Math.max(60, Math.round(r.width)), h = Math.max(60, Math.round(r.height));
+      if (this.renderer && (this.renderer.domElement.width !== w || this.renderer.domElement.height !== h)){
+        this.renderer.setSize(w, h, false);
+      }
+      this.camera.aspect = w / h;
+    }
     const aspect = this.camera.aspect || 1;
-    /* 세로/가로 중 더 빡빡한 쪽에 맞춰 박스를 채운다 */
-    const needH = Math.max(size.y, (size.x / Math.max(0.45, aspect)) * 0.96);
-    const dist = Math.max(2.2, (needH / 2) / Math.tan(vfov / 2) * 1.10);
-    this.camera.position.set(center.x + dist * 0.05, center.y + size.y * 0.06 + 0.05, dist);
-    this.camera.lookAt(center.x, center.y + size.y * 0.02, center.z);
+    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
+    /* 세로(높이)와 가로(폭) 중 더 빡빡한 쪽에 맞춰 박스를 88% 채운다 */
+    const distV = (size.y / 2) / Math.max(0.05, Math.tan(vfov / 2));
+    const distH = (size.x / 2) / Math.max(0.05, Math.tan(hfov / 2));
+    const dist = Math.max(1.4, Math.max(distV, distH) * 1.03);   /* 박스를 최대한 채운다 */
+    this.camera.position.set(center.x + dist * 0.04, center.y + size.y * 0.03 + 0.04, center.z + dist);
+    this.camera.lookAt(center.x, center.y + size.y * 0.01, center.z);
     this.camera.updateProjectionMatrix();
+    /* 레이아웃이 한 프레임 늦게 확정되는 모바일 Safari 대응 */
+    if (!this._frameRaf){
+      this._frameRaf = requestAnimationFrame(() => {
+        this._frameRaf = 0;
+        if (this.open && this.previewModel) this.framePreviewOnce();
+      });
+    }
+  },
+
+  /* rAF 재호출용 — 예약 플래그 없이 1회만 계산 */
+  framePreviewOnce(){
+    if (!this.previewModel || !this.camera) return;
+    const save = this._frameRaf;
+    this._frameRaf = 1;
+    try { this.framePreview(); } finally { this._frameRaf = save || 0; }
   },
 
   /* 9-1차: 프리뷰에서는 외곽선 파츠(검은 막대)를 끄고 깔끔한 조형만 보여준다 */
@@ -239,6 +285,11 @@ NH.InvUI = {
     this.render();
     this.ensurePreview();
     if (!this.previewModel) this.buildPreviewModel();
+    /* 열 때마다 정면-약간 측면 + 박스에 꽉 차게 */
+    this.rotY = 0.25;
+    if (this.pivot) this.pivot.rotation.y = 0.25;
+    if (this.previewModel && this.previewModel.rig) this.previewModel.rig.root.rotation.y = 0.25;
+    setTimeout(() => { if (this.open) this.framePreviewOnce(); }, 40);
     NH.Audio.ui();
   },
 

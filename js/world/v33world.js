@@ -245,7 +245,10 @@
           m.map = tx;
           const b = T().bump('dirt', { rx: 2.4, ry: 2.4 });
           if (b){ m.bumpMap = b; m.bumpScale = 0.16; }
-          m.color = new THREE.Color('#FFFFFF');
+          /* 11차 C: 흙길을 따뜻한 카라멜 톤으로 (창백한 회색빛 제거) */
+          m.color = new THREE.Color('#E8C79A');
+          m.roughness = 0.94;
+          m.bumpScale = 0.2;
           m.needsUpdate = true;
         };
         set();
@@ -503,7 +506,7 @@
       this.counts.bridge2++;
     }
     /* ---- 2구역: 파스텔 발광 버섯 무리 ---- */
-    for (let i = 0; i < 26; i++){
+    for (let i = 0; i < 40; i++){
       const p = spotOr(z2, 0.18, 0.92);
       if (!p) continue;
       const s = 0.75 + rand() * 0.75;
@@ -517,8 +520,8 @@
         place(m2, p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, null, 1);
       }
     }
-    /* ---- 2구역: 이끼 낀 둥근 바위 ---- */
-    for (let i = 0; i < 8; i++){
+    /* ---- 2구역: 이끼 낀 둥근 바위 (밀도 보강) ---- */
+    for (let i = 0; i < 16; i++){
       const p = W._zoneSpot(z2, rand, 0.2, 0.9, 1.8);
       if (!p) continue;
       const r = NH.Props.rock(0.55 + rand() * 0.55);
@@ -542,26 +545,26 @@
       place(br, b[0], b[1], b[2], 1.2);
       this.counts.bridge3++;
     }
-    /* ---- 3구역: 눈사람 5기 ---- */
-    for (let i = 0; i < 5; i++){
+    /* ---- 3구역: 눈사람 7기 ---- */
+    for (let i = 0; i < 7; i++){
       const p = spotOr(z3, 0.25, 0.9);
       if (!p) continue;
       const sm = snowman();
       place(sm, p.x, p.z, rand() * 6.28, 1.15);
       this.counts.snowman++;
-      W.obstacles.push({ type: 'circle', x: p.x, z: p.z, r: 0.7 });
+      /* 11차 C: 눈사람 장식은 통과 가능 */
     }
-    /* ---- 3구역: 베이비블루 수정 군락 ---- */
-    for (let i = 0; i < 10; i++){
+    /* ---- 3구역: 베이비블루 수정 군락 (밀도 보강) ---- */
+    for (let i = 0; i < 18; i++){
       const p = spotOr(z3, 0.2, 0.92);
       if (!p) continue;
       const c = crystalCluster(1.1 + rand() * 0.6, i % 3 === 0 ? '#D8F0FF' : '#BFE4F7');
       place(c, p.x, p.z, null, 1.2);
       this.counts.crystal++;
-      W.obstacles.push({ type: 'circle', x: p.x, z: p.z, r: 0.7 });
+      /* 11차 C: 수정 군락 장식은 통과 가능 */
     }
     /* ---- 3구역: 파스텔 슬라임 웅덩이 ---- */
-    for (let i = 0; i < 4; i++){
+    for (let i = 0; i < 6; i++){
       const p = spotOr(z3, 0.3, 0.85);
       if (!p) continue;
       const sg = new THREE.Group();

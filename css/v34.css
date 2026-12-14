@@ -1,0 +1,483 @@
+/* ============================================================
+ * 냥이 무쌍 · 11차 배치 C (?v=34)
+ *  - 초미니멀 HUD: 상단 1줄 + 퀘스트 1줄 + AUTO + 지도만 남긴다
+ *  - 크림/코코아 1.5px 테두리 (찐검정 #111827 완전 폐기)
+ *  - 보스 3페이즈 파스텔 전조 · 가공/일꾼 팝업 · 3컷 오프닝
+ * ============================================================ */
+
+/* ---------------- 1. HUD 초슬림: 위로 바짝 붙이고 플로팅 요소 제거 ---------------- */
+#hudLeft{
+  top:calc(var(--safe-t) + 50px) !important;
+  left:9px !important;
+  gap:5px !important;
+}
+#hudLeft > .chip,
+#hudLeft > .rally,
+#hudLeft > .boss-timer{
+  display:none !important;      /* 구역 배지·랠리·보스 타이머 상시 노출 금지 */
+}
+#hudLeft > .quest-pill{
+  height:32px !important;
+  padding:0 11px !important;
+  border-radius:16px !important;
+  gap:6px !important;
+  max-width:min(64vw, 250px) !important;
+  overflow:visible !important;
+}
+#hudLeft .quest-pill .q-ico{ width:20px !important; height:20px !important; }
+#hudLeft .quest-pill .q-ico svg{ width:19px !important; height:19px !important; }
+#hudLeft .quest-pill .q-text{
+  font-size:11px !important;
+  white-space:nowrap !important;
+  overflow:visible !important;
+  text-overflow:clip !important;   /* 말줄임(...) 절대 금지 */
+  flex:none !important;
+}
+#hudLeft .quest-pill .q-num{
+  font-size:10.5px !important;
+  margin-left:8px !important;      /* [0/100] 알약과 넉넉히 분리 */
+  flex:none !important;
+}
+#autoBtn.auto-btn{
+  height:30px !important;
+  padding:0 11px !important;
+  margin-top:1px !important;
+  border-radius:15px !important;
+  font-size:10.5px !important;
+}
+
+/* 우측 가방/지도 줄 — 상단 바 바로 아래, 가방은 80% 이상일 때만 */
+#hud .hud-sub{
+  top:calc(var(--safe-t) + 50px) !important;
+  right:9px !important;
+  gap:6px !important;
+}
+#hud .hud-sub .chip.bag{
+  display:none !important;
+}
+#hud .hud-sub .chip.bag.warn80{
+  display:inline-flex !important;
+}
+#hud .hud-sub #lvWarn{ display:none !important; }
+
+/* 상단 아이콘 버튼 테두리 — 찐검정 폐기, 연한 코코아 1.5px */
+.hud-top .icon-btn,
+.icon-btn{
+  border:1.5px solid rgba(120,85,68,.30) !important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.92), 0 3px 8px rgba(140,100,60,.16) !important;
+}
+.hud-top .icon-btn svg [stroke="#090d16"],
+.hud-top .icon-btn svg [stroke="#111827"],
+#nav .nav-btn svg [stroke="#090d16"],
+#nav .nav-btn svg [stroke="#111827"]{
+  stroke:rgba(122,88,68,.55) !important;
+}
+.hud-top .icon-btn svg [fill="#090d16"],
+.hud-top .icon-btn svg [fill="#111827"]{
+  fill:rgba(122,88,68,.55) !important;
+}
+
+/* 하단 5탭 — 찐검정 테두리 제거 + 빨간 점 전부 숨김 */
+#nav .nav-btn{ border:1.5px solid transparent !important; }
+#nav .nav-btn.active{
+  border:1.5px solid rgba(120,85,68,.24) !important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.9), 0 2px 6px rgba(140,100,60,.14) !important;
+}
+#nav .nav-btn .reddot,
+.nav-btn .reddot{ display:none !important; }
+
+/* HP 하트 아이콘이 앞 숫자를 가리지 않게 왼쪽 여백 확보 */
+.bar.hp span{ padding-left:16px !important; justify-items:center !important; }
+.bar.hp::before{
+  content:'';
+  position:absolute;
+  left:5px; top:50%;
+  width:11px; height:11px;
+  transform:translateY(-50%);
+  background:
+    radial-gradient(circle at 30% 32%, #FFD9E2 0 40%, #FF8FA6 70%, #F4718D 100%);
+  -webkit-mask:radial-gradient(circle at 34% 40%, #000 62%, transparent 63%) left top/58% 58% no-repeat,
+               radial-gradient(circle at 66% 40%, #000 62%, transparent 63%) right top/58% 58% no-repeat,
+               radial-gradient(circle at 50% 72%, #000 62%, transparent 63%) center bottom/88% 70% no-repeat;
+          mask:radial-gradient(circle at 34% 40%, #000 62%, transparent 63%) left top/58% 58% no-repeat,
+               radial-gradient(circle at 66% 40%, #000 62%, transparent 63%) right top/58% 58% no-repeat,
+               radial-gradient(circle at 50% 72%, #000 62%, transparent 63%) center bottom/88% 70% no-repeat;
+  pointer-events:none;
+  z-index:3;
+}
+.bar.hp{ position:relative !important; }
+
+/* ---------------- 2. 구역 배너 — 제목 줄과 아래 줄 겹침 제거 ---------------- */
+#zoneBanner.zone-banner{
+  top:calc(var(--safe-t) + 128px) !important;
+  right:10px !important;
+  max-width:min(58%, 226px) !important;
+  min-width:0 !important;
+  width:auto !important;
+  height:auto !important;
+  padding:8px 11px 9px !important;
+  line-height:1.5 !important;
+  min-height:0 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:4px !important;
+  justify-content:center !important;
+  overflow:visible !important;
+}
+#zoneBanner.zone-banner .zb-top{
+  display:flex !important;
+  flex-wrap:nowrap !important;
+  align-items:baseline !important;
+  justify-content:center !important;
+  gap:4px !important;
+  width:100% !important;
+  line-height:1.5 !important;
+  padding:0 !important;
+  margin:0 !important;
+  overflow:visible !important;
+  white-space:nowrap !important;
+}
+#zoneBanner.zone-banner .zb-top b{
+  font-size:11.5px !important;
+  line-height:1.5 !important;
+  display:inline-block !important;
+  flex:none !important;
+}
+#zoneBanner.zone-banner .zb-top span{
+  font-size:10.5px !important;
+  line-height:1.5 !important;
+  margin:0 !important;
+  display:inline-block !important;
+  flex:0 1 auto !important;
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+  white-space:nowrap !important;
+}
+#zoneBanner.zone-banner .zb-band{
+  font-size:10px !important;
+  line-height:1.55 !important;
+  margin:1px 0 0 !important;
+  padding:0 !important;
+  display:block !important;
+}
+#zoneBanner.zone-banner .zb-tag{
+  font-size:9.5px !important;
+  line-height:1.55 !important;
+  margin:0 !important;
+  padding:0 !important;
+  display:block !important;
+  word-break:keep-all !important;
+}
+
+/* ---------------- 3. 상황 버튼(사용/대화/열기) — 중앙에서 빼서 귀환 위로 ---------------- */
+#ctxBtn.ctx-btn{
+  right:12px !important;
+  left:auto !important;
+  top:auto !important;
+  bottom:calc(var(--nav-h) + var(--safe-b) + 334px) !important;  /* 귀환 버튼 바로 위 */
+  height:38px !important;
+  min-width:62px !important;
+  padding:0 10px !important;
+  border-radius:13px !important;
+  gap:5px !important;
+  transform:none !important;
+  opacity:.96 !important;
+}
+#ctxBtn .ctx-ico{ width:19px !important; height:19px !important; }
+#ctxBtn .ctx-ico svg{ width:18px !important; height:18px !important; }
+#ctxBtn .ctx-label{ font-size:10.5px !important; }
+
+/* ---------------- 4. 거리 칩 — 퀘스트 바 아래 고정 스택 (겹침 원천 차단) ---------------- */
+#arrows{
+  position:absolute !important;
+  left:9px !important;
+  right:auto !important;
+  top:calc(var(--safe-t) + 138px) !important;
+  bottom:auto !important;
+  width:auto !important;
+  height:auto !important;
+  max-height:110px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  gap:4px !important;
+  overflow:hidden !important;
+  pointer-events:none !important;
+  z-index:14 !important;
+}
+#arrows .oarrow{
+  position:relative !important;
+  left:0 !important;
+  top:0 !important;
+  height:24px !important;
+  padding:0 9px !important;
+  font-size:10px !important;
+  transform:none !important;
+}
+#arrows .oarrow.dock{ position:relative !important; left:0 !important; top:0 !important; }
+
+/* ---------------- 4-1. 조이스틱·컨트롤 버튼 정리 ---------------- */
+/* 가상 조이스틱은 조작만 되고 화면에는 완전히 안 보이게 */
+#joyZone .joy,
+#joyZone .joy-ring,
+.joy-knob,
+.joy-knob::after{
+  opacity:0 !important;
+  border-color:transparent !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+/* 우측 원형 버튼 테두리 — 찐검정 금지 */
+.ult-btn, .portal-btn, .atk-btn, .dash-btn{
+  border:1.5px solid rgba(140,95,72,.30) !important;
+  box-shadow:inset 0 3px 7px rgba(255,255,255,.55), 0 6px 14px rgba(120,85,60,.20) !important;
+}
+/* 궁극기 — 퍼센트와 라벨 세로 분리 */
+.ult-btn .btn-svg{ margin-bottom:6px !important; }
+.ult-btn .cd-num{
+  bottom:auto !important;
+  top:50% !important;
+  transform:translateY(-26%) !important;
+  font-size:10px !important;
+}
+.ult-btn .ult-label{
+  bottom:6px !important;
+  font-size:8.5px !important;
+  letter-spacing:.2px !important;
+}
+.ult-btn .cd-num:empty{ display:none !important; }
+
+/* ---------------- 5. 모달·팝업 공통 — 크림 + 코코아 1.5px (찐검정 금지) ---------------- */
+.modal-card,
+.n13-off,
+.n34-card{
+  border:1.5px solid rgba(120,85,68,.30) !important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.9), 0 12px 26px rgba(110,80,55,.20) !important;
+}
+
+/* ---------------- 6. 3컷 오프닝 스토리 ---------------- */
+#n34Story{
+  position:absolute; inset:0; z-index:120;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:10px; padding:24px 18px calc(18px + var(--safe-b));
+  background:linear-gradient(180deg, rgba(46,32,26,.72), rgba(46,32,26,.86));
+  backdrop-filter:blur(3px);
+}
+#n34Story.hidden{ display:none !important; }
+#n34Story .st-card{
+  width:100%; max-width:330px;
+  background:linear-gradient(180deg,#FFFBEF,#FFF0D8 62%,#FBE7C6);
+  border:1.5px solid rgba(120,85,68,.32);
+  border-radius:24px;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.95), 0 14px 30px rgba(60,40,25,.35);
+  padding:16px 16px 14px;
+  text-align:center;
+  animation:stPop .34s cubic-bezier(.34,1.5,.64,1) both;
+}
+@keyframes stPop{ from{ transform:translateY(14px) scale(.96); opacity:0 } to{ transform:none; opacity:1 } }
+#n34Story .st-art{
+  height:132px; border-radius:18px; margin-bottom:10px;
+  display:grid; place-items:center;
+  background:radial-gradient(70% 70% at 50% 42%, #FFF6E4 0%, #FBE6C6 62%, #F3D9B2 100%);
+  border:1.5px solid rgba(150,110,70,.22);
+  overflow:hidden;
+}
+#n34Story .st-art svg{ width:112px; height:112px; }
+#n34Story .st-no{ font-size:10px; font-weight:900; letter-spacing:2px; color:#B4711A; }
+#n34Story .st-title{ font-family:Jua, sans-serif; font-size:19px; color:#4A3324; margin:3px 0 5px; }
+#n34Story .st-desc{ font-size:12px; line-height:1.55; color:#6B4A32; word-break:keep-all; }
+#n34Story .st-dots{ display:flex; gap:6px; justify-content:center; margin-top:9px; }
+#n34Story .st-dot{ width:7px; height:7px; border-radius:50%; background:#E3CBA9; }
+#n34Story .st-dot.on{ background:#EFAF4A; width:18px; border-radius:4px; }
+#n34Story .st-row{ display:flex; gap:8px; width:100%; max-width:330px; margin-top:2px; }
+#n34Story .st-btn{
+  flex:1; height:46px; border-radius:16px; font-family:Jua, sans-serif; font-size:15px;
+  background:linear-gradient(180deg,#FFFDF6,#FFEFD8); color:#6B4A32;
+  border:1.5px solid rgba(120,85,68,.30);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.9), 0 4px 10px rgba(120,85,60,.18);
+}
+#n34Story .st-btn.primary{
+  background:linear-gradient(180deg,#FFE6A8,#FBC766 60%,#F2AE43); color:#5C3A1A;
+}
+#n34Story .st-btn:active{ transform:translateY(2px); }
+
+/* ---------------- 7. 가공 · 일꾼 관리 팝업 (n34) ---------------- */
+.n34-wrap{
+  position:absolute; inset:0; z-index:90;
+  display:flex; align-items:flex-end; justify-content:center;
+  background:rgba(60,42,30,.42);
+  backdrop-filter:blur(2px);
+}
+.n34-wrap.hidden{ display:none !important; }
+.n34-card{
+  width:100%; max-width:430px;
+  max-height:86%;
+  display:flex; flex-direction:column;
+  background:linear-gradient(180deg,#FFFCF4 0%,#FFF8EA 55%,#FFEFD8 100%);
+  border-radius:26px 26px 0 0;
+  border-bottom:none !important;
+  padding-bottom:calc(var(--safe-b) + 8px);
+  animation:n34In .24s ease-out both;
+}
+@keyframes n34In{ from{ transform:translateY(24px); opacity:.5 } to{ transform:none; opacity:1 } }
+.n34-head{
+  display:flex; align-items:center; gap:8px; padding:14px 14px 8px;
+}
+.n34-head h2{ margin:0; font-family:Jua, sans-serif; font-size:19px; color:#4A3324; flex:1; }
+.n34-x{
+  width:34px; height:34px; border-radius:12px; flex:none;
+  background:#FFF3DE; border:1.5px solid rgba(120,85,68,.24);
+  color:#9A5B3A; font-size:16px; font-weight:900;
+}
+.n34-tabs{ display:flex; gap:6px; padding:0 14px 8px; }
+.n34-tab{
+  flex:1; height:36px; border-radius:13px; font-size:12px; font-weight:900; color:#8A6A4E;
+  background:#FFF6E6; border:1.5px solid rgba(120,85,68,.18);
+}
+.n34-tab.on{ background:linear-gradient(180deg,#FFE9B8,#FBD489); color:#6B4A32; border-color:rgba(180,120,50,.35); }
+.n34-body{
+  flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  padding:2px 14px 10px;
+  display:flex; flex-direction:column; gap:8px;
+}
+.n34-sec{ font-size:11px; font-weight:900; color:#9A7454; letter-spacing:.4px; margin:4px 0 0; }
+.n34-row{
+  display:flex; align-items:center; gap:10px;
+  background:#FFFDF6; border:1.5px solid rgba(120,85,68,.18);
+  border-radius:16px; padding:9px 10px;
+}
+.n34-row .n34-ico{
+  width:42px; height:42px; border-radius:13px; flex:none;
+  display:grid; place-items:center; font-size:20px;
+  background:radial-gradient(70% 70% at 50% 35%,#FFF6E2,#FBE4BE);
+  border:1.5px solid rgba(150,110,70,.22);
+  overflow:hidden;
+}
+.n34-row .n34-ico img{ width:100%; height:100%; object-fit:cover; }
+.n34-row .n34-info{ flex:1; min-width:0; }
+.n34-row .n34-info b{ display:block; font-size:12.5px; color:#4A3324; }
+.n34-row .n34-info small{ display:block; font-size:10.5px; color:#8A6A4E; margin-top:2px; }
+.n34-row .n34-info .ok{ color:#2F7B57; }
+.n34-row .n34-info .no{ color:#B4534A; }
+.n34-bar{ height:7px; border-radius:4px; background:#F0E1C8; overflow:hidden; margin-top:5px; }
+.n34-bar i{ display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,#FFD98A,#F6B24C); }
+.n34-btn{
+  height:34px; min-width:58px; padding:0 10px; border-radius:12px;
+  font-size:11px; font-weight:900; color:#5C3A1A;
+  background:linear-gradient(180deg,#FFEFC9,#FBD48C);
+  border:1.5px solid rgba(170,120,50,.34);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.8);
+  flex:none;
+}
+.n34-btn.small{ min-width:44px; height:30px; font-size:10.5px; }
+.n34-btn.alt{ background:linear-gradient(180deg,#E8F7EC,#BFE7CC); color:#2C5B41; border-color:rgba(60,140,90,.30); }
+.n34-btn:disabled{ opacity:.45; }
+.n34-btn:active{ transform:translateY(1px); }
+.n34-tag{ font-size:10px; font-weight:900; color:#8A6A4E; background:#FFF2DA; border-radius:8px; padding:2px 7px; }
+.n34-empty{ text-align:center; font-size:12px; color:#9A8069; padding:18px 6px; line-height:1.6; }
+
+/* 뽑기 천장 게이지 */
+.n34-pity{ display:flex; align-items:center; gap:8px; margin-top:6px; }
+.n34-pity .n34-bar{ flex:1; margin:0; }
+.n34-pity small{ font-size:10px; font-weight:900; color:#8A6A4E; }
+
+/* ---------------- 8. 몬스터 HP바 — 파스텔 월드에 맞춘 코코아 반투명 ---------------- */
+.hpb{
+  background:rgba(74,51,36,.55) !important;
+  border:1.5px solid rgba(255,255,255,.55) !important;
+  box-shadow:0 2px 5px rgba(90,60,40,.28) !important;
+}
+.hpb>b{ background:rgba(255,252,244,.78) !important; }
+.hpb>i{ background:linear-gradient(180deg,#FFA7B8,#F06E8C) !important; }
+.hpb.elite{ border-color:rgba(200,162,255,.75) !important; box-shadow:0 0 8px rgba(180,140,255,.45) !important; }
+.hpb.boss{ border-color:rgba(255,140,160,.85) !important; }
+.hpb .nm{
+  text-shadow:none !important;
+  background:rgba(74,51,36,.62) !important;
+  border:1px solid rgba(255,255,255,.28) !important;
+  color:#FFF9ED !important;
+}
+
+/* ---------------- 9. XP 바 — 얇은 줄 대신 옅은 하이라이트 ---------------- */
+.bar.xp{ box-shadow:inset 0 0 0 1px rgba(255,255,255,.28) !important; }
+.bar.xp i{ background:linear-gradient(90deg,#7FE3FF,#B8F3FF 70%,#E6FCFF) !important; }
+
+/* ---------------- 10. 장비창 — 회색 카드 제거 · 라벨/닫기 정렬 ---------------- */
+.inv-body{
+  background:linear-gradient(180deg,#FFFDF7,#FFF7E8 60%,#FFF2DE) !important;  /* 회색(#C9C9C9) 폐기 */
+  border:1.5px solid rgba(120,85,68,.28) !important;
+}
+.inv-cell::before{
+  /* 등급색이 없는 칸도 따뜻한 크림-아이보리로 */
+  background:linear-gradient(180deg, color-mix(in srgb, var(--ic, #F3DFBE) 42%, #FFFDF7) 0%, rgba(255,252,244,.97) 74%) !important;
+}
+.inv-cell .ic-bar{ background:color-mix(in srgb, var(--ic, #EBD6B4) 62%, #FFF6E4) !important; }
+.inv-canvas-wrap{ padding-bottom:14px; }
+.inv-rot-hint{
+  bottom:2px !important;
+  font-size:8px !important;
+  opacity:.62 !important;
+  padding:0 6px !important;
+  background:rgba(255,251,240,.55) !important;
+}
+#invModal .inv-x, #invClose.inv-x{
+  top:10px !important; right:10px !important;
+  width:36px !important; height:36px !important;
+  border:1.5px solid rgba(170,80,95,.34) !important;
+  box-shadow:inset 0 2px 4px rgba(255,255,255,.55), 0 3px 8px rgba(180,80,100,.22) !important;
+}
+#invClose.inv-x svg{ width:16px !important; height:16px !important; }
+.inv-btn .btn-sub, #invModal .inv-btn .btn-sub{
+  font-size:9.5px !important;
+  color:#8A6A4E !important;
+}
+.inv-btn span{ font-size:10.5px !important; }
+.inv-tab{ border:1.5px solid rgba(120,85,68,.24) !important; box-shadow:0 2px 0 rgba(120,85,68,.14) !important; }
+.inv-tab.on{ box-shadow:inset 0 2px 0 rgba(255,255,255,.7), 0 2px 6px rgba(190,130,40,.25) !important; }
+
+/* ---------------- 11. 액션 버튼 쫀득한 눌림 ---------------- */
+.atk-btn:active, .dash-btn:active, .ult-btn:active, .portal-btn:active,
+#ctxBtn.ctx-btn:active, .nav-btn:active, .inv-btn:active{
+  transform:scale(.92) !important;
+  transition:transform .06s cubic-bezier(.3,1.6,.5,1) !important;
+}
+.atk-btn, .dash-btn, .ult-btn, .portal-btn{ transition:transform .09s cubic-bezier(.3,1.5,.5,1) !important; }
+
+/* ---------------- 12. 거리 칩 완전 제거 (겹침 원천 차단) ---------------- */
+#arrows{ display:none !important; }
+
+/* ---------------- 13. 구역 배너 글자 이중 그림자 제거 ---------------- */
+#zoneBanner.zone-banner .zb-top b,
+#zoneBanner.zone-banner .zb-top span,
+#zoneBanner.zone-banner .zb-band,
+#zoneBanner.zone-banner .zb-tag{
+  text-shadow:none !important;
+}
+#zoneBanner.zone-banner .zb-top b{ color:#3F5F3F !important; }
+#zoneBanner.zone-banner .zb-top span{ color:#6B4A32 !important; }
+#zoneBanner.zone-banner .zb-band{ color:#8A6A4E !important; }
+#zoneBanner.zone-banner .zb-tag{ color:#7A5A34 !important; }
+
+/* ---------------- 14. 보스 HP바 위치 — 던전 헤더 아래 / 필드는 퀵슬롯 위 ---------------- */
+body.dungeon-on .boss-bar{
+  top:calc(var(--safe-t) + 152px) !important;
+  bottom:auto !important;
+  z-index:36 !important;
+  width:min(92%, 360px) !important;
+}
+body:not(.dungeon-on) .boss-bar{
+  bottom:calc(var(--nav-h) + var(--safe-b) + 196px) !important;
+  top:auto !important;
+}
+
+/* ---------------- 15. 장비창 그리드 배경 — 남아 있던 회색/보라 그라데이션 제거 ---------------- */
+#invModal .inv-grid,
+#invBody .inv-grid,
+.inv-grid{
+  background:linear-gradient(180deg,#FFFDF8,#FFF4E2 70%,#FFEED6) !important;
+  border-radius:16px !important;
+}
+
+/* ---------------- 16. 시선 안내 칩도 숨김 ---------------- */
+#gazeChip, .gaze-chip{ display:none !important; }

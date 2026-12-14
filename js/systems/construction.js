@@ -154,7 +154,8 @@ NH.Construction = {
       const y = NH.World.getGroundHeight(pos.x, pos.z);
       const mesh = NH.Props.buildPad(def.color, def.icon);
       mesh.position.set(pos.x, y + 0.02, pos.z);
-      if (def.id.indexOf('hut_') === 0) mesh.scale.setScalar(0.82);
+      /* 11차 C: 일꾼 오두막 부지만 0.82배로 작던 문제 제거 — 모든 건설 부지 체급 통일 */
+      mesh.scale.setScalar(1.24);
       NH.World.scene.add(mesh);
       /* 진행 게이지 링 */
       const arcMat = new THREE.MeshBasicMaterial({ color: def.color, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });

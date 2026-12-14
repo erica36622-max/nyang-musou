@@ -203,8 +203,16 @@ NH.Workers = {
     let cross = null, cd = 30 * 30;
     for (const n of NH.World.nodes){
       if (!n.alive || n.state !== 'READY') continue;
-      if (want){ if (want.indexOf(n.kind) < 0) continue; }
-      else if (!NH.World.isTreeKind(n.kind)) continue;
+      /* 11차 C: 일꾼 관리창의 작업 우선순위(원목/광석/균형) 반영 */
+      if (NH.P934 && NH.P934.allowTarget){
+        const okKey = want ? want.indexOf(n.kind) >= 0 : NH.World.isTreeKind(n.kind);
+        if (okKey || NH.P934.st().wk.prio[w.kind] === 'balance'){
+          if (!NH.P934.allowTarget(w.kind, n.kind)) continue;
+        } else if (!okKey) continue;
+      } else {
+        if (want){ if (want.indexOf(n.kind) < 0) continue; }
+        else if (!NH.World.isTreeKind(n.kind)) continue;
+      }
       if (NH.World.isInStairZone(n.x, n.z)) continue;
       const gy = NH.World.getGroundHeight(n.x, n.z);
       /* 9-1차: 해안가 수면·모래 경사(파묻힘 위험)는 일꾼 타겟에서 제외 */

@@ -32,7 +32,9 @@ NH_DATA.CURVE = {
    *     한 레벨의 무게가 확실히 늘어난다. 기존 세이브(level/xp)는 그대로 이어진다.
    * 9-11차: 초반 레벨업이 너무 빠르다는 피드백 → 필요 경험치 2.35배 완만화
    *   (처치 XP는 기존 기준을 유지해 실제 레벨업 속도만 2.2~2.5배 느려진다) */
-  XP_BASE: 100, XP_GROWTH: 1.14, XP_LINEAR: 60, XP_MUL: 2.35,
+  /* 11차 C: 지수형 1.45배 곡선 — Lv.1→2는 가볍고(235), Lv.3은 Lv.1의 약 2.1배(494)로 묵직하게.
+     처치 XP도 같은 base를 쓰므로 레벨당 필요 처치 수는 일정하게 유지된다. */
+  XP_BASE: 100, XP_GROWTH: 1.45, XP_LINEAR: 0, XP_MUL: 2.35,
   xpReqBase(lv){
     const L = Math.max(0, (lv | 0) - 1);
     return Math.floor(this.XP_BASE * Math.pow(this.XP_GROWTH, L) + this.XP_LINEAR * L);
@@ -196,7 +198,8 @@ NH_DATA.DAILY = [
 NH_DATA.GACHA = {
   COST1: 25,
   COST10: 220,
-  PITY: 70,
+  /* 11차 C: 천장 60회 (전설 확정) */
+  PITY: 60,
   FREE_DAILY: 1
 };
 
