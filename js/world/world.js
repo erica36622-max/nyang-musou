@@ -1479,8 +1479,8 @@ NH.World = {
       if (mesh.userData && mesh.userData.mat) mesh.userData.mat.opacity = 0;
       this.scene.add(mesh);
       const label = this.makeLabel(d.text, d.color);
-      label.scale.set(9.6, 1.5, 1);
-      label.position.set(zi.gate.x + b.ux * 1.2, this.getGroundHeight(zi.gate.x, zi.gate.z) + 5.5, zi.gate.z + b.uz * 1.2);
+      label.scale.set(8.4, 1.3, 1);
+      label.position.set(zi.gate.x + b.ux * 1.4, this.getGroundHeight(zi.gate.x, zi.gate.z) + 7.4, zi.gate.z + b.uz * 1.4);
       this.scene.add(label);
       this.barriers.push({
         zone: zi.id, x: zi.gate.x, z: zi.gate.z, rot,
@@ -1504,7 +1504,11 @@ NH.World = {
     g.lineTo(r, 154); g.quadraticCurveTo(8, 154, 8, 154 - r);
     g.lineTo(8, r); g.quadraticCurveTo(8, 6, r, 6); g.fill();
     g.strokeStyle = color || '#ffd166'; g.lineWidth = 5; g.stroke();
-    g.font = 'bold 58px Pretendard, sans-serif';
+    /* 긴 문구는 라벨 폭에 맞춰 자동 축소 */
+    let fs = 58;
+    g.font = 'bold ' + fs + 'px Pretendard, sans-serif';
+    let tw = g.measureText(text).width;
+    while (tw > 940 && fs > 26){ fs -= 4; g.font = 'bold ' + fs + 'px Pretendard, sans-serif'; tw = g.measureText(text).width; }
     g.fillStyle = '#eef1ff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(text, 512, 82);
     const tex = new THREE.CanvasTexture(c);
