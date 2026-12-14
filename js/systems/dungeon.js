@@ -1416,6 +1416,7 @@ NH.Dungeon = {
 
     /* 9-6차: 입장 시 이전 필드의 잔여 장판·투사체·이펙트를 일괄 정리 */
     this.purgeTransient();
+    if (this.dummy) this.dummy.lv = NH.Progress.state.level;   /* 이름표 Lv 표기 동기화 */
     this.ensureDummyTarget();
     const h = NH.Hero;
     h.dead = false; h.returning = false; h.swimming = false;
