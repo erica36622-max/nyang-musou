@@ -221,10 +221,10 @@
     /* ============ 2) 마을 초원 — 따뜻한 연두-세이지 심리스 잔디 ============ */
     try{
       if (W.ground && W.ground.material && T()){
-        const grassTex = T().tex('grass', 26, 30);
+        const grassTex = T().tex('grass', 44, 50);
         if (grassTex){
           W.ground.material.map = grassTex;
-          const bump = T().bump('grass', { rx: 26, ry: 30 });
+          const bump = T().bump('grass', { rx: 44, ry: 50 });
           if (bump){ W.ground.material.bumpMap = bump; W.ground.material.bumpScale = 0.12; }
           W.ground.material.color = new THREE.Color('#F2FFE4');
           W.ground.material.roughness = 0.98;
@@ -240,12 +240,12 @@
       if (W.pathMesh && W.pathMesh.material && T()){
         const m = W.pathMesh.material;
         const set = () => {
-          const tx = T().tex('dirt', 1.2, 1.2);
+          const tx = T().tex('dirt', 2.4, 2.4);
           if (!tx) return;
           m.map = tx;
-          const b = T().bump('dirt', { rx: 1.2, ry: 1.2 });
+          const b = T().bump('dirt', { rx: 2.4, ry: 2.4 });
           if (b){ m.bumpMap = b; m.bumpScale = 0.16; }
-          m.color = new THREE.Color('#FFF3E2');
+          m.color = new THREE.Color('#FFFFFF');
           m.needsUpdate = true;
         };
         set();
@@ -263,10 +263,10 @@
         const kind = zk[zi.id] || 'grass';
         const m = meshes[i].material;
         const apply2 = () => {
-          const tx = T().tex(kind, 6, 6);
+          const tx = T().tex(kind, 13, 13);
           if (!tx) return;
           m.map = tx;
-          const b = T().bump(kind, { rx: 6, ry: 6 });
+          const b = T().bump(kind, { rx: 13, ry: 13 });
           if (b){ m.bumpMap = b; m.bumpScale = 0.14; }
           m.color = new THREE.Color(tint[zi.id] || '#FFFFFF');
           m.roughness = 0.95;
@@ -353,7 +353,7 @@
       }
       /* 소품 체급 상향 — 모닥불 · 가로등 · 토템 */
       if (W.campItems){
-        if (W.campItems.fire) W.campItems.fire.scale.multiplyScalar(1.5);
+        if (W.campItems.fire) W.campItems.fire.scale.multiplyScalar(1.28);
         if (W.campItems.totem) W.campItems.totem.scale.multiplyScalar(1.38);
       }
       this.scaleCampProps();
@@ -477,6 +477,7 @@
       const st = logStairs(4 + i);
       st.rotation.y = Math.atan2(z2.cx - sx, z2.cz - sz);
       place(st, sx, sz, st.rotation.y, 1.25);
+      this.counts.stairs++;
       W.obstacles.push({ type: 'circle', x: sx, z: sz, r: 1.1 });
     }
     /* ---- 2구역: 나무 다리 2기 (물길 위) ---- */
@@ -484,6 +485,7 @@
     for (const b of bridges2){
       const br = woodBridge(4.6);
       place(br, b[0], b[1], b[2], 1.15);
+      this.counts.bridge2++;
     }
     /* ---- 2구역: 파스텔 발광 버섯 무리 ---- */
     for (let i = 0; i < 26; i++){
@@ -491,6 +493,7 @@
       if (!p) continue;
       const s = 0.75 + rand() * 0.75;
       const m = glowMushroom(s);
+      this.counts.mushroom++;
       /* 2~3개 옹기종기 */
       place(m, p.x, p.z, null, 1);
       for (let k = 0; k < 2; k++){
@@ -513,6 +516,7 @@
       const sx = z3.gate.x - b3.ux * (8 + i * 11) + b3.vx * (5 - i * 10);
       const sz = z3.gate.z - b3.uz * (8 + i * 11) + b3.vz * (5 - i * 10);
       const ice = icePath(9 - i * 2, 2.2);
+      this.counts.ice++;
       ice.rotation.y = Math.atan2(z3.cx - sx, z3.cz - sz);
       place(ice, sx, sz, ice.rotation.y, 1);
     }
@@ -521,13 +525,16 @@
     for (const b of bridges3){
       const br = woodBridge(5.0);
       place(br, b[0], b[1], b[2], 1.2);
+      this.counts.bridge3++;
     }
+    this.counts = { bridge2: 0, bridge3: 0, stairs: 0, mushroom: 0, snowman: 0, crystal: 0, slime: 0, ice: 0 };
     /* ---- 3구역: 눈사람 5기 ---- */
     for (let i = 0; i < 5; i++){
       const p = W._zoneSpot(z3, rand, 0.25, 0.9, 2.2);
       if (!p) continue;
       const sm = snowman();
       place(sm, p.x, p.z, rand() * 6.28, 1.15);
+      this.counts.snowman++;
       W.obstacles.push({ type: 'circle', x: p.x, z: p.z, r: 0.7 });
     }
     /* ---- 3구역: 베이비블루 수정 군락 ---- */
@@ -536,6 +543,7 @@
       if (!p) continue;
       const c = crystalCluster(1.1 + rand() * 0.6, i % 3 === 0 ? '#D8F0FF' : '#BFE4F7');
       place(c, p.x, p.z, null, 1.2);
+      this.counts.crystal++;
       W.obstacles.push({ type: 'circle', x: p.x, z: p.z, r: 0.7 });
     }
     /* ---- 3구역: 파스텔 슬라임 웅덩이 ---- */
@@ -552,6 +560,7 @@
         sg.add(blob);
       }
       place(sg, p.x, p.z, null, 1.1);
+      this.counts.slime++;
     }
     /* ---- 3구역: 서리 전나무 사이 작은 눈더미 ---- */
     for (let i = 0; i < 12; i++){

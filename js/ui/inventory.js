@@ -195,8 +195,9 @@ NH.InvUI = {
     box.getSize(size); box.getCenter(center);
     const vfov = (this.camera.fov || 30) * Math.PI / 180;
     const aspect = this.camera.aspect || 1;
-    const need = Math.max(size.y, (size.x / Math.max(0.4, aspect)) * 1.06) * 0.62;
-    const dist = Math.max(2.6, need / Math.tan(vfov / 2) * 1.28);
+    /* 세로/가로 중 더 빡빡한 쪽에 맞춰 박스를 채운다 */
+    const needH = Math.max(size.y, (size.x / Math.max(0.45, aspect)) * 0.96);
+    const dist = Math.max(2.2, (needH / 2) / Math.tan(vfov / 2) * 1.10);
     this.camera.position.set(center.x + dist * 0.05, center.y + size.y * 0.06 + 0.05, dist);
     this.camera.lookAt(center.x, center.y + size.y * 0.02, center.z);
     this.camera.updateProjectionMatrix();
