@@ -400,8 +400,9 @@ NH.World = {
     for (let i = 0; i < pos.count; i++){
       const x = pos.getX(i) + OGX, z = pos.getZ(i) + OGZ;
       pos.setX(i, x); pos.setZ(i, z);
-      const edgeX = Math.max(0, Math.abs(x - (OGX - 108)) - 96) / 12;
-      const edgeZ = Math.max(0, Math.abs(z - OGZ) - 118) / 12;
+      /* 지형판 가장자리에서만 솟는 언덕 (플레이 영역 안은 평평하게) */
+      const edgeX = Math.max(0, Math.abs(x - OGX) - 100) / 12;
+      const edgeZ = Math.max(0, Math.abs(z - OGZ) - 120) / 12;
       const edge = Math.max(edgeX, edgeZ);
       const rr = Math.hypot(x, z);
       const flat = rr < 14 ? 0 : Math.min(1, (rr - 14) / 9);
