@@ -290,6 +290,7 @@ NH.P934 = {
     const tie = NH.Parts.torus(0.075, 0.02, gold, 10);
     tie.position.set(0.26, 0.42, -0.16); tie.rotation.x = Math.PI / 2; g.add(tie);
     NH.Parts.addOutline(g, 0.1, 1.05);
+    g.scale.setScalar(1.55);   /* 화면에서 또렷하게 읽히는 체급 */
     g.userData.key = keyG;
     return g;
   },
