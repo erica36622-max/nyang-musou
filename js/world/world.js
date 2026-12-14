@@ -2695,6 +2695,38 @@ NH.World = {
     return true;
   },
 
+  /* ============================================================
+   * 9-11차: 나무·바위가 다시 자라 충돌체 안에 갇혔을 때 즉시 바깥으로 탈출
+   *  - 충돌체 원 안쪽(dist < r + 캐릭터반경)이면 경계 바깥(+여유)까지 밀어낸다
+   *  - 완전히 중심(dist≈0)이면 +z → +x → -x → -z 순으로 막히지 않는 방향
+   * ============================================================ */
+  escapeObstacles(pos, radius){
+    const R = radius == null ? 0.95 : radius;
+    let moved = false;
+    for (let i = 0; i < this.obstacles.length; i++){
+      const o = this.obstacles[i];
+      if (!o || o.type !== 'circle' || o.r < 0.05) continue;
+      const need = o.r + R + 0.05;
+      const dx = pos.x - o.x, dz = pos.z - o.z;
+      const d = Math.hypot(dx, dz);
+      if (d >= need) continue;
+      let ux = 0, uz = 1;
+      if (d > 1e-4){
+        ux = dx / d; uz = dz / d;
+      } else {
+        const dirs = [[0, 1], [1, 0], [-1, 0], [0, -1], [0.7071, 0.7071], [-0.7071, 0.7071]];
+        for (const t of dirs){
+          const tx = o.x + t[0] * (need + 0.18), tz = o.z + t[1] * (need + 0.18);
+          if (!this.blockedAt(tx, tz, R * 0.8)){ ux = t[0]; uz = t[1]; break; }
+        }
+      }
+      pos.x = o.x + ux * (need + 0.15);
+      pos.z = o.z + uz * (need + 0.15);
+      moved = true;
+    }
+    return moved;
+  },
+
   /* 이미 절벽에 끼었으면 가장 가까운 평지/계단 쪽으로 부드럽게 밀어내기 */
   pushOut(pos, radius){
     if (NH.Dungeon && NH.Dungeon.active) return false;
@@ -2702,6 +2734,7 @@ NH.World = {
     const cy = this.getGroundHeight(pos.x, pos.z);
     /* 9-5차: 관문 다리 위면 먼저 축선으로 끌어당겨 난간 틈새·모서리에서 탈출 */
     if (this.inGate(pos.x, pos.z, 2.0) > 0 && this.snapToGateAxis(pos, 0.45)) return true;
+    if (this.escapeObstacles(pos, R)) return true;
     if (this.canMoveTo(pos.x, pos.z, R, cy)) return false;
     for (let ring = 1; ring <= 4; ring++){
       const rad = 0.35 * ring;
@@ -2746,6 +2779,8 @@ NH.World = {
   resolve(pos, radius, dx, dz){
     /* 7차: 던전 전용 벽·석주 슬라이딩 충돌 */
     if (NH.Dungeon && NH.Dungeon.active) return NH.Dungeon.move(pos, radius, dx, dz);
+    /* 9-11차: 어떤 이유로든 충돌체 안에 파고들어 있으면 먼저 바깥으로 탈출 */
+    this.escapeObstacles(pos, radius == null ? 0.95 : radius);
     const total = Math.hypot(dx, dz);
     const steps = Math.min(6, Math.max(1, Math.ceil(total / 0.32)));
     const sx = dx / steps, sz = dz / steps;
@@ -3169,6 +3204,32 @@ NH.World = {
         if (p >= 1){
           n.state = 'READY'; n.alive = true; n.hitsLeft = n.maxHits;
           n.pulseT = 0.4; n.crystalsShown = false;
+          /* 9-11차: 재생 완료 순간 플레이어가 나무 속에 있으면 바깥으로 밀어낸다 */
+          if (n.obstacle) n.obstacle.r = n.radius;
+          const hh = NH.Hero;
+          if (hh && !hh.dead){
+            let dxh = hh.pos.x - n.x, dzh = hh.pos.z - n.z;
+            const dh = Math.hypot(dxh, dzh);
+            const needH = n.radius + 1.0;
+            if (dh < needH){
+              let ux = 0, uz = 1;
+              if (dh > 1e-4){ ux = dxh / dh; uz = dzh / dh; }
+              else {
+                const dirs = [[0, 1], [1, 0], [-1, 0], [0, -1]];
+                for (const t of dirs){
+                  if (!this.blockedAt(n.x + t[0] * (needH + 0.2), n.z + t[1] * (needH + 0.2), 1.0)){
+                    ux = t[0]; uz = t[1]; break;
+                  }
+                }
+              }
+              hh.pos.x = n.x + ux * (needH + 0.18);
+              hh.pos.z = n.z + uz * (needH + 0.18);
+              hh.pos.y = this.getGroundHeight(hh.pos.x, hh.pos.z);
+              if (hh.rig && hh.rig.root) hh.rig.root.position.set(hh.pos.x, hh.pos.y, hh.pos.z);
+              NH.FX.ring(new THREE.Vector3(hh.pos.x, hh.pos.y + 0.08, hh.pos.z), '#FFE9A8', { to: 2.0, life: 0.35, from: 0.2 });
+              NH.UI.hint('나무가 다시 자라며 비켜섰어요', 1200);
+            }
+          }
           if (n.fruits) for (const f of n.fruits) f.userData.taken = false;
           /* 1.0 금속 글린트 */
           NH.FX.spawnSparks(new THREE.Vector3(n.x, this.getGroundHeight(n.x, n.z) + 0.9, n.z), '#FFF2C4', 14, { speed: 2.6, up: 3.4, life: 0.55 });

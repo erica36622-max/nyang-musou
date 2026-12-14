@@ -666,3 +666,176 @@
 .n11-set .set-row{ padding:6px 0; }
 .n11-set .set-sec{ padding:9px 11px; }
 .modal-card .code-area, .code-area{ height:56px !important; }
+
+/* ============================================================
+ * 13. 좌측 HUD 세로 스택 — 겹침 0 (실기 피드백 #47792)
+ * ============================================================ */
+#hudLeft{
+  position:absolute;
+  left:10px; top:calc(var(--safe-t) + 88px);
+  z-index:26;
+  display:flex; flex-direction:column; align-items:flex-start;
+  gap:6px;
+  max-width:calc(100% - 116px);
+  pointer-events:none;
+}
+#hudLeft > .quest-pill,
+#hudLeft > .chip.rally,
+#hudLeft > .chip.boss-timer{
+  position:static !important;
+  left:auto !important; right:auto !important; top:auto !important; bottom:auto !important;
+  transform:none !important;
+  margin:0 !important;
+  max-width:100% !important;
+  flex:0 0 auto;
+}
+#hudLeft > .quest-pill{ height:34px; }
+#hudLeft > .chip.rally{ height:28px; }
+#hudLeft > .chip.boss-timer{ height:30px; display:flex; align-items:center; gap:5px; }
+#hudLeft > .chip.boss-timer .bt-ico{ width:18px; height:18px; display:flex; }
+#hudLeft > .chip.boss-timer .bt-ico svg{ width:18px; height:18px; }
+#hudLeft > .hidden{ display:none !important; }
+#hudLeft #autoBtn{
+  position:static !important;
+  left:auto !important; right:auto !important; top:auto !important; bottom:auto !important;
+  margin:0 !important;
+  width:104px !important; min-width:104px !important; max-width:104px !important;
+  height:36px !important;
+  flex:0 0 auto;
+  pointer-events:auto;
+}
+/* 몬스터 이름표 레이어는 항상 좌측 HUD 아래로 */
+#hpBars{ z-index:1 !important; }
+#hud .hud-top, #hud .hud-sub{ z-index:3; position:relative; }
+#hudLeft{ z-index:4; }
+#hud .bag-full-banner, #hud .boss-bar{ z-index:2; }
+
+/* 레벨 배지: 육각 장식 제거하고 숫자만 깔끔하게 */
+.lv-badge{
+  clip-path:none !important;
+  width:40px !important; height:40px !important;
+  border-radius:13px !important;
+  overflow:visible !important;
+}
+.lv-badge::before{
+  content:'Lv' !important;
+  inset:auto !important;
+  top:-8px !important; left:50% !important;
+  right:auto !important; bottom:auto !important;
+  width:auto !important; height:auto !important;
+  transform:translateX(-50%) !important;
+  clip-path:none !important;
+  background:var(--n11-cream) !important;
+  border:1.5px solid var(--n11-ink) !important;
+  border-radius:7px !important;
+  padding:0 4px !important;
+  font-size:8px !important; line-height:1.3 !important;
+  color:#5C3A21 !important; letter-spacing:.4px !important;
+}
+.lv-badge::after{ display:none !important; }
+#lvNum{
+  position:relative; z-index:2;
+  color:#3A1A06 !important;
+  text-shadow:none !important;
+  font-family:'Fredoka',Jua,sans-serif !important;
+}
+
+/* ============================================================
+ * 14. 상단 HUD 다이어트 — 중복 게이지/장식 정리 (#47810)
+ * ============================================================ */
+/* 연속 처치·보스 타이머 칩은 화면에서 숨김 (기능은 그대로, 보스 HP바로 충분) */
+#hudLeft > .chip.rally,
+#hudLeft > .chip.boss-timer{ display:none !important; }
+/* 권장 레벨 칩은 구역 칩에 이미 표시되므로 숨김 */
+#lvWarn{ display:none !important; }
+/* 버프 배지·힌트는 AUTO 아래로 내려 겹침 없이 */
+.buff-bar{ top:calc(var(--safe-t) + 176px) !important; }
+.hint{ top:calc(var(--safe-t) + 252px) !important; }
+@media (max-height:720px){
+  .buff-bar{ top:calc(var(--safe-t) + 168px) !important; }
+  .hint{ top:calc(var(--safe-t) + 240px) !important; }
+}
+/* 일반 몬스터는 이름표 없이 얇은 체력 바만 (정예·보스만 이름) */
+.hpb{ opacity:.92; }
+.hpb .nm{ display:none !important; }
+.hpb.elite .nm, .hpb.sig .nm, .hpb.boss .nm{ display:block !important; }
+.hpb{ height:8px; }
+.hpb i{ height:100%; }
+
+/* 몬스터 체력 바도 크림 톤 (검은 막대 → 목재 테두리) */
+.hpb{
+  background:linear-gradient(180deg,#FFFBEB,#F3E6D2) !important;
+  border:1.5px solid var(--n11-ink) !important;
+  box-shadow:0 1.5px 0 rgba(17,24,39,.35) !important;
+  border-radius:6px !important;
+}
+.hpb>b{ background:rgba(17,24,39,.22) !important; border-radius:4px !important; }
+.hpb>i{ border-radius:4px !important; }
+.hpb.boss{ background:linear-gradient(180deg,#FFF3F5,#FDEBD0) !important; }
+.hpb.elite{ box-shadow:0 1.5px 0 rgba(17,24,39,.35), 0 0 8px rgba(167,139,250,.5) !important; }
+
+/* ============================================================
+ * 15. 버튼 색감 톤다운 (#47845) — 차분한 파스텔·웜크림
+ * ============================================================ */
+:root{
+  --btn-ink:#3D2E24;
+  --btn-shadow:0 3px 0 rgba(61,46,36,.85);
+}
+/* 공격 — 소프트 코랄 */
+#atkBtn.atk-btn{
+  background:linear-gradient(180deg,#F8B4A6 0%,#EE827C 100%) !important;
+  border:2px solid var(--btn-ink) !important;
+  box-shadow:0 3px 0 rgba(61,46,36,.9), inset 0 1.5px 0 rgba(255,255,255,.5) !important;
+}
+#atkBtn.atk-btn .btn-svg{ color:#FFF6EE !important; filter:drop-shadow(0 1.5px 0 rgba(61,46,36,.45)) !important; }
+#atkBtn.atk-btn .atk-label{ color:#FFF6EE !important; text-shadow:0 1px 0 rgba(61,46,36,.55) !important; }
+#atkBtn.atk-btn:active{ transform:scale(.94); box-shadow:0 1px 0 rgba(61,46,36,.9) !important; }
+
+/* 대시 — 세이지 민트 / 더스티 스카이 */
+#dashBtn.dash-btn{
+  background:linear-gradient(180deg,#B7E0DE 0%,#94C5CC 100%) !important;
+  border:1.8px solid var(--btn-ink) !important;
+  box-shadow:var(--btn-shadow) !important;
+}
+#dashBtn.dash-btn .btn-svg{ color:#33565C !important; }
+#dashBtn.dash-btn .dash-label{ color:#33565C !important; }
+#dashBtn.dash-btn:active{ transform:scale(.94); box-shadow:0 1px 0 rgba(61,46,36,.9) !important; }
+
+/* 궁극기 — 버터 크림 */
+#ultBtn.ult-btn{
+  background:linear-gradient(180deg,#FBEBB5 0%,#F6D365 100%) !important;
+  border:1.8px solid var(--btn-ink) !important;
+  box-shadow:var(--btn-shadow) !important;
+}
+#ultBtn.ult-btn .btn-svg{ color:#7A5320 !important; }
+#ultBtn.ult-btn .ult-label{ color:#7A5320 !important; }
+#ultBtn.ult-btn .cd-num{ color:#7A5320 !important; text-shadow:0 1px 0 rgba(255,251,235,.8) !important; }
+#ultBtn.ult-btn .ult-sweep circle{ stroke:#7A5320 !important; opacity:.42; }
+#ultBtn.ult-btn.ready{ box-shadow:0 3px 0 rgba(61,46,36,.85), 0 0 12px rgba(246,211,101,.55) !important; }
+#ultBtn.ult-btn:active{ transform:scale(.94); box-shadow:0 1px 0 rgba(61,46,36,.9) !important; }
+
+/* 귀환 — 오트밀 크림 */
+#portalBtn.portal-btn{
+  background:linear-gradient(180deg,#FBF7EE 0%,#F2EADA 100%) !important;
+  border:1.8px solid var(--btn-ink) !important;
+  box-shadow:var(--btn-shadow) !important;
+}
+#portalBtn.portal-btn .p-label{ color:#5B4A3A !important; }
+#portalBtn.portal-btn .paw-ring{ border-color:rgba(212,163,115,.65) !important; }
+#portalBtn.portal-btn:active{ transform:scale(.94); box-shadow:0 1px 0 rgba(61,46,36,.9) !important; }
+
+/* 상단 아이콘·탭·공통 버튼 테두리도 딥 브라운으로 누그러뜨림 */
+.icon-btn{ border-color:var(--btn-ink) !important; box-shadow:0 2px 0 rgba(61,46,36,.7) !important; }
+.nav-btn{ border-color:#DCC9AE !important; }
+.nav-btn.active{
+  border-color:#E7A6B3 !important;
+  box-shadow:0 2px 0 rgba(61,46,36,.28), inset 0 0 0 1.5px #F3D9A0 !important;
+}
+#autoBtn.auto-btn{ border-color:var(--btn-ink) !important; box-shadow:0 2px 0 rgba(61,46,36,.75) !important; }
+.big-btn{ border-color:var(--btn-ink) !important; box-shadow:0 3px 0 rgba(61,46,36,.8) !important; }
+.big-btn.alt{ background:linear-gradient(180deg,#FBEBB5,#F2C97E) !important; color:#4A3418 !important; }
+.modal-card .big-btn.alt, .sheet-body .big-btn.alt{ background:linear-gradient(180deg,#C9E7C0,#9FD1A6) !important; color:#2F4A31 !important; }
+.corner-x, #sheetClose, #invClose, .inv-x, #worldMapClose{
+  border-color:var(--btn-ink) !important;
+  box-shadow:0 2px 0 rgba(61,46,36,.8) !important;
+}

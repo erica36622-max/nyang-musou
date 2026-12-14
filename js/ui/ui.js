@@ -2125,6 +2125,26 @@ NH.UI = {
   },
 
   /* ================= 몬스터 머리 위 HP바 + Lv 이름표 ================= */
+  /* 9-11차: 좌측 HUD(상단바·구역/가방 줄·좌측 스택)가 차지하는 화면 영역 */
+  _hudBox(W){
+    const now = NH.Game ? NH.Game.elapsed : 0;
+    if (this._hudBoxCache && now - this._hudBoxAt < 0.4 && this._hudBoxCache.w === W) return this._hudBoxCache;
+    let top = 92, right = 0, bottom = 92;
+    try {
+      const t = document.querySelector('.hud-top');
+      const sub = document.querySelector('.hud-sub');
+      const left = document.getElementById('hudLeft');
+      const tr = t ? t.getBoundingClientRect() : null;
+      const sr = sub ? sub.getBoundingClientRect() : null;
+      const lr = left ? left.getBoundingClientRect() : null;
+      top = Math.max(tr ? tr.bottom : 0, sr ? sr.bottom : 0) + 6;
+      if (lr) { bottom = lr.bottom + 6; right = lr.right + 8; }
+    } catch (e){}
+    this._hudBoxCache = { top, right, bottom, w: W };
+    this._hudBoxAt = now;
+    return this._hudBoxCache;
+  },
+
   updateHpBars(){
     const layer = this.el.hpBars;
     if (!layer) return;
@@ -2145,7 +2165,7 @@ NH.UI = {
       list.push({ e, d2 });
     }
     list.sort((a, b) => a.d2 - b.d2);
-    const MAXP = 14;
+    const MAXP = 8;
     for (let i = 0; i < list.length && i < MAXP; i++){
       const e = list[i].e;
       v.copy(e.pos);
@@ -2156,8 +2176,10 @@ NH.UI = {
       const y = (-v.y * 0.5 + 0.5) * H;
       /* 화면 가장자리에서 이름표가 반쯤 잘리지 않게 안쪽 여백 확보 */
       const MARGIN = (e.isElite || e.isSig || e.isBoss) ? 54 : 32;
-      /* 9-10차: 상단 HUD(HP/EXP 바 · y<92px)를 침범하지 않도록 클램프 */
-      if (x < MARGIN || x > W - MARGIN || y < 92 || y > H - 150) continue;
+      /* 9-11차: 상단 HUD·좌측 HUD 스택 영역을 침범하면 이름표를 숨긴다 */
+      const hb = this._hudBox(W);
+      if (x < MARGIN || x > W - MARGIN || y > H - 150 || y < hb.top) continue;
+      if (x < hb.right && y < hb.bottom) continue;
       let rec = this.hpMap.get(e);
       if (!rec){
         const d = document.createElement('div');
@@ -2170,7 +2192,8 @@ NH.UI = {
       const cls = 'hpb' + (e.isElite ? ' elite' : '') + (e.isSig ? ' sig' : '') + (e.isBoss ? ' boss' : '') +
         (e.hp < e.maxHp - 0.01 ? ' hurt' : '') + ' st-' + bal.state;
       if (rec.cls !== cls){ rec.el.className = cls; rec.cls = cls; }
-      const lab = 'Lv.' + e.lv + ' ' + (e.name || e.def.name);
+      const nm = e.name || (e.def && e.def.name) || '몬스터';
+      const lab = 'Lv.' + e.lv + ' ' + nm;
       if (rec.nm.textContent !== lab) rec.nm.textContent = lab;
       const ratio = Math.max(0, e.hp / e.maxHp);
       rec.i.style.width = (ratio * 100).toFixed(1) + '%';
