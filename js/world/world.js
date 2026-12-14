@@ -2062,7 +2062,7 @@ NH.World = {
     if (NH.FX){
       NH.FX.ring(at, def.color, { to: 6.6, life: 0.85, from: 0.8 });
       NH.FX.ring(at, '#FFFFFF', { to: 4.0, life: 0.5, from: 0.5 });
-      NH.FX.beam(new THREE.Vector3(s.x, y + 0.05, s.z), def.color, { height: 9.5, life: 0.95, r0: 0.5, r1: 2.3 });
+      NH.FX.beam(new THREE.Vector3(s.x, y + 0.05, s.z), def.color, { height: 7.2, life: 0.8, r0: 0.42, r1: 1.7, opacity: 0.24 });
       NH.FX.spawnSparks(new THREE.Vector3(s.x, y + 2.3, s.z), def.color, 26, { speed: 4.6, up: 5.5, life: 0.8 });
       NH.FX.spawnSparks(new THREE.Vector3(s.x, y + 1.0, s.z), '#FFFFFF', 12, { speed: 2.4, up: 3.2, life: 0.55 });
     }
@@ -2941,7 +2941,7 @@ NH.World = {
       if (u.ringA) u.ringA.rotation.z += dt * (ready ? 0.8 : 0.2);
       if (u.ringB) u.ringB.rotation.z -= dt * (ready ? 1.3 : 0.3);
       if (u.runeMarks) u.runeMarks.rotation.y += dt * (ready ? 0.35 : 0.1);
-      if (u.glow) u.glow.material.opacity = (0.18 + 0.22 * k) * (0.85 + Math.sin(t * 2.4 + s.spin) * 0.15);
+      if (u.glow) u.glow.material.opacity = (0.12 + 0.14 * k) * (0.85 + Math.sin(t * 2.4 + s.spin) * 0.15);
       if (u.floorRing) u.floorRing.material.opacity = 0.12 + 0.34 * k;
       if (u.cdRing){
         /* 쿨타임 동안 게이지가 줄어드는 것이 보이도록 링을 스케일로 표현 */
@@ -2950,8 +2950,8 @@ NH.World = {
         u.cdRing.scale.set(sc, sc, 1);
         u.cdRing.rotation.z -= dt * 1.6;
       }
-      if (u.crystal) u.crystal.material.emissiveIntensity = 0.25 + 0.95 * k;
-      if (u.crystalCore) u.crystalCore.material.emissiveIntensity = 0.5 + 1.2 * k;
+      if (u.crystal) u.crystal.material.emissiveIntensity = 0.2 + 0.55 * k;
+      if (u.crystalCore) u.crystalCore.material.emissiveIntensity = 0.35 + 0.75 * k;
       if (s.pulse > 0) s.pulse = Math.max(0, s.pulse - dt * 1.6);
     }
     /* 9-9차: 거점 발판 표식 부양 */

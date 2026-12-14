@@ -1088,3 +1088,7 @@ body.title-mode #atkBtn{opacity:0;pointer-events:none;transition:opacity .3s}
     radial-gradient(circle at 88% 34%,#C9A98B 1.6px,transparent 2px);
   background-repeat:no-repeat;
 }
+
+/* 9-9차: 토스트 폭·줄바꿈 최종 정리 (화면 밖으로 잘리지 않게) */
+#toastWrap{left:0;right:0;transform:none;display:flex;justify-content:center;padding:0 12px}
+#toastWrap .toast{max-width:min(86vw,330px);white-space:normal;word-break:keep-all;text-align:center}
