@@ -25,7 +25,7 @@
  * 1. 상단 HUD (44~50px)
  * ============================================================ */
 .hud-top{
-  top:calc(var(--safe-t) + max(4px, env(safe-area-inset-top, 0px)) + 2px);
+  top:calc(var(--safe-t) + 6px);
   left:10px; right:10px; height:46px; align-items:center;
 }
 .hero-status{ gap:6px; align-items:center; }
@@ -660,3 +660,9 @@
   animation:fadeIn .16s ease-out;
 }
 .sheet-back.hidden{ display:none; }
+
+/* 설정창이 작은 화면에서도 닫기 버튼까지 한 번에 보이게 */
+.n11-set{ gap:8px; }
+.n11-set .set-row{ padding:6px 0; }
+.n11-set .set-sec{ padding:9px 11px; }
+.modal-card .code-area, .code-area{ height:56px !important; }
