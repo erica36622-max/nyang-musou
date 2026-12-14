@@ -247,13 +247,13 @@ NH.P934 = {
     const g = new THREE.Group();
     const clay = (c, o) => NH.Parts.clay(c, o || { roughness: 0.6 });
     const gold = clay('#F6C453', { roughness: 0.32, metalness: 0.55, emissive: '#B77A12', emissiveIntensity: 0.18 });
-    const body = NH.Parts.sph(0.36, clay('#FFF2DC', { roughness: 0.55 }), 16);
+    const body = NH.Parts.sph(0.36, clay('#F7D488', { roughness: 0.5 }), 16);
     body.scale.set(1, 0.86, 1.22); body.position.y = 0.34; g.add(body);
-    const head = NH.Parts.sph(0.26, clay('#FFF6E6', { roughness: 0.5 }), 16);
+    const head = NH.Parts.sph(0.26, clay('#FFE7B0', { roughness: 0.46 }), 16);
     head.position.set(0, 0.46, 0.34); g.add(head);
     /* 귀 */
     for (const s of [-1, 1]){
-      const ear = NH.Parts.sph(0.13, clay('#FFE3D2', { roughness: 0.6 }), 10);
+      const ear = NH.Parts.sph(0.13, clay('#F3B98A', { roughness: 0.55 }), 10);
       ear.position.set(s * 0.17, 0.63, 0.28); ear.scale.set(1, 1.05, 0.5); g.add(ear);
       const inner = NH.Parts.sph(0.075, clay('#F7B6A8', { roughness: 0.7 }), 8);
       inner.position.set(s * 0.17, 0.63, 0.33); inner.scale.set(1, 1, 0.35); g.add(inner);
@@ -289,7 +289,12 @@ NH.P934 = {
     sack.position.set(0.26, 0.30, -0.16); sack.scale.set(1, 0.95, 0.95); g.add(sack);
     const tie = NH.Parts.torus(0.075, 0.02, gold, 10);
     tie.position.set(0.26, 0.42, -0.16); tie.rotation.x = Math.PI / 2; g.add(tie);
-    NH.Parts.addOutline(g, 0.1, 1.05);
+    /* 바닥과 구분되게 은은한 황금 후광 */
+    try {
+      const halo = NH.Parts.glowSprite('#FFD166', 1.5, 0.34);
+      halo.position.y = 0.45; g.add(halo);
+    } catch (e){}
+    NH.Parts.addOutline(g, 0.12, 1.07);
     g.scale.setScalar(1.55);   /* 화면에서 또렷하게 읽히는 체급 */
     g.userData.key = keyG;
     return g;
