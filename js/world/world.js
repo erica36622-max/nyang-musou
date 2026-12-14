@@ -1537,7 +1537,7 @@ NH.World = {
     for (const kv of village){
       for (let i = 0; i < kv[1]; i++){
         let ok = false;
-        for (let tries = 0; tries < 10 && !ok; tries++){
+        for (let tries = 0; tries < 16 && !ok; tries++){
           const a = rand() * Math.PI * 2, rr = 21 + rand() * 12;
           const x = Math.sin(a) * rr, z = Math.cos(a) * rr;
           if (this.getGroundHeight(x, z) < this.beach.waterY + 0.4) continue;

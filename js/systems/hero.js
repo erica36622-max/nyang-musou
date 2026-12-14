@@ -1019,7 +1019,7 @@ NH.Gather = {
         NH.Loot._add('coconut', wp, 1);
       }
       NH.Loot._add('wood', new THREE.Vector3(node.x, baseY + 1.0, node.z), 1);
-      if (Math.random() < 0.75) drop('log_palm', 1, 0.95);
+      drop('log_palm', 1, 0.95);
       if (node.hitsLeft <= 0){
         (node.fruits || []).forEach((c, i) => {
           if (c.userData.taken) return;

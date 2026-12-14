@@ -32,9 +32,9 @@ NH.Parts = {
     }
     return m;
   },
-  /* 인버티드 헐 외곽선: 큰 메쉬에만 덧씌워 카툰 실루엣 */
+  /* 인버티드 헐 외곽선: 큰 메쉬에만 덧씌워 카툰 실루엣 (9-3차: #111827 고정) */
   outlineMat(){
-    if (!this._outlineMat) this._outlineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#14101c'), side: THREE.BackSide });
+    if (!this._outlineMat) this._outlineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#111827'), side: THREE.BackSide });
     return this._outlineMat;
   },
   addOutline(root, minRadius, scale){
