@@ -1525,11 +1525,15 @@ NH.World = {
       if (n && (kind === 'tree' || kind === 'pine' || kind === 'apple' || kind === 'palm')){
         n.group.scale.setScalar(0.95 + rand() * 0.35);
         n.scaleK = n.group.scale.x;
+      } else if (n && NH_DATA.TREE_LOG && NH_DATA.TREE_LOG[kind]){
+        /* 9-3차 특색 나무: 주인공(2.5배)보다 큰 수형으로 우뚝 서게 */
+        n.group.scale.setScalar(1.4 + rand() * 0.4);
+        n.scaleK = n.group.scale.x;
       }
       return n;
     };
-    /* 마을 외곽 기본 자원 */
-    const village = [ ['tree', 6], ['apple', 2], ['berry', 5], ['rock', 3], ['ore', 2] ];
+    /* 마을 외곽 기본 자원 — 마을의 특색 나무는 참나무 */
+    const village = [ ['oak', 7], ['apple', 2], ['berry', 5], ['rock', 3], ['ore', 2] ];
     for (const kv of village){
       for (let i = 0; i < kv[1]; i++){
         let ok = false;
@@ -1544,14 +1548,14 @@ NH.World = {
         }
       }
     }
-    /* 구역별 자원 — 구역마다 빈 곳이 없도록 */
+    /* 구역별 자원 — 구역마다 그 구역만의 특색 나무가 자란다 */
     const SPEC = {
-      1: [ ['tree', 8], ['apple', 3], ['berry', 7], ['rock', 4], ['ore', 2] ],
-      2: [ ['pine', 10], ['berry', 6], ['rock', 5], ['ore', 4], ['tree', 2] ],
-      3: [ ['ore', 11], ['rock', 7], ['pine', 3] ],
-      4: [ ['ore', 8], ['rock', 11] ],
-      5: [ ['pine', 11], ['rock', 5], ['ore', 4] ],
-      6: [ ['ore', 6], ['rock', 5], ['pine', 5], ['berry', 3] ]
+      1: [ ['cherry', 9], ['apple', 2], ['berry', 7], ['rock', 4], ['ore', 2] ],
+      2: [ ['willow', 9], ['pine', 4], ['berry', 6], ['rock', 5], ['ore', 4] ],
+      3: [ ['fossil', 7], ['pine', 3], ['ore', 11], ['rock', 7] ],
+      4: [ ['maple', 8], ['ore', 8], ['rock', 11] ],
+      5: [ ['frost', 9], ['pine', 3], ['rock', 5], ['ore', 4] ],
+      6: [ ['star', 6], ['pine', 4], ['ore', 6], ['rock', 5], ['berry', 3] ]
     };
     for (const zi of NH_DATA.ZONES){
       for (const it of (SPEC[zi.id] || [])){
@@ -1564,6 +1568,12 @@ NH.World = {
     }
   },
 
+  /* 나무 계열 노드 판정 (9-3차 특색 나무 포함) */
+  isTreeKind(kind){
+    return kind === 'tree' || kind === 'apple' || kind === 'pine' || kind === 'palm' ||
+      !!(NH_DATA.TREE_LOG && NH_DATA.TREE_LOG[kind]);
+  },
+
   addNode(kind, x, z, variant){
     /* 계단·입구·마을 외곽 부지에는 자원을 만들지 않는다 */
     if (this.spawnBlocked(x, z)) return null;
@@ -1571,6 +1581,13 @@ NH.World = {
       : kind === 'apple' ? NH.Props.appleTree(variant)
       : kind === 'pine' ? NH.Props.pineTree(variant)
       : kind === 'palm' ? NH.Props.palmTree(variant)
+      : kind === 'oak' ? NH.Props.oakTree(variant)
+      : kind === 'cherry' ? NH.Props.cherryTree(variant)
+      : kind === 'willow' ? NH.Props.willowTree(variant)
+      : kind === 'fossil' ? NH.Props.fossilTree(variant)
+      : kind === 'maple' ? NH.Props.mapleTree(variant)
+      : kind === 'frost' ? NH.Props.frostTree(variant)
+      : kind === 'star' ? NH.Props.starTree(variant)
       : kind === 'berry' ? NH.Props.berryBush(variant)
       : kind === 'rock' ? NH.Props.boulder(variant)
       : NH.Props.ore(variant);
@@ -1579,7 +1596,7 @@ NH.World = {
     this.scene.add(group);
     const u = group.userData;
     const maxHits = u.maxHits || 3;
-    const radius = kind === 'ore' || kind === 'rock' ? 0.6 : kind === 'berry' ? 0.42 : 0.55;
+    const radius = kind === 'ore' || kind === 'rock' ? 0.6 : kind === 'berry' ? 0.42 : (kind === 'star' || kind === 'fossil') ? 0.68 : 0.55;
     const obstacle = { type: 'circle', x, z, r: radius };
     const node = {
       kind, x, z, group, base: u.base, grow: u.grow, fruits: u.fruits || null,
@@ -1595,6 +1612,14 @@ NH.World = {
     else if (kind === 'berry') node.regrowTime = 14;
     else if (kind === 'rock') node.regrowTime = 18;
     else if (kind === 'ore') node.regrowTime = 22;
+    /* 9-3차 특색 나무: 클수록 회복이 길다 */
+    else if (kind === 'oak') node.regrowTime = 24;
+    else if (kind === 'cherry') node.regrowTime = 20;
+    else if (kind === 'willow') node.regrowTime = 26;
+    else if (kind === 'fossil') node.regrowTime = 30;
+    else if (kind === 'maple') node.regrowTime = 24;
+    else if (kind === 'frost') node.regrowTime = 30;
+    else if (kind === 'star') node.regrowTime = 34;
     this.nodes.push(node);
     this.obstacles.push(obstacle);
     return node;
@@ -2406,8 +2431,12 @@ NH.World = {
         else n.dirty = true;
       }
       if (n.wobble > 0){
-        n.wobble = Math.max(0, n.wobble - dt * 4);
-        n.group.rotation.z = Math.sin(n.wobble * 30) * 0.09 * n.wobble;
+        /* 9-3차: 좌우(z) + 앞뒤(x) 탄성 흔들림 — 감쇠하면서 제자리로 */
+        n.wobble = Math.max(0, n.wobble - dt * 2.6);
+        const k = n.wobble, damp = Math.pow(k, 1.25);
+        n.group.rotation.z = Math.sin(k * 26) * 0.11 * damp;
+        n.group.rotation.x = Math.cos(k * 19) * 0.055 * damp;
+        if (n.wobble === 0) { n.group.rotation.z = 0; n.group.rotation.x = 0; }
       }
       if (n.flash > 0){
         n.flash -= dt;
@@ -2630,7 +2659,8 @@ NH.World = {
       else if (q.type === 'wood' || q.type === 'ore'){
         let best = null, bd = 1e9;
         for (const n of this.nodes){
-          if (!n.alive || n.kind !== (q.type === 'wood' ? 'tree' : 'ore')) continue;
+          if (!n.alive) continue;
+          if (q.type === 'wood' ? !this.isTreeKind(n.kind) : n.kind !== 'ore') continue;
           const d = Math.hypot(n.x - cx, n.z - cz);
           if (d < bd){ bd = d; best = n; }
         }

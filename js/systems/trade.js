@@ -28,7 +28,13 @@ NH.Trade = {
     { k: 'rough_leather', w: 4, n: [2, 4], v: 2 },
     { k: 'soul_orb', w: 3, n: [1, 2], v: 7 },
     { k: 'gem_emerald', w: 2, n: [1, 2], v: 9 },
-    { k: 'crown_jelly_core', w: 1, n: [1, 1], v: 14 }
+    { k: 'crown_jelly_core', w: 1, n: [1, 1], v: 14 },
+    /* 9-3차: 구역 재료도 배 납품 주문으로 돌아간다 */
+    { k: 'log_cherry', w: 4, n: [2, 4], v: 8 },
+    { k: 'log_frost', w: 3, n: [2, 3], v: 12 },
+    { k: 'ghost_moss', w: 3, n: [2, 4], v: 6 },
+    { k: 'obsidian', w: 2, n: [2, 3], v: 10 },
+    { k: 'abyss_crystal', w: 1, n: [1, 2], v: 16 }
   ],
 
   init(){

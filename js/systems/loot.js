@@ -75,6 +75,21 @@ NH.Loot = {
       gem_emerald: { free: false, mat: 'gem_emerald', val: 2, beam: '#34D399', size: 1.8, build: () => this._gemCluster('#34D399', '#D1FAE5') },
       /* --- 9차 예약 공용 드롭 --- */
       wild_herb: { free: false, mat: 'wild_herb', val: 1, size: 1.6, build: () => this._wildHerb() },
+      /* --- 9-3차: 구역별 특색 나무의 고유 원목 --- */
+      log_palm:   { free: false, mat: 'log_palm',   val: 1, beam: '#F4D35E', size: 2.25,  build: () => this._zoneLog('palm') },
+      log_cherry: { free: false, mat: 'log_cherry', val: 1, beam: '#FF9EC4', size: 2.25,  build: () => this._zoneLog('cherry') },
+      log_willow: { free: false, mat: 'log_willow', val: 1, beam: '#8FD6C0', size: 2.25,  build: () => this._zoneLog('willow') },
+      log_fossil: { free: false, mat: 'log_fossil', val: 1, beam: '#D6C7A1', size: 2.3, build: () => this._zoneLog('fossil') },
+      log_flame:  { free: false, mat: 'log_flame',  val: 1, beam: '#FF9F1C', size: 2.3, build: () => this._zoneLog('flame') },
+      log_frost:  { free: false, mat: 'log_frost',  val: 1, beam: '#BAE6FD', size: 2.25,  build: () => this._zoneLog('frost') },
+      log_star:   { free: false, mat: 'log_star',   val: 1, beam: '#FFD166', size: 2.35,  build: () => this._zoneLog('star') },
+      /* --- 9-3차: 구역별 채집 재료 --- */
+      ghost_moss:    { free: false, mat: 'ghost_moss',    val: 1, beam: '#4FD1C5', size: 2.15, build: () => this._ghostMoss() },
+      soul_shard:    { free: false, mat: 'soul_shard',    val: 1, beam: '#93C5FD', size: 2.2, build: () => this._soulShard() },
+      obsidian:      { free: false, mat: 'obsidian',      val: 1, beam: '#8B5CF6', size: 2.2, build: () => this._obsidian() },
+      sulfur:        { free: false, mat: 'sulfur',        val: 1, beam: '#FDE047', size: 2.2, build: () => this._sulfur() },
+      frost_crystal: { free: false, mat: 'frost_crystal', val: 1, beam: '#BAE6FD', size: 2.2,  build: () => this._frostCrystal() },
+      abyss_crystal: { free: false, mat: 'abyss_crystal', val: 1, beam: '#A78BFA', size: 2.25, build: () => this._abyssCrystal() },
       rune_tablet: { free: false, mat: 'rune_tablet', val: 4, beam: '#67E8F9', size: 1.9, build: () => this._runeTablet() },
       pet_egg: { free: false, mat: 'pet_egg', val: 2, beam: '#FDE68A', size: 1.9, build: () => this._petEgg() },
       golden_key: { free: false, mat: 'golden_key', val: 1, beam: '#FBBF24', size: 1.8, build: () => this._goldenKey() },
@@ -153,6 +168,226 @@ NH.Loot = {
     band.rotation.y = Math.PI / 2; g.add(band);
     const chip = new THREE.Mesh(this._geo('hchip', () => new THREE.BoxGeometry(0.1, 0.03, 0.05)), this._mat('#A9713F'));
     chip.position.set(0.04, 0.14, 0.02); chip.rotation.y = 0.6; g.add(chip);
+    return g;
+  },
+
+  /* ============================================================
+   * 9-3차: 구역별 고유 원목 드롭 (수평 통나무 + 나이테 + 구역 장식)
+   * ============================================================ */
+  _zoneLog(kind){
+    const P = {
+      palm:   { bark: '#7A5A32', face: '#E3C08A', ring: '#B98B4E' },
+      cherry: { bark: '#8D5B6B', face: '#FFD9E8', ring: '#E39AB8' },
+      willow: { bark: '#5E6B78', face: '#CFE3DC', ring: '#9FBFAF' },
+      fossil: { bark: '#6E6A63', face: '#D6C7A1', ring: '#9C9488' },
+      flame:  { bark: '#33262A', face: '#FFB347', ring: '#B45309' },
+      frost:  { bark: '#7A8FA6', face: '#E8F6FF', ring: '#A8DADC' },
+      star:   { bark: '#2B2140', face: '#FFD166', ring: '#8B5CF6' }
+    }[kind] || { bark: '#8a5a34', face: '#D97706', ring: '#B45309' };
+    const g = new THREE.Group();
+    const barkTex = kind === 'palm' ? 'palmbark' : 'bark';
+    const bark = new THREE.Mesh(this._geo('zlogBark', () => new THREE.CylinderGeometry(0.115, 0.122, 0.46, 9)),
+      this._mat(P.bark, { rough: 0.88, map: NH.Parts.tex(barkTex) }));
+    bark.rotation.z = Math.PI / 2; bark.castShadow = true; g.add(bark);
+    for (const s of [-1, 1]){
+      const face = new THREE.Mesh(this._geo('zlogFace', () => new THREE.CylinderGeometry(0.112, 0.112, 0.022, 12)),
+        this._mat(P.face, { rough: 0.7 }));
+      face.rotation.z = Math.PI / 2; face.position.x = s * 0.238; g.add(face);
+      const ring = new THREE.Mesh(this._geo('zlogRing', () => new THREE.TorusGeometry(0.062, 0.01, 4, 12)),
+        this._mat(P.ring, { rough: 0.8 }));
+      ring.rotation.y = Math.PI / 2; ring.position.x = s * 0.252; g.add(ring);
+    }
+    /* 구역별 장식 — 한눈에 어느 구역 원목인지 알아보게 */
+    if (kind === 'palm'){
+      for (let i = 0; i < 2; i++){
+        const frond = new THREE.Mesh(this._geo('zlogFrond', () => new THREE.BoxGeometry(0.28, 0.04, 0.14)),
+          this._mat('#4FBF7D', { rough: 0.7 }));
+        frond.position.set(-0.03 + i * 0.1, 0.16, 0.02);
+        frond.rotation.set(0, i * 0.7, -0.35 + i * 0.3);
+        g.add(frond);
+      }
+      const fiber = new THREE.Mesh(this._geo('zlogFiber', () => new THREE.ConeGeometry(0.07, 0.16, 5)),
+        this._mat('#B08B5A', { rough: 0.9 }));
+      fiber.position.set(0.12, 0.12, 0); fiber.rotation.z = -0.5; g.add(fiber);
+    } else if (kind === 'cherry'){
+      const blossom = this._mat('#FF8FC4', { rough: 0.6, emissive: '#FF5FA8', emissiveIntensity: 0.25 });
+      for (let i = 0; i < 4; i++){
+        const b = new THREE.Mesh(this._geo('zlogPetal', () => new THREE.SphereGeometry(0.055, 8, 6)), blossom);
+        b.position.set(-0.13 + i * 0.09, 0.14 + (i % 2) * 0.03, (i % 2) * 0.06);
+        g.add(b);
+      }
+      const leaf = new THREE.Mesh(this._geo('zlogLeaf', () => new THREE.SphereGeometry(0.06, 6, 4)),
+        this._mat('#63C98A', { rough: 0.7 }));
+      leaf.position.set(0.1, 0.14, 0.06); leaf.scale.set(1.3, 0.25, 0.7); leaf.rotation.z = -0.4; g.add(leaf);
+    } else if (kind === 'willow'){
+      for (let i = 0; i < 3; i++){
+        const str = new THREE.Mesh(this._geo('zlogStrand', () => new THREE.BoxGeometry(0.06, 0.3, 0.025)),
+          this._mat(i % 2 ? '#BFE8D8' : '#8FD6C0', { rough: 0.7, emissive: '#4FD1C5', emissiveIntensity: 0.2 }));
+        str.position.set(-0.1 + i * 0.1, 0.02, 0.06);
+        str.rotation.set(Math.sin(i) * 0.2, 0, Math.cos(i) * 0.3);
+        g.add(str);
+      }
+    } else if (kind === 'fossil'){
+      const bone = this._mat('#EFE6D2', { rough: 0.8 });
+      for (let i = 0; i < 2; i++){
+        const rib = new THREE.Mesh(this._geo('zlogRib', () => new THREE.TorusGeometry(0.07, 0.014, 4, 10, Math.PI)), bone);
+        rib.position.set(-0.06 + i * 0.13, 0.1, 0.09);
+        rib.rotation.set(0.2, 0, 0);
+        g.add(rib);
+      }
+      const q = new THREE.Mesh(this._geo('zlogQuartz', () => new THREE.ConeGeometry(0.045, 0.14, 5)),
+        this._mat('#DCE9FF', { rough: 0.2, emissive: '#BFD7FF', ei: 0.6 }));
+      q.position.set(0.08, 0.18, -0.02); q.rotation.z = -0.3; g.add(q);
+    } else if (kind === 'flame'){
+      const ember = this._mat('#FF6B35', { rough: 0.4, emissive: '#FF4500', ei: 0.9 });
+      for (let i = 0; i < 3; i++){
+        const crack = new THREE.Mesh(this._geo('zlogCrack', () => new THREE.BoxGeometry(0.03, 0.05, 0.14)), ember);
+        crack.position.set(-0.12 + i * 0.12, 0.09, 0);
+        g.add(crack);
+      }
+      const glow = NH.Parts.glowSprite('#FF9F1C', 1.1, 0.45); glow.position.y = 0.12; g.add(glow);
+    } else if (kind === 'frost'){
+      const ice = this._mat('#BAE6FD', { rough: 0.16, transparent: true, opacity: 0.9, emissive: '#93C5FD', ei: 0.4 });
+      for (let i = 0; i < 3; i++){
+        const ic = new THREE.Mesh(this._geo('zlogIce', () => new THREE.ConeGeometry(0.035, 0.16, 4)), ice);
+        ic.position.set(-0.1 + i * 0.1, -0.06, 0.02);
+        ic.rotation.x = Math.PI; g.add(ic);
+      }
+      const snow = new THREE.Mesh(this._geo('zlogSnow', () => new THREE.SphereGeometry(0.09, 8, 5)),
+        this._mat('#F8FCFF', { rough: 0.75 }));
+      snow.position.set(0.02, 0.13, 0); snow.scale.set(1.6, 0.35, 0.9); g.add(snow);
+    } else if (kind === 'star'){
+      const gold = this._mat('#FFD166', { rough: 0.28, metal: 0.6, emissive: '#FFB703', ei: 0.7 });
+      const band = new THREE.Mesh(this._geo('zlogStarBand', () => new THREE.TorusGeometry(0.128, 0.016, 5, 14)), gold);
+      band.rotation.y = Math.PI / 2; g.add(band);
+      const st = new THREE.Mesh(this._geo('zlogStar', () => new THREE.OctahedronGeometry(0.06, 0)),
+        this._mat('#FFE9A8', { rough: 0.2, emissive: '#FFD166', ei: 1.1 }));
+      st.position.set(0.02, 0.2, 0); st.scale.set(1, 1.3, 1); g.add(st);
+      const glow = NH.Parts.glowSprite('#FFD166', 1.2, 0.4); glow.position.y = 0.16; g.add(glow);
+    }
+    return g;
+  },
+
+  /* ============================================================
+   * 9-3차: 구역 채집 재료 메쉬
+   * ============================================================ */
+
+  /* 유령 이끼 — 창백한 청록 이끼 덩굴 */
+  _ghostMoss(){
+    const g = new THREE.Group();
+    const m = this._mat('#4FD1C5', { rough: 0.7, emissive: '#2DD4BF', ei: 0.35 });
+    const m2 = this._mat('#A7F3D0', { rough: 0.6, emissive: '#6EE7B7', ei: 0.4 });
+    const rock = new THREE.Mesh(this._geo('gmRock', () => new THREE.DodecahedronGeometry(0.13, 0)),
+      this._mat('#4B5563', { rough: 0.92 }));
+    rock.position.y = 0.07; rock.scale.set(1.2, 0.6, 1.1); g.add(rock);
+    for (let i = 0; i < 5; i++){
+      const a = (i / 5) * Math.PI * 2;
+      const puff = new THREE.Mesh(this._geo('gmPuff', () => new THREE.SphereGeometry(0.08, 8, 6)), i % 2 ? m2 : m);
+      puff.position.set(Math.cos(a) * 0.1, 0.13 + (i % 3) * 0.05, Math.sin(a) * 0.1);
+      puff.scale.set(1.1, 0.7, 1.1); g.add(puff);
+      const vine = new THREE.Mesh(this._geo('gmVine', () => new THREE.BoxGeometry(0.02, 0.16, 0.02)), m2);
+      vine.position.set(Math.cos(a) * 0.16, 0.02, Math.sin(a) * 0.16);
+      vine.rotation.z = Math.cos(a) * 0.5; g.add(vine);
+    }
+    const glow = NH.Parts.glowSprite('#4FD1C5', 0.9, 0.4); glow.position.y = 0.14; g.add(glow);
+    return g;
+  },
+
+  /* 영혼 파편 — 각진 창백한 유령 조각 */
+  _soulShard(){
+    const g = new THREE.Group();
+    const m = this._mat('#93C5FD', { rough: 0.18, transparent: true, opacity: 0.92, emissive: '#60A5FA', ei: 0.9 });
+    const core = this._mat('#F0F9FF', { rough: 0.1, emissive: '#FFFFFF', ei: 1.3 });
+    const arr = [[0, 0.24, 0, 1.6, 0], [0.1, 0.15, 0.04, 1.05, 0.4], [-0.09, 0.16, -0.03, 0.95, -0.35]];
+    arr.forEach((a, i) => {
+      const sh = new THREE.Mesh(this._geo('ssShard', () => new THREE.TetrahedronGeometry(0.1, 0)), i === 0 ? core : m);
+      sh.position.set(a[0], a[1], a[2]); sh.scale.set(0.9, a[3], 0.9); sh.rotation.z = a[4];
+      sh.castShadow = true; g.add(sh);
+    });
+    for (let i = 0; i < 3; i++){
+      const tail = new THREE.Mesh(this._geo('ssTail', () => new THREE.ConeGeometry(0.035, 0.14, 4)),
+        this._mat('#BFDBFE', { rough: 0.2, transparent: true, opacity: 0.7, emissive: '#93C5FD', ei: 0.8 }));
+      tail.position.set((i - 1) * 0.06, -0.06, 0.02); tail.rotation.x = Math.PI; g.add(tail);
+    }
+    const glow = NH.Parts.glowSprite('#93C5FD', 1.1, 0.5); glow.position.y = 0.2; g.add(glow);
+    return g;
+  },
+
+  /* 흑요석 — 검은 유리 광택 각진 조각 */
+  _obsidian(){
+    const g = new THREE.Group();
+    const m = this._mat('#1F1B2E', { rough: 0.12, metal: 0.35, emissive: '#6D28D9', ei: 0.3 });
+    const m2 = this._mat('#2D2438', { rough: 0.18, metal: 0.3 });
+    const arr = [[0, 0.22, 0, 1.5, 0], [0.12, 0.13, 0.04, 1.0, 0.5], [-0.1, 0.14, -0.04, 0.85, -0.4]];
+    arr.forEach((a, i) => {
+      const c = new THREE.Mesh(this._geo('obChunk', () => new THREE.OctahedronGeometry(0.1, 0)), i ? m2 : m);
+      c.position.set(a[0], a[1], a[2]); c.scale.set(1, a[3], 1); c.rotation.z = a[4]; c.castShadow = true; g.add(c);
+    });
+    /* 유리 광택 모서리 */
+    const shine = new THREE.Mesh(this._geo('obShine', () => new THREE.BoxGeometry(0.02, 0.16, 0.02)),
+      this._mat('#A78BFA', { rough: 0.1, emissive: '#8B5CF6', ei: 1.0 }));
+    shine.position.set(0.02, 0.26, 0.05); shine.rotation.z = 0.2; g.add(shine);
+    const glow = NH.Parts.glowSprite('#6D28D9', 0.9, 0.35); glow.position.y = 0.18; g.add(glow);
+    return g;
+  },
+
+  /* 유황 — 노란 결정 덩어리 + 가루 */
+  _sulfur(){
+    const g = new THREE.Group();
+    const y1 = this._mat('#FDE047', { rough: 0.45, emissive: '#EAB308', ei: 0.45 });
+    const y2 = this._mat('#FACC15', { rough: 0.55 });
+    const rock = new THREE.Mesh(this._geo('sfRock', () => new THREE.DodecahedronGeometry(0.13, 0)),
+      this._mat('#57534E', { rough: 0.92 }));
+    rock.position.y = 0.07; rock.scale.set(1.25, 0.6, 1.1); g.add(rock);
+    const arr = [[0, 0.16, 0, 1.3, 0], [0.11, 0.11, 0.05, 0.85, 0.5], [-0.09, 0.12, -0.04, 0.75, -0.5], [0.02, 0.1, -0.11, 0.6, 0.2]];
+    arr.forEach((a, i) => {
+      const c = new THREE.Mesh(this._geo('sfChunk', () => new THREE.DodecahedronGeometry(0.075, 0)), i % 2 ? y2 : y1);
+      c.position.set(a[0], a[1], a[2]); c.scale.set(1, a[3], 1); c.rotation.z = a[4]; c.castShadow = true; g.add(c);
+    });
+    for (let i = 0; i < 4; i++){
+      const a = (i / 4) * Math.PI * 2;
+      const dust = new THREE.Mesh(this._geo('sfDust', () => new THREE.SphereGeometry(0.022, 5, 4)), y2);
+      dust.position.set(Math.cos(a) * 0.19, 0.03, Math.sin(a) * 0.19); g.add(dust);
+    }
+    return g;
+  },
+
+  /* 만년빙 서리 결정 — 푸른 빙정 다발 + 고드름 */
+  _frostCrystal(){
+    const g = new THREE.Group();
+    const ice = this._mat('#BAE6FD', { rough: 0.12, transparent: true, opacity: 0.92, emissive: '#93C5FD', ei: 0.7 });
+    const snow = this._mat('#F8FCFF', { rough: 0.5, emissive: '#E8F6FF', ei: 0.3 });
+    const arr = [[0, 0.26, 0, 1.7, 0], [0.11, 0.17, 0.05, 1.1, 0.4], [-0.1, 0.18, -0.04, 0.95, -0.35], [0.02, 0.14, -0.12, 0.8, 0.15]];
+    arr.forEach((a, i) => {
+      const c = new THREE.Mesh(this._geo('fcCry', () => new THREE.ConeGeometry(0.06, 0.2, 4)), i === 0 ? snow : ice);
+      c.position.set(a[0], a[1], a[2]); c.scale.set(1, a[3], 1); c.rotation.z = a[4]; c.castShadow = true; g.add(c);
+    });
+    for (let i = 0; i < 3; i++){
+      const a = (i / 3) * Math.PI * 2;
+      const ic = new THREE.Mesh(this._geo('fcIce', () => new THREE.ConeGeometry(0.028, 0.14, 4)), ice);
+      ic.position.set(Math.cos(a) * 0.12, 0.02, Math.sin(a) * 0.12); ic.rotation.x = Math.PI; g.add(ic);
+    }
+    const glow = NH.Parts.glowSprite('#BAE6FD', 1.2, 0.45); glow.position.y = 0.22; g.add(glow);
+    return g;
+  },
+
+  /* 심연 결정 — 보랏빛 결정 + 금빛 별가루 */
+  _abyssCrystal(){
+    const g = new THREE.Group();
+    const violet = this._mat('#8B5CF6', { rough: 0.16, emissive: '#6D28D9', ei: 0.85 });
+    const deep = this._mat('#4C1D95', { rough: 0.2, emissive: '#5B21B6', ei: 0.6 });
+    const gold = this._mat('#FFD166', { rough: 0.2, emissive: '#FFB703', ei: 1.0 });
+    const arr = [[0, 0.26, 0, 1.7, 0], [0.12, 0.17, 0.05, 1.0, 0.45], [-0.1, 0.18, -0.04, 0.9, -0.4]];
+    arr.forEach((a, i) => {
+      const c = new THREE.Mesh(this._geo('acCry', () => new THREE.OctahedronGeometry(0.09, 0)), i === 1 ? deep : violet);
+      c.position.set(a[0], a[1], a[2]); c.scale.set(1, a[3], 1); c.rotation.z = a[4]; c.castShadow = true; g.add(c);
+    });
+    for (let i = 0; i < 4; i++){
+      const a = (i / 4) * Math.PI * 2 + 0.5;
+      const sp = new THREE.Mesh(this._geo('acStar', () => new THREE.OctahedronGeometry(0.025, 0)), gold);
+      sp.position.set(Math.cos(a) * 0.17, 0.16 + Math.sin(i * 2) * 0.1, Math.sin(a) * 0.17); g.add(sp);
+    }
+    const glow = NH.Parts.glowSprite('#A78BFA', 1.2, 0.45); glow.position.y = 0.22; g.add(glow);
     return g;
   },
 
@@ -943,13 +1178,34 @@ NH.Loot = {
     return t;
   },
 
+  /* ---------- 9-3차: 방사형 분산 (황금각 나선) ----------
+   * 같은 지점에서 연속 드롭이 나므로, 각도·거리를 겹치지 않게 흔들어
+   * 여러 재료가 한 점에 뭉게지지 않고 둥글게 퍼지도록 한다. */
+  _spread(pos){
+    const now = performance.now() / 1000;
+    const key = (Math.round(pos.x * 4) / 4) + ',' + (Math.round(pos.z * 4) / 4);
+    if (this._bKey !== key || now - (this._bT || 0) > 0.55){
+      this._bKey = key; this._bN = 0;
+      this._bA = Math.random() * Math.PI * 2;
+    }
+    this._bT = now;
+    const n = this._bN++;
+    const a = this._bA + n * 2.399963;                 /* 황금각 */
+    const r = 0.68 + 0.44 * Math.sqrt(n);              /* 바깥으로 넓게 */
+    return {
+      x: pos.x + Math.cos(a) * r,
+      z: pos.z + Math.sin(a) * r,
+      arc: 0.85 + (n % 3) * 0.22 + Math.random() * 0.1
+    };
+  },
+
   _add(type, pos, value, extra){
     if (!this.defs[type]) type = 'stone';
     const def = this.defs[type];
     const mesh = this._make(type);
-    /* 착지 지점: 드롭 위치 주변 세밀한 흔들림 + 지면 높이 */
-    const sx = pos.x + (Math.random() - 0.5) * 0.55;
-    const sz = pos.z + (Math.random() - 0.5) * 0.55;
+    /* 착지 지점: 방사형으로 흩어지고, 지면 높이를 따른다 */
+    const sp = this._spread(pos);
+    const sx = sp.x, sz = sp.z;
     const gy = NH.World.getGroundHeight(sx, sz) + 0.18;
     const from = new THREE.Vector3(pos.x, (pos.y == null ? NH.World.getGroundHeight(pos.x, pos.z) : pos.y) + 0.8, pos.z);
     mesh.position.copy(from);
@@ -967,16 +1223,16 @@ NH.Loot = {
     const it = {
       type, value: value == null ? (def.val || 1) : value,
       mesh, shadow, pos: mesh.position,
-      from, to: new THREE.Vector3(sx, gy, sz), arcH: 1.0 + Math.random() * 0.5,
+      from, to: new THREE.Vector3(sx, gy, sz), arcH: sp.arc,
       state: 'pop', popT: 0, bounceT: 0, bounces: 0, t: 0, pickAt: 0,
       spin: 2.4 + Math.random() * 3.6, sizeK: sk,
       free: !!def.free, beam: def.beam, extra: extra || null
     };
     if (it.beam){
       /* 수직 빛기둥 + 발밑 링 (바닥을 쓸지 않게 부모 회전과 분리) */
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 2.2, 12, 1, true),
-        new THREE.MeshBasicMaterial({ color: it.beam, map: this._beamTex(), transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-      beam.position.y = 0.95;
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.22, 1.7, 10, 1, true),
+        new THREE.MeshBasicMaterial({ color: it.beam, map: this._beamTex(), transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+      beam.position.y = 0.75;
       beam.rotation.set(0, 0, 0);
       mesh.add(beam);
       it.beamMesh = beam;
@@ -1052,21 +1308,32 @@ NH.Loot = {
         it.pos.y = gy + Math.sin(it.t * 3.2) * 0.035;
         if (it.t >= it.pickAt && this.canPick(it)){
           const d = Math.hypot(it.pos.x - hero.pos.x, it.pos.z - hero.pos.z);
-          if (d < magnet + 1.2) it.state = 'fly';
+          /* 9-3차: 2.5배 주인공 크기에 맞춰 흡수 반경을 넓힌다 */
+          const mag = magnet + 1.2 * ((hero.SCALE || 1) / 2.5);
+          if (d < mag){ it.state = 'fly'; it.petSlot = this._nearPet(it.pos); }
           else if (d < 2.2 && !it.free && this.isFull()) this._fullWarn();
         }
       } else if (it.state === 'fly'){
-        const tx = hero.pos.x, tz = hero.pos.z, ty = (hero.pos.y || 0) + 1.0;
+        const S = hero.SCALE || 1;
+        /* 주인공 또는 가장 가까운 동행 펫에게 흡수된다 */
+        let tx, ty, tz, reach = 0.9;
+        const pet = it.petSlot;
+        if (pet){
+          tx = pet.x; tz = pet.z; ty = G(pet.x, pet.z) + 0.5; reach = 0.55;
+        } else {
+          tx = hero.pos.x; tz = hero.pos.z; ty = (hero.pos.y || 0) + 1.15 * S;
+        }
         const dx = tx - it.pos.x, dy = ty - it.pos.y, dz = tz - it.pos.z;
         const d = Math.hypot(dx, dz);
         const sp = Math.max(6, 22 * dt + 8);
-        if (d < 0.6){
+        if (d < reach){
           this.pickup(it, i);
           continue;
         }
-        it.pos.x += dx / (d || 1) * sp * dt * 2.2;
-        it.pos.z += dz / (d || 1) * sp * dt * 2.2;
-        it.pos.y += (dy * 0.15 + 0.09) * Math.min(1, dt * 12) + Math.sin(it.t * 14) * 0.01;
+        const pull = Math.min(1, dt * 22);
+        it.pos.x += dx * pull * 0.85;
+        it.pos.z += dz * pull * 0.85;
+        it.pos.y += (dy * 0.18 + 0.06) * Math.min(1, dt * 12);
         it.mesh.rotation.y += dt * 14;
       }
       /* 그림자 */
@@ -1075,9 +1342,19 @@ NH.Loot = {
       const h = Math.max(0, it.pos.y - gy2);
       it.shadow.scale.setScalar(Math.max(0.5, (1.15 + it.sizeK * 0.35) - h * 0.55));
       it.shadow.material.opacity = 0.3;
-      if (it.beamMesh) it.beamMesh.material.opacity = 0.13 + Math.sin(it.t * 4) * 0.05;
+      if (it.beamMesh) it.beamMesh.material.opacity = 0.09 + Math.sin(it.t * 4) * 0.035;
       if (it.t > 60) this.remove(i);
     }
+  },
+
+  _nearPet(pos){
+    if (!NH.Pets || !NH.Pets.slots || !NH.Pets.slots.length) return null;
+    let best = null, bd = 3.6 * 3.6;
+    for (const p of NH.Pets.slots){
+      const d = (p.x - pos.x) * (p.x - pos.x) + (p.z - pos.z) * (p.z - pos.z);
+      if (d < bd){ bd = d; best = p; }
+    }
+    return best;
   },
 
   _fullWarn(){

@@ -69,6 +69,22 @@ NH.UI = {
       case 'pet_egg': return wrap('<path d="M12 2.8c3.4 0 6 5.2 6 9.4 0 3.6-2.6 6.4-6 6.4s-6-2.8-6-6.4c0-4.2 2.6-9.4 6-9.4z" fill="#FFF7E6" '+K+'/><circle cx="10" cy="8.6" r="1.2" fill="#FDBA74"/><circle cx="14.4" cy="11" r="1" fill="#A5B4FC"/><circle cx="11.6" cy="14" r="1.1" fill="#FDBA74"/><path d="M6.6 20.6h10.8" stroke="#B08B5A" stroke-width="2.4" stroke-linecap="round"/>');
       case 'golden_key': return wrap('<circle cx="9.4" cy="7.6" r="4" fill="#FBBF24" '+K+'/><circle cx="9.4" cy="7.6" r="1.5" fill="#92400E"/><path d="M11.6 10.6l7.4 7.4" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/><path d="M15.4 15.4l2.2 2.2M17.4 13.4l2.4 2.4" stroke="#FBBF24" stroke-width="2.4" stroke-linecap="round"/>');
       case 'pine_resin': return wrap('<ellipse cx="12" cy="13.6" rx="6" ry="5.4" fill="#F59E0B" '+K+'/><path d="M8.6 8.4c2-1.4 4.8-1.4 6.8 0" fill="none" stroke="#FEF3C7" stroke-width="2" stroke-linecap="round"/><circle cx="10.4" cy="12" r="1.1" fill="#FEF3C7" opacity=".9"/>');
+      /* ---------- 9-3차: 구역별 원목·재료 ---------- */
+      case 'log_palm': case 'log_cherry': case 'log_willow': case 'log_fossil': case 'log_flame': case 'log_frost': case 'log_star':
+        const lc = t === 'log_palm' ? ['#7A5A32', '#E3C08A', '#4FBF7D']
+          : t === 'log_cherry' ? ['#8D5B6B', '#FFD9E8', '#FF8FC4']
+          : t === 'log_willow' ? ['#5E6B78', '#CFE3DC', '#8FD6C0']
+          : t === 'log_fossil' ? ['#6E6A63', '#D6C7A1', '#EFE6D2']
+          : t === 'log_flame' ? ['#33262A', '#FFB347', '#FF6B35']
+          : t === 'log_frost' ? ['#7A8FA6', '#E8F6FF', '#BAE6FD']
+          : ['#2B2140', '#FFD166', '#FFE9A8'];
+        return wrap('<rect x="2.6" y="8.2" width="18.8" height="7.6" rx="3.8" fill="'+lc[0]+'" '+K+'/><ellipse cx="6.4" cy="12" rx="2.6" ry="3.1" fill="'+lc[1]+'" '+K+'/><ellipse cx="6.4" cy="12" rx="1.1" ry="1.4" fill="'+lc[0]+'" opacity=".55"/><path d="M14.4 8.4c2.2-.6 3.6.4 3.6.4s-1.2 1.8-3.4 1.8z" fill="'+lc[2]+'" '+K+'/>');
+      case 'ghost_moss': return wrap('<path d="M5 16.6c0-3.6 2.6-6.6 7-6.6s7 2.8 7 6.4c0 1.4-1 2.2-2.4 2.2H7.4C6 18.6 5 18 5 16.6z" fill="#4FD1C5" '+K+'/><path d="M7.6 19.4v1.8M12 19.6v2M16.4 19.4v1.8" stroke="#A7F3D0" stroke-width="2" stroke-linecap="round"/>');
+      case 'soul_shard': return wrap('<path d="M12 2.6l4.6 8-4.6 10.8L7.4 10.6z" fill="#93C5FD" '+K+'/><path d="M12 6.2l2.2 4-2.2 5.2-2.2-5.2z" fill="#F0F9FF" opacity=".85"/><path d="M15.8 15.6l2.4 3.4M8.2 15.6l-2.4 3.4" stroke="#BFDBFE" stroke-width="1.8" stroke-linecap="round"/>');
+      case 'obsidian': return wrap('<path d="M12 2.8l5.6 5.6-2.2 12.8H8.6L6.4 8.4z" fill="#1F1B2E" '+K+'/><path d="M9.4 8.2l2.6 4.6-1.4 7.4" fill="none" stroke="#8B5CF6" stroke-width="1.8"/><path d="M14.4 6.6l1 5" fill="none" stroke="#A78BFA" stroke-width="1.6" opacity=".8"/>');
+      case 'sulfur': return wrap('<path d="M6.4 17.2l1.8-6.6 4-3.4 4.6 2.2 1.6 6.2-3 2.6H9z" fill="#FDE047" '+K+'/><path d="M10.4 8.4l1.6 4.6 3.6-1.4" fill="none" stroke="#A16207" stroke-width="1.8"/><circle cx="16.6" cy="19" r="1.2" fill="#FACC15" '+K+'/><circle cx="6.6" cy="20" r="1" fill="#FACC15" '+K+'/>');
+      case 'frost_crystal': return wrap('<path d="M12 2.6l2.6 7.2-2.6 11.6-2.6-11.6z" fill="#BAE6FD" '+K+'/><path d="M6.4 8.6l2.4 4-1 5.4-2.6-4.6z" fill="#E8F6FF" '+K+'/><path d="M17.6 8.6l2.6 4.4-2.6 3.6-1-5z" fill="#E8F6FF" '+K+'/>');
+      case 'abyss_crystal': return wrap('<path d="M12 2.6l3.4 8-3.4 10.8-3.4-10.8z" fill="#8B5CF6" '+K+'/><path d="M6.4 9.6l2.4 4.2-1 5.2-2.4-4.2z" fill="#4C1D95" '+K+'/><path d="M17.6 9.6l2.4 4.2-2.4 3.8-1-5z" fill="#A78BFA" '+K+'/><circle cx="8" cy="6.4" r="1" fill="#FFD166"/><circle cx="16.6" cy="5.4" r="1.1" fill="#FFD166"/>');
       default: return wrap('<rect x="5" y="5" width="14" height="14" rx="3" fill="#94A3B8" '+K+'/>');
     }
   },
@@ -87,7 +103,12 @@ NH.UI = {
       goblin_badge:'고블린 훈장', rune_crystal:'강화 룬석', slime_core:'슬라임 핵',
       crown_jelly_core:'왕관 젤리 코어', ancient_gold_pile:'고대 금화',
       gem_ruby:'루비 원석', gem_sapphire:'사파이어 원석', gem_emerald:'에메랄드 원석', gem_pink:'핑크 원석',
-      wild_herb:'들꽃 약초', rune_tablet:'룬 석판', pet_egg:'점박이 알', golden_key:'황금 열쇠', pine_resin:'송진' };
+      wild_herb:'들꽃 약초', rune_tablet:'룬 석판', pet_egg:'점박이 알', golden_key:'황금 열쇠', pine_resin:'송진',
+      /* 9-3차 */
+      log_palm:'야자 통나무', log_cherry:'벚꽃 원목', log_willow:'버드나무 원목', log_fossil:'화석 원목',
+      log_flame:'화염 원목', log_frost:'서리 원목', log_star:'별빛 원목',
+      ghost_moss:'유령 이끼', soul_shard:'영혼 파편', obsidian:'흑요석', sulfur:'유황',
+      frost_crystal:'만년빙 서리 결정', abyss_crystal:'심연 결정' };
     return m[t] || t;
   },
 
@@ -774,6 +795,7 @@ NH.UI = {
       const P = NH.Progress;
       const groups = [
         ['채집', ['wood', 'hardwood', 'stone', 'ore', 'apple', 'coconut', 'wheat', 'berry', 'pine_resin', 'wool', 'honey']],
+        ['구역 원목 · 재료', ['log_palm', 'log_cherry', 'log_willow', 'log_fossil', 'log_flame', 'log_frost', 'log_star', 'ghost_moss', 'soul_shard', 'obsidian', 'sulfur', 'frost_crystal', 'abyss_crystal', 'wild_herb']],
         ['가공', ['plank', 'brick', 'iron_ingot', 'bread']],
         ['전리품', ['spore_cap', 'spore_jelly', 'mushroom_spore', 'soul_orb', 'ghost_cloth', 'rusty_scrap', 'rough_leather', 'goblin_badge', 'rune_crystal', 'slime_core', 'crown_jelly_core', 'ancient_gold_pile', 'gem_ruby', 'gem_sapphire', 'gem_emerald', 'gem_pink', 'rune_tablet', 'pet_egg', 'golden_key']],
         ['재화', ['blue', 'gem', 'gold']]
@@ -1600,14 +1622,15 @@ NH.UI = {
     const q = NH.Progress.quest();
     if (q){
       if (q.type === 'wood' || q.type === 'ore'){
-        const kind = q.type === 'wood' ? 'tree' : 'ore';
+        const woodQ = q.type === 'wood';
         let best = null, bd = 1e9;
         for (const n of NH.World.nodes){
-          if (!n.alive || n.kind !== kind) continue;
+          if (!n.alive) continue;
+          if (woodQ ? !NH.World.isTreeKind(n.kind) : n.kind !== 'ore') continue;
           const d = Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z);
           if (d < bd){ bd = d; best = n; }
         }
-        if (best) targets.push({ pos: new THREE.Vector3(best.x, 1.5, best.z), label: kind === 'tree' ? '나무' : '광석', color: '#ffd166' });
+        if (best) targets.push({ pos: new THREE.Vector3(best.x, 1.5, best.z), label: woodQ ? '나무' : '광석', color: '#ffd166' });
       } else if (q.type === 'kill'){
         let best = null, bd = 1e9;
         for (const e of NH.Enemies.list){

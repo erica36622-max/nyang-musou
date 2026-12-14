@@ -173,6 +173,7 @@ NH.Hero = {
    * ============================================================ */
   toolForNode(kind){
     if (kind === 'tree' || kind === 'apple' || kind === 'pine' || kind === 'palm') return 'axe';
+    if (NH_DATA.TREE_LOG && NH_DATA.TREE_LOG[kind]) return 'axe';
     if (kind === 'rock' || kind === 'ore') return 'pickaxe';
     if (kind === 'wheat') return 'scythe';
     return 'axe';
@@ -904,16 +905,51 @@ NH.Hero = {
 };
 
 /* ---------------- 채집 ---------------- */
+/* 9-3차: 노드 종류/구역별 파편 색·모양·불티 */
 NH.Gather = {
+  _style(node){
+    const k = node.kind;
+    const zi = NH.World.zoneAt(node.x, node.z);
+    const zm = (zi > 0 && NH_DATA.ZONE_MATS[zi]) || NH_DATA.ZONE_MATS[1];
+    const tree = NH.World.isTreeKind(k);
+    let wood = '#8a5a34', leaf = '#6fe0a0', spark = '#c99a6a', shape = tree ? 'leaf' : 'box';
+    const st = {
+      oak:    ['#8a5a34', '#63C98A', '#CBE8A6'],
+      palm:   ['#a67f4a', '#4fbf7d', '#F4D35E'],
+      pine:   ['#5b3d24', '#3d9463', '#9FE3B0'],
+      tree:   ['#8a5a34', '#6fe0a0', '#c99a6a'],
+      apple:  ['#8a5a34', '#63c98a', '#FF6B6B'],
+      berry:  ['#4aa86e', '#3f9463', '#ff6b8a'],
+      cherry: ['#9C6B7E', '#FF8FC4', '#FFD9EC'],
+      willow: ['#5F6B78', '#8FD6C0', '#D8F3E6'],
+      fossil: ['#6E6A63', '#8C8578', '#EFE6D2'],
+      maple:  ['#3B2B2B', '#FF6B35', '#FFD166'],
+      frost:  ['#7A8FA6', '#CFE9F7', '#EAF7FF'],
+      star:   ['#2B2140', '#FFD166', '#FFE9A8']
+    }[k];
+    if (st){ wood = st[0]; leaf = st[1]; spark = st[2]; }
+    if (k === 'rock'){
+      wood = '#6b7490'; leaf = '#8b93ab'; spark = (zm && zm.rock === 'obsidian') ? '#8B5CF6' : (zm && zm.rock === 'ghost_moss') ? '#6EE7B7' : (zm && zm.rock === 'frost_crystal') ? '#BAE6FD' : (zm && zm.rock === 'abyss_crystal') ? '#A78BFA' : '#9aa7c7';
+      shape = (zm && (zm.rock === 'frost_crystal' || zm.rock === 'abyss_crystal' || zm.rock === 'ghost_moss')) ? 'crystal' : 'box';
+    }
+    if (k === 'ore'){
+      wood = '#565f7c'; leaf = (node.group.userData && node.group.userData.gemCol) || (zm && zm.ore === 'sulfur' ? '#FDE047' : zm && zm.ore === 'soul_shard' ? '#93C5FD' : '#7df9ff');
+      spark = leaf; shape = 'crystal';
+    }
+    return { wood, leaf, spark, shape, tree, zm };
+  },
+
   _fx(node, baseY){
-    const pos = new THREE.Vector3(node.x, baseY + 0.9, node.z);
-    const woody = node.kind === 'tree' || node.kind === 'apple' || node.kind === 'pine' || node.kind === 'palm';
-    NH.FX.spawnDebris(pos, woody ? '#8a5a34' : '#6b7490', node.kind === 'ore' ? 4 : 5, { size: 1 });
-    NH.FX.spawnSparks(pos, node.kind === 'ore' ? '#7df9ff' : node.kind === 'berry' ? '#ff6b8a' : '#c99a6a', 6, { speed: 2.4, up: 2, life: 0.35 });
+    const S = this._style(node);
+    const pos = new THREE.Vector3(node.x, baseY + (S.tree ? 1.0 : 0.9), node.z);
+    /* 나무는 나뭇잎 + 껍질 파편, 돌·광석은 돌·수정 파편이 흩날린다 */
+    NH.FX.spawnDebris(pos, S.wood, S.tree ? 4 : 5, { size: S.tree ? 0.9 : 1.1 });
+    if (S.tree) NH.FX.spawnDebris(new THREE.Vector3(node.x, baseY + 1.8, node.z), S.leaf, 4, { size: 0.85, shape: 'leaf' });
+    else NH.FX.spawnDebris(pos, S.leaf, 3, { size: 0.85, shape: S.shape });
+    NH.FX.spawnSparks(pos, S.spark, S.tree ? 6 : 7, { speed: 2.4, up: 2, life: 0.35 });
     NH.World.shake(0.055);
     NH.Util.vibrate(15);
-    if (node.kind === 'ore') NH.Audio.ore();
-    else if (node.kind === 'rock') NH.Audio.ore();
+    if (node.kind === 'ore' || node.kind === 'rock') NH.Audio.ore();
     else NH.Audio.wood();
   },
 
@@ -926,7 +962,12 @@ NH.Gather = {
     const baseY = NH.World.getGroundHeight(node.x, node.z);
     this._fx(node, baseY);
 
-    /* 자원 드롭 (종류별) */
+    /* 자원 드롭 (종류별) — 9-3차: 나무마다 고유 원목 · 구역마다 고유 재료 */
+    const zi = NH.World.zoneAt(node.x, node.z);
+    const zm = (zi > 0 && NH_DATA.ZONE_MATS[zi]) || NH_DATA.ZONE_MATS[1];
+    const at = (y) => new THREE.Vector3(node.x, baseY + (y == null ? 1.0 : y), node.z);
+    const drop = (t, v, y) => NH.Loot._add(t, at(y), v);
+    const treeLog = NH_DATA.TREE_LOG ? NH_DATA.TREE_LOG[node.kind] : null;
     if (node.kind === 'apple'){
       const apples = node.fruits || [];
       const live = apples.filter(a => !a.userData.taken);
@@ -950,6 +991,19 @@ NH.Gather = {
     } else if (node.kind === 'tree'){
       for (let i = 0; i < 2; i++) NH.Loot._add('wood', new THREE.Vector3(node.x, baseY + 1.0, node.z), 1);
       if (Math.random() < 0.18) NH.Loot._add('wild_herb', new THREE.Vector3(node.x, baseY + 0.7, node.z), 1);
+    } else if (treeLog && node.kind !== 'palm'){
+      /* 9-3차: 8종 특색 나무 — 각자의 고유 원목이 떨어진다 */
+      const n = node.hitsLeft <= 0 ? 2 : 1;
+      for (let i = 0; i < n; i++) drop(treeLog, 1, 1.0);
+      if (Math.random() < 0.45) drop(treeLog, 1, 0.88);
+      /* 구역 고유 재료: 들꽃 약초 · 유령 이끼 · 유황 · 서리 결정 · 심연 결정 */
+      if (zm && zm.bark && Math.random() < 0.5) drop(zm.bark, 1, 0.72);
+      if (zm && zm.extra && Math.random() < 0.22) drop(zm.extra[Math.floor(Math.random() * zm.extra.length)], 1, 0.74);
+      if (node.hitsLeft <= 0){
+        const st = this._style(node);
+        NH.FX.spawnSparks(at(1.6), st.leaf, 10, { speed: 3, up: 3.4, life: 0.5 });
+        NH.FX.spawnDebris(at(1.7), st.leaf, 7, { size: 0.9, shape: 'leaf' });
+      }
     } else if (node.kind === 'pine'){
       /* 단단한 목재 + 송진 */
       NH.Loot._add('hardwood', new THREE.Vector3(node.x, baseY + 1.0, node.z), 1);
@@ -965,6 +1019,7 @@ NH.Gather = {
         NH.Loot._add('coconut', wp, 1);
       }
       NH.Loot._add('wood', new THREE.Vector3(node.x, baseY + 1.0, node.z), 1);
+      if (Math.random() < 0.75) drop('log_palm', 1, 0.95);
       if (node.hitsLeft <= 0){
         (node.fruits || []).forEach((c, i) => {
           if (c.userData.taken) return;
@@ -981,24 +1036,32 @@ NH.Gather = {
         NH.Game.schedule(i * 0.07, () => NH.Loot._add('berry', new THREE.Vector3(node.x, baseY + 0.6, node.z), 1));
       }
     } else if (node.kind === 'rock'){
-      NH.Loot._add('stone', new THREE.Vector3(node.x, baseY + 0.7, node.z), 1);
-      if (Math.random() < 0.35) NH.Loot._add('stone', new THREE.Vector3(node.x, baseY + 0.5, node.z), 1);
-      if (Math.random() < 0.14) NH.Loot._add('rusty_scrap', new THREE.Vector3(node.x, baseY + 0.6, node.z), 1);
+      drop('stone', 1, 0.7);
+      if (Math.random() < 0.35) drop('stone', 1, 0.55);
+      /* 9-3차: 구역마다 다른 바위 재료 (유령 이끼·흑요석·만년빙·심연 결정) */
+      if (zm && zm.rock && zm.rock !== 'stone' && Math.random() < 0.55) drop(zm.rock, 1, 0.62);
+      else if (zm && zm.rock === 'stone' && Math.random() < 0.3) drop('stone', 1, 0.6);
+      if (zm && zm.extra && Math.random() < 0.12) drop(zm.extra[Math.floor(Math.random() * zm.extra.length)], 1, 0.6);
+      if (Math.random() < 0.14) drop('rusty_scrap', 1, 0.6);
     } else {
-      NH.Loot._add('ore', new THREE.Vector3(node.x, baseY + 0.9, node.z), 1);
-      if (Math.random() < 0.2) NH.Loot._add('stone', new THREE.Vector3(node.x, baseY + 0.8, node.z), 1);
-      if (Math.random() < 0.12) NH.Loot._add('rusty_scrap', new THREE.Vector3(node.x, baseY + 0.7, node.z), 1);
-      if (Math.random() < 0.16){
+      drop('ore', 1, 0.9);
+      if (Math.random() < 0.2) drop('stone', 1, 0.8);
+      if (Math.random() < 0.12) drop('rusty_scrap', 1, 0.7);
+      /* 9-3차: 구역 광맥 — 사파이어/루비 원석 · 영혼 파편 · 유황 */
+      if (zm && zm.ore && Math.random() < 0.45) drop(zm.ore, 1, 0.85);
+      else if (Math.random() < 0.16){
         const gems = ['gem_ruby', 'gem_sapphire', 'gem_emerald'];
-        NH.Loot._add(gems[Math.floor(Math.random() * gems.length)], new THREE.Vector3(node.x, baseY + 0.8, node.z), 1);
+        drop(gems[Math.floor(Math.random() * gems.length)], 1, 0.8);
       }
+      if (Math.random() < 0.1 && node.group.userData && node.group.userData.gemCol !== undefined && zm && zm.extra) drop(zm.extra[0], 1, 0.78);
     }
 
-    /* 도구 강화 보너스 드롭 (Lv.10 → 63%) */
+    /* 도구 강영 보너스 드롭 (Lv.10 → 63%) */
     const tKind = NH.Hero.toolForNode ? NH.Hero.toolForNode(node.kind) : 'axe';
     if (Math.random() < NH.Progress.toolBonus(tKind)){
       const bonusMap = { tree: 'wood', apple: 'apple', pine: 'hardwood', palm: 'coconut', berry: 'berry', rock: 'stone', ore: 'ore' };
-      const bt = bonusMap[node.kind] || 'stone';
+      let bt = bonusMap[node.kind] || (treeLog || 'stone');
+      if (treeLog) bt = treeLog;
       NH.Game.schedule(0.12, () => NH.Loot._add(bt, new THREE.Vector3(node.x, baseY + 1.1, node.z), 1));
     }
 
@@ -1016,6 +1079,7 @@ NH.Gather = {
       const msg = node.kind === 'apple' ? '사과나무를 다 베었어요! 다시 자라는 중'
         : node.kind === 'pine' ? '소나무를 베었어요! 단단한 목재 획득'
         : node.kind === 'palm' ? '야자수를 베었어요! 코코넛 획득'
+        : treeLog ? (NH_DATA.TREE_NAME[node.kind] || '나무') + '를 벌목했어요! ' + (NH_DATA.TREES.find(t => t.kind === node.kind) || {}).logName + ' 획득'
         : node.kind === 'tree' ? '나무를 다 베었어요! 다시 자라는 중'
         : node.kind === 'berry' ? '베리를 땄어요!'
         : node.kind === 'rock' ? '바위를 캐서 돌을 얻었어요'

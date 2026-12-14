@@ -207,12 +207,13 @@ NH.Workers = {
       }
       return best ? { type: 'wheat', plant: best, x: best.x, z: best.z, r: 0.4 } : null;
     }
-    const want = w.kind === 'miner' ? ['rock', 'ore'] : ['tree', 'apple', 'pine', 'palm'];
+    const want = w.kind === 'miner' ? ['rock', 'ore'] : null;
     let best = null, bd = 26 * 26;
     let cross = null, cd = 30 * 30;
     for (const n of NH.World.nodes){
       if (!n.alive || n.state !== 'READY') continue;
-      if (want.indexOf(n.kind) < 0) continue;
+      if (want){ if (want.indexOf(n.kind) < 0) continue; }
+      else if (!NH.World.isTreeKind(n.kind)) continue;
       if (NH.World.isInStairZone(n.x, n.z)) continue;
       const gy = NH.World.getGroundHeight(n.x, n.z);
       /* 9-1차: 해안가 수면·모래 경사(파묻힘 위험)는 일꾼 타겟에서 제외 */
@@ -239,17 +240,20 @@ NH.Workers = {
     node.wobble = 1; node.flash = 0.09;
     NH.Parts.flash(node.group.userData.mats, 0xffffff, 1.2);
     const baseY = NH.World.getGroundHeight(node.x, node.z);
-    const woody = node.kind === 'tree' || node.kind === 'apple' || node.kind === 'pine' || node.kind === 'palm';
-    NH.FX.spawnDebris(new THREE.Vector3(node.x, baseY + 0.7, node.z), woody ? '#8a5a34' : '#6b7490', 3, { size: 0.8 });
-    NH.FX.spawnSparks(new THREE.Vector3(node.x, baseY + 0.8, node.z), woody ? '#C99A6A' : '#7df9ff', 3, { speed: 1.8, up: 1.8, life: 0.3 });
+    const woody = NH.World.isTreeKind(node.kind);
+    const gS = NH.Gather && NH.Gather._style ? NH.Gather._style(node) : null;
+    NH.FX.spawnDebris(new THREE.Vector3(node.x, baseY + 0.7, node.z), woody ? (gS ? gS.wood : '#8a5a34') : '#6b7490', 3, { size: 0.8 });
+    NH.FX.spawnSparks(new THREE.Vector3(node.x, baseY + 0.8, node.z), woody ? (gS ? gS.leaf : '#C99A6A') : '#7df9ff', 3, { speed: 1.8, up: 1.8, life: 0.3 });
     NH.Audio.wood();
     /* 종류별 창고 적재 */
     let res = 'wood';
     if (node.kind === 'pine') res = Math.random() < 0.5 ? 'hardwood' : 'pine_resin';
-    else if (node.kind === 'palm') res = Math.random() < 0.4 ? 'coconut' : 'wood';
+    else if (node.kind === 'palm') res = Math.random() < 0.4 ? 'coconut' : 'log_palm';
     else if (node.kind === 'apple') res = Math.random() < 0.4 ? 'apple' : 'wood';
     else if (node.kind === 'rock') res = 'stone';
     else if (node.kind === 'ore') res = Math.random() < 0.25 ? 'gem_emerald' : 'ore';
+    /* 9-3차: 특색 나무는 자기 고유 원목을 창고에 쌓는다 */
+    else if (NH_DATA.TREE_LOG && NH_DATA.TREE_LOG[node.kind]) res = NH_DATA.TREE_LOG[node.kind];
     this.addStored(res, 1);
     if (node.hitsLeft <= 0){
       node.state = 'REGROWING';

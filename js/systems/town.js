@@ -238,7 +238,10 @@ NH.Town = {
     golden_key: 70, wild_herb: 6, jelly: 6, meat: 8, scroll_wpn: 40, stone_blue: 12, crystal_green: 10,
     trait_stone: 22, hero_shard: 40, boss_core: 80, elixir: 60, bread: 20, fish: 10, golden_fish: 40,
     shell: 5, berry: 4, stone: 3, apple: 3, coconut: 5, wheat: 4, hardwood: 6, wood: 4, ore: 5,
-    key_dungeon: 120
+    key_dungeon: 120,
+    /* 9-3차: 구역별 특색 원목 · 채집 재료 */
+    log_palm: 14, log_cherry: 18, log_willow: 20, log_fossil: 26, log_flame: 30, log_frost: 32, log_star: 44,
+    ghost_moss: 10, soul_shard: 22, obsidian: 24, sulfur: 18, frost_crystal: 26, abyss_crystal: 34
   },
   sellPrice(type){
     const base = this.SELL[type] || 4;

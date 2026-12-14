@@ -61,6 +61,41 @@ NH_DATA.ZONES = [
     desc:'바다 끝 절벽 위, 자정보라 밤하늘 성소. 최종 사냥터.' }
 ];
 
+/* ============================================================
+ * 9-3차: 구역별 특색 나무 8종 & 고유 원목
+ *  - kind: 노드 종류(world.addNode / Gather.hit 공용)
+ *  - zone: 0=마을, 'island'=무인도, 1~6=구역
+ *  - log: 벌목 시 드롭되는 재료 id · logName: 표시 이름
+ * ============================================================ */
+NH_DATA.TREES = [
+  { kind:'oak',    name:'참나무',         zone:0,       log:'wood',       logName:'일반 목재',     logBeam:'#C79A5B' },
+  { kind:'palm',   name:'야자수',         zone:'island', log:'log_palm',   logName:'야자 통나무',   logBeam:'#F4D35E' },
+  { kind:'cherry', name:'솜사탕 벚꽃나무', zone:1,       log:'log_cherry', logName:'벚꽃 원목',     logBeam:'#FF9EC4' },
+  { kind:'willow', name:'달빛 버드나무',   zone:2,       log:'log_willow', logName:'버드나무 원목', logBeam:'#8FD6C0' },
+  { kind:'fossil', name:'화석 소나무',     zone:3,       log:'log_fossil', logName:'화석 원목',     logBeam:'#D6C7A1' },
+  { kind:'maple',  name:'불꽃 단풍나무',   zone:4,       log:'log_flame',  logName:'화염 원목',     logBeam:'#FF9F1C' },
+  { kind:'frost',  name:'서리 전나무',     zone:5,       log:'log_frost',  logName:'서리 원목',     logBeam:'#BAE6FD' },
+  { kind:'star',   name:'별빛 고목',       zone:6,       log:'log_star',   logName:'별빛 원목',     logBeam:'#FFD166' }
+];
+
+/* 노드 종류 → 원목 재료·표시 이름 (hero/workers/ui 공용) */
+NH_DATA.TREE_LOG = {};
+NH_DATA.TREE_NAME = {};
+for (const t of NH_DATA.TREES){ NH_DATA.TREE_LOG[t.kind] = t.log; NH_DATA.TREE_NAME[t.kind] = t.name; }
+
+/* ============================================================
+ * 9-3차: 구역별 채집 재료 (채집 노드에서 실제로 드롭된다)
+ *  rock: 바위 채집 보너스 · ore: 광맥 채집 보너스 · bark: 나무 벌목 보너스
+ * ============================================================ */
+NH_DATA.ZONE_MATS = {
+  1: { rock:'stone',      ore:'gem_sapphire', bark:'wild_herb',  extra:['berry','spore_cap'] },
+  2: { rock:'ghost_moss', ore:'soul_shard',   bark:'ghost_moss', extra:['mushroom_spore','berry'] },
+  3: { rock:'stone',      ore:'gem_ruby',     bark:'rusty_scrap', extra:['gem_sapphire'] },
+  4: { rock:'obsidian',   ore:'sulfur',       bark:'sulfur',     extra:['rusty_scrap'] },
+  5: { rock:'frost_crystal', ore:'gem_sapphire', bark:'frost_crystal', extra:['stone'] },
+  6: { rock:'abyss_crystal', ore:'soul_shard', bark:'abyss_crystal', extra:['ghost_moss'] }
+};
+
 /* 구역 꼬리표 (HUD·지도 공용) */
 NH_DATA.ZONE_OF_VILLAGE = { name:'마을 · 냥이 마을', color:'#74C69D' };
 NH_DATA.ZONE_OF_FIELD   = { name:'들판 · 마을 외곽', color:'#95D5B2' };

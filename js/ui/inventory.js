@@ -347,6 +347,7 @@ NH.InvUI = {
     const P = NH.Progress;
     const groups = [
       ['채집', ['wood', 'hardwood', 'stone', 'ore', 'apple', 'coconut', 'wheat', 'berry', 'pine_resin', 'wool', 'honey']],
+      ['구역 원목 · 재료', ['log_palm', 'log_cherry', 'log_willow', 'log_fossil', 'log_flame', 'log_frost', 'log_star', 'ghost_moss', 'soul_shard', 'obsidian', 'sulfur', 'frost_crystal', 'abyss_crystal', 'wild_herb']],
       ['가공', ['plank', 'brick', 'iron_ingot', 'bread']],
       ['전리품', ['spore_cap', 'spore_jelly', 'mushroom_spore', 'soul_orb', 'ghost_cloth', 'rusty_scrap', 'rough_leather', 'goblin_badge', 'rune_crystal', 'slime_core', 'crown_jelly_core', 'ancient_gold_pile', 'gem_ruby', 'gem_sapphire', 'gem_emerald', 'gem_pink', 'rune_tablet', 'pet_egg', 'golden_key']],
       ['재화', ['gold', 'gem']]

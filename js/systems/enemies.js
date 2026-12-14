@@ -523,6 +523,14 @@ NH.Enemy = class {
       drop('gold', 3);
       if (Math.random() < 0.5) drop('xp_gem');
     }
+    /* 9-3차: 구역별 채집 재료도 몬스터가 떨어뜨린다 (유령 이끼·흑요석·서리 결정·심연 결정 등) */
+    const zid = NH.World.zoneAt(this.pos.x, this.pos.z);
+    const zmat = zid > 0 ? NH_DATA.ZONE_MATS[zid] : null;
+    if (zmat && !this.isBoss){
+      if (Math.random() < 0.22) drop(zmat.extra[Math.floor(Math.random() * zmat.extra.length)]);
+      if (zid >= 4 && Math.random() < 0.18) drop(zmat.rock);
+      if (zid >= 2 && Math.random() < 0.12) drop(zmat.ore);
+    }
     /* 정예: 보상 3배 + 장비 드롭 */
     if (this.isElite){
       NH.Progress.addGold(Math.round(this.def.gold * 3));

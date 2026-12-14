@@ -58,27 +58,38 @@ NH.FX = {
     }
   },
 
-  /* ---------- 파편 (InstancedMesh) ---------- */
+  /* ---------- 파편 (InstancedMesh · 모양별 풀링) ---------- */
   _initDebris(){
-    const MAX = 220;
-    const geo = new THREE.BoxGeometry(0.13, 0.13, 0.13);
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.05, vertexColors: false });
-    this.debris = new THREE.InstancedMesh(geo, mat, MAX);
-    this.debris.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.debris.frustumCulled = false;
-    this.debris.count = 0;
-    this.debris.setColorAt(0, new THREE.Color('#ffffff'));
-    this.scene.add(this.debris);
-    this.MAX_DEBRIS = MAX;
+    /* 9-3차: 나뭇잎 / 돌 / 수정 파편을 모양별 인스턴스 풀로 나눠 그린다 */
+    this.debrisSets = {};
+    const shapes = {
+      box:     () => new THREE.BoxGeometry(0.13, 0.13, 0.13),
+      leaf:    () => new THREE.BoxGeometry(0.2, 0.022, 0.1),
+      crystal: () => new THREE.OctahedronGeometry(0.095, 0)
+    };
+    for (const k in shapes){
+      const mat = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.05 });
+      const im = new THREE.InstancedMesh(shapes[k](), mat, 120);
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      im.frustumCulled = false;
+      im.count = 0;
+      im.setColorAt(0, new THREE.Color('#ffffff'));
+      this.scene.add(im);
+      this.debrisSets[k] = { mesh: im, data: [], MAX: 120 };
+    }
+    this.MAX_DEBRIS = 120;
     this._dummy = new THREE.Object3D();
+    this.debrisData = this.debrisSets.box.data;
+    this.debris = this.debrisSets.box.mesh;
   },
   spawnDebris(at, color, count, opts){
     opts = opts || {};
     if (NH.Progress && NH.Progress.state && NH.Progress.state.lowFx) count = Math.max(1, Math.ceil(count * 0.4));
+    const set = this.debrisSets[opts.shape] || this.debrisSets.box;
     const c = new THREE.Color(color || '#c8a06a');
     const size = opts.size || 1;
     for (let i = 0; i < count; i++){
-      if (this.debrisData.length >= this.MAX_DEBRIS) break;
+      if (set.data.length >= set.MAX) break;
       const a = Math.random() * Math.PI * 2;
       const d = {
         p: new THREE.Vector3(at.x + (Math.random() - 0.5) * 0.5, at.y + Math.random() * 0.6, at.z + (Math.random() - 0.5) * 0.5),
@@ -87,7 +98,7 @@ NH.FX = {
         rv: new THREE.Vector3((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12),
         life: 0.55 + Math.random() * 0.35, max: 0.9, s: (0.6 + Math.random() * 0.7) * size, c: c
       };
-      this.debrisData.push(d);
+      set.data.push(d);
     }
   },
 
@@ -306,30 +317,32 @@ NH.FX = {
     this.sparks.material.opacity = 0.95;
 
     /* debris */
-    const dd = this.debrisData;
-    for (let i = dd.length - 1; i >= 0; i--){
-      const d = dd[i];
-      d.life -= dt;
-      if (d.life <= 0){ dd.splice(i, 1); continue; }
-      d.v.y -= 16 * dt;
-      d.p.addScaledVector(d.v, dt);
-      if (d.p.y < 0.07){ d.p.y = 0.07; d.v.y *= -0.42; d.v.x *= 0.65; d.v.z *= 0.65; }
-      d.rot.addScaledVector(d.rv, dt);
+    for (const key in this.debrisSets){
+      const set = this.debrisSets[key], dd = set.data;
+      for (let i = dd.length - 1; i >= 0; i--){
+        const d = dd[i];
+        d.life -= dt;
+        if (d.life <= 0){ dd.splice(i, 1); continue; }
+        d.v.y -= 16 * dt;
+        d.p.addScaledVector(d.v, dt);
+        if (d.p.y < 0.07){ d.p.y = 0.07; d.v.y *= -0.42; d.v.x *= 0.65; d.v.z *= 0.65; }
+        d.rot.addScaledVector(d.rv, dt);
+      }
+      const dm = set.mesh;
+      dm.count = Math.min(dd.length, set.MAX);
+      for (let i = 0; i < dm.count; i++){
+        const d = dd[i], o = this._dummy;
+        o.position.copy(d.p);
+        o.rotation.set(d.rot.x, d.rot.y, d.rot.z);
+        const s = d.s * Math.min(1, d.life / 0.35);
+        o.scale.setScalar(s);
+        o.updateMatrix();
+        dm.setMatrixAt(i, o.matrix);
+        dm.setColorAt(i, d.c);
+      }
+      dm.instanceMatrix.needsUpdate = true;
+      if (dm.instanceColor) dm.instanceColor.needsUpdate = true;
     }
-    const dm = this.debris;
-    dm.count = Math.min(dd.length, this.MAX_DEBRIS);
-    for (let i = 0; i < dm.count; i++){
-      const d = dd[i], o = this._dummy;
-      o.position.copy(d.p);
-      o.rotation.set(d.rot.x, d.rot.y, d.rot.z);
-      const s = d.s * Math.min(1, d.life / 0.35);
-      o.scale.setScalar(s);
-      o.updateMatrix();
-      dm.setMatrixAt(i, o.matrix);
-      dm.setColorAt(i, d.c);
-    }
-    dm.instanceMatrix.needsUpdate = true;
-    if (dm.instanceColor) dm.instanceColor.needsUpdate = true;
 
     /* slashes */
     for (let i = this.slashes.length - 1; i >= 0; i--){
@@ -405,7 +418,9 @@ NH.FX = {
     for (const t of this.telegraphs){ this.scene.remove(t.group); t.fill.geometry.dispose(); t.edge.geometry.dispose(); t.fillMat.dispose(); t.edgeMat.dispose(); }
     for (const b of this.beams){ this.scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); }
     this.slashes = []; this.rings = []; this.telegraphs = []; this.beams = [];
-    this.sparkData = []; this.debrisData = [];
+    this.sparkData = [];
+    if (this.debrisSets) for (const k in this.debrisSets) this.debrisSets[k].data = [];
+    this.debrisData = this.debrisSets ? this.debrisSets.box.data : [];
     for (const f of this.floaters) f.el.style.display = 'none';
     this.floaters = [];
   }

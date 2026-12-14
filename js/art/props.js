@@ -291,6 +291,348 @@ NH.Props = {
     return g;
   },
 
+  /* ============================================================
+   * 9-3차: 특색 나무 공통 골격 (줄기 + 퍼진 뿌리 + 그루터기/새싹)
+   *  - 나무마다 수관(top)만 갈아 끼워 8종 고유 실루엣을 만든다
+   * ============================================================ */
+  _treeScaffold(o){
+    const g = new THREE.Group();
+    const barkMat = NH.Parts.clay(o.bark, { map: NH.Parts.tex(o.tex || 'bark'), roughness: o.rough == null ? 0.86 : o.rough });
+    const grow = new THREE.Group(); g.add(grow);
+    const trunkG = new THREE.Group(); grow.add(trunkG);
+    const r0 = o.r0 || 0.2;
+    /* 밑동 플레어 + 뿌리 */
+    const flare = NH.Parts.cone(r0 * 1.9, r0 * 1.7, barkMat, 7);
+    flare.position.y = r0 * 0.85; trunkG.add(flare);
+    const roots = o.roots == null ? 4 : o.roots;
+    for (let i = 0; i < roots; i++){
+      const a = (i / roots) * Math.PI * 2 + 0.6;
+      const rt = NH.Parts.cone(r0 * 0.55, r0 * 2.2, barkMat, 5);
+      rt.position.set(Math.cos(a) * r0 * 1.5, r0 * 0.9, Math.sin(a) * r0 * 1.5);
+      rt.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5);
+      trunkG.add(rt);
+    }
+    /* 줄기 마디 (위로 갈수록 가늘게) */
+    const segs = o.segs || 2;
+    const h = o.h || 1.5;
+    let y = r0 * 1.2;
+    let prev = trunkG;
+    for (let i = 0; i < segs; i++){
+      const k = i / segs;
+      const rt = r0 * (1 - k * 0.45), rb = r0 * (1 - (k + 1) * 0.45);
+      const sh = h / segs;
+      const t = NH.Parts.cyl(rt, rb, sh, barkMat, 8);
+      t.position.y = sh / 2; t.castShadow = true;
+      const seg = new THREE.Group();
+      seg.position.y = i === 0 ? y : sh;
+      seg.rotation.z = (o.lean || 0) * (i ? 0.7 : 0.3);
+      seg.add(t);
+      prev.add(seg); prev = seg;
+      if (i === 0 && o.t1 !== false) prev.userData.t1 = t;
+    }
+    /* 가지 */
+    const branches = o.branches || 0;
+    for (let i = 0; i < branches; i++){
+      const a = (i / branches) * Math.PI * 2 + 0.8;
+      const br = NH.Parts.cyl(r0 * 0.22, r0 * 0.4, h * 0.5, barkMat, 5);
+      br.position.set(Math.cos(a) * r0 * 1.1, h * (0.55 + i * 0.12), Math.sin(a) * r0 * 1.1);
+      br.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9);
+      trunkG.add(br);
+    }
+    /* 그루터기(재생 중 표시) */
+    const base = new THREE.Group();
+    const st = NH.Parts.cyl(r0 * 1.1, r0 * 1.25, 0.3, barkMat, 9); st.position.y = 0.15; base.add(st);
+    const cut = NH.Parts.cyl(r0 * 0.95, r0 * 0.95, 0.05, NH.Parts.clay(o.cut || '#C99A6A', { roughness: 0.8 }), 9);
+    cut.position.y = 0.31; base.add(cut);
+    const ring1 = NH.Parts.torus(r0 * 0.68, 0.012, NH.Parts.clay('#A87D4E', { roughness: 0.9 }), 12);
+    ring1.position.y = 0.34; ring1.rotation.x = Math.PI / 2; base.add(ring1);
+    const sprout = new THREE.Group();
+    const sp1 = NH.Parts.box(0.05, 0.2, 0.03, NH.Parts.clay(o.sprout || '#8FE388', { emissive: '#4CAF50', emissiveIntensity: 0.12, roughness: 0.7 }));
+    sp1.position.set(0.02, 0.12, 0); sp1.rotation.z = 0.28; sprout.add(sp1);
+    const sp2 = NH.Parts.box(0.04, 0.14, 0.03, NH.Parts.clay(o.sprout || '#B6F09C', { roughness: 0.7 }));
+    sp2.position.set(-0.04, 0.09, 0.02); sp2.rotation.z = -0.42; sprout.add(sp2);
+    sprout.position.y = 0.3; base.add(sprout);
+    base.visible = false; g.add(base);
+    g.add(this.blob(o.blob || 0.85, 0.21));
+    return { g, grow, trunkG, base, sprout, barkMat, topY: h + r0 * 0.9 };
+  },
+
+  /* ================= 채집: 참나무 (마을 — 둥근 구름 수관 + 도토리) ================= */
+  oakTree(variant){
+    const S = this._treeScaffold({ bark: variant === 1 ? '#7a4e2e' : '#8a5a34', r0: 0.24, h: 1.9, segs: 3, lean: 0.06, branches: 3, cut: '#C9A271' });
+    const g = S.g, grow = S.grow;
+    const leafA = NH.Parts.clay('#4FB86A', { map: NH.Parts.tex('leaf'), roughness: 0.82 });
+    const leafB = NH.Parts.clay('#63C98A', { map: NH.Parts.tex('leaf'), roughness: 0.78 });
+    const leafC = NH.Parts.clay('#8FE3A6', { map: NH.Parts.tex('leaf'), roughness: 0.74 });
+    const top = new THREE.Group(); top.position.y = S.topY;
+    /* 둥글게 뭉친 잎 덩어리 6개 — 원뿔이 아닌 구름형 실루엣 */
+    const puffs = [
+      [0, 0.38, 0, 1.05, leafA], [0.78, 0.24, 0.22, 0.74, leafB], [-0.74, 0.26, 0.12, 0.76, leafB],
+      [0.06, 0.3, -0.72, 0.74, leafB], [0.02, 0.88, 0.08, 0.66, leafC]
+    ];
+    for (const p of puffs){
+      const s = NH.Parts.sph(p[3], p[4], 11);
+      s.position.set(p[0], p[1], p[2]); s.scale.set(1.05, 0.82, 1.0);
+      top.add(s);
+    }
+    /* 도토리 4개 */
+    const acornMat = NH.Parts.clay('#B4652F', { roughness: 0.6 });
+    const capMat = NH.Parts.clay('#6B4423', { roughness: 0.85 });
+    for (let i = 0; i < 3; i++){
+      const a = (i / 3) * Math.PI * 2 + 0.4;
+      const ac = new THREE.Group();
+      ac.position.set(Math.cos(a) * 0.62, 0.06 + (i % 2) * 0.14, Math.sin(a) * 0.62);
+      const body = NH.Parts.sph(0.075, acornMat, 8); body.scale.set(1, 1.25, 1); ac.add(body);
+      const cap = NH.Parts.sph(0.07, capMat, 8); cap.scale.set(1.1, 0.55, 1.1); cap.position.y = 0.07; ac.add(cap);
+      top.add(ac);
+    }
+    grow.add(top);
+    NH.Parts.addOutline(top, 0.6, 1.05);
+    NH.Parts.addOutline(S.trunkG, 0.3, 1.04);
+    g.userData = { type: 'oak', base: S.base, grow, top, stump: S.base, sprout: S.sprout, fruits: [], mats: NH.Parts.collectMats(g), maxHits: 3 };
+    return g;
+  },
+
+  /* ================= 채집: 솜사탕 벚꽃나무 (1구역 — 분홍 구름꽃) ================= */
+  cherryTree(variant){
+    const S = this._treeScaffold({ bark: variant === 1 ? '#9C6B7E' : '#A9758B', r0: 0.22, h: 1.75, segs: 3, lean: -0.07, branches: 3, cut: '#F3C9DA', sprout: '#FFC7E2', blob: 0.85 });
+    const g = S.g, grow = S.grow;
+    const pinkA = NH.Parts.clay('#FF8FC4', { roughness: 0.7, emissive: '#FF5FA8', emissiveIntensity: 0.16 });
+    const pinkB = NH.Parts.clay('#FFB6D9', { roughness: 0.68 });
+    const pinkC = NH.Parts.clay('#FFD9EC', { roughness: 0.66, emissive: '#FFC2DE', emissiveIntensity: 0.12 });
+    const top = new THREE.Group(); top.position.y = S.topY - 0.05;
+    /* 솜사탕처럼 부푼 꽃 덩어리 — 크고 작은 구 9개 */
+    const puffs = [
+      [0, 0.36, 0, 0.98, pinkA], [0.68, 0.2, 0.2, 0.72, pinkB], [-0.66, 0.24, 0.12, 0.74, pinkB],
+      [0.02, 0.24, -0.68, 0.7, pinkB], [0.04, 0.86, 0.04, 0.74, pinkB], [0.02, 1.06, -0.02, 0.42, pinkC]
+    ];
+    for (const p of puffs){
+      const s = NH.Parts.sph(p[3], p[4], 10);
+      s.position.set(p[0], p[1], p[2]); s.scale.set(1.06, 0.92, 1.02);
+      top.add(s);
+    }
+    /* 떠 있는 꽃잎 5장 */
+    const petalMat = NH.Parts.clay('#FFFFFF', { roughness: 0.5, emissive: '#FFD9EC', emissiveIntensity: 0.3 });
+    for (let i = 0; i < 3; i++){
+      const a = (i / 3) * Math.PI * 2;
+      const pe = NH.Parts.box(0.1, 0.02, 0.06, petalMat);
+      pe.position.set(Math.cos(a) * 0.85, 0.28 + Math.sin(i * 2) * 0.3, Math.sin(a) * 0.85);
+      pe.rotation.set(0.3, -a, 0.4);
+      top.add(pe);
+    }
+    const glow = NH.Parts.glowSprite('#FFC2DE', 1.6, 0.22); glow.position.y = 0.4; top.add(glow);
+    grow.add(top);
+    NH.Parts.addOutline(top, 0.6, 1.05);
+    NH.Parts.addOutline(S.trunkG, 0.28, 1.04);
+    g.userData = { type: 'cherry', base: S.base, grow, top, stump: S.base, sprout: S.sprout, fruits: [], mats: NH.Parts.collectMats(g), maxHits: 3 };
+    return g;
+  },
+
+  /* ================= 채집: 달빛 버드나무 (2구역 — 늘어진 가지 + 달빛) ================= */
+  willowTree(variant){
+    const S = this._treeScaffold({ bark: variant === 1 ? '#55616E' : '#5F6B78', r0: 0.22, h: 2.1, segs: 3, lean: 0.05, branches: 4, cut: '#CFE3DC', sprout: '#B7EBD8', rough: 0.9 });
+    const g = S.g, grow = S.grow;
+    const strandA = NH.Parts.clay('#8FD6C0', { roughness: 0.7, emissive: '#4FD1C5', emissiveIntensity: 0.22 });
+    const strandB = NH.Parts.clay('#BFE8D8', { roughness: 0.66, emissive: '#8FD6C0', emissiveIntensity: 0.18 });
+    const strandC = NH.Parts.clay('#D8F3E6', { roughness: 0.62, emissive: '#BFE8D8', emissiveIntensity: 0.22 });
+    const top = new THREE.Group(); top.position.y = S.topY - 0.1;
+    /* 가지 끝에서 아래로 늘어진 잎실 14가닥 */
+    for (let i = 0; i < 9; i++){
+      const a = (i / 9) * Math.PI * 2 + 0.2;
+      const rr = 0.42 + (i % 3) * 0.16;
+      const len = 0.85 + ((i * 7) % 5) * 0.13;
+      const str = NH.Parts.box(0.07, len, 0.03, i % 3 === 0 ? strandA : i % 3 === 1 ? strandB : strandC);
+      str.position.set(Math.cos(a) * rr, 0.1 - len * 0.42, Math.sin(a) * rr);
+      str.rotation.set(Math.sin(a) * 0.16, -a, Math.cos(a) * 0.2);
+      top.add(str);
+      str.scale.z = 1;
+    }
+    /* 수관 상단 잎 무리 */
+    for (let i = 0; i < 4; i++){
+      const a = (i / 4) * Math.PI * 2;
+      const s = NH.Parts.sph(0.3, i % 2 ? strandB : strandA, 9);
+      s.position.set(Math.cos(a) * 0.24, 0.22, Math.sin(a) * 0.24); s.scale.set(1.1, 0.7, 1.05);
+      top.add(s);
+    }
+    /* 달빛 구슬 3개 */
+    const moonMat = NH.Parts.clay('#EAF7FF', { roughness: 0.3, emissive: '#BFE8D8', emissiveIntensity: 0.9 });
+    for (let i = 0; i < 3; i++){
+      const a = (i / 3) * Math.PI * 2 + 0.6;
+      const m = NH.Parts.sph(0.045, moonMat, 7);
+      m.position.set(Math.cos(a) * 0.55, -0.25 + i * 0.1, Math.sin(a) * 0.55);
+      top.add(m);
+    }
+    const glow = NH.Parts.glowSprite('#8FD6C0', 2.0, 0.26); glow.position.y = 0.1; top.add(glow);
+    grow.add(top);
+    NH.Parts.addOutline(top, 0.2, 1.06);
+    NH.Parts.addOutline(S.trunkG, 0.28, 1.04);
+    g.userData = { type: 'willow', base: S.base, grow, top, stump: S.base, sprout: S.sprout, fruits: [], mats: NH.Parts.collectMats(g), maxHits: 4 };
+    return g;
+  },
+
+  /* ================= 채집: 화석 소나무 (3구역 — 돌층 수관 + 화석 뼈) ================= */
+  fossilTree(variant){
+    const S = this._treeScaffold({ bark: variant === 1 ? '#5F5B54' : '#6E6A63', r0: 0.26, h: 1.95, segs: 3, lean: 0.04, branches: 3, cut: '#C9BFA4', sprout: '#C9E7B6', rough: 0.95 });
+    const g = S.g, grow = S.grow;
+    const rockA = NH.Parts.clay('#8C8578', { map: NH.Parts.tex('rock'), roughness: 0.95 });
+    const rockB = NH.Parts.clay('#A39B8B', { map: NH.Parts.tex('rock'), roughness: 0.92 });
+    const rockC = NH.Parts.clay('#C4BBA6', { roughness: 0.9 });
+    const top = new THREE.Group(); top.position.y = S.topY - 0.15;
+    /* 돌판 4단 (원뿔 대신 납작한 원반을 층층이) */
+    const tiers = [[0.86, 0.26, 0.05, rockA], [0.68, 0.24, 0.4, rockB], [0.48, 0.22, 0.74, rockB], [0.3, 0.2, 1.04, rockC]];
+    for (const t of tiers){
+      const disc = NH.Parts.cyl(t[0], t[0] * 1.08, t[1], t[3], 6);
+      disc.position.y = t[2]; disc.rotation.y = t[2] * 2;
+      top.add(disc);
+    }
+    /* 화석 뼈 갈비 */
+    const boneMat = NH.Parts.clay('#EFE6D2', { roughness: 0.8 });
+    for (let i = 0; i < 3; i++){
+      const rib = NH.Parts.torus(0.2 - i * 0.03, 0.022, boneMat, 8);
+      rib.position.set(0, 0.5 + i * 0.22, -0.62 + i * 0.02);
+      rib.rotation.set(0.2, 0, Math.PI / 2);
+      top.add(rib);
+    }
+    /* 결정 광맥 */
+    const qMat = NH.Parts.clay('#DCE9FF', { roughness: 0.2, emissive: '#BFD7FF', emissiveIntensity: 0.6 });
+    for (let i = 0; i < 4; i++){
+      const a = (i / 4) * Math.PI * 2 + 0.3;
+      const c = NH.Parts.cone(0.06, 0.2, qMat, 5);
+      c.position.set(Math.cos(a) * 0.5, 0.42 + (i % 2) * 0.16, Math.sin(a) * 0.5);
+      c.rotation.z = Math.cos(a) * 0.5; c.rotation.x = Math.sin(a) * 0.5;
+      top.add(c);
+    }
+    grow.add(top);
+    NH.Parts.addOutline(top, 0.26, 1.05);
+    NH.Parts.addOutline(S.trunkG, 0.28, 1.04);
+    g.userData = { type: 'fossil', base: S.base, grow, top, stump: S.base, sprout: S.sprout, fruits: [], mats: NH.Parts.collectMats(g), maxHits: 4 };
+    return g;
+  },
+
+  /* ================= 채집: 불꽃 단풍나무 (4구역 — 불티 나는 붉은 잎) ================= */
+  mapleTree(variant){
+    const S = this._treeScaffold({ bark: '#3B2B2B', r0: 0.24, h: 1.95, segs: 3, lean: -0.05, branches: 3, cut: '#8A4B2A', sprout: '#FFD166', rough: 0.92, blob: 0.95 });
+    const g = S.g, grow = S.grow;
+    const fireA = NH.Parts.clay('#FF6B35', { roughness: 0.55, emissive: '#FF4500', emissiveIntensity: 0.5 });
+    const fireB = NH.Parts.clay('#FF9F1C', { roughness: 0.5, emissive: '#FF6B35', emissiveIntensity: 0.45 });
+    const fireC = NH.Parts.clay('#FFD166', { roughness: 0.45, emissive: '#FF9F1C', emissiveIntensity: 0.6 });
+    const top = new THREE.Group(); top.position.y = S.topY - 0.1;
+    /* 단풍잎 = 납작한 5각 조각을 겹쳐 불꽃 수관 */
+    const leaf = (r, mat, y, a, tilt) => {
+      const lf = NH.Parts.cone(r, r * 0.55, mat, 5);
+      lf.rotation.set(Math.PI / 2 + tilt, a, 0);
+      lf.position.set(Math.cos(a) * (0.28 + r * 0.6), y, Math.sin(a) * (0.28 + r * 0.6));
+      lf.scale.z = 0.4;
+      return lf;
+    };
+    for (let i = 0; i < 9; i++){
+      const a = (i / 9) * Math.PI * 2;
+      const y = 0.1 + (i % 4) * 0.2;
+      top.add(leaf(0.24 + (i % 3) * 0.05, i % 3 === 0 ? fireA : i % 3 === 1 ? fireB : fireC, y, a, 0.3));
+    }
+    const core = NH.Parts.sph(0.34, fireA, 10); core.position.y = 0.42; core.scale.set(1.15, 0.8, 1.1); top.add(core);
+    /* 불티 */
+    for (let i = 0; i < 4; i++){
+      const a = (i / 4) * Math.PI * 2 + 0.5;
+      const em = NH.Parts.sph(0.04, fireC, 6);
+      em.position.set(Math.cos(a) * 0.66, 0.3 + Math.sin(i * 2) * 0.32, Math.sin(a) * 0.66);
+      top.add(em);
+    }
+    const glow = NH.Parts.glowSprite('#FF9F1C', 2.2, 0.3); glow.position.y = 0.35; top.add(glow);
+    grow.add(top);
+    NH.Parts.addOutline(top, 0.24, 1.06);
+    NH.Parts.addOutline(S.trunkG, 0.28, 1.04);
+    g.userData = { type: 'maple', base: S.base, grow, top, stump: S.base, sprout: S.sprout, fruits: [], mats: NH.Parts.collectMats(g), maxHits: 3 };
+    return g;
+  },
+
+  /* ================= 채집: 서리 전나무 (5구역 — 눈 덮인 원뿔 + 고드름) ================= */
+  frostTree(variant){
+    const S = this._treeScaffold({ bark: variant === 1 ? '#6C7F95' : '#7A8FA6', r0: 0.21, h: 1.95, segs: 3, lean: 0, branches: 2, cut: '#E8F6FF', sprout: '#CFE9F7', rough: 0.88 });
+    const g = S.g, grow = S.grow;
+    const snow = NH.Parts.clay('#F8FCFF', { roughness: 0.7, emissive: '#E8F6FF', emissiveIntensity: 0.12 });
+    const frostA = NH.Parts.clay('#CFE9F7', { map: NH.Parts.tex('pine'), roughness: 0.72 });
+    const frostB = NH.Parts.clay('#A8DADC', { map: NH.Parts.tex('pine'), roughness: 0.76 });
+    const frostC = NH.Parts.clay('#EAF7FF', { map: NH.Parts.tex('pine'), roughness: 0.66 });
+    const ice = NH.Parts.clay('#BAE6FD', { roughness: 0.16, transparent: true, opacity: 0.86, emissive: '#93C5FD', emissiveIntensity: 0.35 });
+    const top = new THREE.Group(); top.position.y = S.topY - 0.3;
+    const tiers = [[0.94, 1.0, 0.4, frostB], [0.7, 0.9, 0.98, frostA], [0.46, 0.8, 1.54, frostC]];
+    tiers.forEach((L, i) => {
+      const c = NH.Parts.cone(L[0], L[1], L[3], 7);
+      c.position.y = L[2]; c.rotation.y = i * 0.5;
+      top.add(c);
+      /* 층 위 눈 */
+      const cap = NH.Parts.cone(L[0] * 0.78, L[1] * 0.42, snow, 7);
+      cap.position.y = L[2] + L[1] * 0.3; cap.rotation.y = i * 0.5 + 0.4;
+      top.add(cap);
+      /* 층 아래 고드름 */
+      for (let k = 0; k < 4; k++){
+        const a = (k / 4) * Math.PI * 2 + i * 0.5;
+        const ic = NH.Parts.cone(0.045, 0.28 + (k % 3) * 0.1, ice, 4);
+        ic.position.set(Math.cos(a) * L[0] * 0.62, L[2] - L[1] * 0.46, Math.sin(a) * L[0] * 0.62);
+        ic.rotation.x = Math.PI; ic.rotation.z = Math.cos(a) * 0.12;
+        top.add(ic);
+      }
+    });
+    const tip = NH.Parts.cone(0.14, 0.46, snow, 5); tip.position.y = 2.16; top.add(tip);
+    const glow = NH.Parts.glowSprite('#BAE6FD', 1.6, 0.2); glow.position.y = 0.8; top.add(glow);
+    grow.add(top);
+    NH.Parts.addOutline(top, 0.3, 1.05);
+    NH.Parts.addOutline(S.trunkG, 0.28, 1.04);
+    g.userData = { type: 'frost', base: S.base, grow, top, stump: S.base, sprout: S.sprout, fruits: [], mats: NH.Parts.collectMats(g), maxHits: 4 };
+    return g;
+  },
+
+  /* ================= 채집: 별빛 고목 (6구역 — 뒤틀린 고목 + 금빛 별잎) ================= */
+  starTree(variant){
+    const S = this._treeScaffold({ bark: '#2B2140', r0: 0.3, h: 1.85, segs: 3, lean: 0.1, branches: 4, cut: '#4B3A6B', sprout: '#FFD166', rough: 0.94, blob: 1.05 });
+    const g = S.g, grow = S.grow;
+    /* 뒤틀린 가지 3개 (고목 느낌) */
+    const tw = NH.Parts.clay('#2B2140', { map: NH.Parts.tex('bark'), roughness: 0.94 });
+    for (let i = 0; i < 3; i++){
+      const a = (i / 3) * Math.PI * 2 + 0.4;
+      const br = NH.Parts.cyl(0.045, 0.13, 1.1, tw, 6);
+      br.position.set(Math.cos(a) * 0.34, S.topY - 0.55, Math.sin(a) * 0.34);
+      br.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6);
+      grow.add(br);
+    }
+    const goldA = NH.Parts.clay('#FFD166', { roughness: 0.4, emissive: '#FFB703', emissiveIntensity: 0.7 });
+    const goldB = NH.Parts.clay('#FFE9A8', { roughness: 0.35, emissive: '#FFD166', emissiveIntensity: 0.8 });
+    const violet = NH.Parts.clay('#8B5CF6', { roughness: 0.5, emissive: '#6D28D9', emissiveIntensity: 0.4 });
+    const top = new THREE.Group(); top.position.y = S.topY - 0.2;
+    /* 별 모양 잎 = 납작한 5각 조각 */
+    for (let i = 0; i < 8; i++){
+      const a = (i / 8) * Math.PI * 2;
+      const rr = 0.3 + (i % 3) * 0.18;
+      const st = NH.Parts.cone(0.16 + (i % 2) * 0.05, 0.07, i % 2 ? goldA : goldB, 5);
+      st.position.set(Math.cos(a) * rr, 0.1 + (i % 4) * 0.16, Math.sin(a) * rr);
+      st.rotation.set(Math.PI / 2, a, 0.2);
+      st.scale.z = 0.55;
+      top.add(st);
+    }
+    /* 떠 있는 별 5개 */
+    for (let i = 0; i < 3; i++){
+      const a = (i / 3) * Math.PI * 2 + 0.7;
+      const s = NH.Parts.cone(0.08, 0.17, goldB, 4);
+      s.position.set(Math.cos(a) * 0.62, 0.4 + (i % 3) * 0.2, Math.sin(a) * 0.62);
+      s.rotation.set(0.3, a, 0.3);
+      top.add(s);
+    }
+    /* 보랏빛 별가루 */
+    for (let i = 0; i < 4; i++){
+      const a = (i / 4) * Math.PI * 2;
+      const d = NH.Parts.sph(0.032, violet, 5);
+      d.position.set(Math.cos(a) * 0.7, 0.2 + Math.sin(i * 2) * 0.4, Math.sin(a) * 0.7);
+      top.add(d);
+    }
+    const glow = NH.Parts.glowSprite('#FFD166', 2.6, 0.34); glow.position.y = 0.3; top.add(glow);
+    grow.add(top);
+    NH.Parts.addOutline(top, 0.2, 1.06);
+    NH.Parts.addOutline(S.trunkG, 0.3, 1.04);
+    g.userData = { type: 'star', base: S.base, grow, top, stump: S.base, sprout: S.sprout, fruits: [], mats: NH.Parts.collectMats(g), maxHits: 5 };
+    return g;
+  },
+
   /* ================= 채집: 베리 덤불 ================= */
   berryBush(variant){
     const g = new THREE.Group();
