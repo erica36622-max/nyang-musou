@@ -100,6 +100,12 @@ NH.UI = {
       case 'sulfur': return wrap('<path d="M6.4 17.2l1.8-6.6 4-3.4 4.6 2.2 1.6 6.2-3 2.6H9z" fill="#FDE047" '+K+'/><path d="M10.4 8.4l1.6 4.6 3.6-1.4" fill="none" stroke="#A16207" stroke-width="1.8"/><circle cx="16.6" cy="19" r="1.2" fill="#FACC15" '+K+'/><circle cx="6.6" cy="20" r="1" fill="#FACC15" '+K+'/>');
       case 'frost_crystal': return wrap('<path d="M12 2.6l2.6 7.2-2.6 11.6-2.6-11.6z" fill="#BAE6FD" '+K+'/><path d="M6.4 8.6l2.4 4-1 5.4-2.6-4.6z" fill="#E8F6FF" '+K+'/><path d="M17.6 8.6l2.6 4.4-2.6 3.6-1-5z" fill="#E8F6FF" '+K+'/>');
       case 'abyss_crystal': return wrap('<path d="M12 2.6l3.4 8-3.4 10.8-3.4-10.8z" fill="#8B5CF6" '+K+'/><path d="M6.4 9.6l2.4 4.2-1 5.2-2.4-4.2z" fill="#4C1D95" '+K+'/><path d="M17.6 9.6l2.4 4.2-2.4 3.8-1-5z" fill="#A78BFA" '+K+'/><circle cx="8" cy="6.4" r="1" fill="#FFD166"/><circle cx="16.6" cy="5.4" r="1.1" fill="#FFD166"/>');
+      /* ---------- 9-13차: 보물상자 신규 아이템 5종 ---------- */
+      case 'jelly_ribbon': return wrap('<path d="M8.6 6.4c-2.6 0-4.6 1.6-4.6 3.6s2 3.6 4.6 3.6c1.4 0 2.6-.6 3.4-1.6.8 1 2 1.6 3.4 1.6 2.6 0 4.6-1.6 4.6-3.6s-2-3.6-4.6-3.6c-1.4 0-2.6.6-3.4 1.6-.8-1-2-1.6-3.4-1.6z" fill="#F472B6" '+K+'/><circle cx="12" cy="10" r="1.8" fill="#DB2777" '+K+'/><path d="M9.6 13.6l-2.4 6.4M14.4 13.6l2.4 6.4" stroke="#DB2777" stroke-width="2" stroke-linecap="round"/>');
+      case 'treasure_map': return wrap('<path d="M3.4 5.4l5.4-1.6 6.4 2 5.4-2v14.4l-5.4 2-6.4-2-5.4 2z" fill="#E8D3A9" '+K+'/><path d="M8.8 3.8v14.4M15.2 5.8v14.4" stroke="#B08B5A" stroke-width="1.4" stroke-dasharray="2 2"/><path d="M11 12.4l2.6-2.6 1 2.8 2-1.4" fill="none" stroke="#B91C1C" stroke-width="1.8" stroke-linecap="round"/><circle cx="16.6" cy="14.4" r="1.4" fill="#B91C1C"/>');
+      case 'silver_thread': return wrap('<circle cx="12" cy="12" r="3.4" fill="none" stroke="#94A3B8" stroke-width="2.2"/><path d="M12 8.6c3.4-1.6 6.4.4 6.4 3.4s-3 5-6.4 3.4" fill="none" stroke="#CBD5E1" stroke-width="2.2" stroke-linecap="round"/><path d="M5.6 17.6l4-4" stroke="#E2E8F0" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="1.2" fill="#F8FAFC"/>');
+      case 'sugar_star': return wrap('<path d="M12 2.8l2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.2l6-.8z" fill="#FFD166" '+K+'/><circle cx="12" cy="11.4" r="1.6" fill="#FFF7E0"/><path d="M6.6 20.4l1.6-1.6M17.4 20.4l-1.6-1.6" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round"/>');
+      case 'nya_medal': return wrap('<circle cx="12" cy="10.4" r="6.2" fill="#A78BFA" '+K+'/><circle cx="12" cy="10.4" r="4.2" fill="#DDD6FE" '+K+'/><path d="M8.8 16.2l-1.6 5 2.8-1.4 2-3.6zM15.2 16.2l1.6 5-2.8-1.4-2-3.6z" fill="#7C3AED" '+K+'/><path d="M12 8.2c1.2 0 2.2 1 2.2 2.2 0 .8-.6 1.4-1 1.8h-2.4c-.4-.4-1-1-1-1.8 0-1.2 1-2.2 2.2-2.2z" fill="#5B21B6"/>');
       default: return wrap('<rect x="5" y="5" width="14" height="14" rx="3" fill="#94A3B8" '+K+'/>');
     }
   },
@@ -126,7 +132,10 @@ NH.UI = {
       frost_crystal:'만년빙 서리 결정', abyss_crystal:'심연 결정',
       /* 9-10차 */
       catnip_candy:'캣닢 젤리 캔디', matatabi_churu:'마따따비 츄르', feather_bait:'고양이 깃털 낚시 미끼',
-      sparkle_bell:'반짝이 방울', nyang_stamp:'냥이 우표' };
+      sparkle_bell:'반짝이 방울', nyang_stamp:'냥이 우표',
+      /* 9-13차: 보물상자 신규 아이템 */
+      jelly_ribbon:'젤리 리본', treasure_map:'보물 지도 조각', silver_thread:'은빛 실패',
+      sugar_star:'설탕 별사탕', nya_medal:'냥이 인장' };
     if (NH_DATA.PET_EGG_BY_ID && NH_DATA.PET_EGG_BY_ID[t]) return NH_DATA.PET_EGG_BY_ID[t].name;
     return m[t] || t;
   },
@@ -578,7 +587,12 @@ NH.UI = {
     const r = cap ? n / cap : 0;
     this.el.bagRing.style.strokeDashoffset = String(94.2 * (1 - r));
     this.el.bag.classList.toggle('full', full);
-    if (this.el.bagFull) this.el.bagFull.classList.toggle('hidden', !full);
+    /* 9-13차: 85% 이상 골드/코랄 경고 톤만 (중앙 팝업 없음) */
+    if (NH.P913 && NH.P913.decorateBag) NH.P913.decorateBag();
+    if (this.el.bagFull) {
+      this.el.bagFull.classList.toggle('hidden', !full);
+      if (full) this.el.bagFull.querySelector('span:last-of-type').textContent = '임시 적재로 보내요 (15초) · 마을에서 비우세요';
+    }
   },
 
   bumpBag(){
@@ -1075,6 +1089,21 @@ NH.UI = {
         html += '</div>';
       }
       html += '<div class="bag-cap">적재 ' + bag.length + ' / ' + cap + ' · 납품소에 서면 자동 납품</div>';
+      /* 9-13차: 별도 슬롯 · 임시 적재 · 바로가기 */
+      const n13 = NH.P913 ? NH.P913.st() : null;
+      const keys = NH.Progress.state.keys || 0;
+      const stamps = (NH.Nyang910 && NH.Nyang910.st) ? NH.Nyang910.st().stamp : 0;
+      html += '<div class="n13-slots"><div class="n13-slot-row"><span>장비</span><b>' +
+        (NH.Progress.state.weapons.length + (NH.Progress.state.gear.owned || []).length) + '점</b><small>별도 슬롯</small></div>' +
+        '<div class="n13-slot-row"><span>핵심 열쇠</span><b>' + keys + '개</b><small>별도 슬롯</small></div>' +
+        '<div class="n13-slot-row"><span>우표</span><b>' + stamps + '개</b><small>별도 슬롯</small></div></div>';
+      if (NH.P913 && NH.P913.temp.length){
+        html += '<div class="n13-temp">임시 적재 <b>' + NH.P913.temp.length + '개</b> · 15초 뒤 거점 창고로</div>';
+      }
+      html += '<div class="n13-bagbar">';
+      if (NH.P913) html += '<button class="mini-btn" data-act="n13_salvageOpen">♻️ 분해 · 환원</button>';
+      html += '<button class="mini-btn" data-act="n13_storeOpen">🏚 거점 창고</button>';
+      html += '</div>';
     } else {
       /* 전체 보유 자원 — 채집 / 가공 / 전리품 / 재화 4그룹 */
       const P = NH.Progress;
@@ -1482,18 +1511,10 @@ NH.UI = {
           : '<div class="note" style="margin:8px 0 0">최대 레벨 달성 ✓</div>') +
         '</div>';
     }
-    html += '<div class="sec-title">수거 창고 · 일꾼 3종</div>';
-    const blv = (s.barn && s.barn.lv) || 1;
-    const bst = NH.Workers ? NH.Workers.barnTotal() : 0;
-    const bcap = NH.Workers ? NH.Workers.barnCap() : 60;
-    const bcost = NH.Workers ? NH.Workers.barnUpCost() : { wood: 30, plank: 8 };
-    html += '<div class="bcard"><div class="bhead"><div class="bico">' + this.itemIcon('plank') + '</div><div class="bname"><b>수거 창고 <span class="now">Lv.' + blv + '</span></b>' +
-      '<small>일꾼이 모은 자원 ' + bst + ' / ' + bcap + ' · 2.5m 접근 시 자동 흡수</small>' +
-      '<div class="pips">' + Array.from({ length: 5 }).map((_, i) => '<i class="' + (i < blv ? 'on' : '') + '"></i>').join('') + '</div></div></div>' +
-      (blv >= 5 ? '<div class="note" style="margin:8px 0 0">최대 레벨 달성</div>' :
-      '<div class="cost"><span class="' + (s.wood >= bcost.wood ? 'ok' : 'no') + '">목재 ' + bcost.wood + '</span><span class="' + (NH.Progress.matCount('plank') >= bcost.plank ? 'ok' : 'no') + '">판자 ' + bcost.plank + '</span></div>' +
-      '<button class="big-btn alt" data-act="barnup">창고 확장 (+40칸)</button>') + '</div>';
+    /* 9-13차: 거점 공용 창고 카드는 아래 buildHTML 로 통합 (300칸 · +150칸) */
     html += '<div class="note" style="margin-top:6px">일꾼 오두막은 채집으로 모은 목재·판자·골드로 마을 외곽에서 지을 수 있어요.</div>';
+    /* 9-13차: 가방 · 거점 창고 · 고양이 도우미 */
+    if (NH.P913) html += NH.P913.buildHTML();
     /* 9-10차: 순차 해금 · 점증 비용 사다리 */
     if (NH.Nyang910) html += NH.Nyang910.ladderHTML();
     /* 9-11차: 마을 거리 건물 3종 순차 해금 */
@@ -1543,6 +1564,8 @@ NH.UI = {
         }
       }
     } else if (tab === 'snack'){
+      /* 9-13차: 퀵슬롯 안내 + 간식 상점 */
+      if (NH.P913) html += NH.P913.quickHTML();
       html += NH.Nyang910 ? NH.Nyang910.shopHTML() : '';
     } else {
       html += '<div class="bcard"><div class="bhead"><div class="bico">✨</div><div class="bname"><b>축복 · XP 2배</b><small>20분 동안 경험치 2배 · 💎15</small></div></div>' +
@@ -1561,6 +1584,8 @@ NH.UI = {
     const s = NH.Progress.state;
     const act = b.dataset.act;
     NH.Audio.resume();
+    /* 9-13차: 가방·창고·도우미·분해·오프라인 보상 */
+    if (NH.P913 && NH.P913.onAct && NH.P913.onAct(act, b, e)) return;
     /* 9-11차: 마을 거리 건물 해금·교환 */
     if (NH.Nyang911 && NH.Nyang911.onAct && NH.Nyang911.onAct(act, b, e)) return;
     /* 9-10차: 제재소·간식 상점·특별 교환·순차 해금 액션 */
@@ -2015,6 +2040,8 @@ NH.UI = {
       return;
     }
     const act = b.dataset.act;
+    /* 9-13차: 가방·창고·도우미·분해·오프라인 보상 */
+    if (NH.P913 && NH.P913.onAct && NH.P913.onAct(act, b, e)) return;
     /* 9-11차: 마을 거리 건물 액션 */
     if (NH.Nyang911 && NH.Nyang911.onAct && NH.Nyang911.onAct(act, b, e)) return;
     /* 9-10차: 제재소·간식 상점·특별 교환 액션 */

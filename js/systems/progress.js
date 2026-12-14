@@ -40,7 +40,9 @@ NH.Progress = {
       /* 9-4차: 땅 확장 4곳 · 고급 재료 소비처 */
       land: { unlocked: {}, spent: {}, alchemy: 0, armor: 0, rune: 0, bread: 0 },
       /* 9-10차: 순차 해금·미니게임 재화·간식 버프 */
-      n10: { steps: {}, sparkle: 0, stamp: 0, buffs: { candy: 0, churu: 0, bait: 0 }, mg: { bellCd: 0, pawCd: 0, bellBest: 0, pawBest: 0, plays: 0 } }
+      n10: { steps: {}, sparkle: 0, stamp: 0, buffs: { candy: 0, churu: 0, bait: 0 }, mg: { bellCd: 0, pawCd: 0, bellBest: 0, pawBest: 0, plays: 0 } },
+      /* 9-13차: 가방/도우미/퀵슬롯/보물상자/임시 적재 */
+      n13: { bagLv: 1, helper: 0, quick: {}, qcd: {}, temp: [], chest: {} }
     };
   },
 
@@ -193,6 +195,8 @@ NH.Progress = {
   },
 
   offlineReward(s){
+    /* 9-13차: 오프라인/방치 보상 정산 규칙 (3분 미만 생략 · 12h/18h · 원목 60/h · 재화 120/h) */
+    if (NH.P913 && NH.P913.computeOffline) return NH.P913.computeOffline(s);
     const now = Date.now();
     const elapsed = Math.max(0, (now - (s.lastSave || now)) / 1000);
     s.lastSave = now;
@@ -316,9 +320,13 @@ NH.Progress = {
     const candy = (NH.Nyang910 && NH.Nyang910.buffActive && NH.Nyang910.buffActive('candy')) ? 1.18 : 1;
     /* 9-11차: 베이커리 발판 리듬 버프 이동 +10% */
     const rhythm = (NH.Nyang911 && NH.Nyang911.buffActive && NH.Nyang911.buffActive()) ? 1.10 : 1;
-    return Math.min(2.6, v) * this.dungeonBuff('move') * pet * synMove * (1 + this.shrine('move')) * candy * rhythm;
+    /* 9-13차: 설탕 별사탕(퀵슬롯) 이동 +12% */
+    const star = (NH.P913 && NH.P913.starMul) ? NH.P913.starMul() : 1;
+    return Math.min(2.6, v) * this.dungeonBuff('move') * pet * synMove * (1 + this.shrine('move')) * candy * rhythm * star;
   },
   bagCap(){
+    /* 9-13차: 기본 100칸 · 업그레이드당 +50 (100 → 150 → 200 → 250) */
+    if (NH.P913 && NH.P913.bagCap) return NH.P913.bagCap();
     return Math.round(20 + 2 * (this.state.stats.bag - 1) + 4 * this.state.buildings.warehouse + this.traitSum('bag') + this.relicEffect('bag') + this.petSum('bag'));
   },
   magnetRange(){

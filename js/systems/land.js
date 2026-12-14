@@ -290,7 +290,8 @@ NH.Land = {
         site.bump = 1;
       }
     });
-    NH.Audio.wood();
+    /* 9-13차: 연속 납품 피드백은 0.6초 간격으로 (단일 알림) */
+    if (!NH.P913 || NH.P913.fxGate()) NH.Audio.wood();
   },
 
   /* 100% → 새 땅 + 시설이 EaseOutBack 으로 솟아오른다 */

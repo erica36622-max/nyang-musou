@@ -45,6 +45,8 @@ NH.Game = {
       if (NH.Nyang911){ try { NH.Nyang911.init(); } catch (e){ console.warn('n11 init', e); } }
       /* 9-12차: 튜토리얼 · 시선 따라가기 */
       if (NH.P912){ try { NH.P912.init(); } catch (e){ console.warn('p912 init', e); } }
+      /* 9-13차: 가방/창고·도우미·분해·보물상자·퀵슬롯 */
+      if (NH.P913){ try { NH.P913.init(); } catch (e){ console.warn('p913 init', e); } }
       /* 8차: 고양이 기사 하이브리드 모델(비동기) + 장비 외형 */
       if (NH.Knight) NH.Knight.attach(NH.Hero);
       /* 8차: 펫 부화기 + 동행 펫 */
@@ -96,10 +98,10 @@ NH.Game = {
     NH.Audio.levelUp();
     NH.Game.lastTs = performance.now();
     const o = this.offline;
-    if (o && o.gold > 0){
-      NH.Progress.addGold(o.gold);
-      NH.Progress.addXp(o.xp);
-      setTimeout(() => NH.UI.toast('오프라인 보상: ' + NH.Util.fmt(o.gold) + ' 골드 · EXP +' + NH.Util.fmt(o.xp) + ' (' + o.mins + '분)', 'gold'), 700);
+    if (o && (o.gold > 0 || o.wood > 0 || o.plank > 0)){
+      /* 9-13차: 오프라인 보상 카드 — 튜토리얼·시선 따라가기 중에는 순서를 비켜 준다 */
+      if (NH.P913) NH.P913.queueOffline(o);
+      else setTimeout(() => NH.UI.toast('오프라인 보상: ' + NH.Util.fmt(o.gold) + ' 골드 · EXP +' + NH.Util.fmt(o.xp || 0) + ' (' + o.mins + '분)', 'gold'), 700);
     }
     if (!NH.Progress.state.seenIntro){
       NH.Progress.state.seenIntro = true;
@@ -195,6 +197,9 @@ NH.Game = {
     const uiPause = !!(NH.UI && (NH.UI.modalOpen || NH.UI.sheetOpen || NH.UI.worldMapOpen || (NH.InvUI && NH.InvUI.open)));
     if (this.started && uiPause){
       NH.UI.tick(dt);
+      /* 9-13차: 모달/시트 중에도 튜토리얼 단계·퀵슬롯·오프라인 카드가 진행되게 */
+      if (NH.P912) NH.P912.update(dt);
+      if (NH.P913) NH.P913.update(dt);
       this.saveTimer += dt;
       if (this.saveTimer > 6){ this.saveTimer = 0; NH.Progress.save(); }
     } else if (this.started){
@@ -209,6 +214,7 @@ NH.Game = {
       if (NH.Nyang910) NH.Nyang910.update(dt, this.elapsed);
       if (NH.Nyang911) NH.Nyang911.update(dt, this.elapsed);
       if (NH.P912) NH.P912.update(dt);
+      if (NH.P913) NH.P913.update(dt);
       this.bossLogic(dt);
       if (NH.Dungeon) NH.Dungeon.update(dt, this.elapsed);
       NH.UI.tick(dt);
@@ -330,6 +336,8 @@ NH.Game = {
           NH.Loot.update(d, el);
           if (NH.Land) NH.Land.update(d, el);
           if (NH.Destruct) NH.Destruct.update(d, el);
+          if (NH.P912) NH.P912.update(d);
+          if (NH.P913) NH.P913.update(d);
           NH.FX.update(d);
           NH.World.update(d, el);
           NH.UI.tick(d);
@@ -337,7 +345,23 @@ NH.Game = {
       }
       this.lastTs = performance.now();
       return this.elapsed;
-    }
+    },
+    /* 9-13차 검증 훅 */
+    n13(){
+      const P = NH.P913;
+      return {
+        bagCap: P.bagCap(), bagPct: +P.bagPct().toFixed(3), bagLv: P.st().bagLv,
+        storeCap: P.storeCap(), storeTotal: P.storeTotal(),
+        helperCats: P.helperCats(), helperCarry: P.helperCarry(), cats: P.cats.length,
+        carrying: P.cats.reduce((a, c) => a + (c.active ? c.carry.length : 0), 0),
+        temp: P.temp.length, chests: P.chests.length,
+        opened: P.chests.filter(c => c.opened).length,
+        quick: JSON.parse(JSON.stringify(P.st().quick)), qcd: JSON.parse(JSON.stringify(P.st().qcd))
+      };
+    },
+    giveQuick(id, n){ NH.P913.addQuick(id, n == null ? 3 : n); return NH.P913.st().quick; },
+    openChestNear(){ const h = NH.Hero; const c = NH.P913.chests.filter(x => !x.opened).sort((a, b) => Math.hypot(a.x - h.pos.x, a.z - h.pos.z) - Math.hypot(b.x - h.pos.x, b.z - h.pos.z))[0]; if (!c) return null; this.teleport(c.x, c.z + 1.6); return { x: c.x, z: c.z }; },
+    offlineNow(sec){ const s = NH.Progress.state; s.lastSave = Date.now() - (sec || 7200) * 1000; const o = NH.P913.computeOffline(s); NH.P913.queueOffline(o); return o; }
   }
 };
 

@@ -1292,7 +1292,10 @@ NH.Loot = {
   isFull(){ return this.bag.length >= this.bagCap(); },
 
   canPick(it){
-    return it.free || !this.isFull();
+    if (it.free) return true;
+    if (!this.isFull()) return true;
+    /* 9-13차: 가방 100%여도 임시 적재 공간이 있으면 드롭이 사라지지 않는다 */
+    return !!(NH.P913 && NH.P913.canStash && NH.P913.canStash());
   },
 
   /* ---------- 매 프레임 ---------- */
@@ -1420,7 +1423,18 @@ NH.Loot = {
     } else if (it.extra && it.extra.heal){
       NH.Hero.heal(NH.Hero.maxHp * 0.15); label = '+HP';
     } else {
-      if (this.isFull()){ this._fullWarn(); return; }
+      if (this.isFull()){
+        /* 9-13차: 100% → 소실 없이 임시 적재(15초 뒤 거점 창고/자원) */
+        if (NH.P913 && NH.P913.stash && NH.P913.stash(it)){
+          label = '+' + it.value + ' ' + (icon || '') + ' (임시 적재)';
+          NH.FX.floatText(it.pos.clone().add(new THREE.Vector3(0, 0.25, 0)), label, 'ore', { life: 0.7 });
+          NH.FX.spawnSparks(it.pos.clone(), '#FFD166', 3, { speed: 1.2, up: 1.6, life: 0.3 });
+          NH.UI.updateBag();
+          this.remove(idx);
+          return;
+        }
+        this._fullWarn(); return;
+      }
       this.bag.push({ type: it.type, value: it.value, bag: def.bag || 'stone' });
       label = '+' + it.value + ' ' + (icon || '');
     }

@@ -1,0 +1,456 @@
+/* ============================================================
+ * 냥이 무쌍 · 9-13차 (?v=29)
+ *  1. 튜토리얼 바 톤(크림 + 코코아 테두리 + 파스텔)을 모든 HUD 칩·창에 통일
+ *  2. 작은 창 과밀 정리 — 튜토리얼 중 힌트 숨김 / 모달 중 튜토리얼 숨김 / 모바일 키캡 숨김
+ *  3. 좌측 HUD 세로 스택(구역 배지 · 퀘스트 · AUTO) 절대 겹침 없음
+ *  4. 시트 헤더 X 버튼 ↔ 재화 알약 겹침 제거
+ *  5. 9-13차 신규: 소모품 퀵슬롯 · 도우미 칩 · 오프라인 카드 · 분해·환원 모달 · 상황(확인) 버튼
+ * ============================================================ */
+
+:root{
+  --n13-ink:#3D2E24;
+  --n13-cream:#FFFBEB;
+  --n13-cream2:#FFF3E0;
+  --n13-cream3:#FBEBB5;
+  --n13-brown:#4A3324;
+  --n13-sub:#8A6A4F;
+  --n13-shadow:0 3px 0 rgba(61,46,36,.45);
+  --n13-shadow-sm:0 2px 0 rgba(61,46,36,.35);
+}
+
+/* ============================================================
+ * 1. 작은 창/칩 — 튜토리얼 바와 같은 크림 카드 톤으로 통일
+ * ============================================================ */
+.coin,
+.wallet .icon-btn,
+.icon-btn,
+.chip,
+.quest-pill,
+#autoBtn.auto-btn,
+#arrows .oarrow,
+.oarrow,
+.zone-banner,
+.tut-key,
+#gazeChip,
+.bag-full-banner,
+.buff-bar .buff,
+.helper-chip,
+#ctxBtn{
+  background:linear-gradient(180deg,var(--n13-cream),var(--n13-cream2)) !important;
+  border:2px solid var(--n13-ink) !important;
+  box-shadow:var(--n13-shadow) !important;
+  color:var(--n13-brown) !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+/* 알약 radius 통일 */
+.coin{ border-radius:12px !important; }
+.icon-btn{ border-radius:14px !important; }
+.chip, .quest-pill, #autoBtn.auto-btn, .oarrow, .helper-chip, #ctxBtn{ border-radius:999px !important; }
+.zone-banner, .bag-full-banner{ border-radius:16px !important; }
+
+/* 아이콘·텍스트 색: 파스텔 + 코코아 글씨 */
+.coin b{ width:16px; height:16px; }
+.coin span{ color:#6B4326 !important; font-weight:900; }
+.coin.gold span{ color:#8A530F !important; }
+.coin.gem span{ color:#0E7490 !important; }
+.chip, .quest-pill{ color:var(--n13-brown) !important; }
+.chip.bag b{ color:#8A530F !important; }
+.chip.bag .bag-ring .bg{ stroke:#EBDCC6 !important; }
+.chip.bag .bag-ring .fg{ stroke:#3F8F7A !important; }
+.quest-pill .q-num{ color:#B45309 !important; font-weight:900; }
+#autoBtn.auto-btn .auto-label{ color:var(--n13-brown) !important; letter-spacing:1px; }
+#autoBtn.auto-btn .led{ background:#7FCB8E !important; box-shadow:0 0 0 1.5px var(--n13-ink) inset !important; }
+#autoBtn.auto-btn.off .led{ background:#C9BBA6 !important; }
+
+/* 거리 칩(.oarrow): 어두운 반투명 제거 */
+#arrows .oarrow{
+  color:var(--n13-brown) !important;
+  font-weight:900;
+}
+#arrows .oarrow span{ color:var(--n13-brown) !important; }
+#arrows .oarrow .oa-dir{ color:#8A530F !important; }
+
+/* 구역 배너도 크림 카드 (오른쪽 정렬 유지) */
+.zone-banner{
+  color:var(--n13-brown) !important;
+}
+.zone-banner .zb-top b{ color:#3F5F3F !important; }
+.zone-banner .zb-tag, .zone-banner .zb-band{ color:var(--n13-sub) !important; }
+
+/* 힌트 말풍선(이미 크림) — 테두리만 한 단계 부드럽게 */
+#hint{ border-width:2px !important; }
+
+/* ============================================================
+ * 2. 과밀 방지 — 튜토리얼/모달/모바일
+ * ============================================================ */
+/* 튜토리얼이 진행 중이면 별도 말풍선(#hint)은 띄우지 않는다 → 안내 창 1개만 */
+body.nh-tut-on #hint{ display:none !important; }
+/* 모달·시트가 열려 있는 동안 튜토리얼 바/키캡은 모달 아래로 숨김 */
+body.nh-modal-on #tutBar,
+body.nh-modal-on #tutKeys{ display:none !important; }
+#tutBar{ z-index:55 !important; }
+#tutKeys{ z-index:54 !important; }
+/* 잠금 딤: 회색·반투명 대신 살짝만 죽인다 (크림 톤 유지) */
+.tut-dim{
+  opacity:.55 !important;
+  filter:grayscale(.12) saturate(.9) !important;
+}
+/* 터치 기기: 키보드 키캡 힌트 숨김 */
+@media (hover:none), (pointer:coarse){
+  #tutKeys{ display:none !important; }
+}
+/* 시트 헤더: 빨간 X가 재화 알약을 덮지 않게 오른쪽 여백 확보 */
+.sheet-head{ padding-right:56px !important; }
+.sheet-head .sheet-wallet{
+  flex-wrap:wrap !important;
+  padding-right:52px !important;
+  gap:4px !important;
+  max-width:100%;
+}
+.sheet-head .sheet-wallet .sw-pill{ flex:0 0 auto; }
+#sheetClose{ right:12px !important; }
+
+/* ============================================================
+ * 3. 좌측 HUD 세로 스택 — 구역 배지 · 퀘스트 · AUTO 절대 겹침 없음
+ * ============================================================ */
+#hudLeft{
+  position:absolute;
+  left:10px;
+  top:calc(var(--safe-t) + 96px);
+  z-index:4;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:6px;
+  max-width:calc(100% - 116px);
+  pointer-events:none;
+}
+#hudLeft > .chip,
+#hudLeft > .quest-pill,
+#hudLeft > #autoBtn{
+  position:static !important;
+  left:auto !important; right:auto !important;
+  top:auto !important; bottom:auto !important;
+  transform:none !important;
+  margin:0 !important;
+  max-width:100% !important;
+  flex:0 0 auto;
+}
+#hudLeft > .chip.hud-zone{
+  height:30px;
+  font-size:11px !important;
+  padding:0 12px !important;
+  display:flex; align-items:center; gap:6px;
+}
+#hudLeft > .quest-pill{ height:34px; }
+#hudLeft > #autoBtn{ pointer-events:auto; }
+/* 상단 2줄(HUD)이 끝나는 지점보다 아래에서 시작 */
+.hud-sub{ top:calc(var(--safe-t) + 62px) !important; }
+@media (max-height:720px){
+  #hudLeft{ top:calc(var(--safe-t) + 88px); }
+  #hudLeft > .chip.hud-zone{ height:27px; }
+  #hudLeft > .quest-pill{ height:31px; }
+}
+/* 가방 가득 배너는 스택 아래로 */
+.bag-full-banner{ top:calc(var(--safe-t) + 214px) !important; left:10px !important; }
+@media (max-height:720px){
+  .bag-full-banner{ top:calc(var(--safe-t) + 196px) !important; }
+}
+/* 가방 85% 경고 톤 (골드/코랄) — 중앙 팝업 없이 배지 색만 */
+.chip.bag.warn85{
+  border-color:#B45309 !important;
+  background:linear-gradient(180deg,#FFF6DC,#FDE9B8) !important;
+  box-shadow:0 3px 0 rgba(180,83,9,.5) !important;
+}
+.chip.bag.warn85 b, .chip.bag.warn85 span{ color:#92400E !important; }
+.chip.bag.warn85 .bag-ring .fg{ stroke:#D97706 !important; }
+.chip.bag.full100{
+  border-color:#B91C1C !important;
+  background:linear-gradient(180deg,#FFEAEA,#FBD5D5) !important;
+  box-shadow:0 3px 0 rgba(185,28,28,.45) !important;
+}
+.chip.bag.full100 b, .chip.bag.full100 span{ color:#9F1239 !important; }
+.chip.bag.full100 .bag-ring .fg{ stroke:#DC2626 !important; }
+
+/* ============================================================
+ * 4. 소모품 퀵슬롯 (최대 3칸 · 슬림)
+ * ============================================================ */
+.quick-bar{
+  position:absolute;
+  right:10px;
+  bottom:calc(var(--nav-h) + var(--safe-b) + 10px);
+  display:flex;
+  gap:6px;
+  z-index:24;
+  pointer-events:auto;
+}
+.quick-bar .qslot{
+  position:relative;
+  width:52px; height:52px;
+  border-radius:15px;
+  background:linear-gradient(180deg,var(--n13-cream),var(--n13-cream2));
+  border:2px solid var(--n13-ink);
+  box-shadow:var(--n13-shadow-sm);
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+  padding:0;
+}
+.quick-bar .qslot .q-ico{ width:30px; height:30px; display:grid; place-items:center; }
+.quick-bar .qslot .q-ico svg{ width:26px; height:26px; display:block; }
+.quick-bar .qslot .q-name{
+  position:absolute; bottom:1px; left:0; right:0;
+  font-size:8px; font-weight:900; color:var(--n13-sub); letter-spacing:-.2px;
+}
+.quick-bar .qslot .q-n{
+  position:absolute; right:3px; top:2px;
+  min-width:15px; height:15px; padding:0 3px;
+  display:grid; place-items:center;
+  border-radius:8px;
+  background:#FFFBEB;
+  border:1.5px solid var(--n13-ink);
+  color:#6B4326; font-size:9.5px; font-weight:900;
+}
+.quick-bar .qslot .q-cd{
+  position:absolute; left:0; right:0; bottom:0;
+  height:0%;
+  background:rgba(61,46,36,.28);
+  transition:height .12s linear;
+  pointer-events:none;
+}
+.quick-bar .qslot.cool{ filter:saturate(.7); }
+.quick-bar .qslot.empty{ opacity:.62; }
+.quick-bar .qslot:active{ transform:translateY(1px); }
+@media (max-height:720px){
+  .quick-bar .qslot{ width:46px; height:46px; border-radius:13px; }
+  .quick-bar .qslot .q-ico svg{ width:23px; height:23px; }
+}
+
+/* 도우미 상태 칩 (실은 게 있을 때만) */
+.helper-chip{
+  position:absolute;
+  right:10px;
+  bottom:calc(var(--nav-h) + var(--safe-b) + 68px);
+  height:30px;
+  padding:0 10px 0 8px;
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:10.5px; font-weight:900;
+  z-index:23;
+  pointer-events:none;
+}
+.helper-chip.hidden{ display:none; }
+.helper-chip .hc-ico{ width:18px; height:18px; display:grid; place-items:center; }
+.helper-chip .hc-ico svg{ width:18px; height:18px; }
+.helper-chip b{ color:#B45309; }
+
+/* ============================================================
+ * 5. 상황(확인) 버튼 — 공격 버튼은 그대로, 오른쪽 위에 작게
+ * ============================================================ */
+#ctxBtn.ctx-btn{
+  position:absolute;
+  right:88px;
+  bottom:calc(var(--nav-h) + var(--safe-b) + 148px);
+  z-index:31;
+  height:46px;
+  min-width:70px;
+  padding:0 12px;
+  display:inline-flex; align-items:center; gap:6px;
+  border-radius:15px;
+  background:linear-gradient(180deg,#FFFBEB,#FFF3E0);
+  border:2px solid #3D2E24;
+  box-shadow:0 3px 0 rgba(61,46,36,.5);
+  animation:ctxPop .22s cubic-bezier(.34,1.56,.64,1) both;
+}
+#ctxBtn.ctx-btn.hidden{ display:none !important; }
+#ctxBtn .ctx-ico{ width:24px; height:24px; display:grid; place-items:center; }
+#ctxBtn .ctx-ico svg{ width:22px; height:22px; display:block; }
+#ctxBtn .ctx-label{ font-size:12px; font-weight:900; color:#4A3324; letter-spacing:-.2px; }
+#ctxBtn.ctx-talk{ border-color:#3F8F7A; box-shadow:0 3px 0 rgba(63,143,122,.55); }
+#ctxBtn.ctx-open{ border-color:#B4711A; box-shadow:0 3px 0 rgba(180,113,26,.55); }
+#ctxBtn.ctx-use{ border-color:#7C6BD6; box-shadow:0 3px 0 rgba(124,107,214,.5); }
+#ctxBtn.ctx-enter{ border-color:#7C6BD6; box-shadow:0 3px 0 rgba(124,107,214,.5); }
+@keyframes ctxPop{ from{ scale:.86; opacity:0; } to{ scale:1; opacity:1; } }
+@media (max-height:720px){
+  #ctxBtn.ctx-btn{ height:42px; bottom:calc(var(--nav-h) + var(--safe-b) + 132px); }
+}
+
+/* ============================================================
+ * 6. 오프라인 보상 카드 (360~400px · 크림/목재 · radius 20~24)
+ * ============================================================ */
+.modal-card .n13-off,
+.n13-off{
+  width:100%;
+  max-width:370px;
+  margin:0 auto;
+  padding:14px 14px 12px;
+  border-radius:22px;
+  background:linear-gradient(180deg,#FFFBEB,#FFF3E0 60%,#FBEBD0);
+  border:2.5px solid #111827;
+  box-shadow:0 4px 0 #111827;
+  color:#2B1E16;
+}
+.n13-off .n13-off-head{ display:flex; align-items:center; gap:10px; }
+.n13-off .n13-off-ico{
+  width:40px; height:40px; flex:none;
+  display:grid; place-items:center;
+  border-radius:13px;
+  background:#FFF7E4;
+  border:2px solid #2B1E16;
+}
+.n13-off .n13-off-ico svg{ width:24px; height:24px; }
+.n13-off .n13-off-head b{ display:block; font-size:14px; font-weight:900; color:#2B1E16; }
+.n13-off .n13-off-head small{ display:block; font-size:11px; font-weight:800; color:#8A6A4F; }
+.n13-off .n13-off-cap{
+  margin-top:8px; padding:5px 9px;
+  border-radius:10px;
+  background:#FDE9B8; border:1.5px solid #B4711A;
+  color:#92400E; font-size:10.5px; font-weight:900;
+}
+.n13-off .n13-off-rows{ margin-top:9px; display:flex; flex-direction:column; gap:5px; }
+.n13-off .n13-off-row{
+  display:flex; align-items:center; gap:8px;
+  padding:7px 9px;
+  border-radius:12px;
+  background:#FFFDF7;
+  border:1.6px solid #E6D5BC;
+}
+.n13-off .n13-off-row span{ width:20px; height:20px; display:grid; place-items:center; }
+.n13-off .n13-off-row span svg{ width:19px; height:19px; }
+.n13-off .n13-off-row em{ font-style:normal; font-size:11.5px; font-weight:800; color:#6B5546; }
+.n13-off .n13-off-row b{ margin-left:auto; font-size:13px; font-weight:900; color:#B45309; }
+.n13-off .n13-off-mul{
+  margin-top:8px; font-size:10.5px; font-weight:800; color:#8A6A4F; text-align:center;
+}
+.n13-off .big-btn{ margin-top:10px; }
+
+/* ============================================================
+ * 7. 분해·환원 모달
+ * ============================================================ */
+.n13-salv{ display:flex; flex-direction:column; gap:8px; }
+.n13-salv .n13-note{
+  font-size:11px; font-weight:800; line-height:1.45; color:#6B5546;
+  background:#FFFDF7; border:1.6px solid #E6D5BC; border-radius:14px; padding:9px 11px;
+}
+.n13-salv .n13-empty{
+  padding:18px; text-align:center; font-size:12px; font-weight:900; color:#8A6A4F;
+}
+.n13-salv .n13-list{ display:flex; flex-direction:column; gap:6px; max-height:46vh; overflow-y:auto; }
+.n13-salv .n13-row{
+  display:flex; align-items:center; gap:9px;
+  padding:8px 10px;
+  border-radius:14px;
+  background:#FFFDF7;
+  border:1.8px solid #E6D5BC;
+}
+.n13-salv .n13-row.off{ opacity:.62; }
+.n13-salv .n13-ico{
+  width:30px; height:30px; flex:none;
+  display:grid; place-items:center;
+  border-radius:10px; background:#FFF7E4; border:1.6px solid #E0C9A6;
+}
+.n13-salv .n13-ico svg{ width:20px; height:20px; }
+.n13-salv .n13-mid{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.n13-salv .n13-mid b{ font-size:12px; font-weight:900; color:#2B1E16; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.n13-salv .n13-mid small{ font-size:10.5px; font-weight:800; color:#8A6A4F; }
+.n13-salv .n13-tag{
+  flex:none; font-size:9.5px; font-weight:900;
+  padding:2px 7px; border-radius:8px;
+  background:#EFE6D8; border:1.4px solid #C9B79E; color:#6B5546;
+}
+.n13-salv .n13-tag.on{ background:#E7F8EE; border-color:#3F8F7A; color:#166534; }
+.n13-salv .n13-sum{
+  font-size:11.5px; font-weight:900; color:#166534;
+  background:#F1FAF3; border:1.6px solid #A7D7BD; border-radius:12px; padding:8px 10px;
+}
+.n13-salv .n13-btns{ display:flex; gap:8px; }
+.n13-salv .n13-btns .big-btn{ flex:1; margin:0; }
+.n13-salv .n13-done{
+  text-align:center; font-size:14px; font-weight:900; color:#B45309; padding:4px 0 2px;
+}
+
+/* 가방 모달: 별도 슬롯 · 임시 적재 · 바로가기 */
+.n13-slots{
+  display:flex; flex-direction:column; gap:4px;
+  margin-top:8px;
+  padding:8px 10px;
+  border-radius:13px;
+  background:#FFFDF7; border:1.6px solid #E6D5BC;
+}
+.n13-slots .n13-slot-row{
+  display:flex; align-items:center; gap:7px; font-size:11px; font-weight:900; color:#6B5546;
+}
+.n13-slots .n13-slot-row b{ color:#2B1E16; }
+.n13-slots .n13-slot-row small{
+  margin-left:auto; font-size:9.5px; font-weight:800; color:#3F8F7A;
+  background:#E7F8EE; border:1.2px solid #A7D7BD; border-radius:7px; padding:1px 6px;
+}
+.n13-temp{
+  margin-top:6px; padding:6px 10px;
+  border-radius:11px; background:#FFF6DC; border:1.6px solid #D9A05B;
+  font-size:11px; font-weight:900; color:#92400E;
+}
+.n13-bagbar{ display:flex; gap:8px; margin-top:8px; }
+.n13-bagbar .mini-btn{ flex:1; }
+
+/* 간식 탭: 퀵슬롯 현황 카드 */
+.n13-qrow{
+  display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:8px 0;
+}
+.n13-qcard{
+  display:flex; flex-direction:column; align-items:center; gap:2px;
+  padding:8px 4px 7px;
+  border-radius:13px;
+  background:#FFFDF7; border:1.6px solid #E6D5BC;
+}
+.n13-qcard span{ width:26px; height:26px; display:grid; place-items:center; }
+.n13-qcard span svg{ width:24px; height:24px; }
+.n13-qcard b{ font-size:10.5px; font-weight:900; color:#2B1E16; text-align:center; }
+.n13-qcard small{ font-size:9.5px; font-weight:800; color:#8A6A4F; }
+
+/* 튜토리얼 중에는 퀵슬롯/도우미 칩을 잠시 숨겨 화면을 비운다 */
+body.nh-tut-on .quick-bar,
+body.nh-tut-on .helper-chip{ display:none !important; }
+
+/* ============================================================
+ * 8. 튜토리얼 바 위치 — 좌측 HUD 스택(구역·퀘스트·AUTO) 아래로 내려 겹침 제거
+ * ============================================================ */
+#tutBar{
+  top:calc(env(safe-area-inset-top, 0px) + 224px) !important;
+}
+@media (max-height:720px){
+  #tutBar{ top:calc(env(safe-area-inset-top, 0px) + 208px) !important; }
+}
+
+/* 오프라인 카드 폭 360~400px 확보 (:has 지원 브라우저) */
+.modal-card:has(.n13-off){ padding-left:10px !important; padding-right:10px !important; }
+.n13-off{ width:min(376px, calc(100vw - 44px)); }
+
+/* 토스트: 좌측 HUD 스택·가방 배너와 겹치지 않게 조금 아래로 */
+#toastWrap{ top:calc(var(--safe-t) + 214px) !important; }
+@media (max-height:720px){ #toastWrap{ top:calc(var(--safe-t) + 196px) !important; } }
+
+/* 상단 오른쪽 가방·지도 줄: 화면 밖으로 밀리지 않게 */
+.hud-sub{
+  left:10px !important; right:10px !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-end !important;
+  gap:6px !important;
+}
+.hud-sub .chip.bag{ margin-left:auto !important; }
+.hud-sub .map-btn{ flex:0 0 auto !important; }
+
+/* 구역 배너는 오른쪽 가방·지도 줄 아래로 내려 겹치지 않게 */
+.zone-banner{
+  top:calc(var(--safe-t) + 156px) !important;
+  right:10px !important;
+  left:auto !important;
+  max-width:min(46%,190px) !important;
+}
+@media (max-height:720px){ .zone-banner{ top:calc(var(--safe-t) + 146px) !important; } }
+/* 퀵슬롯은 공격 버튼과 살짝 띄우기 */
+.quick-bar{ bottom:calc(var(--nav-h) + var(--safe-b) + 18px); }
+/* .hud-sub 폭이 100%로 잡혀 오른쪽으로 20px 밀리던 문제 — 컨테이너 폭 보정 */
+.hud-sub{ width:calc(100% - 20px) !important; }
+.hud-top{ width:calc(100% - 20px) !important; }

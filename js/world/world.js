@@ -40,12 +40,12 @@ NH.World = {
   ],
   /* 9-2차: 6구역+무인도 월드 경계 */
   bounds: { minX: -62, maxX: 136, minZ: -108, maxZ: 126 },
-  /* 마을(들판) 반경 — HUD '마을' 표기 기준 */
-  villageR: 20,
+  /* 마을(들판) 반경 — HUD '마을' 표기 기준. 9-13차: 광장 확장에 맞춰 넓힘 */
+  villageR: 23,
   /* 9-1차: 마을 세이프 존 = 광장 + 5대 거점 전체를 감싼다 */
-  camp: { x: 0, z: 0, radius: 15.2 },
-  /* 광장(돌바닥·경계석) 반경 — 세이프 존과 분리 */
-  plazaR: 6.9,
+  camp: { x: 0, z: 0, radius: 18.4 },
+  /* 광장(돌바닥·경계석) 반경 — 9-13차: 상점·대장간·포탈 아래까지 닿게 확장 */
+  plazaR: 15.2,
   /* 5차: 마을 절대 안전구역 (마을 반경 + 1.5m) */
   SAFE_R: 16.7,
   /* 9-4차: 커진 체급(주인공 2.5 · 몬스터 1.62)에 맞춘 관문 폭 */
@@ -666,17 +666,18 @@ NH.World = {
       this.scene.add(this.pathStones);
     }
 
-    /* 잔디 */
-    const grass = NH.Props.grass(16000, 170, (z) => (z > 24 ? 0 : z < -24 ? 1 : 0), {
+    /* 잔디 — 9-13차(사용자 피드백): 낮고 둥근 풀포기 4,500개만, 흙길·마을 바닥 위에는 나지 않게 */
+    const grass = NH.Props.grass(4500, 170, (z) => (z > 24 ? 0 : z < -24 ? 1 : 0), {
       center: { x: 0, z: 0 },
+      h: 0.46,
       yFn: (x, z) => this.getGroundHeight(x, z) + 0.005,
-      skip: (x, z) => x < this.getCoastlineX(z) + 1.2 || this.spawnBlocked(x, z) || this.propClear(x, z)
+      skip: (x, z) => x < this.getCoastlineX(z) + 1.2 || this.spawnBlocked(x, z) || this.propClear(x, z) || this.nearRoad(x, z, 1.4)
     });
     this.scene.add(grass);
     this.grass = grass;
 
-    /* 풀숲 뭉치 · 야생화 (마을 주변) */
-    const clumps = NH.Props.grassClumps(150, 8, 46, { x: 0, z: 0 });
+    /* 풀숲 뭉치 · 야생화 (마을 주변) — 9-13차: 수를 줄이고 길 위는 제외 */
+    const clumps = NH.Props.grassClumps(64, 4, 46, { x: 0, z: 0 });
     this.scene.add(clumps);
     const flowersA = NH.Props.flowers(240, 52);
     flowersA.position.set(4, 0, 2);
@@ -1566,11 +1567,12 @@ NH.World = {
       fx.beginPath(); fx.arc(256 + Math.cos(a) * rr, 256 + Math.sin(a) * rr, 1 + Math.random() * 4, 0, Math.PI * 2); fx.fill();
     }
 
-    /* 패치 텍스처: 중심 돌바닥 → 불규칙 흙 번짐 → 알파 0 (초원과 연결) */
+    /* 패치 텍스처: 중심 돌바닥 → 불규칙 흙 번짐 → 알파 0 (초원과 연결)
+       9-13차: 광장을 상점·대장간·포탈 아래까지 넓히고, 톤은 어스 토프/웜 스톤 그레이로 차분하게 */
     const pc = document.createElement('canvas'); pc.width = pc.height = 512;
     const px = pc.getContext('2d');
     const rnd = this._rng(9128);
-    const blobR = (a) => 150 + Math.sin(a * 3.1) * 11 + Math.sin(a * 7.7 + 1.4) * 7 + (rnd() - 0.5) * 16;
+    const blobR = (a) => 196 + Math.sin(a * 3.1) * 13 + Math.sin(a * 7.7 + 1.4) * 9 + (rnd() - 0.5) * 18;
     /* 1) 돌바닥 덩이 — 9-12차: 동심원 무늬 대신 불규칙 한 돌(플래그스톤) */
     px.save();
     px.beginPath();
@@ -1582,15 +1584,15 @@ NH.World = {
     }
     px.closePath();
     px.clip();
-    px.fillStyle = '#F0E6D2';
+    px.fillStyle = '#968B7E';
     px.fillRect(0, 0, 512, 512);
-    /* 가로질러 울퉁불퉁한 판석 조각 */
-    for (let i = 0; i < 260; i++){
-      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 165;
+    /* 가로질러 울퉁불퉁한 판석 조각 — 9-13차: 어스 토프/웜 스톤 그레이 + 줄눈 #6E655B */
+    for (let i = 0; i < 460; i++){
+      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 210;
       const x = 256 + Math.cos(a) * r, y = 256 + Math.sin(a) * r;
-      const w = 14 + rnd() * 26, h = 10 + rnd() * 20;
+      const w = 15 + rnd() * 28, h = 11 + rnd() * 21;
       const rot = rnd() * Math.PI;
-      const tone = ['#EADFC7', '#F7EFDE', '#E2D5B8', '#FFF8EA', '#DCCEB0'][Math.floor(rnd() * 5)];
+      const tone = ['#8E8478', '#9A8F82', '#9E9385', '#948A7C', '#A2988A', '#8A8073'][Math.floor(rnd() * 6)];
       px.save(); px.translate(x, y); px.rotate(rot);
       px.fillStyle = tone;
       px.beginPath();
@@ -1599,35 +1601,34 @@ NH.World = {
       px.quadraticCurveTo(0, h / 2 + 2, -w / 2 + 1, h / 2);
       px.quadraticCurveTo(-w / 2 - 2, 0, -w / 2, -h / 2);
       px.closePath(); px.fill();
-      px.strokeStyle = 'rgba(140,120,92,0.38)'; px.lineWidth = 1.7; px.stroke();
+      px.strokeStyle = 'rgba(110,101,91,0.55)'; px.lineWidth = 1.9; px.stroke();
       px.restore();
     }
     px.restore();
     /* 2) 돌바닥 → 흙・모래 톤 번짐 (패치 알갱이) */
-    for (let i = 0; i < 300; i++){
+    for (let i = 0; i < 320; i++){
       const a = rnd() * Math.PI * 2;
-      const r = 148 + Math.pow(rnd(), 0.7) * 92;
+      const r = 186 + Math.pow(rnd(), 0.7) * 70;
       const x = 256 + Math.cos(a) * r, y = 256 + Math.sin(a) * r;
       const rr = 6 + rnd() * 22;
-      const t = Math.min(1, (r - 118) / 118);
-      px.fillStyle = t < 0.5 ? 'rgba(196,172,138,' + (0.12 + rnd() * 0.16) + ')' : 'rgba(186,160,124,' + (0.08 + rnd() * 0.2) + ')';
+      px.fillStyle = 'rgba(176,156,128,' + (0.12 + rnd() * 0.18) + ')';
       px.beginPath(); px.arc(x, y, rr, 0, Math.PI * 2); px.fill();
     }
     /* 3) 바깥으로 튀는 흙 얼룩 — 원형 경계를 지운다 (작고 은은하게) */
-    for (let i = 0; i < 150; i++){
+    for (let i = 0; i < 170; i++){
       const a = rnd() * Math.PI * 2;
-      const r = 176 + Math.pow(rnd(), 1.3) * 80;
+      const r = 212 + Math.pow(rnd(), 1.3) * 50;
       const x = 256 + Math.cos(a) * r, y = 256 + Math.sin(a) * r;
       const rr = 4 + rnd() * 12;
-      px.fillStyle = 'rgba(184,158,124,' + (0.05 + rnd() * 0.11) + ')';
+      px.fillStyle = 'rgba(170,148,116,' + (0.05 + rnd() * 0.11) + ')';
       px.beginPath(); px.arc(x, y, rr, 0, Math.PI * 2); px.fill();
     }
     const ftex = new THREE.CanvasTexture(pc);
     if ('encoding' in ftex) ftex.encoding = THREE.sRGBEncoding;
     ftex.anisotropy = 4;
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(R * 2.62, R * 2.62),
-      new THREE.MeshStandardMaterial({ map: ftex, transparent: true, roughness: 0.93, metalness: 0.0, depthWrite: false })
+      new THREE.PlaneGeometry(R * 2.72, R * 2.72),
+      new THREE.MeshStandardMaterial({ map: ftex, transparent: true, roughness: 0.98, metalness: 0.0, depthWrite: false })
     );
     floor.rotation.x = -Math.PI / 2; floor.position.y = 0.098; floor.receiveShadow = false;
     floor.renderOrder = 4;
@@ -1670,7 +1671,8 @@ NH.World = {
     /* 마을 경계석 + 입구 횃불 — 5대 거점 길 + 북쪽 포털 출구 */
     const borderGaps = [Math.PI, -2.257, -1.344, 0, 1.344, 2.257];
     for (const zi of NH_DATA.ZONES) borderGaps.push(Math.PI / 2 - this.gateAngle(zi));
-    const border = NH.Props.campBorder(this.plazaR, borderGaps, { northWide: true });
+    /* 9-13차: 경계석은 건물 밖 마을 외곽으로 (광장 확장) */
+    const border = NH.Props.campBorder(this.plazaR + 2.4, borderGaps, { northWide: true });
     this.scene.add(border);
     this.campItems.border = border;
 
@@ -1698,7 +1700,7 @@ NH.World = {
       rk.rotation.y = Math.random() * 6;
       this.scene.add(rk);
     }
-    const clumps = NH.Props.grassClumps(26, 7, 15, { x: 0, z: 0 });
+    const clumps = NH.Props.grassClumps(18, 4, 15, { x: 0, z: 0 });
     this.scene.add(clumps);
   },
 
@@ -1941,6 +1943,8 @@ NH.World = {
       const x = zi.gate.x - b.ux * 5.6, z = zi.gate.z - b.uz * 5.6;
       const t = NH.Props.teleportCircle();
       t.position.set(x, this.getGroundHeight(x, z) + 0.02, z);
+      /* 9-13차: 바닥 원형 표식은 숨기고 이동 판정만 유지 (빠른 이동은 지도·포탈에서) */
+      t.visible = false;
       this.scene.add(t);
       this.teleports.push({ x, z, group: t, dwell: 0, cd: 0, zone: zi.id });
     }
@@ -2371,6 +2375,8 @@ NH.World = {
   /* ---------- 가속 · 회복 패드 ---------- */
   _makePad(kind, x, z, opts){
     opts = opts || {};
+    /* 9-13차(사용자 피드백): 마을·필드 바닥의 발광 원형 패드는 제거. 던전 내부만 유지 */
+    if (!opts.dungeon) return null;
     const color = opts.color || (kind === 'heal' ? '#5FF0A0' : '#67E8F9');
     const g = NH.Props.boostPad(kind, color);
     const gy = opts.y == null ? this.getGroundHeight(x, z) : opts.y;
@@ -2472,6 +2478,8 @@ NH.World = {
       const gy = G(it.x, it.z);
       g.position.set(it.x, gy, it.z);
       g.rotation.y = Math.atan2(-it.x, -it.z);
+      /* 9-13차(사용자 피드백): 바닥 발광 발판 메쉬는 숨기고 '건물 접근 상호작용'만 유지 */
+      g.visible = false;
       this.scene.add(g);
       this.hubPads.push({
         id: it.id, action: it.action, label: it.label, color: it.color,

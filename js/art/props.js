@@ -1422,30 +1422,40 @@ NH.Props = {
     return g;
   },
 
-  /* 잔디 (InstancedMesh) — 풀잎 밑동을 지형에 붙여 온전한 잎이 보이게 */
+  /* 잔디 (InstancedMesh) — 풀잎 밑동을 지형에 붙여 온전한 잎이 보이게
+     9-13차(사용자 피드백): 뾰족한 삼각 잎 → 낮고(0.35~0.48m) 동글동글한 둥근 잎 2장,
+     색은 파스텔 연두/세이지, 개수는 크게 줄여 군집 배치한다. */
   grass(count, area, zoneFn, opts){
     opts = opts || {};
-    const H = opts.h || 1.05;
-    const geo = this.bladeGeo(H, 0.15, 2, 0);
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.02, side: THREE.DoubleSide });
+    const H = opts.h || 0.42;
+    const geo = this.roundLeafGeo(H, 0.10);
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.94, metalness: 0.0, side: THREE.DoubleSide });
     const inst = new THREE.InstancedMesh(geo, mat, count);
     inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const dummy = new THREE.Object3D();
-    const colors = ['#3f8055', '#356e4a', '#2f6342', '#4c9a63', '#2f6b62', '#6b5fae', '#574b8f'];
+    /* 파스텔 연두 · 세이지 그린 (구역별 미세 차이) */
+    const palettes = [
+      ['#A6CD97', '#B5D8A6', '#97C38C', '#C0DEAF'],
+      ['#9CC7A2', '#AFD5B0', '#8AB995', '#C1E0C3'],
+      ['#A3C89D', '#B4D6A7', '#94BE88', '#C8E4B7']
+    ];
     const cx0 = (opts.center && opts.center.x) || 0, cz0 = (opts.center && opts.center.z) || 0;
     for (let i = 0; i < count; i++){
-      const x = cx0 + (Math.random() - 0.5) * area, z = cz0 + (Math.random() - 0.5) * area;
+      /* 군집: 3개 중 1개만 새 자리를 잡고 나머지는 그 주변에 옹기종기 */
+      if (i % 3 === 0){ this._gx = cx0 + (Math.random() - 0.5) * area; this._gz = cz0 + (Math.random() - 0.5) * area; }
+      const x = this._gx + (Math.random() - 0.5) * 0.7;
+      const z = this._gz + (Math.random() - 0.5) * 0.7;
       const hide = opts.skip && opts.skip(x, z);
       const baseY = hide ? -40 : (opts.yFn ? opts.yFn(x, z) : 0);
       dummy.position.set(x, baseY, z);
-      dummy.rotation.set(0, Math.random() * Math.PI, 0);
-      const s = hide ? 0 : 0.7 + Math.random() * 0.85;
-      dummy.scale.set(s, s * (0.78 + Math.random() * 0.6), s);
+      dummy.rotation.set(0, Math.random() * Math.PI * 2, 0);
+      const s = hide ? 0 : 0.78 + Math.random() * 0.44;
+      dummy.scale.set(s, s * (0.88 + Math.random() * 0.3), s);
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
       const zi = zoneFn ? zoneFn(z) : 0;
-      const col = colors[Math.min(colors.length - 1, zi * 2 + (Math.random() > 0.5 ? 0 : 1))];
-      inst.setColorAt(i, new THREE.Color(col));
+      const pal = palettes[Math.max(0, Math.min(palettes.length - 1, zi))] || palettes[0];
+      inst.setColorAt(i, new THREE.Color(pal[Math.floor(Math.random() * pal.length)]));
     }
     inst.instanceColor.needsUpdate = true;
     inst.receiveShadow = false;
@@ -1453,14 +1463,48 @@ NH.Props = {
     return inst;
   },
 
+  /* 동글동글한 둥근 잎 2장(부채꼴) — 낮고 부드러운 풀포기. 원점이 잎 밑동 */
+  roundLeafGeo(H, w){
+    H = H == null ? 0.42 : H;
+    w = w == null ? 0.1 : w;
+    const pos = [];
+    const rings = [[0, 1], [0.42, 0.9], [0.74, 0.6], [0.94, 0.24]];
+    for (let li = 0; li < 2; li++){
+      const a = li * Math.PI * 0.55 + 0.4;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const leanX = ca * 0.16 * H, leanZ = sa * 0.16 * H;
+      const pts = [];
+      for (let k = 0; k < rings.length; k++){
+        const t = rings[k][0], wf = rings[k][1];
+        const cx = leanX * t * t, cy = H * t, cz = leanZ * t * t;
+        const half = w * wf;
+        pts.push([cx - sa * half, cy, cz + ca * half], [cx + sa * half, cy, cz - ca * half]);
+      }
+      for (let k = 0; k < rings.length - 1; k++){
+        const i0 = k * 2;
+        pos.push(pts[i0][0], pts[i0][1], pts[i0][2], pts[i0 + 1][0], pts[i0 + 1][1], pts[i0 + 1][2], pts[i0 + 2][0], pts[i0 + 2][1], pts[i0 + 2][2]);
+        pos.push(pts[i0 + 1][0], pts[i0 + 1][1], pts[i0 + 1][2], pts[i0 + 3][0], pts[i0 + 3][1], pts[i0 + 3][2], pts[i0 + 2][0], pts[i0 + 2][1], pts[i0 + 2][2]);
+      }
+      /* 둥근 끝: 마지막 링 → 꼭대기 한 점 */
+      const base = (rings.length - 1) * 2;
+      const tip = [leanX, H, leanZ];
+      pos.push(pts[base][0], pts[base][1], pts[base][2], pts[base + 1][0], pts[base + 1][1], pts[base + 1][2], tip[0], tip[1], tip[2]);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    return g;
+  },
+
   /* 풍성한 풀 뭉치 (뭉치 단위로 묶어 배치) — 지형 높이에 정확히 접지 */
   grassClumps(clumps, perClump, area, center){
-    const geo = this.bladeGeo(1.05, 0.12, 5, 0.12);
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.02, side: THREE.DoubleSide });
+    const geo = this.roundLeafGeo(0.46, 0.1);
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.94, metalness: 0.0, side: THREE.DoubleSide });
     const total = clumps * perClump;
     const inst = new THREE.InstancedMesh(geo, mat, total);
     const dummy = new THREE.Object3D();
-    const colors = ['#4f9f6c', '#3d8055', '#63b47d', '#357a5c'];
+    /* 9-13차: 칙칙한 진녹색 → 파스텔 세이지 그린 */
+    const colors = ['#A9CE9C', '#B7D9AE', '#9CC492', '#C3E0B4'];
     const cx = (center && center.x) || 0, cz = (center && center.z) || 0;
     let n = 0;
     for (let c = 0; c < clumps; c++){
@@ -2924,8 +2968,8 @@ NH.Props = {
       e.userData.base = e.position.clone();
       g.add(e); embers.push(e);
     }
-    const glow = NH.Parts.glowSprite('#ff9a3c', 4.6, 0.55); glow.position.y = 1.0; g.add(glow);
-    const light = new THREE.PointLight('#ff9a3c', 3.6, 20, 2);
+    const glow = NH.Parts.glowSprite('#ff9a3c', 3.4, 0.34); glow.position.y = 1.0; g.add(glow);
+    const light = new THREE.PointLight('#ff9a3c', 1.15, 9, 2);
     light.position.set(0, 1.35, 0); g.add(light);
     NH.Parts.addOutline(g, 0.28, 1.03);
     g.userData = { fire: f1, fire2: f2, fire3: f3, light, glow, embers, mats: NH.Parts.collectMats(g) };

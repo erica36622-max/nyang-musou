@@ -277,7 +277,7 @@ NH.Nyang910 = {
   addBuff(k, sec){ this.st().buffs[k] = Math.max(this.st().buffs[k] || 0, 0) + sec; },
   shopHTML(){
     const s = this.st();
-    let h = '<div class="note">골드로 사는 냥이 간식·수집 재화 · 효과는 즉시 적용됩니다.</div>';
+    let h = '<div class="note">골드로 사는 냥이 간식·수집 재화 · 캔디·츄리는 <b>퀵슬롯</b>에 충전되어 눌러서 사용해요.</div>';
     h += '<div class="cost" style="margin-bottom:8px"><span class="ok">🪙 ' + NH.Util.fmt(NH.Progress.state.gold) + '</span>' +
       '<span>반짝이 방울 ' + NH.Util.fmt(s.sparkle) + '</span><span>냥이 우표 ' + NH.Util.fmt(s.stamp) + '</span></div>';
     for (const it of NH_DATA.SHOP910){
@@ -303,13 +303,16 @@ NH.Nyang910 = {
     }
     NH.Progress.state.gold -= it.price;
     const s = this.st();
-    if (it.id === 'catnip_candy') this.addBuff('candy', it.dur);
-    else if (it.id === 'matatabi_churu'){
-      this.addBuff('churu', it.dur);
-      const heal = Math.round(NH.Hero.maxHp * 0.3);
-      NH.Hero.hp = Math.min(NH.Hero.maxHp, NH.Hero.hp + heal);
-      NH.FX.floatText(NH.Hero.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), '+' + heal + ' HP', 'heal', { life: 0.9 });
-    } else if (it.id === 'feather_bait') this.addBuff('bait', it.dur);
+    /* 9-13차: 간식 2종은 퀵슬롯에 충전 (눌러서 즉시 사용 · 쿨 6~10초) */
+    if (it.id === 'catnip_candy' || it.id === 'matatabi_churu'){
+      if (NH.P913 && NH.P913.addQuick) NH.P913.addQuick(it.id, 1);
+      NH.Audio.buy();
+      NH.UI.toast(it.name + ' +1 → 퀵슬롯에 충전했어요', 'good');
+      NH.UI.updateAll(); NH.Progress.save();
+      this.refreshShop();
+      return true;
+    }
+    if (it.id === 'feather_bait') this.addBuff('bait', it.dur);
     else if (it.cur === 'sparkle'){ s.sparkle += (it.n || 1); }
     else if (it.cur === 'stamp'){ s.stamp += (it.n || 1); }
     NH.Audio.buy();

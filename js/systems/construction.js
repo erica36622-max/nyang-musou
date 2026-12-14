@@ -369,7 +369,8 @@ NH.Construction = {
       }
     });
     pad.sndN = (pad.sndN || 0) + 1;
-    NH.Audio.wood && NH.Audio.wood();
+    /* 9-13차: 연속 납품 피드백 0.6초 간격 */
+    if (!NH.P913 || NH.P913.fxGate()) NH.Audio.wood && NH.Audio.wood();
   },
 
   /* 부지 앞쪽(광장 쪽) 납품 존 안에 있는지 */

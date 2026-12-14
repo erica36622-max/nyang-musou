@@ -213,6 +213,14 @@ NH.Tut = {
 
   cur(){ return this.STEPS[Math.min(this.step, this.STEPS.length - 1)]; },
 
+  /* 터치 전용 기기인지 (키캡 힌트 표시 여부) */
+  touchOnly(){
+    try {
+      const fine = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+      return !fine;
+    } catch (e){ return true; }
+  },
+
   /* ---- 잠금 규칙: 이름이 허용 목록에 있어야 입력 통과 ---- */
   allows(name){
     if (!this.active) return true;
@@ -350,6 +358,8 @@ NH.Tut = {
   layout(){
     const c = this.cur();
     if (!c || !this.keyWrap) return;
+    /* 9-13차: 키보드 키캡은 데스크톱(마우스·키보드) 환경에서만 — 모바일 터치에서는 숨김 */
+    if (this.touchOnly()){ this.keyWrap.innerHTML = ''; return; }
     this.keyWrap.innerHTML = '';
     const W = window.innerWidth, H = window.innerHeight;
     for (const k of (c.keys || [])){
