@@ -594,7 +594,7 @@ NH.Knight = {
           return null;
         }
         setVis(rig.glbSword, false);
-        const w = NH.Cat.buildWeapon(famId, gradeId, level, 1.28, 1.04);
+        const w = NH.Cat.buildWeapon(famId, gradeId, level, 1.22, 0.94);
         NH.Parts.addOutline(w, 0.09, 1.05);
         w.rotation.set(0, 0, 0);
         w.position.set(0.02, 0.02, 0);
@@ -612,8 +612,8 @@ NH.Knight = {
         if (!orbit.parent){ orbit.position.set(0, 1.35, -0.42); root.add(orbit); }
         list.forEach((inst, i) => {
           if (!inst) return;
-          const mesh = NH.Cat.buildWeapon(inst.baseId, inst.grade, inst.level, 1.05, 1.02);
-          const halo = NH.Parts.glowSprite(NH_DATA.WEAPON.gradeById(inst.grade).color, 1.5, 0.45);
+          const mesh = NH.Cat.buildWeapon(inst.baseId, inst.grade, inst.level, 0.92, 0.86);
+          const halo = NH.Parts.glowSprite(NH_DATA.WEAPON.gradeById(inst.grade).color, 1.2, 0.34);
           halo.position.y = 0.3;
           mesh.add(halo);
           mesh.userData.slot = i;

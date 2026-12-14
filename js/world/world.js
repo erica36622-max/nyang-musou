@@ -1645,7 +1645,12 @@ NH.World = {
     }
     this.scene.add(group);
     const u = group.userData;
-    const maxHits = u.maxHits || 3;
+    /* 9-7차: 채집 필요 타격 7~8회 (나무 8 · 바위 7 · 광석/베리 7~8) */
+    const HITS = {
+      tree: 8, apple: 8, pine: 8, palm: 8, oak: 8, cherry: 8, willow: 8,
+      fossil: 8, maple: 8, frost: 8, star: 8, berry: 7, rock: 7, ore: 8
+    };
+    const maxHits = HITS[kind] || u.maxHits || 3;
     const radius = kind === 'ore' || kind === 'rock' ? 0.6 : kind === 'berry' ? 0.42 : (kind === 'star' || kind === 'fossil') ? 0.68 : 0.55;
     const obstacle = { type: 'circle', x, z, r: radius };
     const node = {
@@ -1654,6 +1659,7 @@ NH.World = {
       state: 'READY', growthProgress: 1, regrowTime: 18,
       pulseT: 0, pulseStep: 3, sceneVisible: true, dirty: false,
       radius, obstacle, wobble: 0, flash: 0,
+      hitScale: 1, hitScaleTarget: 1,
       apples: kind === 'apple' ? (u.apples || []) : null
     };
     if (kind === 'apple') node.regrowTime = 12;
@@ -2509,6 +2515,16 @@ NH.World = {
         if (cd <= 45){ this.syncNode(n, dt); n.dirty = false; }
         else n.dirty = true;
       }
+      /* 9-7차: 타격 역성장 — 목표 스케일로 부드럽게 줄어들며 "덜덜" 떨어진다 */
+      if (n.hitScale == null) n.hitScale = 1;
+      const hTarget = (n.state === 'READY') ? (n.hitScaleTarget == null ? 1 : n.hitScaleTarget) : 1;
+      if (Math.abs(n.hitScale - hTarget) > 0.0015){
+        n.hitScale += (hTarget - n.hitScale) * Math.min(1, dt * 11);
+        this.applyHitScale(n);
+      } else if (n.hitScale !== hTarget){
+        n.hitScale = hTarget;
+        this.applyHitScale(n);
+      }
       if (n.wobble > 0){
         /* 9-3차: 좌우(z) + 앞뒤(x) 탄성 흔들림 — 감쇠하면서 제자리로 */
         n.wobble = Math.max(0, n.wobble - dt * 2.6);
@@ -2544,7 +2560,8 @@ NH.World = {
   /* 노드 성장 스케일 반영 — 메시 새로 생성 없이 Base/Grow 스케일 보간 */
   syncNode(n, dt){
     const p = n.growthProgress;
-    const s = Math.max(0.08, Math.pow(p, 0.85));
+    const hitK = n.hitScale == null ? 1 : n.hitScale;
+    const s = Math.max(0.08, Math.pow(p, 0.85)) * hitK;
     let pulse = 0;
     if (n.pulseT > 0){
       n.pulseT = Math.max(0, n.pulseT - (dt || 0));
@@ -2563,6 +2580,14 @@ NH.World = {
     if (n.obstacle){
       n.obstacle.r = (n.state === 'READY') ? n.radius : (p >= 0.55 ? n.radius * 0.45 : 0);
     }
+  },
+
+  /* 타격 역성장 스케일만 즉시 반영 (성장·수확 상태는 건드리지 않는다) */
+  applyHitScale(n){
+    if (!n || !n.grow) return;
+    const p = n.growthProgress == null ? 1 : n.growthProgress;
+    const s = Math.max(0.08, Math.pow(p, 0.85)) * (n.hitScale == null ? 1 : n.hitScale);
+    n.grow.scale.setScalar(s);
   },
 
   shake(amount){

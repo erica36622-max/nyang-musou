@@ -605,6 +605,77 @@ NH.Progress = {
     return merged;
   },
 
+  /* 9-7차: 미장착 무기를 장착했을 때의 승강 비교 (빈 슬롯 → 가장 약한 장착 무기와 교체 가정) */
+  compareWeapon(w){
+    const s = this.state;
+    if (!w) return null;
+    if (s.equipped.indexOf(w.uid) >= 0) return { self: true };
+    const empty = s.equipped.indexOf(null);
+    let target = empty, cur = null;
+    if (target < 0){
+      let wi = 0, wd = Infinity;
+      s.equipped.forEach((uid, i) => {
+        const x = this.weaponByUid(uid);
+        if (!x) return;
+        const d = this.WP.dps(x);
+        if (d < wd){ wd = d; wi = i; }
+      });
+      target = wi;
+      cur = this.weaponByUid(s.equipped[wi]);
+    }
+    const before = this.cp();
+    const bak = s.equipped[target];
+    s.equipped[target] = w.uid;
+    const after = this.cp();
+    s.equipped[target] = bak;
+    return {
+      self: false, slot: target, empty: empty >= 0, cur,
+      dCp: Math.round(after - before),
+      dDps: this.WP.dps(w) - (cur ? this.WP.dps(cur) : 0),
+      dAtk: this.WP.damage(w) - (cur ? this.WP.damage(cur) : 0),
+      dInterval: (cur ? this.WP.interval(cur) : 0) - this.WP.interval(w)
+    };
+  },
+
+  /* 9-7차: 지정 등급 이하 중복·하위 무기 일괄 분해 (장착·패밀리별 최고 무기는 보존) */
+  weaponBulkCandidates(maxGradeIdx){
+    const s = this.state;
+    const keep = {};
+    for (const uid of s.equipped) if (uid) keep[uid] = 1;
+    /* 패밀리별 최고 DPS 1자루는 남긴다(도감·외형 수집 보전) */
+    const bestUid = {};
+    for (const w of s.weapons){
+      const d = this.WP.dps(w);
+      if (!bestUid[w.baseId] || d > bestUid[w.baseId].d) bestUid[w.baseId] = { uid: w.uid, d };
+    }
+    for (const k in bestUid) keep[bestUid[k].uid] = 1;
+    const gi = w => this.WP.GRADES.findIndex(g => g.id === w.grade);
+    return s.weapons.filter(w => !keep[w.uid] && gi(w) <= maxGradeIdx);
+  },
+  weaponBulkPlan(maxGradeIdx){
+    const list = this.weaponBulkCandidates(maxGradeIdx);
+    let gold = 0, blue = 0;
+    for (const w of list){
+      const gi = this.WP.GRADES.findIndex(g => g.id === w.grade);
+      gold += Math.floor(30 * (1 + gi * 0.6) + (w.investedGold || 0));
+      blue += Math.floor(1 + gi * 0.5 + (w.investedBlueStones || 0));
+    }
+    return { count: list.length, gold, blue, items: list };
+  },
+  weaponBulkDisenchant(maxGradeIdx){
+    const plan = this.weaponBulkPlan(maxGradeIdx);
+    if (!plan.count) return plan;
+    const uidSet = {};
+    for (const w of plan.items) uidSet[w.uid] = 1;
+    this.state.weapons = this.state.weapons.filter(w => !uidSet[w.uid]);
+    this.state.gold += plan.gold;
+    this.state.blue += plan.blue;
+    NH.Hero.refreshWeapons();
+    NH.UI.updateAll();
+    this.save();
+    return plan;
+  },
+
   /* ================= 가챠 (천장 70) ================= */
   pull(n){
     const s = this.state;

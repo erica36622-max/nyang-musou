@@ -57,6 +57,7 @@ NH.InvUI = {
     const ba = this.el('invAuto'); if (ba) ba.addEventListener('click', () => this.doAutoEquip());
     const bm = this.el('invMerge'); if (bm) bm.addEventListener('click', () => this.doMerge());
     const bd = this.el('invAutoDis'); if (bd) bd.addEventListener('click', () => this.doAutoDis());
+    const bb = this.el('invBulk'); if (bb) bb.addEventListener('click', () => this.showBulkDis());
     /* 프리뷰 드래그 회전 */
     const cv = this.el('invCanvas');
     if (cv){
@@ -428,6 +429,61 @@ NH.InvUI = {
     NH.UI.toast('자동 분해 ' + (s.autoDisenchant ? 'ON · 새 일반/고급 장비가 자동 분해됩니다' : 'OFF'), s.autoDisenchant ? 'good' : 'warn');
   },
 
+  /* ---------- 9-7차: 장착 아이템 대비 승강 비교 패널 ---------- */
+  cmpRow(label, d, unit){
+    const cls = d > 0 ? 'up' : d < 0 ? 'down' : 'same';
+    const sign = d > 0 ? '+' : d < 0 ? '-' : '';
+    const arrow = d > 0 ? ' ▲' : d < 0 ? ' ▼' : '';
+    return '<div class="cmp-row"><span>' + label + '</span><b class="' + cls + '">' + sign + NH.Util.fmt(Math.abs(d)) + (unit || '') + arrow + '</b></div>';
+  },
+  gearCmpBlock(inst){
+    const c = NH.Gear.compare(inst);
+    if (!c) return '';
+    if (c.self) return '<div class="cmp-panel on"><div class="cmp-head">지금 장착 중인 장비</div></div>';
+    const curDef = c.equipped ? NH_DATA.GEAR.item(c.equipped.baseId) : null;
+    const head = curDef ? ('장착 중인 ' + curDef.name + ' 대비') : '비어 있는 슬롯에 장착 시';
+    return '<div class="cmp-panel">' +
+      '<div class="cmp-head">' + head + '</div>' +
+      this.cmpRow('공격력', c.dAtk) +
+      this.cmpRow('체력', c.dHp) +
+      this.cmpRow('전투력', c.dCp) +
+      '</div>';
+  },
+
+  /* ---------- 9-7차: 등급별 일괄 자동 분해 ---------- */
+  showBulkDis(){
+    const P = NH.Progress;
+    const tiers = [{ t: 0, name: '일반' }, { t: 1, name: '고급' }, { t: 2, name: '희귀' }];
+    let html = '<h2>일괄 자동 분해</h2>' +
+      '<p>장착 중인 아이템과 슬롯·패밀리별 최고 장비는 남깁니다.<br>선택한 등급 이하의 중복·하위 장비만 정리합니다.</p>';
+    for (const ti of tiers){
+      const gp = NH.Gear.bulkPlan(ti.t);
+      const wp = P.weaponBulkPlan(ti.t);
+      const n = gp.count + wp.count;
+      const gold = gp.gold + wp.gold, blue = gp.blue + wp.blue;
+      const parts = [];
+      if (gp.count) parts.push('장비 ' + gp.count);
+      if (wp.count) parts.push('무기 ' + wp.count);
+      html += '<button class="big-btn' + (n ? '' : ' dim') + '" data-act="bulkdis" data-tier="' + ti.t + '"' +
+        (n ? '' : ' disabled data-why="' + ti.name + ' 이하에 정리할 장비가 없습니다"') + '>' +
+        ti.name + ' 이하 정리 <small>' + (n ? parts.join(' · ') + ' · ' + NH.Util.fmt(gold) + '골드 · 강화석 ' + blue : '정리할 아이템 없음') + '</small></button>';
+    }
+    html += '<div class="note">분해 보상은 골드와 강화석으로 즉시 지급됩니다.</div>' +
+      '<button class="big-btn alt" data-act="closeModal">취소</button>';
+    NH.UI.openModal(html, '일괄 분해');
+  },
+  runBulkDis(tier){
+    const gp = NH.Gear.bulkDismantle(tier);
+    const wp = NH.Progress.weaponBulkDisenchant(tier);
+    const n = gp.count + wp.count;
+    if (!n){ NH.UI.toast('정리할 아이템이 없습니다', 'warn'); NH.Audio.error(); return; }
+    NH.Audio.levelUp();
+    NH.UI.toast(n + '개 일괄 분해 · ' + NH.Util.fmt(gp.gold + wp.gold) + '골드 · 강화석 ' + (gp.blue + wp.blue), 'gold');
+    NH.UI.closeModal();
+    if (this.open){ this.render(); this.refreshPreview(); }
+    NH.UI.updateAll();
+  },
+
   /* ---------- 장비 상세 ---------- */
   showGear(uid){
     const inst = NH.Gear.byUid(uid);
@@ -446,6 +502,7 @@ NH.InvUI = {
       '<div><h2 style="text-align:left;margin:0">' + def.name + '</h2>' +
       '<div class="gd-sub" style="color:' + c + '">' + slotName + ' · ' + NH_DATA.GEAR.TIER_NAME[def.tier] + ' · Lv.' + inst.lv + '</div></div></div>' +
       '<div class="gd-stats"><div><small>공격력</small><b>+' + st.atk + '</b></div><div><small>체력</small><b>+' + st.hp + '</b></div></div>' +
+      this.gearCmpBlock(inst) +
       '<div class="note">' + def.desc + '</div>';
     html += '<button class="big-btn' + (canUp ? '' : ' dim') + '" data-act="gup" data-uid="' + uid + '"' + (canUp ? '' : ' data-why="골드가 ' + NH.Util.fmt(cost.gold - NH.Progress.state.gold) + ' 부족합니다"') + '>강화 Lv.' + (inst.lv + 1) +
       ' <small>' + (canUp ? '골드 ' + NH.Util.fmt(cost.gold) : '골드 부족 · ' + NH.Util.fmt(cost.gold) + ' 필요') + '</small></button>';
@@ -489,6 +546,10 @@ NH.InvUI = {
       NH.Gear.dismantle(b.dataset.uid);
       NH.UI.closeModal();
       if (NH.InvUI.open) NH.InvUI.render();
+      return;
+    }
+    if (act === 'bulkdis'){
+      NH.InvUI.runBulkDis(parseInt(b.dataset.tier, 10) || 0);
       return;
     }
     if (act === 'petHatch'){

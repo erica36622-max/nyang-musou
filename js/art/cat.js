@@ -75,59 +75,77 @@ NH.Cat = {
     const glow = NH.Parts.clay(grade.color, { roughness: 0.3, metalness: 0.1, emissive: grade.color, emissiveIntensity: 0.55 });
 
     if (fam.type === 'SWORD' || fam.type === 'DAGGER'){
-      const len = fam.type === 'DAGGER' ? 0.36 : 0.66;
-      const blade = NH.Parts.box(0.1, len, 0.052, metal);
+      /* 9-7차: 각진 상자 검신(레고/벽돌) → 위로 좁아지는 테이퍼 날 + 뾰족한 날 끝 */
+      const dag = fam.type === 'DAGGER';
+      const len = dag ? 0.34 : 0.62;
+      const bw = dag ? 0.084 : 0.108;
+      const blade = NH.Parts.cone(bw, len, metal, 4);
+      blade.rotation.y = Math.PI / 4;
+      blade.scale.set(1, 1, 0.44);
       blade.position.y = 0.2 + len / 2;
       g.add(blade);
-      const edge = NH.Parts.box(0.034, len * 0.94, 0.066, glow);
-      edge.position.set(0, 0.2 + len / 2, 0);
-      g.add(edge);
-      const tip = NH.Parts.cone(0.068, 0.18, metal, 4);
-      tip.position.y = 0.2 + len + 0.07; tip.rotation.y = Math.PI / 4;
-      g.add(tip);
-      const guard = NH.Parts.box(0.3, 0.07, 0.1, gold);
-      guard.position.y = 0.18; g.add(guard);
-      const grip = NH.Parts.cyl(0.042, 0.05, 0.2, dark);
-      grip.position.y = 0.07; g.add(grip);
-      const pom = NH.Parts.sph(0.056, gold, 10); pom.position.y = -0.045; g.add(pom);
+      /* 중앙 능선 — 납작한 판이 아니라 날이 선 칼로 읽히게 */
+      const ridge = NH.Parts.box(bw * 0.22, len * 0.9, 0.014, glow);
+      ridge.position.set(0, 0.2 + len * 0.46, 0);
+      g.add(ridge);
+      /* 코등이(가드): 얇은 가로대 + 좌우 날개 */
+      const guard = NH.Parts.box(bw * 2.7, 0.042, 0.072, gold);
+      guard.position.y = 0.188; g.add(guard);
+      for (const s of [-1, 1]){
+        const wing = NH.Parts.sph(bw * 0.3, gold, 8);
+        wing.position.set(s * bw * 1.42, 0.198, 0);
+        wing.scale.set(1, 1.25, 0.8);
+        g.add(wing);
+      }
+      /* 손잡이 + 감은 줄 + 폼멜 */
+      const grip = NH.Parts.cyl(0.03, 0.036, 0.19, dark, 8);
+      grip.position.y = 0.088; g.add(grip);
+      for (let i = 0; i < 3; i++){
+        const wrap = NH.Parts.torus(0.034, 0.0075, i === 1 ? gold : dark, 8);
+        wrap.rotation.x = Math.PI / 2; wrap.position.y = 0.032 + i * 0.054;
+        g.add(wrap);
+      }
+      const pom = NH.Parts.sph(0.046, gold, 10);
+      pom.position.y = -0.018; pom.scale.set(1, 0.85, 1); g.add(pom);
       if (fam.id === 'fish_blade' || fam.id === 'salmon_great'){
-        const tailFin = NH.Parts.cone(0.11, 0.16, metal, 4);
-        tailFin.position.set(0.02, 0.34, 0); tailFin.rotation.z = Math.PI / 2; tailFin.scale.set(1, 1, 0.5);
+        const tailFin = NH.Parts.cone(0.1, 0.15, metal, 4);
+        tailFin.position.set(0.02, 0.32, 0); tailFin.rotation.z = Math.PI / 2; tailFin.scale.set(1, 1, 0.45);
         g.add(tailFin);
       }
     } else if (fam.type === 'MACE'){
-      const handle = NH.Parts.cyl(0.045, 0.055, 0.66, dark);
-      handle.position.y = 0.26; g.add(handle);
-      const head = NH.Parts.sph(0.17, metal, 14); head.position.y = 0.66; head.scale.set(1, 0.95, 1); g.add(head);
-      for (let i = 0; i < 5; i++){
-        const sp = NH.Parts.cone(0.06, 0.16, gold, 6);
-        const a = (i / 5) * Math.PI * 2;
-        sp.position.set(Math.cos(a) * 0.17, 0.66 + (i === 0 ? 0.16 : 0), Math.sin(a) * 0.17);
-        sp.rotation.z = -Math.cos(a) * 0.9; sp.rotation.x = Math.sin(a) * 0.9;
+      const handle = NH.Parts.cyl(0.032, 0.042, 0.56, dark, 8);
+      handle.position.y = 0.24; g.add(handle);
+      const head = NH.Parts.sph(0.145, metal, 14); head.position.y = 0.56; head.scale.set(1, 0.93, 1); g.add(head);
+      for (let i = 0; i < 6; i++){
+        const sp = NH.Parts.cone(0.045, 0.12, gold, 6);
+        const a = (i / 6) * Math.PI * 2;
+        sp.position.set(Math.cos(a) * 0.145, 0.56 + (i % 3 === 0 ? 0.13 : 0), Math.sin(a) * 0.145);
+        sp.rotation.z = -Math.cos(a) * 0.95; sp.rotation.x = Math.sin(a) * 0.95;
         g.add(sp);
       }
-      const ring = NH.Parts.torus(0.18, 0.025, glow, 16);
-      ring.position.y = 0.66; ring.rotation.x = Math.PI / 2; g.add(ring);
+      const ring = NH.Parts.torus(0.15, 0.018, glow, 16);
+      ring.position.y = 0.56; ring.rotation.x = Math.PI / 2; g.add(ring);
+      const pom = NH.Parts.sph(0.04, gold, 8); pom.position.y = -0.04; g.add(pom);
     } else if (fam.type === 'CROSSBOW'){
-      const body = NH.Parts.box(0.1, 0.16, 0.54, dark); body.position.y = 0.28; g.add(body);
-      const stock = NH.Parts.box(0.08, 0.1, 0.24, metal); stock.position.set(0, 0.2, -0.3); g.add(stock);
+      const body = NH.Parts.box(0.06, 0.1, 0.42, dark); body.position.y = 0.26; g.add(body);
+      const stock = NH.Parts.box(0.05, 0.075, 0.2, metal); stock.position.set(0, 0.2, -0.26); g.add(stock);
       for (const s of [-1, 1]){
-        const arm = NH.Parts.box(0.05, 0.06, 0.36, metal);
-        arm.position.set(s * 0.14, 0.34, 0.13); arm.rotation.y = s * 0.42; g.add(arm);
+        const arm = NH.Parts.box(0.035, 0.045, 0.3, metal);
+        arm.position.set(s * 0.12, 0.32, 0.12); arm.rotation.y = s * 0.46; g.add(arm);
       }
-      const str = NH.Parts.box(0.46, 0.014, 0.014, glow); str.position.set(0, 0.34, 0.22); g.add(str);
-      const bolt = NH.Parts.cyl(0.014, 0.014, 0.32, glow); bolt.position.set(0, 0.34, 0.17); bolt.rotation.x = Math.PI / 2; g.add(bolt);
+      const str = NH.Parts.box(0.4, 0.012, 0.012, glow); str.position.set(0, 0.32, 0.2); g.add(str);
+      const bolt = NH.Parts.cyl(0.012, 0.012, 0.29, glow); bolt.position.set(0, 0.32, 0.16); bolt.rotation.x = Math.PI / 2; g.add(bolt);
     } else if (fam.type === 'GUN'){
-      const barrel = NH.Parts.box(0.1, 0.11, 0.42, metal); barrel.position.set(0, 0.32, 0.16); g.add(barrel);
-      const body = NH.Parts.box(0.12, 0.16, 0.22, dark); body.position.set(0, 0.27, -0.07); g.add(body);
-      const grip = NH.Parts.box(0.08, 0.19, 0.09, dark); grip.position.set(0, 0.12, -0.11); grip.rotation.x = 0.3; g.add(grip);
-      const muzzle = NH.Parts.sph(0.06, glow, 8); muzzle.position.set(0, 0.32, 0.37); g.add(muzzle);
-      const sight = NH.Parts.box(0.03, 0.03, 0.1, gold); sight.position.set(0, 0.4, 0.03); g.add(sight);
+      const barrel = NH.Parts.box(0.06, 0.07, 0.34, metal); barrel.position.set(0, 0.3, 0.13); g.add(barrel);
+      const body = NH.Parts.box(0.085, 0.12, 0.18, dark); body.position.set(0, 0.26, -0.06); g.add(body);
+      const grip = NH.Parts.box(0.055, 0.16, 0.06, dark); grip.position.set(0, 0.12, -0.1); grip.rotation.x = 0.3; g.add(grip);
+      const muzzle = NH.Parts.cyl(0.038, 0.044, 0.07, glow, 8); muzzle.position.set(0, 0.3, 0.31); muzzle.rotation.x = Math.PI / 2; g.add(muzzle);
+      const sight = NH.Parts.box(0.022, 0.022, 0.075, gold); sight.position.set(0, 0.37, 0.02); g.add(sight);
     } else { /* WAND */
-      const stick = NH.Parts.cyl(0.03, 0.04, 0.64, dark); stick.position.y = 0.32; g.add(stick);
-      const star = NH.Parts.star(0.15, glow, 0.06); star.position.y = 0.74; g.add(star);
-      const halo = NH.Parts.torus(0.18, 0.016, glow, 16); halo.position.y = 0.74; halo.rotation.x = Math.PI / 2.4; g.add(halo);
-      const gem = NH.Parts.sph(0.055, gold, 8); gem.position.y = 0.54; g.add(gem);
+      const stick = NH.Parts.cyl(0.022, 0.03, 0.6, dark, 8); stick.position.y = 0.3; g.add(stick);
+      const star = NH.Parts.star(0.12, glow, 0.05); star.position.y = 0.7; g.add(star);
+      const halo = NH.Parts.torus(0.145, 0.012, glow, 16); halo.position.y = 0.7; halo.rotation.x = Math.PI / 2.4; g.add(halo);
+      const gem = NH.Parts.sph(0.042, gold, 8); gem.position.y = 0.5; g.add(gem);
     }
     /* 등급 광휘 */
     const gi = NH_DATA.WEAPON.GRADES.indexOf(grade);
@@ -279,6 +297,9 @@ NH.Cat = {
 
     const head = NH.Parts.sph(0.37, creamMat, 22);
     head.scale.set(1.04, 0.98, 0.96);
+    /* 9-7차: 머리 외곽선은 몸통 아웃라인에서 빼고 머리 전용으로 얇게 따로 두른다
+       (굵은 링이 귀 접합부를 가로질러 띠처럼 보이던 문제 제거) */
+    head.userData.noOutline = true;
     headG.add(head);
 
     const cheekL = NH.Parts.sph(0.13, shadeMat, 12);
@@ -322,13 +343,17 @@ NH.Cat = {
     }
     /* 귀 */
     const earL = new THREE.Group(); earL.position.set(-0.19, 0.28, 0);
-    const earLm = NH.Parts.cone(0.15, 0.3, creamMat, 12); earLm.position.y = 0.13; earL.add(earLm);
+    const earLm = NH.Parts.cone(0.15, 0.3, creamMat, 12); earLm.position.y = 0.13; earLm.userData.noOutline = true; earL.add(earLm);
     const earLi = NH.Parts.cone(0.085, 0.18, pinkMat, 10); earLi.position.set(0, 0.1, 0.055); earL.add(earLi);
     earL.rotation.z = 0.24; headG.add(earL);
     const earR = new THREE.Group(); earR.position.set(0.19, 0.28, 0);
-    const earRm = NH.Parts.cone(0.15, 0.3, creamMat, 12); earRm.position.y = 0.13; earR.add(earRm);
+    const earRm = NH.Parts.cone(0.15, 0.3, creamMat, 12); earRm.position.y = 0.13; earRm.userData.noOutline = true; earR.add(earRm);
     const earRi = NH.Parts.cone(0.085, 0.18, pinkMat, 10); earRi.position.set(0, 0.1, 0.055); earR.add(earRi);
     earR.rotation.z = -0.24; headG.add(earR);
+    /* 머리·귀 얇은 아웃라인 — 머리와 귀가 한 덩어리로 이어져 보이게 */
+    NH.Parts.addOutline(headG, 0.33, 1.016);
+    NH.Parts.addOutline(earL, 0.18, 1.04);
+    NH.Parts.addOutline(earR, 0.18, 1.04);
 
     /* 왕관 장식(작은 별) — 플레이어 전용 */
     if (!NPC){
@@ -526,7 +551,7 @@ NH.Cat = {
       rig, mats,
       setWeapon(famId, gradeId, level, animate){
         if (rig.weaponMesh){ socket.remove(rig.weaponMesh); }
-        const w = NH.Cat.buildWeapon(famId, gradeId, level, rig.catHeight * 1.3, 1.16);
+        const w = NH.Cat.buildWeapon(famId, gradeId, level, rig.catHeight * 1.24, 0.98);
         NH.Parts.addOutline(w, 0.09, 1.05);
         w.rotation.set(0.16, 0.14, 0.04);
         w.position.set(0, 0.02, 0);
@@ -545,9 +570,9 @@ NH.Cat = {
         rig.subWeapons = [];
         list.forEach((inst, i) => {
           if (!inst) return;
-          const mesh = NH.Cat.buildWeapon(inst.baseId, inst.grade, inst.level, Math.max(0.95, rig.catHeight * 0.56), 1.08);
+          const mesh = NH.Cat.buildWeapon(inst.baseId, inst.grade, inst.level, Math.max(0.82, rig.catHeight * 0.46), 0.88);
           const col = NH_DATA.WEAPON.gradeById(inst.grade).color;
-          const halo = NH.Parts.glowSprite(col, 1.7, 0.5);
+          const halo = NH.Parts.glowSprite(col, 1.25, 0.34);
           halo.position.y = 0.3;
           mesh.add(halo);
           mesh.userData.slot = i;

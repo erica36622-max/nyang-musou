@@ -11,6 +11,9 @@ NH.Workers = {
   barn: null,
   barnAcc: 0,
   hintT: 0,
+  /* 9-7차: 2.5배 커진 주인공(약 4m) 옆에서 왜소해 보이지 않도록 일꾼 체급 상향 */
+  NPC_SCALE: 1.55,
+  NPC_RADIUS: 0.53,
 
   init(){
     this.huts = [];
@@ -36,14 +39,21 @@ NH.Workers = {
     NH.World.scene.add(g);
     NH.World.obstacles.push({ type: 'circle', x: P.x, z: P.z, r: 2.4 });
     g.updateMatrixWorld(true);
-    /* 진열대(상차 발판) 위 3D 보관품 슬롯 8칸 */
+    /* 9-7차: 진열대(상차 발판) 위 3D 보관품 슬롯 8칸 — 발판 표면에 정확히 접지 */
+    const shelf = (g.userData && g.userData.shelf) || { x: 1.1, y: 0.22, z: 1.1, w: 2.2, d: 0.72, rot: 0.1 };
     const slots = [];
+    /* 상자 월드 크기 0.34×0.3×0.34 → 바른 스케일(2.0) 기준 로컬 0.17×0.15×0.17 */
+    const boxH = 0.15, halfH = boxH / 2;
     for (let i = 0; i < 8; i++){
       const col = i % 4, row = Math.floor(i / 4);
-      const local = new THREE.Vector3(0.46 + col * 0.42, 0.3 + row * 0.34, 1.02 + (col % 2) * 0.22);
+      const local = new THREE.Vector3(
+        shelf.x - 0.57 + col * 0.38 + (row ? 0.06 : 0),
+        shelf.y + halfH + row * boxH,
+        shelf.z - 0.16 + row * 0.28 + (col % 2 ? 0.04 : -0.04)
+      );
       slots.push({ idx: i, local, pos: g.localToWorld(local.clone()), mesh: null });
     }
-    this.barn = { group: g, x: P.x, z: P.z, r: 3.0, y: gy, scale: SCALE, slots, shown: -1 };
+    this.barn = { group: g, x: P.x, z: P.z, r: 3.0, y: gy, scale: SCALE, slots, shown: -1, shelfRot: (shelf.rot || 0) * SCALE };
     this.updateBarnShelf(true);
     return this.barn;
   },
@@ -68,7 +78,7 @@ NH.Workers = {
         : kind === 'bread' ? '#C98A3E' : '#B07D4F';
       const box = NH.Parts.box(0.34, 0.3, 0.34, NH.Parts.clay(col, { roughness: 0.88 }));
       box.position.copy(s.pos);
-      box.rotation.y = b.group.rotation.y + (i % 3) * 0.12;
+      box.rotation.y = b.group.rotation.y + (b.shelfRot || 0) + (i % 3) * 0.12;
       NH.World.scene.add(box);
       s.mesh = box;
     }
@@ -146,6 +156,7 @@ NH.Workers = {
     const H = NH.World.hutPos[kind];
     const built = NH.Cat.build({ npc: true });
     const root = built.rig.root;
+    root.scale.setScalar(this.NPC_SCALE);
     /* 모자 · 소품 */
     if (kind === 'miner'){
       const helm = NH.Parts.sph(0.33, NH.Parts.clay('#FBBF24', { roughness: 0.42, metalness: 0.25 }), 14);
@@ -176,13 +187,14 @@ NH.Workers = {
     }
     /* 오두막 충돌체 밖(2.1m)에서 시작 — 안에서 시작하면 resolve에 갱리지 않는다 */
     const hd = Math.hypot(H.x, H.z) || 1;
-    const sx = H.x + H.x / hd * 2.1, sz = H.z + H.z / hd * 2.1;
+    const sx = H.x + H.x / hd * 2.6, sz = H.z + H.z / hd * 2.6;
     root.position.set(sx, NH.World.getGroundHeight(sx, sz), sz);
     NH.World.scene.add(root);
     const w = {
       kind, built, root,
       pos: corePos(root),
       home: { x: H.x, z: H.z },
+      radius: this.NPC_RADIUS,
       speed: kind === 'farmer' ? 1.7 : 1.9,
       target: null, state: 'seek', chopT: 0, chopCd: 0.6, tip: 0, moving: false
     };
@@ -238,6 +250,10 @@ NH.Workers = {
     if (!node || !node.alive || node.state !== 'READY') return;
     node.hitsLeft--;
     node.wobble = 1; node.flash = 0.09;
+    /* 9-7차: 일꾼도 주인공과 같은 단계적 역성장 연출을 쓴다 */
+    const mx = node.maxHits || 1;
+    const frac = Math.max(0, node.hitsLeft) / mx;
+    node.hitScaleTarget = node.hitsLeft <= 0 ? 1 : frac > 0.66 ? 1 : frac > 0.33 ? 0.88 : 0.74;
     NH.Parts.flash(node.group.userData.mats, 0xffffff, 1.2);
     const baseY = NH.World.getGroundHeight(node.x, node.z);
     const woody = NH.World.isTreeKind(node.kind);
@@ -259,6 +275,7 @@ NH.Workers = {
       node.state = 'REGROWING';
       node.alive = false;
       node.growthProgress = 0;
+      node.hitScale = 1; node.hitScaleTarget = 1;
       node.pulseT = 0;
       node.crystalsShown = false;
       if (node.fruits) for (const f of node.fruits) f.visible = false;
@@ -285,8 +302,8 @@ NH.Workers = {
       let moving = false;
 
       /* 장애물에 갱 경우 살짝 밀어내기 (울타리•건물 충돌 대비) */
-      if (NH.World.blockedAt(w.pos.x, w.pos.z, 0.3)){
-        NH.World.pushOut(w.pos, 0.34);
+      if (NH.World.blockedAt(w.pos.x, w.pos.z, w.radius || 0.34)){
+        NH.World.pushOut(w.pos, w.radius || 0.34);
       }
 
       /* 대상 유효성 */
@@ -316,7 +333,7 @@ NH.Workers = {
         }
         const dx = tx - w.pos.x, dz = tz - w.pos.z;
         const d = Math.hypot(dx, dz);
-        const reach = w.target.type === 'wheat' ? 1.0 : (w.target.r || 0.55) + 1.15;
+        const reach = w.target.type === 'wheat' ? 1.0 : (w.target.r || 0.55) + 1.15 * 1.45;
         const arrived = d <= reach && !(w.target.route && w.target.route.length);
         if (!arrived){
           const sp = Math.min(w.speed * dt, Math.max(0, d - 0.02));
@@ -326,7 +343,7 @@ NH.Workers = {
           const ok = (px, pz) => {
             const ny = NH.World.getGroundHeight(px, pz);
             if (Math.abs(ny - cy) > 0.35 && !NH.World.inRamp(px, pz)) return false;
-            if (NH.World.blockedAt(px, pz, 0.34)) return false;
+            if (NH.World.blockedAt(px, pz, w.radius || 0.34)) return false;
             return true;
           };
           if (!ok(w.pos.x + sx, w.pos.z + sz)){
@@ -336,7 +353,7 @@ NH.Workers = {
           }
           if (sx || sz){
             w.stuck = 0;
-            NH.World.resolve(w.pos, 0.34, sx, sz);
+            NH.World.resolve(w.pos, w.radius || 0.34, sx, sz);
             moving = true;
           }
           w.root.rotation.y = Math.atan2(dx, dz);
@@ -345,7 +362,7 @@ NH.Workers = {
             w.stuck = 0;
             w.target = null;
             w.tip = 0;
-            NH.World.pushOut(w.pos, 0.34);
+            NH.World.pushOut(w.pos, w.radius || 0.34);
           }
         } else {
           /* 채집 */
@@ -363,12 +380,12 @@ NH.Workers = {
         /* 할 일이 없으면 오두막 근처로 (같은 층 안에서만) */
         const hx = w.home.x - w.pos.x, hz = w.home.z - w.pos.z;
         const hd = Math.hypot(hx, hz);
-        if (hd > 2.4){
+        if (hd > 3.2){
           const sp = Math.min(w.speed * 0.7 * dt, hd);
           const cy = NH.World.getGroundHeight(w.pos.x, w.pos.z);
           const nx = w.pos.x + hx / hd * sp, nz = w.pos.z + hz / hd * sp;
           if (Math.abs(NH.World.getGroundHeight(nx, nz) - cy) <= 0.35){
-            NH.World.resolve(w.pos, 0.34, hx / hd * sp, hz / hd * sp);
+            NH.World.resolve(w.pos, w.radius || 0.34, hx / hd * sp, hz / hd * sp);
             w.root.rotation.y = Math.atan2(hx, hz);
             moving = true;
           }

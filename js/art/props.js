@@ -2482,17 +2482,20 @@ NH.Props = {
     const door = NH.Parts.box(1.0, 1.0, 0.12, woodD); door.position.set(0, 0.65, 0.87); g.add(door);
     const cross = NH.Parts.box(1.06, 0.1, 0.05, trim); cross.position.set(0, 0.65, 0.93); g.add(cross);
     const cross2 = NH.Parts.box(0.1, 1.06, 0.05, trim); cross2.position.set(0, 0.65, 0.93); g.add(cross2);
-    /* 지붕 위 건초 */
+    /* 지붕 위 건초 — 9-7차: 용마루에 떠 보이지 않게 앞쪽 경사면에 바짝 붙여 눕힌다 */
     for (let i = 0; i < 3; i++){
       const hay = NH.Parts.box(0.5, 0.18, 0.36, NH.Parts.clay('#F2CC8F', { roughness: 0.9 }));
-      hay.position.set(-0.5 + i * 0.5, 2.32 + (i % 2) * 0.1, 0); hay.rotation.y = i * 0.4; g.add(hay);
+      hay.position.set(-0.5 + i * 0.5, 1.995, 0.41);
+      hay.rotation.set(0.6, i * 0.4, 0);
+      g.add(hay);
     }
     /* 창고 표지 + 상차 발판 */
     const post = NH.Parts.cyl(0.06, 0.07, 1.9, woodD, 6); post.position.set(-1.35, 0.95, 0.78); g.add(post);
     const sign = NH.Parts.box(0.9, 0.42, 0.07, NH.Parts.clay('#CCD5AE', { roughness: 0.8 })); sign.position.set(-1.35, 1.75, 0.78); g.add(sign);
     const dock = NH.Parts.box(2.4, 0.22, 0.8, NH.Parts.clay('#B98A5E', { roughness: 0.9 })); dock.position.set(1.1, 0.11, 1.1); dock.rotation.y = 0.1; g.add(dock);
     NH.Parts.addOutline(g, 0.26, 1.03);
-    g.userData = { mats: NH.Parts.collectMats(g) };
+    /* 9-7차: 상차 발판(적재 선반)면 정보 — 보관품 상자가 바닥에 정확히 닿도록 */
+    g.userData = { mats: NH.Parts.collectMats(g), shelf: { x: 1.1, y: 0.22, z: 1.1, w: 2.2, d: 0.72, rot: 0.1 } };
     return g;
   },
 

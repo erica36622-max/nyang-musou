@@ -1022,6 +1022,31 @@ NH.Gather = {
     NH.Parts.flash(node.group.userData.mats, 0xffffff, 1.2);
     const baseY = NH.World.getGroundHeight(node.x, node.z);
     this._fx(node, baseY);
+    /* 9-7차: 7~8회 타격 — 매 타격 "4/8" 진행 피드백 + 2~3회마다 단계적 역성장 */
+    const mx = node.maxHits || 1;
+    const left = Math.max(0, node.hitsLeft);
+    const frac = left / mx;
+    const stage = frac > 0.66 ? 3 : frac > 0.33 ? 2 : 1;
+    if (left > 0){
+      node.hitScaleTarget = stage === 3 ? 1 : stage === 2 ? 0.88 : 0.74;
+      /* 한 번에 눈에 띄게 줄고, 나머지는 월드 루프에서 부드럽게 이어준다 */
+      if (node.hitScale == null) node.hitScale = 1;
+      node.hitScale += (node.hitScaleTarget - node.hitScale) * 0.6;
+      NH.World.applyHitScale(node);
+      const pAt = new THREE.Vector3(node.x, baseY + (NH.World.isTreeKind(node.kind) ? 3.2 : 1.5), node.z);
+      NH.FX.floatText(pAt, left + '/' + mx, 'gatherhits', {
+        color: stage === 3 ? '#FFF3C4' : stage === 2 ? '#FFD98A' : '#FF9C87',
+        life: 0.55, size: stage === 1 ? 15 : 13
+      });
+      if (stage < 3){
+        /* 역성장 단계 진입 — 바스라지는 가루 */
+        const st = this._style(node);
+        NH.FX.spawnDebris(new THREE.Vector3(node.x, baseY + 1.1, node.z), st.wood, 4, { size: 0.75 });
+        NH.FX.spawnSparks(new THREE.Vector3(node.x, baseY + 1.2, node.z), st.spark, 5, { speed: 2.2, up: 2.4, life: 0.34 });
+      }
+    } else {
+      node.hitScaleTarget = 1;
+    }
 
     /* 자원 드롭 (종류별) — 9-3차: 나무마다 고유 원목 · 구역마다 고유 재료 */
     const zi = NH.World.zoneAt(node.x, node.z);
@@ -1131,6 +1156,7 @@ NH.Gather = {
       node.state = 'REGROWING';
       node.alive = false;
       node.growthProgress = 0;
+      node.hitScale = 1; node.hitScaleTarget = 1;
       node.pulseT = 0;
       node.crystalsShown = false;
       if (node.fruits) for (const f of node.fruits) f.visible = false;

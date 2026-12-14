@@ -1391,14 +1391,23 @@ NH.UI = {
     const type = WP.typeOf(w);
     const cost = WP.upgradeCost(w);
     const eqSlot = NH.Progress.state.equipped.indexOf(uid);
-    /* 비교: 같은 슬롯 장착 무기 */
+    /* 9-7차: 장착 무기 대비 공격력·DPS·전투력 승강 비교 패널 */
     let cmp = '';
-    if (eqSlot < 0){
-      const emptySlot = NH.Progress.state.equipped.indexOf(null);
-      const cur = emptySlot >= 0 ? null : NH.Progress.weaponByUid(NH.Progress.state.equipped[0]);
-      if (cur){
-        const d = WP.dps(w) - WP.dps(cur);
-        cmp = '<div class="cmp ' + (d >= 0 ? 'up' : 'down') + '">슬롯1 대비 ' + (d >= 0 ? '▲ +' : '▼ ') + NH.Util.fmt(Math.abs(d)) + ' DPS</div>';
+    if (eqSlot < 0 && NH.Progress.compareWeapon){
+      const c = NH.Progress.compareWeapon(w);
+      if (c && !c.self){
+        const row = (label, d, unit) => {
+          const cls = d > 0 ? 'up' : d < 0 ? 'down' : 'same';
+          const sign = d > 0 ? '+' : d < 0 ? '-' : '';
+          const arrow = d > 0 ? ' ▲' : d < 0 ? ' ▼' : '';
+          return '<div class="cmp-row"><span>' + label + '</span><b class="' + cls + '">' + sign + NH.Util.fmt(Math.abs(d)) + (unit || '') + arrow + '</b></div>';
+        };
+        const head = c.empty ? '빈 무기 슬롯에 장착 시' : ('가장 약한 장착 무기 <em>' + WP.displayName(c.cur) + '</em> 교체 시');
+        cmp = '<div class="cmp-panel"><div class="cmp-head">' + head + '</div>' +
+          row('공격력', Math.round(c.dAtk)) +
+          row('DPS', Math.round(c.dDps)) +
+          row('전투력', c.dCp) +
+          '</div>';
       }
     }
     const html = '' +

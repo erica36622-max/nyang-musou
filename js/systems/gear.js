@@ -176,6 +176,81 @@ NH.Gear = {
     return gold;
   },
 
+  /* ---------- 장착 장비 대비 승강 비교 (9-7차) ---------- */
+  compare(inst){
+    const def = inst ? NH_DATA.GEAR.item(inst.baseId) : null;
+    if (!def) return null;
+    const G = this.ensure();
+    const cur = G.eq[def.slot] || null;
+    if (cur && cur.uid === inst.uid) return { slot: def.slot, self: true, equipped: cur };
+    const P = NH.Progress;
+    const before = { atk: P.attackPower(), hp: P.maxHp(), cp: P.cp() };
+    G.eq[def.slot] = inst;
+    const after = { atk: P.attackPower(), hp: P.maxHp(), cp: P.cp() };
+    G.eq[def.slot] = cur;
+    return {
+      slot: def.slot, self: false, equipped: cur,
+      curStat: this.stat(cur), newStat: this.stat(inst),
+      dAtk: Math.round(after.atk - before.atk),
+      dHp: Math.round(after.hp - before.hp),
+      dCp: Math.round(after.cp - before.cp)
+    };
+  },
+
+  /* ---------- 일괄 자동 분해 (9-7차) ---------- */
+  /* 장착 장비 · 슬롯별 최고 장비는 남기고, 지정 등급 이하의 중복·하위 장비를 고른다 */
+  bulkCandidates(maxTier){
+    const G = this.ensure();
+    const keep = {};
+    /* 장착 중인 장비는 절대 건드리지 않는다 (구세이브의 uid 문자열도 허용) */
+    for (const id of this.SLOT_IDS){
+      const v = G.eq[id];
+      if (!v) continue;
+      const uid = typeof v === 'object' ? v.uid : v;
+      if (uid) keep[uid] = 1;
+    }
+    for (const id of this.SLOT_IDS){
+      let best = null, bs = -1;
+      for (const inst of G.owned){
+        const def = NH_DATA.GEAR.item(inst.baseId);
+        if (!def || def.slot !== id) continue;
+        const st = this.stat(inst);
+        const sc = st.atk * 2 + st.hp;
+        if (sc > bs){ bs = sc; best = inst; }
+      }
+      if (best) keep[best.uid] = 1;
+    }
+    return G.owned.filter(inst => {
+      if (keep[inst.uid]) return false;
+      const def = NH_DATA.GEAR.item(inst.baseId);
+      return !!def && def.tier <= maxTier;
+    });
+  },
+  bulkPlan(maxTier){
+    const list = this.bulkCandidates(maxTier);
+    let gold = 0, blue = 0;
+    for (const inst of list){
+      const def = NH_DATA.GEAR.item(inst.baseId);
+      const lv = inst.lv || 1;
+      gold += Math.round(60 * (1 + (def ? def.tier : 0)) * lv);
+      blue += Math.max(1, Math.round((1 + (def ? def.tier : 0)) * lv * 0.4));
+    }
+    return { count: list.length, gold, blue, items: list };
+  },
+  bulkDismantle(maxTier){
+    const plan = this.bulkPlan(maxTier);
+    if (!plan.count) return plan;
+    const G = this.ensure();
+    const uidSet = {};
+    for (const inst of plan.items) uidSet[inst.uid] = 1;
+    G.owned = G.owned.filter(inst => !uidSet[inst.uid]);
+    NH.Progress.state.gold += plan.gold;
+    NH.Progress.state.blue += plan.blue;
+    this.refresh();
+    NH.Progress.save();
+    return plan;
+  },
+
   /* ---------- 3D 반영 ---------- */
   refresh(){
     const hero = NH.Hero;
