@@ -116,8 +116,9 @@ NH.Projectiles = {
 NH.Hero = {
   model: null, rig: null, mats: [],
   /* 9-1차: 주인공(고양이 기사) 본체 스케일 — 기존 대비 약 2배
-     9-4차: 이 체급에 맞춰 충돌 반경·사거리를 함께 보정 */
-  SCALE: 2.5,
+     9-4차: 이 체급에 맞춰 충돌 반경·사거리를 함께 보정
+     11차 배치 B: 새 만두형 모델(높이 1.85)에 맞춰 2.2 — 화면 체급은 v32와 동일하게 유지 */
+  SCALE: 2.2,
   pos: new THREE.Vector3(0, 0, 3.4),
   vel: new THREE.Vector3(),
   facing: Math.PI,

@@ -201,20 +201,24 @@ NH.V32.zoneTile = function(renderer, id){
 NH.V32.pawFloor = function(renderer, maskCanvas, onReady){
   const key = 'pawFloor:' + (maskCanvas ? 'masked' : 'plain');
   if (this._texCache[key]) return this._texCache[key];
-  const S = 1024, N = 7, T = S / N;
+  /* ?v=33: 7×7 → 4×4 로 키워 벽돌·발바닥 문양을 큼직하게 (사용자 지시) */
+  const S = 1024, N = 4, T = S / N;
 
   const bake = (img) => {
     const cv = document.createElement('canvas');
     cv.width = cv.height = S;
     const g = cv.getContext('2d');
     g.imageSmoothingQuality = 'high';
-    g.fillStyle = '#E9D3B2'; g.fillRect(0, 0, S, S);
+    g.fillStyle = '#E4C39B'; g.fillRect(0, 0, S, S);
     for (let y = 0; y < N; y++){
       for (let x = 0; x < N; x++) g.drawImage(img, x * T, y * T, T + 1, T + 1);
     }
-    /* 살짝 밝게 — 기준 시안의 크림 테라코타 톤에 맞춤 */
+    /* ?v=33: 조명에 날아간 창백한 베이지 → 따뜻한 살구-테라코타·카라멜 톤으로 채도/명도 보정 */
+    g.globalCompositeOperation = 'multiply';
+    g.fillStyle = 'rgba(255,228,196,1)';
+    g.fillRect(0, 0, S, S);
     g.globalCompositeOperation = 'source-over';
-    g.fillStyle = 'rgba(255,248,235,.16)';
+    g.fillStyle = 'rgba(255,236,206,.22)';
     g.fillRect(0, 0, S, S);
     if (maskCanvas){
       g.globalCompositeOperation = 'destination-in';
@@ -226,6 +230,27 @@ NH.V32.pawFloor = function(renderer, maskCanvas, onReady){
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     if (renderer && renderer.capabilities) t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     t.needsUpdate = true;
+    /* ?v=33: 벽돌 줄눈·발바닥 음각이 햇살에 살아나도록 명암 bumpMap 생성 */
+    try{
+      const BW = 512;
+      const bcv = document.createElement('canvas');
+      bcv.width = bcv.height = BW;
+      const bg = bcv.getContext('2d');
+      bg.drawImage(cv, 0, 0, BW, BW);
+      const bd = bg.getImageData(0, 0, BW, BW);
+      const px = bd.data;
+      for (let i = 0; i < px.length; i += 4){
+        const v = Math.round(px[i] * 0.34 + px[i + 1] * 0.5 + px[i + 2] * 0.16);
+        px[i] = px[i + 1] = px[i + 2] = v;
+        px[i + 3] = 255;
+      }
+      bg.putImageData(bd, 0, 0);
+      const bt = new THREE.CanvasTexture(bcv);
+      bt.wrapS = bt.wrapT = THREE.ClampToEdgeWrapping;
+      bt.needsUpdate = true;
+      t.userData.bump = bt;
+      this._pawBump = bt;
+    } catch (e){}
     this._texCache[key] = t;
     return t;
   };

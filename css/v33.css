@@ -1,0 +1,125 @@
+/* ============================================================
+ * 냥이 무쌍 · 11차 배치 B (?v=33) 스킨 보정
+ *  - 장비창(equip_redesign_simple.png): 큰 3D 카툰 썸네일 + 파스텔 등급 배경
+ *  - 구역 배너 8px 넘침 완전 수정
+ *  - 크림/코코아 통일 (구 #111827 폐기 유지)
+ * ============================================================ */
+
+/* ---------------- 1. 장비창 ---------------- */
+.inv-stage{ height:212px !important; }
+.inv-canvas-wrap{
+  background:
+    radial-gradient(58% 46% at 50% 64%, #FFEFD2 0%, #FBE6BE 52%, rgba(250,229,186,.35) 100%),
+    linear-gradient(180deg,#FFFDF7,#FCEFCF) !important;
+  border:1.5px solid rgba(120,85,68,.35) !important;
+  box-shadow:inset 0 3px 12px rgba(160,120,70,.20) !important;
+}
+.inv-slots{ width:138px !important; gap:5px !important; }
+.inv-slot{
+  border:1.5px solid rgba(120,85,68,.32) !important;
+  box-shadow:0 2px 0 rgba(120,85,68,.20), inset 0 2px 0 #fff !important;
+  background:linear-gradient(180deg,#FFFDF8,#FBF0D8) !important;
+  border-radius:14px !important;
+}
+.inv-slot.filled{ background:linear-gradient(180deg,#FFFFFF,#FBEED0) !important; }
+.inv-slot .is-ico{ width:30px !important; height:30px !important; }
+.inv-slot .is-ico svg{ width:30px !important; height:30px !important; }
+.inv-slot .is-name{ font-size:8px !important; color:#7A5A34 !important; }
+.inv-slot .is-eq{ background:#A7E8C0 !important; border-color:rgba(90,130,100,.5) !important; }
+
+/* 4열 그리드 — 크고 쫀득한 3D 아이콘 카드 */
+.inv-body{
+  background:#FFFCF3 !important;
+  border:1.5px solid rgba(120,85,68,.3) !important;
+}
+.inv-grid{ gap:7px !important; }
+.inv-cell{
+  aspect-ratio:1 / 1 !important;
+  border:1.5px solid rgba(120,85,68,.30) !important;
+  border-radius:16px !important;
+  box-shadow:0 2px 0 rgba(120,85,68,.16), inset 0 2px 0 rgba(255,255,255,.9) !important;
+  background:linear-gradient(170deg,#FFFFFF 0%,#FFF7E8 62%,#FDEFDD 100%) !important;
+}
+.inv-cell::before{
+  /* 파스텔 등급 배경 — 위쪽만 옅게 물들고 아래는 크림 */
+  background:
+    radial-gradient(72% 62% at 50% 34%, color-mix(in srgb, var(--ic,#CBD5E1) 46%, #FFFFFF) 0%, rgba(255,253,247,.55) 72%, rgba(255,252,244,.95) 100%) !important;
+  opacity:.95 !important;
+}
+.inv-cell .ic-ico{ width:100% !important; height:100% !important; }
+.inv-cell .ic-ico svg{ width:62% !important; height:62% !important; }
+.inv-cell .ic-img{
+  width:100%; height:100%; object-fit:contain; display:block;
+  filter:drop-shadow(0 2px 3px rgba(120,85,60,.22));
+  transform:scale(1.06);
+}
+.inv-cell .ic-lv{
+  font-size:9px !important;
+  border:1.5px solid rgba(120,85,68,.4) !important;
+  background:rgba(255,253,246,.96) !important;
+  color:#5A3F20 !important;
+  border-radius:7px !important;
+  padding:0 4px !important;
+  bottom:3px !important; right:3px !important;
+}
+.inv-cell .ic-eq{
+  width:15px !important; height:15px !important;
+  background:#8FE3B0 !important;
+  border:1.5px solid rgba(78,120,92,.55) !important;
+  color:#0B4526 !important;
+  top:3px !important; left:3px !important;
+}
+.inv-cell .ic-bar{ height:4px !important; opacity:.85; }
+
+/* 하단 버튼 — 심플 민트 젤리 */
+.inv-btns .inv-btn,
+.inv-btn{
+  border:1.5px solid rgba(120,85,68,.30) !important;
+  box-shadow:0 2px 0 rgba(120,85,68,.18), inset 0 2px 0 rgba(255,255,255,.85) !important;
+  border-radius:13px !important;
+}
+.inv-btn.primary, .inv-auto{
+  background:linear-gradient(180deg,#CDEFD8,#9FDCB6 60%,#86CFA4) !important;
+  color:#2C5B41 !important;
+}
+
+/* ---------------- 2. 구역 배너 8px 넘침 완전 수정 ---------------- */
+#zoneBanner.zone-banner,
+.zone-banner{
+  box-sizing:border-box !important;
+  max-width:min(60%, 232px) !important;
+  padding:6px 10px !important;
+  overflow:hidden !important;
+  white-space:normal !important;
+  word-break:keep-all !important;
+  overflow-wrap:anywhere !important;
+  line-height:1.28 !important;
+  text-align:center !important;
+}
+#zoneBanner.zone-banner .zb-top,
+#zoneBanner.zone-banner .zb-band,
+#zoneBanner.zone-banner .zb-tag{
+  display:block !important;
+  width:100% !important;
+  max-width:100% !important;
+  flex-wrap:wrap !important;
+  white-space:normal !important;
+  overflow:hidden !important;
+  text-overflow:clip !important;
+  text-align:center !important;
+  font-size:11px !important;
+  line-height:1.28 !important;
+}
+#zoneBanner.zone-banner .zb-tag{ font-size:9.5px !important; opacity:.9; }
+#zoneBanner.zone-banner .zb-band{ font-size:10.5px !important; }
+#zoneBanner.zone-banner svg{ flex:none !important; }
+
+/* ---------------- 3. 상단 HUD · 퀵슬롯 크림 톤 유지 보정 ---------------- */
+.hud-sub .chip.bag{ background:linear-gradient(180deg,#FFFDF6,#FCEFD2) !important; }
+
+/* ---------------- 4. 모달 공통(장비 상세 등) ---------------- */
+.inv-x{
+  background:radial-gradient(circle at 34% 26%, #FFB3B8, #F08A92 58%, #DE6E78) !important;
+  border:1.5px solid rgba(120,85,68,.35) !important;
+  box-shadow:0 3px 0 rgba(120,85,68,.22), inset 0 3px 0 rgba(255,255,255,.7) !important;
+}

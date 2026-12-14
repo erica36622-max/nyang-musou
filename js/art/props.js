@@ -1106,173 +1106,368 @@ NH.Props = {
     return g;
   },
 
-  /* --- 대장간: 모루 · 화덕 · 지붕 (9-1차: #E63946/#495057 팔레트) --- */
+  /* --- 대장간: 고양이 귀 슬레이트 지붕 · 석조 아치 화덕 · 모루/망치 (11차 배치 B, redesign_2_buildings.png) --- */
   _forge(g, lv){
-    const wood = NH.Parts.clay('#8D5B4C', { roughness: 0.85 });
+    const T = NH.V33Tex;
+    const wood = NH.Parts.clay('#9A6647', { roughness: 0.86 });
     const woodDark = NH.Parts.clay('#6F4518', { roughness: 0.9 });
-    const stone = NH.Parts.clay('#495057', { roughness: 0.82, map: NH.Parts.tex('rock') });
-    const roofMat = NH.Parts.clay('#E63946', { roughness: 0.72 });
-    const roofDark = NH.Parts.clay('#B72433', { roughness: 0.7 });
-    const plaster = NH.Parts.clay('#F4EAD5', { roughness: 0.88 });
-    const metal = NH.Parts.clay('#9aa3c4', { roughness: 0.38, metalness: 0.6 });
-    const iron = NH.Parts.clay('#5a6076', { roughness: 0.5, metalness: 0.45 });
-    const emberMat = NH.Parts.clay('#ff7a2a', { emissive: '#ff5a0a', emissiveIntensity: 1.4, roughness: 0.5 });
+    const stone = NH.Parts.clay('#B9B2A5', { roughness: 0.86 });
+    const stoneDark = NH.Parts.clay('#8E877C', { roughness: 0.88 });
+    const roofMat = NH.Parts.clay('#5D6577', { roughness: 0.78 });
+    const roofDark = NH.Parts.clay('#454C5C', { roughness: 0.8 });
+    const plaster = NH.Parts.clay('#F3E6CE', { roughness: 0.9 });
+    const brick = NH.Parts.clay('#C98F63', { roughness: 0.88 });
+    const metal = NH.Parts.clay('#9AA3B4', { roughness: 0.36, metalness: 0.55 });
+    const iron = NH.Parts.clay('#5A6076', { roughness: 0.5, metalness: 0.45 });
+    const coralIn = NH.Parts.clay('#E58A6E', { roughness: 0.8 });
+    const emberMat = NH.Parts.clay('#FFB24D', { emissive: '#FF7A18', emissiveIntensity: 1.7, roughness: 0.5 });
+    /* 심리스 텍스처 + bump */
+    if (T){
+      T.apply(stone, 'stone', { rx: 2, ry: 1.4, bumpScale: 0.16 });
+      T.apply(stoneDark, 'stone', { rx: 1.4, ry: 1.0, tint: '#C8C2B6', bumpScale: 0.15 });
+      T.apply(roofMat, 'roof', { rx: 2.4, ry: 1.6, gray: true, tint: '#6E7789', sat: 0.55, bumpScale: 0.18 });
+      T.apply(roofDark, 'roof', { rx: 1.4, ry: 1.0, gray: true, tint: '#525A6C', sat: 0.55, bumpScale: 0.16 });
+      T.apply(wood, 'wood', { rx: 1.6, ry: 1.2, tint: '#E7CDB4', bumpScale: 0.14 });
+      T.apply(woodDark, 'wood', { rx: 1.2, ry: 1.0, tint: '#B08A68', bumpScale: 0.14 });
+      T.apply(plaster, 'stucco', { rx: 1.6, ry: 1.1, tint: '#FFF6E4', bumpScale: 0.13 });
+      T.apply(brick, 'stone', { rx: 1.2, ry: 1.6, tint: '#F2C39C', bumpScale: 0.14 });
+    }
 
-    const base = NH.Parts.box(2.5, 0.3, 2.0, stone); base.position.y = 0.15; g.add(base);
-    const back = NH.Parts.box(2.3, 1.25, 0.18, plaster); back.position.set(0, 1.0, -0.88); g.add(back);
-    /* 목재 프레임 */
+    /* 기단 */
+    const base = NH.Parts.box(2.7, 0.30, 2.15, stone); base.position.y = 0.15; g.add(base);
+    const step = NH.Parts.box(1.9, 0.16, 0.7, stoneDark); step.position.set(0, 0.08, 1.25); g.add(step);
+    /* 뒤·옆 벽 (크림 회벽 + 목재 프레임) */
+    const back = NH.Parts.box(2.4, 1.34, 0.18, plaster); back.position.set(0, 1.02, -0.9); g.add(back);
     for (const sx of [-1, 1]){
-      const beam = NH.Parts.box(0.12, 1.28, 0.2, woodDark);
-      beam.position.set(sx * 1.08, 1.0, -0.88); g.add(beam);
+      const beam = NH.Parts.box(0.13, 1.36, 0.22, woodDark);
+      beam.position.set(sx * 1.10, 1.02, -0.9); g.add(beam);
+      const side = NH.Parts.box(0.18, 1.16, 1.5, woodDark);
+      side.position.set(sx * 1.18, 0.94, -0.16); g.add(side);
     }
-    const beamH = NH.Parts.box(2.3, 0.12, 0.2, woodDark); beamH.position.set(0, 1.58, -0.88); g.add(beamH);
+    const beamH = NH.Parts.box(2.4, 0.13, 0.22, woodDark); beamH.position.set(0, 1.62, -0.9); g.add(beamH);
+
+    /* 큰 석조 아치 입구 (따뜻한 화덕 빛) */
+    const archOuter = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.15, 8, 18, Math.PI), stone);
+    archOuter.position.set(-0.12, 1.30, 0.02); archOuter.castShadow = true; g.add(archOuter);
     for (const s of [-1, 1]){
-      const side = NH.Parts.box(0.18, 1.1, 1.55, woodDark);
-      side.position.set(s * 1.15, 0.92, -0.12); g.add(side);
+      const jamb = NH.Parts.box(0.30, 1.30, 0.34, stone);
+      jamb.position.set(-0.12 + s * 0.66, 0.72, 0.02); g.add(jamb);
+      /* 아치 쐐기돌 */
+      for (let i = 0; i < 4; i++){
+        const a = Math.PI * (0.08 + i * 0.26);
+        const vg = NH.Parts.box(0.16, 0.30, 0.26, stoneDark);
+        vg.position.set(-0.12 + Math.cos(a) * -0.66, 1.30 + Math.sin(a) * 0.66, 0.03);
+        vg.rotation.z = a - Math.PI / 2;
+        g.add(vg);
+      }
     }
-    /* 박공 지붕 */
+    /* 화덕 내부 */
+    const caveBack = NH.Parts.box(1.0, 1.1, 0.1, NH.Parts.clay('#7A4A32', { roughness: 0.9 }));
+    caveBack.position.set(-0.12, 0.85, -0.30); g.add(caveBack);
+    const ember = NH.Parts.box(0.62, 0.20, 0.30, emberMat);
+    ember.position.set(-0.12, 0.50, 0.16); g.add(ember);
+    for (let i = 0; i < 3; i++){
+      const flame = NH.Parts.cone(0.13 - i * 0.02, 0.34 + i * 0.1, emberMat, 6);
+      flame.position.set(-0.26 + i * 0.14, 0.72 + i * 0.03, 0.12);
+      g.add(flame);
+    }
+    const glow = NH.Parts.glowSprite('#FFA24A', 2.6, 0.6); glow.position.set(-0.12, 0.72, 0.3); g.add(glow);
+    const warm = new THREE.PointLight('#FF9A3C', 1.1, 7, 2);
+    warm.position.set(-0.1, 0.9, 0.6); g.add(warm);
+
+    /* 지붕 (네이비 슬레이트 박공) */
     for (const s of [-1, 1]){
-      const panel = NH.Parts.box(1.48, 0.15, 2.2, roofMat);
-      panel.position.set(s * 0.6, 1.92, -0.06);
-      panel.rotation.z = s * -0.34;
+      const panel = NH.Parts.box(1.55, 0.16, 2.3, roofMat);
+      panel.position.set(s * 0.66, 1.98, -0.10);
+      panel.rotation.z = s * -0.36;
       g.add(panel);
     }
-    const ridge = NH.Parts.box(0.22, 0.18, 2.24, roofDark);
-    ridge.position.set(0, 2.15, -0.06); g.add(ridge);
+    const ridge = NH.Parts.box(0.26, 0.20, 2.34, roofDark);
+    ridge.position.set(0, 2.26, -0.10); g.add(ridge);
     /* 처마 서까래 */
     for (const s of [-1, 1]){
-      const rafter = NH.Parts.box(0.1, 0.12, 2.1, woodDark);
-      rafter.position.set(s * 1.0, 1.63, 0.0); rafter.rotation.z = s * -0.3; g.add(rafter);
+      const rafter = NH.Parts.box(0.10, 0.13, 2.2, woodDark);
+      rafter.position.set(s * 1.06, 1.68, 0.0); rafter.rotation.z = s * -0.32; g.add(rafter);
     }
-    /* 앞 기둥 + 들보 */
+    /* 고양이 귀 지붕 실루엣 (남색 + 코랄 안쪽) */
+    const earPrism = (w, h, d) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(0, h); sh.closePath();
+      return new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1 });
+    };
     for (const s of [-1, 1]){
-      const post = NH.Parts.cyl(0.09, 0.11, 1.72, wood, 7);
-      post.position.set(s * 1.06, 1.0, 0.86); g.add(post);
+      const ear = new THREE.Mesh(earPrism(0.62, 0.58, 0.14), roofMat);
+      ear.position.set(s * 0.52, 2.22, -0.62);
+      ear.rotation.y = s * 0.22;
+      ear.castShadow = true;
+      g.add(ear);
+      const inner = new THREE.Mesh(earPrism(0.36, 0.36, 0.05), coralIn);
+      inner.position.set(s * 0.52, 2.25, -0.55);
+      inner.rotation.y = s * 0.22;
+      g.add(inner);
     }
-    const beam = NH.Parts.box(2.32, 0.14, 0.14, wood); beam.position.set(0, 1.78, 0.86); g.add(beam);
-    /* 굴뚝 */
-    const chimney = NH.Parts.box(0.46, 1.45, 0.46, stone); chimney.position.set(-0.8, 2.25, -0.6); g.add(chimney);
-    const cap = NH.Parts.box(0.58, 0.12, 0.58, stone); cap.position.set(-0.8, 3.02, -0.6); g.add(cap);
-    const smoke = NH.Parts.glowSprite('#cfc6e0', 1.7, 0.2); smoke.position.set(-0.8, 3.3, -0.6); g.add(smoke);
-    /* 화덕 */
-    const hearth = NH.Parts.box(0.95, 0.72, 0.55, stone); hearth.position.set(-0.42, 0.66, 0.5); g.add(hearth);
-    const ember = NH.Parts.box(0.62, 0.36, 0.1, emberMat); ember.position.set(-0.42, 0.56, 0.78); g.add(ember);
-    const glow = NH.Parts.glowSprite('#ff8a3c', 2.4, 0.55); glow.position.set(-0.42, 0.6, 0.86); g.add(glow);
-    /* 모루 (그루터기 위) */
-    const logStump = NH.Parts.cyl(0.27, 0.32, 0.44, woodDark, 8); logStump.position.set(0.66, 0.36, 0.48); g.add(logStump);
-    const anvilG = new THREE.Group(); anvilG.position.set(0.66, 0.72, 0.48);
-    const ab = NH.Parts.box(0.34, 0.16, 0.52, metal); anvilG.add(ab);
-    const abase = NH.Parts.box(0.22, 0.12, 0.32, metal); abase.position.y = -0.13; anvilG.add(abase);
-    const horn = NH.Parts.cone(0.09, 0.28, metal, 5); horn.rotation.z = Math.PI / 2; horn.position.set(0.3, 0.02, 0); anvilG.add(horn);
+    /* 굴뚝 (벽돌) + 연기 덩이 */
+    const chimney = NH.Parts.box(0.48, 1.5, 0.48, brick); chimney.position.set(0.86, 2.3, -0.62); g.add(chimney);
+    const cap = NH.Parts.box(0.60, 0.14, 0.60, stoneDark); cap.position.set(0.86, 3.08, -0.62); g.add(cap);
+    for (let i = 0; i < 3; i++){
+      const puff = NH.Parts.sph(0.20 - i * 0.03, NH.Parts.clay('#FBF7EE', { roughness: 0.95, transparent: true, opacity: 0.92 }), 10);
+      puff.position.set(0.9 + i * 0.06, 3.34 + i * 0.24, -0.62 - i * 0.03);
+      puff.scale.set(1, 0.86, 1);
+      g.add(puff);
+    }
+    /* 둥근 발바닥 간판 (박공) */
+    const disc = NH.Parts.cyl(0.42, 0.42, 0.10, wood); disc.rotation.x = Math.PI / 2; disc.position.set(0, 1.55, 1.02); g.add(disc);
+    const discRim = NH.Parts.torus(0.40, 0.045, woodDark, 20); discRim.position.set(0, 1.55, 1.04); g.add(discRim);
+    const padC = NH.Parts.sph(0.13, iron, 10); padC.position.set(0, 1.44, 1.09); padC.scale.set(1.05, 1, 0.35); g.add(padC);
+    for (let i = 0; i < 3; i++){
+      const toe = NH.Parts.sph(0.055, iron, 8);
+      toe.position.set(-0.14 + i * 0.14, 1.66 + (i === 1 ? 0.03 : 0), 1.09);
+      toe.scale.set(1, 1, 0.3);
+      g.add(toe);
+    }
+    /* 모루 (그루터기 위) + 망치 */
+    const stump = NH.Parts.cyl(0.30, 0.34, 0.46, woodDark, 10); stump.position.set(-0.90, 0.36, 1.02); g.add(stump);
+    const anvilG = new THREE.Group(); anvilG.position.set(-0.90, 0.74, 1.02);
+    const ab = NH.Parts.box(0.38, 0.17, 0.56, metal); anvilG.add(ab);
+    const abase = NH.Parts.box(0.24, 0.13, 0.34, metal); abase.position.y = -0.14; anvilG.add(abase);
+    const horn = NH.Parts.cone(0.10, 0.30, metal, 5); horn.rotation.z = Math.PI / 2; horn.position.set(0.33, 0.02, 0); anvilG.add(horn);
     g.add(anvilG);
-    /* 망치 + 집게 */
-    const hammerH = NH.Parts.cyl(0.035, 0.035, 0.46, wood, 5);
-    hammerH.position.set(0.78, 0.95, 0.62); hammerH.rotation.z = 0.85; g.add(hammerH);
-    const hammerHead = NH.Parts.box(0.16, 0.1, 0.1, iron);
-    hammerHead.position.set(0.95, 1.12, 0.62); g.add(hammerHead);
-    for (let i = 0; i < 2 + lv; i++){
-      const t = NH.Parts.box(0.06, 0.42, 0.06, iron);
-      t.position.set(-0.95 + i * 0.26, 1.2, 0.94); t.rotation.z = 0.18; g.add(t);
+    const hammerH = NH.Parts.cyl(0.038, 0.038, 0.48, wood, 5);
+    hammerH.position.set(-0.78, 0.98, 1.22); hammerH.rotation.z = 0.9; g.add(hammerH);
+    const hammerHead = NH.Parts.box(0.17, 0.11, 0.11, iron);
+    hammerHead.position.set(-0.58, 1.16, 1.22); g.add(hammerHead);
+    /* 집게 · 물통 · 통나무 */
+    for (let i = 0; i < 2; i++){
+      const t = NH.Parts.box(0.055, 0.46, 0.055, iron);
+      t.position.set(0.48 + i * 0.12, 1.02, 0.98); t.rotation.z = 0.20 + i * 0.08; g.add(t);
     }
-    /* 물桶 */
-    const tub = NH.Parts.cyl(0.24, 0.2, 0.32, woodDark, 10); tub.position.set(1.06, 0.46, 0.2); g.add(tub);
-    const water = NH.Parts.cyl(0.21, 0.21, 0.03, NH.Parts.clay('#6fc8e0', { emissive: '#2a90b0', emissiveIntensity: 0.5, roughness: 0.2 }), 10);
-    water.position.set(1.06, 0.6, 0.2); g.add(water);
+    const tub = NH.Parts.cyl(0.26, 0.22, 0.36, woodDark, 12); tub.position.set(1.02, 0.48, 0.5); g.add(tub);
+    const water = NH.Parts.cyl(0.23, 0.23, 0.03, NH.Parts.clay('#8FD9EC', { emissive: '#3AA6C4', emissiveIntensity: 0.35, roughness: 0.2 }), 12);
+    water.position.set(1.02, 0.64, 0.5); g.add(water);
     if (lv > 0){
       for (let i = 0; i < lv; i++){
-        const ingot = NH.Parts.box(0.14, 0.08, 0.22, metal);
-        ingot.position.set(-0.9 + i * 0.2, 0.34, 0.72); g.add(ingot);
+        const ingot = NH.Parts.box(0.15, 0.08, 0.24, metal);
+        ingot.position.set(-1.05 + i * 0.22, 0.34, 0.66); g.add(ingot);
       }
-      const sign = NH.Parts.box(0.82, 0.4, 0.07, NH.Parts.clay('#F4EAD5', { roughness: 0.85 }));
-      sign.position.set(0, 2.5, 0.2); g.add(sign);
-      const signFace = NH.Parts.box(0.66, 0.26, 0.03, NH.Parts.clay('#E63946', { roughness: 0.6 }));
-      signFace.position.set(0, 2.5, 0.25); g.add(signFace);
     }
-    NH.Parts.addOutline(g, 0.5, 1.03);
+    /* 고양이 얼굴 나무 간판 (왼쪽 기둥에 매달림) */
+    const signPost = NH.Parts.box(0.09, 1.5, 0.09, woodDark); signPost.position.set(-1.32, 1.1, 0.72); g.add(signPost);
+    const signBeam = NH.Parts.box(0.5, 0.08, 0.08, woodDark); signBeam.position.set(-1.12, 1.82, 0.72); g.add(signBeam);
+    const catSign = NH.Parts.box(0.34, 0.40, 0.06, wood); catSign.position.set(-0.92, 1.56, 0.72); g.add(catSign);
+    for (const s of [-1, 1]){
+      const earS = NH.Parts.cone(0.075, 0.14, woodDark, 3);
+      earS.position.set(-0.92 + s * 0.11, 1.80, 0.72);
+      earS.rotation.z = s * 0.3;
+      g.add(earS);
+    }
+    NH.Parts.addOutline(g, 0.5, 1.028);
   },
 
-  /* --- 상점(창고): 천막 · 진열대 (9-1차: #F4EAD5 벽 + #FFB703 간판) --- */
+  /* --- 상점: 파스텔 핑크-크림 고양이 귀 천막 + 생선/포션 진열 (11차 배치 B) --- */
   _shop(g, lv){
-    const wood = NH.Parts.clay('#8D5B4C', { roughness: 0.85 });
-    const woodLight = NH.Parts.clay('#C8A06A', { roughness: 0.8 });
-    const woodDark = NH.Parts.clay('#6F4518', { roughness: 0.9 });
-    const plaster = NH.Parts.clay('#F4EAD5', { roughness: 0.88 });
-    const stone = NH.Parts.clay('#8F8B82', { roughness: 0.85, map: NH.Parts.tex('rock') });
-    const fruit = ['#e8503f', '#ffb03a', '#7fd06a', '#c86fd6'];
-    const awMat = new THREE.MeshStandardMaterial({ map: this.awningTex(), roughness: 0.8, side: THREE.DoubleSide });
+    const T = NH.V33Tex;
+    const wood = NH.Parts.clay('#A9764C', { roughness: 0.86 });
+    const woodLight = NH.Parts.clay('#D7B287', { roughness: 0.84 });
+    const woodDark = NH.Parts.clay('#7A5233', { roughness: 0.88 });
+    const cream = NH.Parts.clay('#FFF6E6', { roughness: 0.9 });
+    const pink = NH.Parts.clay('#F4A9AE', { roughness: 0.86 });
+    const pinkDeep = NH.Parts.clay('#E88C97', { roughness: 0.86 });
+    const stone = NH.Parts.clay('#C7C0B2', { roughness: 0.88 });
+    const gold = NH.Parts.clay('#E9C083', { roughness: 0.34, metalness: 0.5 });
+    const awMat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
+    if (T){
+      T.apply(wood, 'wood', { rx: 1.4, ry: 1.2, tint: '#D9B591', bumpScale: 0.15 });
+      T.apply(woodLight, 'wood', { rx: 1.6, ry: 1.2, tint: '#FFEFD6', bumpScale: 0.13 });
+      T.apply(woodDark, 'wood', { rx: 1.2, ry: 1.0, tint: '#A9855F', bumpScale: 0.15 });
+      T.apply(stone, 'stone', { rx: 1.6, ry: 1.2, tint: '#F2ECDF', bumpScale: 0.12 });
+      T.apply(awMat, 'awning', { rx: 1.6, ry: 1.0, bumpScale: 0.12 });
+    } else {
+      awMat.map = this.awningTex();
+    }
 
-    /* 바닥 + 카운터 */
-    const floor = NH.Parts.box(2.6, 0.18, 1.9, stone); floor.position.y = 0.09; g.add(floor);
-    /* 뒤판 벽 (크림 회벽 + 목재 프레임) */
-    const wall = NH.Parts.box(2.6, 1.9, 0.16, plaster); wall.position.set(0, 1.0, -0.72); g.add(wall);
-    for (const sx of [-1, 1]){
-      const frame = NH.Parts.box(0.12, 1.94, 0.2, woodDark); frame.position.set(sx * 1.24, 1.0, -0.72); g.add(frame);
-    }
-    const frameTop = NH.Parts.box(2.6, 0.12, 0.2, woodDark); frameTop.position.set(0, 1.94, -0.72); g.add(frameTop);
-    const shelf1 = NH.Parts.box(2.2, 0.1, 0.34, woodLight); shelf1.position.set(0, 1.5, -0.6); g.add(shelf1);
-    const shelf2 = NH.Parts.box(2.2, 0.1, 0.34, woodLight); shelf2.position.set(0, 1.05, -0.6); g.add(shelf2);
-    const counter = NH.Parts.box(2.4, 0.72, 0.72, wood); counter.position.set(0, 0.45, 0.42); g.add(counter);
-    const counterTop = NH.Parts.box(2.6, 0.12, 0.92, woodLight); counterTop.position.set(0, 0.87, 0.42); g.add(counterTop);
-    /* 카운터 앞 장식판 */
-    for (let i = 0; i < 4; i++){
-      const pl = NH.Parts.box(0.5, 0.34, 0.06, woodLight);
-      pl.position.set(-0.9 + i * 0.6, 0.45, 0.79); g.add(pl);
-    }
-    /* 기둥 4개 + 천막 */
+    /* 바닥 데크 */
+    const deck = NH.Parts.box(2.8, 0.18, 2.0, wood); deck.position.y = 0.09; g.add(deck);
+    /* 기둥 4개 */
     for (const sx of [-1, 1]){
       for (const sz of [-1, 1]){
-        const post = NH.Parts.cyl(0.07, 0.09, 2.05, wood, 6);
-        post.position.set(sx * 1.18, 1.05, sz * 0.62); g.add(post);
+        const post = NH.Parts.cyl(0.085, 0.10, 2.15, wood, 8);
+        post.position.set(sx * 1.24, 1.06, sz * 0.66); g.add(post);
+        const rope = NH.Parts.torus(0.10, 0.022, NH.Parts.clay('#D8C39A', { roughness: 0.95 }), 10);
+        rope.position.set(sx * 1.24, 1.28, sz * 0.66); rope.rotation.x = Math.PI / 2; g.add(rope);
       }
     }
-    const beamsF = NH.Parts.box(2.5, 0.1, 0.1, woodDark); beamsF.position.set(0, 2.08, 0.62); g.add(beamsF);
-    const beamsB = NH.Parts.box(2.5, 0.1, 0.1, woodDark); beamsB.position.set(0, 2.28, -0.62); g.add(beamsB);
-    const awning = new THREE.Mesh(new THREE.PlaneGeometry(2.62, 1.55), awMat);
-    awning.position.set(0, 2.18, 0.0);
-    awning.rotation.x = -1.16;
-    awning.castShadow = true;
-    g.add(awning);
-    /* 앞 차양 가리개(물결) */
-    for (let i = 0; i < 7; i++){
-      const scallop = NH.Parts.cyl(0.17, 0.17, 0.08, i % 2 ? NH.Parts.clay('#f6ead2', { roughness: 0.85 }) : NH.Parts.clay('#cf4552', { roughness: 0.85 }), 8);
-      scallop.position.set(-1.08 + i * 0.36, 1.72, 0.74);
-      scallop.scale.set(1, 1, 0.6);
-      g.add(scallop);
+    const beamFront = NH.Parts.box(2.66, 0.11, 0.11, woodDark); beamFront.position.set(0, 2.16, 0.66); g.add(beamFront);
+    const beamBack = NH.Parts.box(2.66, 0.11, 0.11, woodDark); beamBack.position.set(0, 2.30, -0.66); g.add(beamBack);
+
+    /* 천막 (파스텔 핑크-크림 줄무늬) — 앞으로 기울어진 큰 천 */
+    const canopy = new THREE.Mesh(new THREE.PlaneGeometry(2.92, 1.82, 12, 6), awMat);
+    canopy.position.set(0, 2.28, 0.02);
+    canopy.rotation.x = -1.30;
+    canopy.castShadow = true;
+    /* 살짝 부풀린 천 모양 */
+    {
+      const cp = canopy.geometry.attributes.position;
+      for (let i = 0; i < cp.count; i++){
+        const x = cp.getX(i), y = cp.getY(i);
+        cp.setZ(i, Math.cos(x * 1.1) * 0.05 + Math.sin(y * 1.4) * 0.03);
+      }
+      cp.needsUpdate = true;
+      canopy.geometry.computeVertexNormals();
     }
-    /* 진열대 위 과일 상자 */
+    g.add(canopy);
+    /* 천막 옆면 삼각 (양쪽) */
+    for (const s of [-1, 1]){
+      const sh = new THREE.Shape();
+      sh.moveTo(-0.92, 0); sh.lineTo(0.92, 0); sh.lineTo(0, 0.78); sh.closePath();
+      const side = new THREE.Mesh(new THREE.ShapeGeometry(sh), awMat);
+      side.position.set(s * 1.46, 2.06, 0.02);
+      side.rotation.y = s * Math.PI / 2;
+      g.add(side);
+    }
+    /* 고양이 귀 천막 (위) */
+    const earPrism = (w, h, d) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(0, h); sh.closePath();
+      return new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1 });
+    };
+    for (const s of [-1, 1]){
+      const ear = new THREE.Mesh(earPrism(0.60, 0.62, 0.13), pink);
+      ear.position.set(s * 0.62, 2.72, -0.22);
+      ear.rotation.y = s * 0.20;
+      ear.castShadow = true;
+      g.add(ear);
+      const inner = new THREE.Mesh(earPrism(0.34, 0.38, 0.05), cream);
+      inner.position.set(s * 0.62, 2.75, -0.16);
+      inner.rotation.y = s * 0.20;
+      g.add(inner);
+    }
+    /* 물결 처마 (앞) */
+    for (let i = 0; i < 8; i++){
+      const sc = NH.Parts.cyl(0.19, 0.19, 0.09, i % 2 ? cream : pink, 10);
+      sc.position.set(-1.26 + i * 0.36, 1.44, 0.98);
+      sc.scale.set(1, 1, 0.62);
+      g.add(sc);
+    }
+    /* 발바닥 간판 (천막 앞면) */
+    const disc = NH.Parts.cyl(0.30, 0.30, 0.07, cream); disc.rotation.x = Math.PI / 2; disc.position.set(0, 1.92, 0.86); g.add(disc);
+    const padC = NH.Parts.sph(0.10, gold, 10); padC.position.set(0, 1.84, 0.91); padC.scale.set(1.05, 1, 0.3); g.add(padC);
     for (let i = 0; i < 3; i++){
-      const box = this.crate(0.3);
-      box.position.set(-0.78 + i * 0.78, 0.92, 0.42);
-      g.add(box);
-      for (let f = 0; f < 4; f++){
-        const fr = NH.Parts.sph(0.075, NH.Parts.clay(fruit[(i + f) % fruit.length], { roughness: 0.55 }), 8);
-        fr.position.set(-0.78 + i * 0.78 + (f % 2 ? 0.07 : -0.07), 1.13, 0.42 + (f < 2 ? 0.06 : -0.06));
-        g.add(fr);
-      }
+      const toe = NH.Parts.sph(0.042, gold, 8);
+      toe.position.set(-0.10 + i * 0.10, 2.00 + (i === 1 ? 0.02 : 0), 0.91);
+      toe.scale.set(1, 1, 0.3);
+      g.add(toe);
     }
-    /* 배럴 + 자루 */
-    const b1 = this.barrel(); b1.position.set(1.12, 0, 0.34); g.add(b1);
-    const b2 = this.barrel(); b2.position.set(-1.15, 0, -0.2); b2.scale.setScalar(0.9); g.add(b2);
-    const sack = NH.Parts.capsule(0.24, 0.2, NH.Parts.clay('#d9c39a', { roughness: 0.9 }), 10);
-    sack.position.set(0.55, 0.42, -0.5); sack.scale.set(1, 0.9, 1); g.add(sack);
-    /* 간판 */
-    const signBoard = new THREE.Group(); signBoard.position.set(0, 2.62, 0.5);
-    const sb = NH.Parts.box(1.04, 0.46, 0.08, NH.Parts.clay('#FFB703', { roughness: 0.6 }));
-    signBoard.add(sb);
-    const face = NH.Parts.box(0.86, 0.32, 0.02, NH.Parts.clay('#FFFDF7', { roughness: 0.8 }));
-    face.position.z = 0.05; signBoard.add(face);
-    g.add(signBoard);
-    /* 등불 */
-    const lamp = NH.Parts.box(0.16, 0.2, 0.16, NH.Parts.clay('#ffe6a8', { emissive: '#ffcf5c', emissiveIntensity: 1.5, transparent: true, opacity: 0.92 }));
-    lamp.position.set(-1.18, 1.72, 0.62); g.add(lamp);
-    const lglow = NH.Parts.glowSprite('#ffcf5c', 1.3, 0.5); lglow.position.set(-1.18, 1.72, 0.62); g.add(lglow);
+
+    /* 매달린 생선 3마리 */
+    const fish = (z, col, len) => {
+      const fg = new THREE.Group();
+      const body2 = NH.Parts.sph(0.10, NH.Parts.clay(col, { roughness: 0.6 }), 12);
+      body2.scale.set(0.62, 1, 1.9); fg.add(body2);
+      const tail = NH.Parts.cone(0.10, 0.16, NH.Parts.clay(col, { roughness: 0.6 }), 4);
+      tail.position.y = -0.20; tail.rotation.z = Math.PI; tail.scale.set(1, 1, 0.35); fg.add(tail);
+      for (const s of [-1, 1]){
+        const eye = NH.Parts.sph(0.018, NH.Parts.clay('#2B2140', { roughness: 0.3 }), 6);
+        eye.position.set(s * 0.05, 0.10, 0.05); fg.add(eye);
+      }
+      const line = NH.Parts.cyl(0.006, 0.006, 0.26, NH.Parts.clay('#E7DCC6', { roughness: 0.9 }), 4);
+      line.position.y = 0.26; fg.add(line);
+      fg.position.set(0, 1.62, z);
+      fg.scale.setScalar(len || 1);
+      return fg;
+    };
+    g.add(fish(0.72, '#6FA8DC', 1.05));
+    g.add(fish(0.44, '#A8BEDC', 0.95));
+    g.add(fish(0.18, '#F09AA6', 1.0));
+
+    /* 포션 병 선반 */
+    const shelf = NH.Parts.box(1.0, 0.09, 0.36, woodLight);
+    shelf.position.set(0.72, 1.52, -0.48); g.add(shelf);
+    const shelf2 = NH.Parts.box(1.0, 0.09, 0.36, woodLight);
+    shelf2.position.set(0.72, 1.06, -0.48); g.add(shelf2);
+    const potion = (x, y, z, col) => {
+      const pg = new THREE.Group();
+      const glassMat = NH.Parts.clay(col, { roughness: 0.22, metalness: 0.05, transparent: true, opacity: 0.9, emissive: col, emissiveIntensity: 0.22 });
+      const body2 = NH.Parts.sph(0.075, glassMat, 12); body2.scale.set(1, 1.05, 1); pg.add(body2);
+      const neck = NH.Parts.cyl(0.026, 0.034, 0.07, glassMat, 8); neck.position.y = 0.085; pg.add(neck);
+      const cork = NH.Parts.cyl(0.030, 0.030, 0.035, NH.Parts.clay('#C79A63', { roughness: 0.9 }), 8);
+      cork.position.y = 0.13; pg.add(cork);
+      pg.position.set(x, y, z);
+      return pg;
+    };
+    const cols = ['#C08BE0', '#7FB7E8', '#E48FA6', '#8FD9C4'];
+    for (let i = 0; i < 4; i++){
+      g.add(potion(0.34 + i * 0.24, 1.62, -0.46, cols[i]));
+      g.add(potion(0.40 + i * 0.22, 1.16, -0.46, cols[(i + 2) % 4]));
+    }
+
+    /* 카운터 + 생선 상자 + 핑크 천(발바닥) */
+    const counter = NH.Parts.box(2.42, 0.66, 0.74, wood); counter.position.set(0, 0.44, 0.44); g.add(counter);
+    const counterTop = NH.Parts.box(2.56, 0.10, 0.90, woodLight); counterTop.position.set(0, 0.80, 0.44); g.add(counterTop);
+    const cloth = NH.Parts.box(1.30, 0.42, 0.05, pink);
+    cloth.position.set(-0.34, 0.52, 0.83); g.add(cloth);
+    const clothPaw = NH.Parts.sph(0.085, cream, 10);
+    clothPaw.position.set(-0.34, 0.46, 0.865); clothPaw.scale.set(1.1, 1, 0.25); g.add(clothPaw);
+    for (let i = 0; i < 3; i++){
+      const toe = NH.Parts.sph(0.036, cream, 8);
+      toe.position.set(-0.44 + i * 0.10, 0.58, 0.865); toe.scale.set(1, 1, 0.25); g.add(toe);
+    }
+    /* 생선 상자 (카운터 위) */
+    const crate = NH.Parts.box(0.78, 0.20, 0.52, woodLight);
+    crate.position.set(0.55, 0.90, 0.40); g.add(crate);
+    const crateRim = NH.Parts.box(0.82, 0.05, 0.56, woodDark);
+    crateRim.position.set(0.55, 1.00, 0.40); g.add(crateRim);
+    for (let i = 0; i < 3; i++){
+      const f = NH.Parts.sph(0.085, NH.Parts.clay(i === 0 ? '#6FA8DC' : (i === 1 ? '#8FBFE0' : '#F09AA6'), { roughness: 0.6 }), 10);
+      f.position.set(0.34 + i * 0.24, 0.98, 0.40);
+      f.scale.set(0.7, 1, 1.7);
+      f.rotation.x = Math.PI / 2;
+      g.add(f);
+    }
+    /* 통 + 통 속 고양이 + 꽃 */
+    const b1 = this.barrel(); b1.position.set(1.24, 0, 0.86); b1.scale.setScalar(0.92); g.add(b1);
+    const b2 = this.barrel(); b2.position.set(-1.32, 0, -0.30); b2.scale.setScalar(0.86); g.add(b2);
+    const b3 = this.barrel(); b3.position.set(1.30, 0, -0.32); b3.scale.setScalar(0.78); g.add(b3);
+    /* 통 속 고양이 얼굴 */
+    const cb = new THREE.Group(); cb.position.set(1.24, 0.86, 0.86);
+    const cHead = NH.Parts.sph(0.20, NH.Parts.clay('#FFF0DA', { roughness: 0.7 }), 14);
+    cHead.scale.set(1.1, 0.95, 1); cb.add(cHead);
+    for (const s of [-1, 1]){
+      const ear = NH.Parts.cone(0.075, 0.16, NH.Parts.clay('#FFF0DA', { roughness: 0.7 }), 8);
+      ear.position.set(s * 0.13, 0.19, 0);
+      ear.rotation.z = s * 0.3;
+      cb.add(ear);
+      const eye = NH.Parts.sph(0.028, NH.Parts.clay('#3A2A1E', { roughness: 0.3 }), 8);
+      eye.position.set(s * 0.075, 0.03, 0.18); cb.add(eye);
+    }
+    const cNose = NH.Parts.sph(0.020, NH.Parts.clay('#F09A92', { roughness: 0.6 }), 8);
+    cNose.position.set(0, -0.03, 0.20); cb.add(cNose);
+    g.add(cb);
+    const flower = new THREE.Group(); flower.position.set(-0.68, 0.05, 0.96);
+    const stem = NH.Parts.cyl(0.014, 0.016, 0.26, NH.Parts.clay('#7FB77E', { roughness: 0.8 }), 6);
+    stem.position.y = 0.13; flower.add(stem);
+    for (let i = 0; i < 5; i++){
+      const a = (i / 5) * Math.PI * 2;
+      const petal = NH.Parts.sph(0.052, NH.Parts.clay('#F7A9BC', { roughness: 0.7 }), 8);
+      petal.position.set(Math.cos(a) * 0.06, 0.28, Math.sin(a) * 0.06);
+      petal.scale.set(1, 0.6, 1);
+      flower.add(petal);
+    }
+    const core = NH.Parts.sph(0.036, NH.Parts.clay('#FFE08A', { roughness: 0.6 }), 8);
+    core.position.y = 0.29; flower.add(core);
+    g.add(flower);
+    /* 등불 2개 */
+    for (const s of [-1, 1]){
+      const lamp = NH.Parts.box(0.15, 0.20, 0.15, NH.Parts.clay('#FFE9B0', { emissive: '#FFC85C', emissiveIntensity: 1.4, transparent: true, opacity: 0.94 }));
+      lamp.position.set(s * 1.40, 1.96, 0.60); g.add(lamp);
+      const lg = NH.Parts.glowSprite('#FFD27A', 1.3, 0.45); lg.position.set(s * 1.40, 1.96, 0.60); g.add(lg);
+    }
     if (lv > 0){
       for (let i = 0; i < lv; i++){
         const bx = this.crate(0.26);
-        bx.position.set(-1.2 + i * 0.4, 0.18, -0.72); g.add(bx);
+        bx.position.set(-1.24 + i * 0.42, 0.18, -0.74); g.add(bx);
       }
     }
-    NH.Parts.addOutline(g, 0.45, 1.03);
+    NH.Parts.addOutline(g, 0.45, 1.026);
   },
 
   /* --- 소환 제단 = 던전 석조 포털 --- */

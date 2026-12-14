@@ -43,6 +43,7 @@ NH.FX14 = {
     this._initShards();
     this._initBolts();
     this._initStreaks();
+    try { if (NH.FX33) NH.FX33.init(this.scene); } catch (e){}
     this.ready = true;
     return true;
   },
@@ -100,9 +101,61 @@ NH.FX14 = {
       pts.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r));
     }
     const g = new THREE.ShapeGeometry(new THREE.Shape(pts));
+    /* ?v=33: 붓터치 알파 그라데이션용 UV — u = 두께 방향, v = 호 길이 방향 */
+    try{
+      const pos = g.attributes.position;
+      const uvArr = new Float32Array(pos.count * 2);
+      const thMax = Math.max(0.001, th0 + th1);
+      for (let i = 0; i < pos.count; i++){
+        const px = pos.getX(i), py = pos.getY(i);
+        const rr = Math.hypot(px, py);
+        const aa = Math.atan2(py, px);
+        const u = Math.min(1, Math.max(0, (1.0 - rr) / thMax));
+        const v = Math.min(1, Math.max(0, (aa + arc / 2) / arc));
+        uvArr[i * 2] = u; uvArr[i * 2 + 1] = v;
+      }
+      g.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+    } catch (e){}
     this._geoCache[key] = g;
     this._geoCount++;
     return g;
+  },
+
+  /* ---------- ?v=33: 알파 그라데이션 붓터치 텍스처 (CanvasTexture 1장 공유) ---------- */
+  gradTex(){
+    if (this._gtex) return this._gtex;
+    const W = 64, H = 128;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    const img = g.createImageData(W, H);
+    for (let y = 0; y < H; y++){
+      const v = y / (H - 1);
+      /* 호 양 끝은 부드럽게 사라진다 */
+      const edge = Math.min(1, Math.min(v, 1 - v) / 0.11);
+      const endFade = Math.pow(edge, 0.75);
+      for (let x = 0; x < W; x++){
+        const u = x / (W - 1);
+        /* 바깥(0) → 뽀얀 흰 코어(0.45) → 안쪽(1) 페이드 */
+        let a;
+        if (u < 0.42) a = Math.pow(u / 0.42, 0.85) * 0.92;
+        else a = Math.pow(1 - (u - 0.42) / 0.58, 0.7);
+        a = Math.max(0, Math.min(1, a)) * endFade;
+        const i = (y * W + x) * 4;
+        const shade = 232 + Math.round(23 * Math.pow(a, 0.5));
+        img.data[i] = shade;
+        img.data[i + 1] = shade;
+        img.data[i + 2] = 255;
+        img.data[i + 3] = Math.round(a * 255);
+      }
+    }
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = THREE.ClampToEdgeWrapping;
+    t.wrapT = THREE.ClampToEdgeWrapping;
+    t.needsUpdate = true;
+    this._gtex = t;
+    return t;
   },
 
   /* ---------- 궤적 한 겹 ---------- */
@@ -123,6 +176,7 @@ NH.FX14 = {
       /* 색 겹은 일반 블렌딩(잔디 위에서도 색 유지), 코어 겹은 가산 발광 */
       const mat = new THREE.MeshBasicMaterial({
         color: 0xffffff, transparent: true, opacity: 0.7,
+        map: this.gradTex(),
         blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
         side: THREE.DoubleSide, depthWrite: false
       });
@@ -506,6 +560,16 @@ NH.FX14 = {
       if (tier >= 2) this.ring(x, gy + 0.06, z, P.b, { from: 0.25, to: 1.1, life: 0.2, op: 0.55 });
     }
     if (!o.mini) this._elemBurst(x, gy + (y0 == null ? 0.85 : y0), z, ang, elem, tier, sc);
+    /* ?v=33: 🐾 발바닥 도장 + ✦ 별빛 + 몽글 솜사탕 구름 (전부 풀링) */
+    if (!o.mini && NH.FX33){
+      const P2 = this.PAL[elem] || this.PAL.star;
+      try {
+        NH.FX33.burst(x, gy, z, {
+          ang, tier, scale: sc, shape,
+          pawColor: P2.c, starColor: P2.b, puffColor: (elem === 'water' ? '#BFE8F6' : (elem === 'nature' ? '#CFE8C4' : '#F7B4C4'))
+        });
+      } catch (e){}
+    }
     return true;
   },
 
@@ -644,6 +708,9 @@ NH.FX14 = {
       s.it.mesh.scale.x = 0.42 * (1 - k * 0.5);
       s.it.mat.opacity = s.op * (1 - k);
     }
+
+    /* ?v=33: 발바닥 도장 · 별빛 · 솜사탕 구름 */
+    try { if (NH.FX33) NH.FX33.update(dt); } catch (e){}
   },
   _sc(r, g, b){
     const c = this._col || (this._col = new THREE.Color());

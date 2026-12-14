@@ -58,8 +58,9 @@ NH.Game = {
       if (NH.P912){ try { NH.P912.init(); } catch (e){ console.warn('p912 init', e); } }
       /* 9-13차: 가방/창고·도우미·분해·보물상자·퀵슬롯 */
       if (NH.P913){ try { NH.P913.init(); } catch (e){ console.warn('p913 init', e); } }
-      /* 8차: 고양이 기사 하이브리드 모델(비동기) + 장비 외형 */
-      if (NH.Knight) NH.Knight.attach(NH.Hero);
+      /* 11차 배치 B: GLB 기사 하이브리드 대신 절차적 3D 고양이 기사(redesign_3_hero.png 1:1) 사용
+         → 장비창 마네킹과 필드 주인공이 같은 모델을 공유한다 */
+      NH.Hero.useProceduralCat = true;
       /* 8차: 펫 부화기 + 동행 펫 */
       if (NH.Pets){
         try {

@@ -90,8 +90,9 @@ NH.InvUI = {
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 40);
       /* 9-1차: 검끝이 얼굴을 가리지 않게 살짝 왼쪽·위에서 본다 */
-      this.camera.position.set(0.18, 1.5, 4.2);
-      this.camera.lookAt(0, 0.92, 0);
+      /* ?v=33: 커진 만두형 고양이 기사(높이 1.85)가 박스에 꽉 차게 */
+      this.camera.position.set(0.20, 1.62, 4.75);
+      this.camera.lookAt(0, 1.02, 0);
       this.scene.add(new THREE.HemisphereLight('#FFF6E4', '#9A7A50', 1.25));
       const dir = new THREE.DirectionalLight('#FFFFFF', 1.15);
       dir.position.set(2.6, 4.6, 3.4);
@@ -149,13 +150,13 @@ NH.InvUI = {
   buildPreviewModel(){
     if (this._building) return;
     this._building = true;
-    const finish = (gltf) => {
+    const finish = () => {
       this._building = false;
       if (!this.pivot) return;
       let model = null;
       try {
-        if (gltf && NH.Knight){ model = NH.Knight.buildModel(gltf, {}); }
-        else { model = NH.Cat.build({}); }
+        /* ?v=33: 필드 주인공과 동일한 3D 고양이 기사 모델을 마네킹에 그대로 연결 */
+        model = NH.Cat.build({});
       } catch (e){ console.warn('preview build', e); }
       if (!model) return;
       this.previewModel = model;
@@ -170,9 +171,35 @@ NH.InvUI = {
       const w = NH.Progress.state.equipped.map(u => NH.Progress.weaponByUid(u)).filter(Boolean)[0];
       if (w && model.setWeapon) model.setWeapon(w.baseId, w.grade, w.level, false);
       this.hidePreviewOutlines();
+      this.framePreview();
     };
-    if (NH.Knight && NH.Knight.loadFresh) NH.Knight.loadFresh(finish);
-    else finish(null);
+    finish();
+  },
+
+  /* ?v=33: 마네킹 박스에 모델이 꽉 차게 카메라 자동 프레이밍 */
+  framePreview(){
+    if (!this.previewModel || !this.camera || !this.pivot) return;
+    const root = this.previewModel.rig.root;
+    const box = new THREE.Box3();
+    root.updateMatrixWorld(true);
+    root.traverse(o => {
+      if (!o.isMesh || o.userData.isOutline) return;
+      if (o.geometry && o.geometry.type === 'CircleGeometry') return;   /* 사거리 링 제외 */
+      const g = o.geometry;
+      if (!g.boundingBox) g.computeBoundingBox();
+      const b = g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      box.union(b);
+    });
+    if (box.isEmpty()) return;
+    const size = new THREE.Vector3(), center = new THREE.Vector3();
+    box.getSize(size); box.getCenter(center);
+    const vfov = (this.camera.fov || 30) * Math.PI / 180;
+    const aspect = this.camera.aspect || 1;
+    const need = Math.max(size.y, (size.x / Math.max(0.4, aspect)) * 1.06) * 0.62;
+    const dist = Math.max(2.6, need / Math.tan(vfov / 2) * 1.28);
+    this.camera.position.set(center.x + dist * 0.05, center.y + size.y * 0.06 + 0.05, dist);
+    this.camera.lookAt(center.x, center.y + size.y * 0.02, center.z);
+    this.camera.updateProjectionMatrix();
   },
 
   /* 9-1차: 프리뷰에서는 외곽선 파츠(검은 막대)를 끄고 깔끔한 조형만 보여준다 */
@@ -193,6 +220,7 @@ NH.InvUI = {
       if (this.previewModel.setWeapon) this.previewModel.setWeapon(w && w.baseId, w && w.grade, w && w.level, false);
     } catch (e){ console.warn(e); }
     this.hidePreviewOutlines();
+    if (this.framePreview) this.framePreview();
   },
 
   show(tab){
@@ -245,14 +273,14 @@ NH.InvUI = {
           const fam = w ? NH_DATA.WEAPON.familyById(w.baseId) : null;
           const g = w ? NH_DATA.WEAPON.gradeById(w.grade) : null;
           return '<button class="inv-slot' + (w ? ' filled' : '') + '" data-slot="weapon" data-uid="' + (w ? w.uid : '') + '" style="' + (g ? '--sc:' + g.color : '') + '">' +
-            '<i class="is-ico">' + this.icon('weapon', 22) + '</i>' +
+            '<i class="is-ico">' + this.icon('weapon', 30) + '</i>' +
             (w ? '<em>Lv.' + w.level + '</em>' : '<em class="dim">＋</em>') +
             '<span class="is-name">' + (w ? fam.name : '무기') + '</span>' + (w ? '<i class="is-eq">E</i>' : '') + '</button>';
         }
         const inst = gear[sl.id];
         const def = inst ? NH_DATA.GEAR.item(inst.baseId) : null;
         return '<button class="inv-slot' + (inst ? ' filled' : '') + '" data-slot="' + sl.id + '" data-uid="' + (inst ? inst.uid : '') + '" style="' + (def ? '--sc:' + NH_DATA.GEAR.tierColor(def.tier) : '') + '">' +
-          '<i class="is-ico">' + this.icon(sl.id, 22) + '</i>' +
+          '<i class="is-ico">' + this.icon(sl.id, 30) + '</i>' +
           (inst ? '<em class="is-lv">Lv.' + inst.lv + '</em>' : '<em class="dim">＋</em>') +
           '<span class="is-name">' + (def ? def.name : sl.name) + '</span>' +
           (inst ? '<i class="is-eq">E</i>' : '') + '</button>';
@@ -307,13 +335,16 @@ NH.InvUI = {
       const def = NH_DATA.GEAR.item(inst.baseId);
       if (!def) continue;
       const eqd = NH.Gear.equipped(def.slot);
+      let gthumb = null;
+      try { if (NH.Thumbs) gthumb = NH.Thumbs.gear(def.slot, NH_DATA.GEAR.tierColor(def.tier), def.color); } catch (e){}
       items.push({
         kind: 'gear', uid: inst.uid, lv: inst.lv,
         name: def.name, slot: def.slot,
         color: NH_DATA.GEAR.tierColor(def.tier),
         border: def.tier,
         eq: !!(eqd && eqd.uid === inst.uid),
-        icon: this.icon(def.slot, 30),
+        icon: gthumb ? ('<img class="ic-img" src="' + gthumb + '" alt="">') : this.icon(def.slot, 30),
+        thumb: !!gthumb,
         tier: def.tier
       });
     }
@@ -322,11 +353,15 @@ NH.InvUI = {
     for (const w of wsorted){
       const fam = WP.familyById(w.baseId);
       const g = WP.gradeById(w.grade);
+      /* ?v=33: 오프스크린 3D 썸네일 (실패 시 SVG 폴백) */
+      let thumb = null;
+      try { if (NH.Thumbs) thumb = NH.Thumbs.weapon(w.baseId, w.grade, w.level, w.dye); } catch (e){}
       items.push({
         kind: 'weapon', uid: w.uid, lv: w.level, name: WP.displayName(w), slot: 'weapon',
         color: g.color, border: WP.GRADES.indexOf(g),
         eq: s.equipped.indexOf(w.uid) >= 0,
-        icon: NH.Icons.weapon(w.baseId, WP.colorsOf(w).c1, w.grade, 30), fam: fam
+        icon: thumb ? ('<img class="ic-img" src="' + thumb + '" alt="">') : NH.Icons.weapon(w.baseId, WP.colorsOf(w).c1, w.grade, 30),
+        thumb: !!thumb, fam: fam
       });
     }
     /* 등급 높은 순, 장착 먼저 */
