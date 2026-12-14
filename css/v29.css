@@ -454,3 +454,16 @@ body.nh-tut-on .helper-chip{ display:none !important; }
 /* .hud-sub 폭이 100%로 잡혀 오른쪽으로 20px 밀리던 문제 — 컨테이너 폭 보정 */
 .hud-sub{ width:calc(100% - 20px) !important; }
 .hud-top{ width:calc(100% - 20px) !important; }
+
+/* 퀵슬롯: 공격 버튼과 겹치지 않게 왼쪽 아래 슬림 스트립으로 (하단 탭 바로 위) */
+.quick-bar{
+  left:10px !important;
+  right:auto !important;
+  bottom:calc(var(--nav-h) + var(--safe-b) + 8px) !important;
+  gap:5px !important;
+}
+.quick-bar .qslot{ width:48px !important; height:48px !important; border-radius:14px !important; }
+.quick-bar .qslot .q-ico svg{ width:24px !important; height:24px !important; }
+@media (height<=720px){
+  .quick-bar .qslot{ width:44px !important; height:44px !important; }
+}
