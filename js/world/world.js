@@ -103,6 +103,78 @@ NH.World = {
   },
 
   /* ================= 높이 함수 ================= */
+  /* 9-10차: 구역별 입체 지형 — 부드러운 언덕·고지대·암석 단차(테라스) */
+  hillSpec: {
+    1: { amp: 0.52, tAmp: 0 },        /* 초원: 완만한 능선 */
+    2: { amp: 0.80, tAmp: 0.30 },     /* 숲: 낮은 대지 단차 */
+    3: { amp: 0.98, tAmp: 0.42 },     /* 협곡: 암석 단차가 뚜렷 */
+    4: { amp: 0.84, tAmp: 0.34 },     /* 화산: 융기된 용암 대지 */
+    5: { amp: 0.64, tAmp: 0 },        /* 설원: 눈더미 사면 */
+    6: { amp: 0.74, tAmp: 0.26 }      /* 심연: 제단 고원 */
+  },
+  /* 테라스(암석 단차) — 계단 사이를 부드러운 램프로 이어 끼임이 없다 */
+  _ledge(s, step){
+    const f = s / step;
+    const i = Math.floor(f);
+    const fr = f - i;
+    const e = fr < 0.22 ? 0 : fr > 0.78 ? 1 : ((fr - 0.22) / 0.56);
+    const sm = e * e * (3 - 2 * e);
+    return (i + sm) * step;
+  },
+  /* 구역별 지형 디테일 (통행로·관문·제단·캠프는 평탄) */
+  terrainDetail(x, z){
+    const ZS = NH_DATA.ZONES;
+    let best = null, bd = 1e9;
+    for (let i = 0; i < ZS.length; i++){
+      const zi = ZS[i];
+      const d = Math.hypot(x - zi.cx, z - zi.cz) - zi.r;
+      if (d < bd){ bd = d; best = zi; }
+    }
+    /* 들판 완만한 기복 */
+    const field = (Math.sin(x * 0.042 + 1.1) * Math.cos(z * 0.037 - 0.4)) * 0.30;
+    if (!best || bd > 18) return field * 0.7;
+    const sp = this.hillSpec[best.id] || { amp: 0.5, tAmp: 0 };
+    let t = Math.max(0, Math.min(1, (18 - bd) / 16));
+    t = t * t * (3 - 2 * t);
+    const a = Math.sin(x * 0.049 + z * 0.021 + best.id * 1.7) * Math.cos(z * 0.045 - x * 0.017 + best.id * 0.9);
+    const b = Math.sin((x + z) * 0.031 + best.id * 2.1) * Math.cos((x - z) * 0.027 + 0.6);
+    let h = sp.amp * (0.62 * a + 0.38 * b);
+    if (sp.tAmp){
+      const s = Math.sin(x * 0.155 + z * 0.09 + best.id) * 0.5 + Math.cos(z * 0.14 - x * 0.075 + best.id * 1.3) * 0.5;
+      h += this._ledge(s, sp.tAmp);
+    }
+    return h * t + field * (1 - t * 0.6);
+  },
+  /* 지형 디테일을 눌러 평탄하게 둘 곳 (마을·해안·관문·보스 제단·캠프·무인도) */
+  terrainMask(x, z){
+    let m = 1;
+    const vr = Math.hypot(x, z);
+    if (vr < 27) m = Math.min(m, Math.max(0, (vr - 20) / 7));
+    const cx = this.getCoastlineX(z);
+    if (x < cx + 5) m = Math.min(m, Math.max(0, (x - cx + 3) / 8));
+    if (this.inGate(x, z, 5.5) > 0) m = Math.min(m, 0.08);
+    for (let i = 0; i < NH_DATA.ZONES.length; i++){
+      const zi = NH_DATA.ZONES[i];
+      if (zi.boss){
+        const d = Math.hypot(x - zi.boss.x, z - zi.boss.z);
+        if (d < 11) m = Math.min(m, 0.15 + 0.85 * (d / 11));
+      }
+    }
+    const camps = NH_DATA.CAMPS || {};
+    for (const k in camps){
+      const arr = camps[k] || [];
+      for (let j = 0; j < arr.length; j++){
+        const c = arr[j];
+        if (!c) continue;
+        const d = Math.hypot(x - c.x, z - c.z);
+        if (d < 6) m = Math.min(m, 0.12 + 0.88 * (d / 6));
+      }
+    }
+    const I = this.island;
+    if (Math.hypot(x - I.x, z - I.z) < I.r + 4) m = Math.min(m, 0.25);
+    return m;
+  },
+
   /* 9-2차: 마을(0,0) 평지 → 6구역 완만한 고도 + 서쪽 해안선 + 무인도 */
   getGroundHeight(x, z){
     /* 들판 기복 (아주 완만) */
@@ -130,6 +202,8 @@ NH.World = {
       if (h > zh) zh = h;
     }
     y += zh;
+    /* 9-10차: 구역별 언덕·고지대·암석 단차 — 실제 지형 높이에 그대로 반영 */
+    y += this.terrainDetail(x, z) * this.terrainMask(x, z);
     /* 마을 광장은 평평하게 (안전구역) */
     const vr = Math.sqrt(x * x + z * z);
     if (vr < 22){
@@ -1307,8 +1381,8 @@ NH.World = {
     const rand = this._rng(92731);
     const G = (x, z) => this.getGroundHeight(x, z);
     const SPEC = {
-      1: [ { k:'mushroom', n:14 }, { k:'rock', n:5 }, { k:'tree', n:2 }, { k:'lantern', n:3 } ],
-      2: [ { k:'gravestone', n:8 }, { k:'lantern', n:7 }, { k:'mushroom', n:10 }, { k:'rock', n:6 } ],
+      1: [ { k:'mushroom', n:12 }, { k:'rock', n:5 }, { k:'tree', n:2 }, { k:'lantern', n:1 } ],
+      2: [ { k:'gravestone', n:6 }, { k:'lantern', n:3 }, { k:'mushroom', n:10 }, { k:'rock', n:6 } ],
       3: [ { k:'crystal', n:9, color:'#7FD4FF' }, { k:'pillar', n:6 }, { k:'rock', n:7 } ],
       4: [ { k:'lava', n:5 }, { k:'rock', n:10 }, { k:'pillar', n:3, color:'#5b4a48' } ],
       5: [ { k:'ice', n:11 }, { k:'rock', n:6 }, { k:'mushroom', n:3 } ],
@@ -1398,7 +1472,7 @@ NH.World = {
       if (this.zoneAt(x, z) > 0) return;
       const n = this.addNode(kind, x, z, Math.floor(rand() * 3));
       if (n){
-        n.group.scale.setScalar(1.55 + rand() * 0.65); n.scaleK = n.group.scale.x;
+        n.group.scale.setScalar((1.55 + rand() * 0.65) * 0.55); n.scaleK = n.group.scale.x;
         n.group.traverse(o => { if (o.isMesh && !o.userData.isOutline) o.castShadow = false; });
       }
     };
@@ -1586,7 +1660,8 @@ NH.World = {
       if (n && (TREE_VOLUME[kind] || (NH_DATA.TREE_LOG && NH_DATA.TREE_LOG[kind]))){
         const V = TREE_VOLUME[kind] || { h: 2.50, v: 2.50 };
         const j = 1 + (rand() - 0.5) * 0.06;
-        n.group.scale.set(V.h * j, V.v * j, V.h * j);
+        /* 9-10차: 나무 스케일 0.60배 (약 10.4m → 6.2m · 시야 확보) */
+        n.group.scale.set(V.h * j * 0.60, V.v * j * 0.60, V.h * j * 0.60);
         n.scaleK = n.group.scale.y;
       }
       return n;
@@ -1655,7 +1730,9 @@ NH.World = {
     /* 9-5차: 8종 특색 나무 볼륨 균일화 — 큰 벚꽃나무 기준으로 왜소한 나무를 상향 */
     if (TREE_VOLUME[kind]){
       const v = TREE_VOLUME[kind];
-      group.scale.set(v.h, v.v, v.h);
+      /* 9-10차: 수관이 시야를 가리지 않도록 나무 전체 스케일 0.60배 */
+      const TS = 0.60;
+      group.scale.set(v.h * TS, v.v * TS, v.h * TS);
     }
     this.scene.add(group);
     const u = group.userData;
@@ -2053,7 +2130,10 @@ NH.World = {
     if (!s || s.cd > 0) return false;
     const def = s.def;
     const b = this.shrineBuff[def.kind] || (this.shrineBuff[def.kind] = { t: 0, max: 1, val: 0 });
-    b.t = def.dur; b.max = def.dur; b.val = def.value;
+    /* 9-10차: 6단계(포탈·패드·신단 정비) 해금 시 지속시간 +20% */
+    const gb = (NH.Nyang910 && NH.Nyang910.gateBonus) ? NH.Nyang910.gateBonus() : 1;
+    const dur = def.dur * gb;
+    b.t = dur; b.max = dur; b.val = def.value;
     b.name = def.name; b.text = def.text; b.color = def.color; b.icon = def.icon;
     s.cd = def.cd; s.cdMax = def.cd; s.pulse = 1; s.used = (s.used || 0) + 1;
     this._buffHudDirty = true;
@@ -2503,6 +2583,8 @@ NH.World = {
     const spawnPos = new THREE.Vector3(p.x, this.beach.waterY + 0.9, p.z);
     setTimeout(() => {
       if (NH.Loot && NH.Loot._add) NH.Loot._add(type, spawnPos.clone(), 1);
+      /* 9-10차: 깃털 낚시 미끼 — 수변 보너스 드롭 */
+      if (NH.Nyang910 && NH.Nyang910.onFishCatch) NH.Nyang910.onFishCatch(type, spawnPos.clone());
     }, 380);
     return true;
   },
@@ -2796,16 +2878,28 @@ NH.World = {
 
     /* 카메라: 지형 높이를 부드럽게 따라간다 */
     const lead = h.vel ? h.vel.clone().multiplyScalar(this.CAM.lead) : new THREE.Vector3();
-    const focus = new THREE.Vector3(h.pos.x + lead.x, gy + 1.7, h.pos.z + lead.z);
+    /* 9-10차: 고지대·언덕·절벽·패드 이동 시 높이/거리 스무딩 추종 */
+    if (!this._camTerr) this._camTerr = { h: gy, grade: 0, dist: 0 };
+    const CT = this._camTerr;
+    const gx1 = this.getGroundHeight(h.pos.x + 2.0, h.pos.z), gx2 = this.getGroundHeight(h.pos.x - 2.0, h.pos.z);
+    const gz1 = this.getGroundHeight(h.pos.x, h.pos.z + 2.0), gz2 = this.getGroundHeight(h.pos.x, h.pos.z - 2.0);
+    const grade = Math.min(1, Math.hypot(gx1 - gx2, gz1 - gz2) / 4.0);
+    CT.grade = NH.Util.damp(CT.grade, grade, 0.10, dt);
+    CT.h = NH.Util.damp(CT.h, gy, 0.09, dt);
+    CT.dist = NH.Util.damp(CT.dist, Math.min(5.2, Math.max(-1.2, CT.h * 0.55)) + CT.grade * 2.2, 0.08, dt);
+    const focus = new THREE.Vector3(h.pos.x + lead.x, CT.h + 1.7 + Math.max(0, CT.h) * 0.35, h.pos.z + lead.z);
     focus.z -= this.CAM.ahead;
     const bossZoom = (NH.Enemies && NH.Enemies.boss && NH.Enemies.boss.alive) ? (NH.Enemies.boss.isDungeonBoss ? -7.5 : 6.5) : 0;
-    this.camState.dist = NH.Util.damp(this.camState.dist, this.CAM.dist - bossZoom, 0.5, dt);
+    this.camState.dist = NH.Util.damp(this.camState.dist, this.CAM.dist - bossZoom + CT.dist, 0.5, dt);
     const off = new THREE.Vector3(
       0,
       Math.sin(this.CAM.pitch) * this.camState.dist,
       Math.cos(this.CAM.pitch) * this.camState.dist
     );
     const desired = focus.clone().add(off);
+    /* 카메라가 언덕·절벽을 뚫지 않도록 최소 높이 보정 */
+    const camGround = this.getGroundHeight(desired.x, desired.z);
+    desired.y = Math.max(desired.y, camGround + 2.4);
     this.camState.pos.x = NH.Util.damp(this.camState.pos.x, desired.x, this.CAM.smooth, dt);
     this.camState.pos.y = NH.Util.damp(this.camState.pos.y, desired.y, this.CAM.smooth, dt);
     this.camState.pos.z = NH.Util.damp(this.camState.pos.z, desired.z, this.CAM.smooth, dt);

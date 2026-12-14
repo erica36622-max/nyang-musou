@@ -39,6 +39,8 @@ NH.Game = {
       /* 건물 상태 반영 */
       for (const id in NH.Progress.state.buildings) NH.World.refreshBuilding(id, NH.Progress.state.buildings[id]);
       NH.UI.init();
+      /* 9-10차: 순차 해금·제재소·미니게임·신규 소품 */
+      if (NH.Nyang910){ try { NH.Nyang910.init(); } catch (e){ console.warn('n10 init', e); } }
       /* 8차: 고양이 기사 하이브리드 모델(비동기) + 장비 외형 */
       if (NH.Knight) NH.Knight.attach(NH.Hero);
       /* 8차: 펫 부화기 + 동행 펫 */
@@ -197,6 +199,7 @@ NH.Game = {
       if (NH.Portal) NH.Portal.update(dt);
       if (NH.Land) NH.Land.update(dt, this.elapsed);
       if (NH.Destruct) NH.Destruct.update(dt, this.elapsed);
+      if (NH.Nyang910) NH.Nyang910.update(dt, this.elapsed);
       this.bossLogic(dt);
       if (NH.Dungeon) NH.Dungeon.update(dt, this.elapsed);
       NH.UI.tick(dt);

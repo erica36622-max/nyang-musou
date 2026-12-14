@@ -613,13 +613,17 @@ NH.Cat = {
     }
     /* 수염 */
     const whiskerMat = NH.Parts.clay('#ffffff', { opacity: 0.85, transparent: true, roughness: 0.5 });
+    const whiskerList = [];
     for (const s of [-1, 1]){
       for (let i = 0; i < 3; i++){
         const w = NH.Parts.cyl(0.006, 0.006, 0.24, whiskerMat, 4);
         w.position.set(s * 0.26, -0.08 + i * 0.05, 0.34);
         w.rotation.z = Math.PI / 2 - s * (0.25 + i * 0.12);
         w.rotation.y = s * 0.35;
+        w.userData.baseRz = w.rotation.z;
+        w.userData.side = s;
         headG.add(w);
+        whiskerList.push(w);
       }
     }
     /* 귀 */

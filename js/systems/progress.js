@@ -38,7 +38,9 @@ NH.Progress = {
       pets: { owned: [], active: [], eggs: {} },
       dex: { pets: {}, monsters: {}, mats: {} },
       /* 9-4차: 땅 확장 4곳 · 고급 재료 소비처 */
-      land: { unlocked: {}, spent: {}, alchemy: 0, armor: 0, rune: 0, bread: 0 }
+      land: { unlocked: {}, spent: {}, alchemy: 0, armor: 0, rune: 0, bread: 0 },
+      /* 9-10차: 순차 해금·미니게임 재화·간식 버프 */
+      n10: { steps: {}, sparkle: 0, stamp: 0, buffs: { candy: 0, churu: 0, bait: 0 }, mg: { bellCd: 0, pawCd: 0, bellBest: 0, pawBest: 0, plays: 0 } }
     };
   },
 
@@ -267,7 +269,9 @@ NH.Progress = {
     const petAtk = (NH.Pets && NH.Pets.bonus) ? (NH.Pets.bonus().atkMul - 1) : 0;
     const dexAtk = this.dexBonus().atkPct || 0;
     const synAtk = this.synergyBonus().atkPct || 0;
-    return base * (1 + mastery + traitAtk + global + gearAtk + petAtk + dexAtk + synAtk) * this.dungeonBuff('atk') * (1 + this.shrine('atk'));
+    /* 9-10차: 마따따비 츄르 — 25초 공격력 +15% */
+    const churu = (NH.Nyang910 && NH.Nyang910.buffActive && NH.Nyang910.buffActive('churu')) ? 1.15 : 1;
+    return base * (1 + mastery + traitAtk + global + gearAtk + petAtk + dexAtk + synAtk) * this.dungeonBuff('atk') * (1 + this.shrine('atk')) * churu;
   },
   maxHp(){
     const s = this.state.stats.hp;
@@ -283,7 +287,9 @@ NH.Progress = {
     const petAspd = (NH.Pets && NH.Pets.bonus) ? (NH.Pets.bonus().aspd || 0) : 0;
     const syn = this.synergyBonus().aspd || 0;
     const v = 1 + 0.04 * (this.state.stats.aspd - 1) + this.traitSum('aspd') + this.relicEffect('aspd') + this.petSum('atk') * 0.8 + runeSpd + petAspd + syn;
-    return Math.min(3.2, v) * this.dungeonBuff('aspd');
+    /* 9-10차: 캣닢 젤리 캔디 — 채집/공격 리듬 +10% */
+    const candy = (NH.Nyang910 && NH.Nyang910.buffActive && NH.Nyang910.buffActive('candy')) ? 1.10 : 1;
+    return Math.min(3.2, v) * this.dungeonBuff('aspd') * candy;
   },
   critChance(){
     const dg = (NH.Dungeon && NH.Dungeon.active) ? NH.Dungeon.critBonus() : 0;
@@ -304,7 +310,9 @@ NH.Progress = {
     const v = 1 + 0.03 * (this.state.stats.speed - 1) + this.traitSum('moveSpeed') + this.relicEffect('moveSpeed');
     const pet = (NH.Pets && NH.Pets.bonus) ? NH.Pets.bonus().moveMul : 1;
     const synMove = 1 + (this.synergyBonus().moveSpeed || 0);
-    return Math.min(2.5, v) * this.dungeonBuff('move') * pet * synMove * (1 + this.shrine('move'));
+    /* 9-10차: 캣닢 젤리 캔디 — 25초 이동속도 +18% */
+    const candy = (NH.Nyang910 && NH.Nyang910.buffActive && NH.Nyang910.buffActive('candy')) ? 1.18 : 1;
+    return Math.min(2.5, v) * this.dungeonBuff('move') * pet * synMove * (1 + this.shrine('move')) * candy;
   },
   bagCap(){
     return Math.round(20 + 2 * (this.state.stats.bag - 1) + 4 * this.state.buildings.warehouse + this.traitSum('bag') + this.relicEffect('bag') + this.petSum('bag'));
@@ -564,9 +572,22 @@ NH.Progress = {
     const w = this.weaponByUid(uid);
     if (!w) return;
     const cost = this.WP.upgradeCost(w);
+    /* 9-10차: 5강 이상은 대장간 단조 시설(3단계) 해금 + 강화당 목판 2개 */
+    const target = w.level + 1;
+    const needPlank = NH.Nyang910 && NH.Nyang910.plankForEnhance ? NH.Nyang910.plankForEnhance(target) : 0;
+    if (needPlank > 0){
+      if (!NH.Nyang910.unlocked('forge2')){
+        NH.Audio.error(); NH.UI.toast('5강 이상 강화는 대장간 단조 시설 해금이 필요합니다 (목판 20 · 3단계)', 'warn'); return;
+      }
+      const have = NH.Progress.matCount('plank') || 0;
+      if (have < needPlank){
+        NH.Audio.error(); NH.UI.toast('목판이 ' + (needPlank - have) + '개 부족합니다 (필요 ' + needPlank + '장 · 제재소에서 제작)', 'warn'); return;
+      }
+    }
     if (this.state.gold < cost.gold || this.state.blue < cost.blue){
       NH.Audio.error(); NH.UI.toast('골드/강화석이 부족합니다', 'warn'); return;
     }
+    if (needPlank > 0) NH.Progress.takeMat('plank', needPlank);
     this.state.gold -= cost.gold;
     this.state.blue -= cost.blue;
     w.level++;
@@ -584,6 +605,18 @@ NH.Progress = {
     if (!w) return false;
     const dye = this.WP.dyeById(dyeId);
     if (w.dye === dye.id) return false;
+    /* 9-10차: 염색은 제재대 확장(2단계) + 목판 2장 */
+    const needPlank = (NH.Nyang910 && NH.Nyang910.plankForDye) ? NH.Nyang910.plankForDye() : 0;
+    if (needPlank > 0 && (w.dye || 'base') === 'base' && dye.id !== 'base'){
+      if (!NH.Nyang910.unlocked('saw2')){
+        NH.Audio.error(); NH.UI.toast('염색은 제재대 확장 해금이 필요합니다 (목판 10 · 2단계)', 'warn'); return false;
+      }
+      const have = NH.Progress.matCount('plank') || 0;
+      if (have < needPlank){
+        NH.Audio.error(); NH.UI.toast('목판이 ' + (needPlank - have) + '개 부족합니다 (염색 1회 ' + needPlank + '장)', 'warn'); return false;
+      }
+      NH.Progress.takeMat('plank', needPlank);
+    }
     w.dye = dye.id;
     try { NH.Hero.refreshWeapons(false); } catch (e){}
     NH.Audio.buy();

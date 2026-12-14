@@ -235,7 +235,7 @@ NH.Hero = {
   get speed(){
     /* 9-5차: 주인공 체급(SCALE 2.5)에 맞춰 기준 이동 속도 4.6 → 6.9로 상향 */
     /* 9-9차: 가속 패드를 밟은 직후엔 1.55배 */
-    const pad = this.padBoostT > 0 ? 1.55 : 1;
+    const pad = this.padBoostT > 0 ? 1.55 * ((NH.Nyang910 && NH.Nyang910.gateBonus) ? NH.Nyang910.gateBonus() : 1) : 1;
     return 6.9 * NH.Progress.moveSpeedMul() * pad;
   },
 
@@ -1206,12 +1206,8 @@ NH.Gather = {
       if (node.hitScale == null) node.hitScale = 1;
       node.hitScale += (node.hitScaleTarget - node.hitScale) * 0.6;
       NH.World.applyHitScale(node);
-      /* 9-9차: 수관 위쪽에 띄워 나무·그림자에 묻히지 않게 */
-      const pAt = new THREE.Vector3(node.x + (Math.random() - 0.5) * 0.5, baseY + (NH.World.isTreeKind(node.kind) ? 4.6 : 2.0), node.z);
-      NH.FX.floatText(pAt, left + '/' + mx, 'gatherhits', {
-        color: stage === 3 ? '#FFFBE8' : stage === 2 ? '#FFD98A' : '#FF9C87',
-        life: 0.6, size: stage === 1 ? 16 : 14, vy: 1.5
-      });
+      /* 9-10차(사용자 지시 · [#47191]): 머리 위 타격 횟수(5/8) 표시 제거
+         — 단계적 역성장 축소 모션과 탄성 흔들림만으로 피드백한다. */
       if (stage < 3){
         /* 역성장 단계 진입 — 바스라지는 가루 */
         const st = this._style(node);

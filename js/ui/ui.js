@@ -56,6 +56,12 @@ NH.UI = {
       case 'wool': return wrap('<circle cx="9" cy="12" r="5" fill="#F8FAFC" '+K+'/><circle cx="15.4" cy="13.6" r="4.2" fill="#E2E8F0" '+K+'/><circle cx="12.6" cy="8.4" r="3.6" fill="#FFFFFF" '+K+'/><path d="M7.4 16.6l2.6 2.4M14 17.8l2.4 1.8" stroke="#A5B4FC" stroke-width="2" stroke-linecap="round"/>');
       case 'honey': return wrap('<path d="M7 9h10l-.8 9.6a2 2 0 01-2 1.8h-4.4a2 2 0 01-2-1.8z" fill="#F59E0B" '+K+'/><path d="M6.6 7.6h10.8v2.6H6.6z" fill="#FBBF24" '+K+'/><path d="M8.4 5.6h7.2v2.2H8.4z" fill="#FEF3C7" '+K+'/><path d="M9.6 12.6h4.8v3.2H9.6z" fill="#FDE68A" opacity=".8"/>');
       case 'plank': return wrap('<rect x="2.6" y="7.4" width="18.8" height="4.2" rx="1" fill="#D9A05B" '+K+'/><rect x="3.6" y="12.4" width="17" height="4.2" rx="1" fill="#C1854A" '+K+'/><rect x="2.6" y="17.2" width="18.8" height="3.6" rx="1" fill="#A66B33" '+K+'/>');
+      /* 9-10차: 간식·수집 재화 */
+      case 'catnip_candy': return wrap('<path d="M7.4 6.4h9.2l-1.2 4.4H8.6z" fill="#A3E635" '+K+'/><path d="M8.6 10.8h6.8l-1.4 8.2a1.8 1.8 0 01-1.8 1.4h-1.4a1.8 1.8 0 01-1.8-1.4z" fill="#65A30D" '+K+'/><path d="M9.4 6.4c0-1.6 1.2-2.6 2.6-2.6s2.6 1 2.6 2.6" fill="none" stroke="#4D7C0F" stroke-width="1.8" stroke-linecap="round"/><circle cx="10.6" cy="14.4" r="1" fill="#ECFCCB"/><circle cx="13.4" cy="16.2" r="1" fill="#ECFCCB"/>');
+      case 'matatabi_churu': return wrap('<path d="M5.4 8.6h13.2v3.2H5.4z" fill="#F97316" '+K+'/><path d="M6.6 11.8h11.2l-1.4 8.4a1.8 1.8 0 01-1.8 1.5H9.8a1.8 1.8 0 01-1.8-1.5z" fill="#EA580C" '+K+'/><path d="M9 14.4h6M9.6 17.2h4.8" stroke="#FFEDD5" stroke-width="1.6" stroke-linecap="round"/><path d="M18.6 7.2l2.4-2.2" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>');
+      case 'feather_bait': return wrap('<path d="M18.4 4.4c-4.6.4-8.4 4.4-8.4 9.6 0 1.2.4 2.2 1 3.2 4.6-.6 8-4.4 8-9.6 0-1.2-.2-2.2-.6-3.2z" fill="#38BDF8" '+K+'/><path d="M12.2 15.4c1.6-3.6 4-6 6.4-7.6" fill="none" stroke="#E0F2FE" stroke-width="1.6"/><path d="M9.6 17.2l-4.2 3" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/><circle cx="6.2" cy="19.4" r="1.6" fill="#FBBF24" '+K+'/>');
+      case 'sparkle_bell': return wrap('<path d="M12 3.4c3 0 5.4 2.4 5.4 5.4v4.2l1.4 2.4H5.2l1.4-2.4V8.8c0-3 2.4-5.4 5.4-5.4z" fill="#FFD166" '+K+'/><path d="M10 17.2h4a2 2 0 01-4 0z" fill="#FFB703" '+K+'/><circle cx="12" cy="8.8" r="1.6" fill="#FFFBEB"/><path d="M18.4 4.2l1.8-1.8M5.6 4.2L3.8 2.4" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>');
+      case 'nyang_stamp': return wrap('<rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2" fill="#A78BFA" '+K+'/><rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2" fill="none" stroke="#DDD6FE" stroke-width="1.4" stroke-dasharray="2 2"/><path d="M12 8.2c1.8 0 3.2 1.4 3.2 3.2 0 1-.6 1.8-1 2.4h-4.4c-.4-.6-1-1.4-1-2.4 0-1.8 1.4-3.2 3.2-3.2z" fill="#FFFBEB"/><circle cx="8.6" cy="8.6" r=".9" fill="#FFFBEB"/><circle cx="15.4" cy="8.6" r=".9" fill="#FFFBEB"/>');
       case 'brick': return wrap('<rect x="2.6" y="12.6" width="8.4" height="5" rx="1" fill="#C0563F" '+K+'/><rect x="12.6" y="12.6" width="8.8" height="5" rx="1" fill="#C0563F" '+K+'/><rect x="7" y="6.6" width="10" height="5" rx="1" fill="#A8452F" '+K+'/><path d="M6.4 19.4h11.2" stroke="#7F1D1D" stroke-width="1.8" stroke-linecap="round"/>');
       case 'iron_ingot': return wrap('<path d="M4.6 15.4h14.8l-1.6 4.2H6.2z" fill="#CBD5E1" '+K+'/><path d="M6.4 9.6h11.2l1.8 4.4H4.6z" fill="#94A3B8" '+K+'/><path d="M8.6 10.6l2.2 3.2" stroke="#F8FAFC" stroke-width="1.6" opacity=".9"/>');
       case 'spore_cap': return wrap('<ellipse cx="12" cy="10.4" rx="7.4" ry="5" fill="#34D399" '+K+'/><rect x="10.2" y="14" width="3.6" height="6.4" rx="1.6" fill="#DCFCE7" '+K+'/><circle cx="9.4" cy="9" r="1.1" fill="#A7F3D0"/><circle cx="14.4" cy="10.2" r="1.3" fill="#A7F3D0"/><circle cx="11.6" cy="7.4" r=".9" fill="#A7F3D0"/>');
@@ -117,7 +123,10 @@ NH.UI = {
       log_palm:'야자 통나무', log_cherry:'벚꽃 원목', log_willow:'버드나무 원목', log_fossil:'화석 원목',
       log_flame:'화염 원목', log_frost:'서리 원목', log_star:'별빛 원목',
       ghost_moss:'유령 이끼', soul_shard:'영혼 파편', obsidian:'흑요석', sulfur:'유황',
-      frost_crystal:'만년빙 서리 결정', abyss_crystal:'심연 결정' };
+      frost_crystal:'만년빙 서리 결정', abyss_crystal:'심연 결정',
+      /* 9-10차 */
+      catnip_candy:'캣닢 젤리 캔디', matatabi_churu:'마따따비 츄르', feather_bait:'고양이 깃털 낚시 미끼',
+      sparkle_bell:'반짝이 방울', nyang_stamp:'냥이 우표' };
     if (NH_DATA.PET_EGG_BY_ID && NH_DATA.PET_EGG_BY_ID[t]) return NH_DATA.PET_EGG_BY_ID[t].name;
     return m[t] || t;
   },
@@ -1451,6 +1460,8 @@ NH.UI = {
       '<div class="cost"><span class="' + (s.wood >= bcost.wood ? 'ok' : 'no') + '">목재 ' + bcost.wood + '</span><span class="' + (NH.Progress.matCount('plank') >= bcost.plank ? 'ok' : 'no') + '">판자 ' + bcost.plank + '</span></div>' +
       '<button class="big-btn alt" data-act="barnup">창고 확장 (+40칸)</button>') + '</div>';
     html += '<div class="note" style="margin-top:6px">일꾼 오두막은 채집으로 모은 목재·판자·골드로 마을 외곽에서 지을 수 있어요.</div>';
+    /* 9-10차: 순차 해금 · 점증 비용 사다리 */
+    if (NH.Nyang910) html += NH.Nyang910.ladderHTML();
     return html;
   },
 
@@ -1459,7 +1470,7 @@ NH.UI = {
     const s = NH.Progress.state;
     const tab = this.shopTab || 'gacha';
     let html = '<div class="tabs">' +
-      [['gacha', '🔮 소환'], ['exchange', '🔄 교환소'], ['bless', '✨ 축복']].map(t => '<button data-act="shoptab" data-v="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>';
+      [['gacha', '🔮 소환'], ['exchange', '🔄 교환소'], ['snack', '간식'], ['bless', '✨ 축복']].map(t => '<button data-act="shoptab" data-v="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>';
     if (tab === 'gacha'){
       const G = NH_DATA.GACHA;
       const free = s.freePullDay !== NH.Progress.todayKey();
@@ -1478,6 +1489,25 @@ NH.UI = {
         html += '<div class="row"><div class="ico">' + it.icon + '</div><div class="mid"><b>' + it.name + '</b><small>' + it.desc + '</small></div>' +
           '<button class="buy ' + (can ? 'can' : 'cant') + '" data-act="buy" data-id="' + it.id + '">💎' + it.cost.gem + '</button></div>';
       }
+      /* 9-10차: 반짝이 방울 · 냥이 우표 특별 교환 (5단계 해금) */
+      if (NH.Nyang910){
+        const n10 = NH.Nyang910.st();
+        const open = NH.Nyang910.unlocked('shop2');
+        html += '<div class="sec-title">특별 교환 · 반짝이 방울 ' + NH.Util.fmt(n10.sparkle) + ' · 냥이 우표 ' + NH.Util.fmt(n10.stamp) + '</div>';
+        if (!open){
+          html += '<div class="note" style="color:#9F1239">상점 특별 교환대 해금(목판 50 · 5단계) 후 열립니다.</div>';
+        } else {
+          for (const ex of NH_DATA.SPECIAL_EX){
+            const have = ex.cur === 'sparkle' ? n10.sparkle : n10.stamp;
+            const can = have >= ex.n;
+            html += '<div class="row"><div class="ico">' + this.itemIcon(ex.cur === 'sparkle' ? 'sparkle_bell' : 'nyang_stamp') + '</div>' +
+              '<div class="mid"><b>' + ex.name + '</b><small>' + (ex.cur === 'sparkle' ? '반짝이 방울' : '냥이 우표') + ' ' + ex.n + '개 → ' + ex.name + '</small></div>' +
+              '<button class="buy ' + (can ? 'can' : 'cant') + '" data-act="n10_special" data-id="' + ex.id + '"' + (can ? '' : ' disabled') + '>' + ex.n + '개</button></div>';
+          }
+        }
+      }
+    } else if (tab === 'snack'){
+      html += NH.Nyang910 ? NH.Nyang910.shopHTML() : '';
     } else {
       html += '<div class="bcard"><div class="bhead"><div class="bico">✨</div><div class="bname"><b>축복 · XP 2배</b><small>20분 동안 경험치 2배 · 💎15</small></div></div>' +
         '<button class="big-btn alt" data-act="buy" data-id="buff">축복 받기</button></div>';
@@ -1495,6 +1525,8 @@ NH.UI = {
     const s = NH.Progress.state;
     const act = b.dataset.act;
     NH.Audio.resume();
+    /* 9-10차: 제재소·간식 상점·특별 교환·순차 해금 액션 */
+    if (NH.Nyang910 && NH.Nyang910.onAct && NH.Nyang910.onAct(act, b, e)) return;
     /* 9-8차: 도감 · 부화기 진입 */
     if (act === 'codex'){ if (this.sheetOpen) this.closeSheet(); this.showCodex(); return; }
     if (act === 'hatchOpen'){ if (this.sheetOpen) this.closeSheet(); NH.Pets.openHatch(true); return; }
@@ -1686,7 +1718,8 @@ NH.UI = {
         return h;
       })() +
       '<div class="cost"><span>투자 골드 🪙' + NH.Util.fmt(w.investedGold) + '</span><span>투자 강화석 🔷' + NH.Util.fmt(w.investedBlueStones) + '</span></div>' +
-      '<button class="big-btn" data-act="wup" data-uid="' + uid + '">⬆ 강화 Lv.' + (w.level + 1) + ' <small>🪙' + NH.Util.fmt(cost.gold) + ' 🔷' + cost.blue + '</small></button>' +
+      '<button class="big-btn" data-act="wup" data-uid="' + uid + '">⬆ 강화 Lv.' + (w.level + 1) + ' <small>🪙' + NH.Util.fmt(cost.gold) + ' 🔷' + cost.blue +
+      ((NH.Nyang910 && NH.Nyang910.plankForEnhance && NH.Nyang910.plankForEnhance(w.level + 1) > 0) ? ' 🪵목판' + NH.Nyang910.plankForEnhance(w.level + 1) : '') + '</small></button>' +
       (eqSlot >= 0
         ? '<button class="big-btn alt" data-act="wunequip" data-slot="' + eqSlot + '">장착 해제</button>'
         : '<button class="big-btn alt" data-act="wequip" data-uid="' + uid + '">🗡️ 장착하기</button>') +
@@ -1920,6 +1953,8 @@ NH.UI = {
       return;
     }
     const act = b.dataset.act;
+    /* 9-10차: 제재소·간식 상점·특별 교환 액션 */
+    if (NH.Nyang910 && NH.Nyang910.onAct && NH.Nyang910.onAct(act, b, e)) return;
     /* 9-8차: 염색 · 도감 · 부화기 */
     if (act === 'wdye'){
       const uid = b.dataset.uid;
@@ -2075,7 +2110,8 @@ NH.UI = {
       const y = (-v.y * 0.5 + 0.5) * H;
       /* 화면 가장자리에서 이름표가 반쯤 잘리지 않게 안쪽 여백 확보 */
       const MARGIN = (e.isElite || e.isSig || e.isBoss) ? 54 : 32;
-      if (x < MARGIN || x > W - MARGIN || y < 24 || y > H - 150) continue;
+      /* 9-10차: 상단 HUD(HP/EXP 바 · y<92px)를 침범하지 않도록 클램프 */
+      if (x < MARGIN || x > W - MARGIN || y < 92 || y > H - 150) continue;
       let rec = this.hpMap.get(e);
       if (!rec){
         const d = document.createElement('div');
@@ -2173,6 +2209,13 @@ NH.UI = {
       /* 9-9차: 우즈 버튼 열·힌트·구역 배지를 피하는 안전 밴드 */
       cy = Math.max(232, Math.min(cy, H - 330));
       cx = Math.max(76, Math.min(cx, W - 104));
+      /* 9-10차: 중앙 시야를 가리지 않게 좌/우 가장자리 밴드로 밀어낸다 */
+      if (cx > W * 0.34 && cx < W * 0.66){
+        cx = (cx < W / 2) ? W * 0.28 : W * 0.72;
+      }
+      if (cy > H * 0.42 && cy < H * 0.62 && cx > W * 0.2 && cx < W * 0.8){
+        cy = H * 0.40;
+      }
       const dock = !!item.t.cam;
       const deg = Math.round((ang * 180 / Math.PI) / 15) * 15;
       html.push('<div class="oarrow' + (dock ? ' dock' : '') + '" style="' + (dock ? '' : 'left:' + cx.toFixed(0) + 'px;top:' + cy.toFixed(0) + 'px;') + 'border-color:' + item.t.color + '">' +

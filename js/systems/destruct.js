@@ -64,7 +64,8 @@ NH.Destruct = {
     if (!g) return null;
     g.position.set(x, NH.World.getGroundHeight(x, z), z);
     g.rotation.y = Math.random() * 6;
-    g.scale.setScalar((scale || 1) * (kind === 'cut' ? 1.45 : 1.12));
+    /* 9-10차: 꽃·관목·항아리·통이 바닥의 점처럼 보이지 않게 1.8~1.9배 상향 */
+    g.scale.setScalar((scale || 1) * (kind === 'cut' ? 2.6 : 2.0));
     if (NH.World.overworldGroup) NH.World.overworldGroup.add(g);
     else NH.World.scene.add(g);
     const obj = {

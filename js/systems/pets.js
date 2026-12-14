@@ -132,6 +132,21 @@ NH.Pets = {
       NH.Progress.save();
       return null;
     }
+    /* 9-10차: 영웅·전설 알은 부화실(4단계) 해금 + 목판 3장 */
+    const needPlank = (NH.Nyang910 && NH.Nyang910.plankForEgg) ? NH.Nyang910.plankForEgg(egg.grade) : 0;
+    if (needPlank > 0){
+      if (!NH.Nyang910.unlocked('hatch2')){
+        NH.Audio.error();
+        NH.UI.toast('영웅·전설 알 부화는 부화실 해금이 필요합니다 (목판 35 · 4단계)', 'warn');
+        return null;
+      }
+      if (NH.Progress.matCount('plank') < needPlank){
+        NH.Audio.error();
+        NH.UI.toast('목판이 ' + (needPlank - NH.Progress.matCount('plank')) + '개 부족합니다 (상위 알 부화 ' + needPlank + '장)', 'warn');
+        return null;
+      }
+      NH.Progress.takeMat('plank', needPlank);
+    }
     NH.Progress.takeMat(eggId, 1);
     this._hintT = -6;   /* 부화 직후 부화기가 곧바로 다시 열리지 않게 */
     const grade = NH_DATA.petGrade(egg.grade);

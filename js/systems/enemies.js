@@ -57,7 +57,7 @@ NH.Enemy = class {
     this.group.rotation.y = this.facing;
     /* 블롭 그림자 (9-5차: 지오메트리·재질 공유 — 스폰/해제 반복에도 GPU 자원이 쌓이지 않게) */
     const shGeo = NH.Parts.geo('eshadow' + this.radius.toFixed(2), () => new THREE.CircleGeometry(this.radius * 1.25, 16));
-    const sh = new THREE.Mesh(shGeo, NH.Enemies.sharedMat('shadow', 0x0a1420, { transparent: true, opacity: 0.26, depthWrite: false }));
+    const sh = new THREE.Mesh(shGeo, NH.Enemies.sharedMat('shadow', 0x0a1420, { transparent: true, opacity: 0.34, depthWrite: false }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02;
     this.group.add(sh);
     /* 엘리트·시그니처·보스 발밑 링 */
@@ -70,6 +70,18 @@ NH.Enemy = class {
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06;
       this.group.add(ring);
       this.auraRing = ring;
+      /* 9-10차: 프리즘(상위 개체) 발밑 3색 마커 — 카툰 그림자 대비 선명화 */
+      if (this.isSig){
+        const cols = ['#FF4D6D', '#FFE600', '#3A86FF'];
+        for (let i = 0; i < 3; i++){
+          const rr = new THREE.Mesh(
+            NH.Parts.geo('eprism' + i + this.radius.toFixed(2), () => new THREE.RingGeometry(this.radius * (1.56 + i * 0.05), this.radius * (1.62 + i * 0.05), 30)),
+            NH.Enemies.sharedMat('prism' + i, cols[i], { transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+          );
+          rr.rotation.x = -Math.PI / 2; rr.position.y = 0.045;
+          this.group.add(rr);
+        }
+      }
       if (this.isBoss){
         const ring2 = new THREE.Mesh(
           NH.Parts.geo('ering2' + this.radius.toFixed(2), () => new THREE.RingGeometry(this.radius * 1.7, this.radius * 1.95, 40)),
