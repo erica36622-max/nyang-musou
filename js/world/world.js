@@ -5,7 +5,12 @@
  * ============================================================ */
 window.NH = window.NH || {};
 
-/* 9-5차+: 구역 특색 나무 8종 볼륨 균일화 + 2.5배 주인공 기준 듬직한 높이(약 9m) 상향 */
+/* 9-11차(?v=26): 나무 크기 전면 통일 — 종류와 무관하게 실제 높이 6.0m(±5%)
+ *  · 고양이 주인공 대비 2.5~3배 · 목표 5.5~6.5m
+ *  · 사과나무·소나무·야자수·일반 나무를 포함한 모든 나무가 이 함수 하나로 스케일을 맞춘다
+ *  · (벌목/채집 중 역성장은 grow 파츠에만 적용되므로 이 기준 크기에는 영향 없음) */
+const TREE_TARGET_H = 6.0;
+const TREE_JITTER = 0.10;   /* ±5% 개체차 → 5.7 ~ 6.3m */
 const TREE_VOLUME = {
   cherry: { h: 2.50, v: 2.50 },
   oak:    { h: 2.40, v: 2.50 },
@@ -1003,7 +1008,8 @@ NH.World = {
       if (this.blockedAt(x, z, 0.9)) continue;
       const n = this.addNode('palm', x, z, i % 2);
       if (!n) continue;
-      n.group.scale.setScalar(0.82 + Math.random() * 0.3);
+      /* ?v=26: 야자수도 다른 나무와 같은 기준 높이로 통일 */
+      this.fitTreeHeight(n.group, 1 + (Math.random() - 0.5) * TREE_JITTER);
       n.scaleK = n.group.scale.x;
     }
     /* 짧은 나무 부두 (z=16 부근) */
@@ -1112,7 +1118,8 @@ NH.World = {
       const n = this.addNode('palm', I.x + p[0], I.z + p[1], 0);
       if (!n) continue;
       n.group.position.y -= 0.05;
-      n.group.scale.setScalar(0.9 + Math.random() * 0.25);
+      /* ?v=26: 무인도 야자수도 동일 기준 높이 */
+      this.fitTreeHeight(n.group, 1 + (Math.random() - 0.5) * TREE_JITTER);
       n.scaleK = n.group.scale.x;
     }
     /* 보물상자 */
@@ -1472,7 +1479,9 @@ NH.World = {
       if (this.zoneAt(x, z) > 0) return;
       const n = this.addNode(kind, x, z, Math.floor(rand() * 3));
       if (n){
-        n.group.scale.setScalar((1.55 + rand() * 0.65) * 0.55); n.scaleK = n.group.scale.x;
+        /* ?v=26: 외곽 울타리 나무도 같은 기준 높이 (그림자만 생략) */
+        this.fitTreeHeight(n.group, 1 + (rand() - 0.5) * TREE_JITTER);
+        n.scaleK = n.group.scale.x;
         n.group.traverse(o => { if (o.isMesh && !o.userData.isOutline) o.castShadow = false; });
       }
     };
@@ -1658,10 +1667,8 @@ NH.World = {
     const put = (kind, x, z, variant) => {
       const n = this.addNode(kind, x, z, variant);
       if (n && (TREE_VOLUME[kind] || (NH_DATA.TREE_LOG && NH_DATA.TREE_LOG[kind]))){
-        const V = TREE_VOLUME[kind] || { h: 2.50, v: 2.50 };
-        const j = 1 + (rand() - 0.5) * 0.06;
-        /* 9-10차: 나무 스케일 0.60배 (약 10.4m → 6.2m · 시야 확보) */
-        n.group.scale.set(V.h * j * 0.60, V.v * j * 0.60, V.h * j * 0.60);
+        /* ?v=26: 종류별 볼륨표 대신 실제 높이 기준 통일 (5.7~6.3m) */
+        this.fitTreeHeight(n.group, 1 + (rand() - 0.5) * TREE_JITTER);
         n.scaleK = n.group.scale.y;
       }
       return n;
@@ -1702,6 +1709,25 @@ NH.World = {
     }
   },
 
+  /* ?v=26: 나무 모델의 실제 높이를 목표치(6m±5%)에 맞춰 통일 스케일을 적용한다.
+     모델 원본 높이는 scale 1 상태에서 한 번만 재서 캐시한다. */
+  fitTreeHeight(group, jitter){
+    if (!group) return 1;
+    let h0 = group.userData.fitH;
+    if (!h0){
+      group.scale.setScalar(1);
+      const b = new THREE.Box3().setFromObject(group);
+      h0 = b.getSize(new THREE.Vector3()).y;
+      if (!h0 || !isFinite(h0)) h0 = 1;
+      group.userData.fitH = h0;
+    }
+    const j = (jitter == null || !isFinite(jitter)) ? 1 : jitter;
+    const s = (TREE_TARGET_H * j) / h0;
+    group.scale.setScalar(s);
+    group.userData.fitScale = s;
+    return s;
+  },
+
   /* 나무 계열 노드 판정 (9-3차 특색 나무 포함) */
   isTreeKind(kind){
     return kind === 'tree' || kind === 'apple' || kind === 'pine' || kind === 'palm' ||
@@ -1727,13 +1753,8 @@ NH.World = {
       : NH.Props.ore(variant);
     group.position.set(x, this.getGroundHeight(x, z), z);
     group.rotation.y = Math.random() * 6;
-    /* 9-5차: 8종 특색 나무 볼륨 균일화 — 큰 벚꽃나무 기준으로 왜소한 나무를 상향 */
-    if (TREE_VOLUME[kind]){
-      const v = TREE_VOLUME[kind];
-      /* 9-10차: 수관이 시야를 가리지 않도록 나무 전체 스케일 0.60배 */
-      const TS = 0.60;
-      group.scale.set(v.h * TS, v.v * TS, v.h * TS);
-    }
+    /* ?v=26: 나무는 종류와 무관하게 실제 높이 6m로 통일 (사과나무·소나무·야자수 포함) */
+    if (this.isTreeKind(kind)) this.fitTreeHeight(group, 1 + (Math.random() - 0.5) * TREE_JITTER);
     this.scene.add(group);
     const u = group.userData;
     /* 9-7차: 채집 필요 타격 7~8회 (나무 8 · 바위 7 · 광석/베리 7~8) */
