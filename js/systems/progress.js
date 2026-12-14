@@ -42,7 +42,15 @@ NH.Progress = {
       /* 9-10차: 순차 해금·미니게임 재화·간식 버프 */
       n10: { steps: {}, sparkle: 0, stamp: 0, buffs: { candy: 0, churu: 0, bait: 0 }, mg: { bellCd: 0, pawCd: 0, bellBest: 0, pawBest: 0, plays: 0 } },
       /* 9-13차: 가방/도우미/퀵슬롯/보물상자/임시 적재 */
-      n13: { bagLv: 1, helper: 0, quick: {}, qcd: {}, temp: [], chest: {} }
+      n13: { bagLv: 1, helper: 0, quick: {}, qcd: {}, temp: [], chest: {} },
+      /* 11차 배치 D: 장신구 4슬롯 · 미용실 스킨 · 속성 연쇄 · 저스트 회피 기록 */
+      b35: {
+        acc: { owned: [], eq: { ring: null, necklace: null, cloak: null, charm: null } },
+        shopBought: {},
+        salon: { owned: { fur: [], eyes: [], hat: [], cape: [] }, sel: { fur: 'cream', eyes: 'round', hat: 'none', cape: 'none' } },
+        chain: { count: 0, last: '' },
+        jd: { count: 0 }
+      }
     };
   },
 
@@ -188,6 +196,34 @@ NH.Progress = {
         }
       }
     }
+    /* 11차 배치 D: 장신구 · 미용실 스킨 검증 */
+    const A35 = NH_DATA.ACC;
+    s.b35 = { acc: { owned: [], eq: { ring: null, necklace: null, cloak: null, charm: null } }, shopBought: {}, salon: { owned: { fur: [], eyes: [], hat: [], cape: [] }, sel: { fur: 'cream', eyes: 'round', hat: 'none', cape: 'none' } }, chain: { count: 0, last: '' }, jd: { count: 0 } };
+    if (raw.b35 && typeof raw.b35 === 'object'){
+      const R = raw.b35;
+      if (R.acc && Array.isArray(R.acc.owned)){
+        const seenUid = {};
+        s.b35.acc.owned = R.acc.owned.filter(a => a && a.uid && A35 && A35.byId(a.baseId) && !seenUid[a.uid]).map(a => { seenUid[a.uid] = 1; return { uid: String(a.uid), baseId: a.baseId, lv: NH.Util.safeInt(a.lv, 1, 1, 99) }; });
+      }
+      if (R.acc && R.acc.eq && typeof R.acc.eq === 'object'){
+        for (const sl of A35.SLOTS){
+          const uid = R.acc.eq[sl.id];
+          if (uid && s.b35.acc.owned.some(a => a.uid === uid)) s.b35.acc.eq[sl.id] = uid;
+        }
+      }
+      if (R.shopBought && typeof R.shopBought === 'object') for (const k in R.shopBought) if (R.shopBought[k]) s.b35.shopBought[k] = 1;
+      if (R.salon && typeof R.salon === 'object'){
+        for (const k of ['fur', 'eyes', 'hat', 'cape']){
+          if (Array.isArray(R.salon.owned && R.salon.owned[k])) s.b35.salon.owned[k] = R.salon.owned[k].filter(x => typeof x === 'string');
+          if (R.salon.sel && typeof R.salon.sel[k] === 'string') s.b35.salon.sel[k] = R.salon.sel[k];
+        }
+      }
+      if (R.chain && typeof R.chain === 'object'){
+        s.b35.chain.count = NH.Util.safeInt(R.chain.count, 0, 0, 99999999);
+        s.b35.chain.last = typeof R.chain.last === 'string' ? R.chain.last : '';
+      }
+      if (R.jd && typeof R.jd === 'object') s.b35.jd.count = NH.Util.safeInt(R.jd.count, 0, 0, 99999999);
+    }
     /* 이전 세이브의 도감 항목(무기)은 이미 s.codex 로 복원된다 */
     /* 9-8차: 보유 펫·무기는 도감에도 자동 등록 */
     for (const id of s.pets.owned) if (!s.dex.pets[id]) s.dex.pets[id] = 1;
@@ -282,9 +318,11 @@ NH.Progress = {
     const petAtk = (NH.Pets && NH.Pets.bonus) ? (NH.Pets.bonus().atkMul - 1) : 0;
     const dexAtk = this.dexBonus().atkPct || 0;
     const synAtk = this.synergyBonus().atkPct || 0;
+    /* 11차 D: 장신구 · 세트 · 저스트 회피 반격 버프 */
+    const accAtk = (NH.P935 && NH.P935.atkBonus) ? NH.P935.atkBonus() : 0;
     /* 9-10차: 마따따비 츄르 — 25초 공격력 +15% */
     const churu = (NH.Nyang910 && NH.Nyang910.buffActive && NH.Nyang910.buffActive('churu')) ? 1.15 : 1;
-    return base * (1 + mastery + traitAtk + global + gearAtk + petAtk + dexAtk + synAtk) * this.dungeonBuff('atk') * (1 + this.shrine('atk')) * churu;
+    return base * (1 + mastery + traitAtk + global + gearAtk + petAtk + dexAtk + synAtk + accAtk) * this.dungeonBuff('atk') * (1 + this.shrine('atk')) * churu;
   },
   maxHp(){
     const s = this.state.stats.hp;
@@ -304,22 +342,27 @@ NH.Progress = {
     const candy = (NH.Nyang910 && NH.Nyang910.buffActive && NH.Nyang910.buffActive('candy')) ? 1.10 : 1;
     /* 9-11차: 베이커리 발판 리듬 버프 +12% */
     const rhythm = (NH.Nyang911 && NH.Nyang911.buffActive && NH.Nyang911.buffActive()) ? 1.12 : 1;
-    return Math.min(3.4, v) * this.dungeonBuff('aspd') * candy * rhythm;
+    /* 11차 D: 붉은 냥이 광전사 4세트(HP 50% 미만) 공속 증가 */
+    const accAspd = (NH.P935 && NH.P935.aspdBonus) ? NH.P935.aspdBonus() : 0;
+    return Math.min(3.4, v + accAspd) * this.dungeonBuff('aspd') * candy * rhythm;
   },
   critChance(){
     const dg = (NH.Dungeon && NH.Dungeon.active) ? NH.Dungeon.critBonus() : 0;
     const runeCrit = this.state.land ? (this.state.land.rune || 0) * 0.006 : 0;
     const petCrit = (NH.Pets && NH.Pets.bonus) ? (NH.Pets.bonus().crit || 0) : 0;
     const synCrit = this.synergyBonus().crit || 0;
-    return Math.min(1, 0.05 + 0.02 * (this.state.stats.crit - 1) + this.traitSum('crit') + dg + runeCrit + petCrit + synCrit + this.shrine('crit'));
+    const accCrit = (NH.P935 && NH.P935.accStat) ? NH.P935.accStat('crit') : 0;
+    return Math.min(1, 0.05 + 0.02 * (this.state.stats.crit - 1) + this.traitSum('crit') + dg + runeCrit + petCrit + synCrit + this.shrine('crit') + accCrit);
   },
   critMult(){
-    return 1.6 + 0.08 * (this.state.stats.critDmg - 1) + this.traitSum('critDmg');
+    const accCd = (NH.P935 && NH.P935.accStat) ? NH.P935.accStat('critDmg') / 100 : 0;
+    return 1.6 + 0.08 * (this.state.stats.critDmg - 1) + this.traitSum('critDmg') + accCd;
   },
   lifesteal(){
     const petLs = (NH.Pets && NH.Pets.bonus) ? (NH.Pets.bonus().lifesteal || 0) : 0;
     const synLs = this.synergyBonus().lifesteal || 0;
-    return Math.min(0.35, 0.01 * (this.state.stats.lifesteal - 1) + this.traitSum('lifesteal') + this.relicEffect('lifesteal') + petLs + synLs);
+    const accLs = (NH.P935 && NH.P935.accStat) ? NH.P935.accStat('lifesteal') / 100 : 0;
+    return Math.min(0.35, 0.01 * (this.state.stats.lifesteal - 1) + this.traitSum('lifesteal') + this.relicEffect('lifesteal') + petLs + synLs + accLs);
   },
   moveSpeedMul(){
     const v = 1 + 0.03 * (this.state.stats.speed - 1) + this.traitSum('moveSpeed') + this.relicEffect('moveSpeed');
@@ -331,7 +374,8 @@ NH.Progress = {
     const rhythm = (NH.Nyang911 && NH.Nyang911.buffActive && NH.Nyang911.buffActive()) ? 1.10 : 1;
     /* 9-13차: 설탕 별사탕(퀵슬롯) 이동 +12% */
     const star = (NH.P913 && NH.P913.starMul) ? NH.P913.starMul() : 1;
-    return Math.min(2.6, v) * this.dungeonBuff('move') * pet * synMove * (1 + this.shrine('move')) * candy * rhythm * star;
+    const accMove = 1 + ((NH.P935 && NH.P935.accStat) ? NH.P935.accStat('moveSpeed') / 100 : 0);
+    return Math.min(2.6, v) * this.dungeonBuff('move') * pet * synMove * (1 + this.shrine('move')) * candy * rhythm * star * accMove;
   },
   bagCap(){
     /* 9-13차: 기본 100칸 · 업그레이드당 +50 (100 → 150 → 200 → 250) */
@@ -339,11 +383,13 @@ NH.Progress = {
     return Math.round(20 + 2 * (this.state.stats.bag - 1) + 4 * this.state.buildings.warehouse + this.traitSum('bag') + this.relicEffect('bag') + this.petSum('bag'));
   },
   magnetRange(){
-    return 3.2 + 0.4 * (this.state.stats.magnet - 1) + 0.6 * this.state.buildings.warehouse + this.traitSum('magnet') + this.relicEffect('magnet') + this.petSum('magnet');
+    const accM = (NH.P935 && NH.P935.accStat) ? NH.P935.accStat('magnet') : 0;
+    return 3.2 + 0.4 * (this.state.stats.magnet - 1) + 0.6 * this.state.buildings.warehouse + this.traitSum('magnet') + this.relicEffect('magnet') + this.petSum('magnet') + accM;
   },
   goldMul(){
     const petGold = (NH.Pets && NH.Pets.bonus) ? NH.Pets.bonus().goldMul : 1;
-    return (1 + 0.04 * (this.state.stats.gold - 1) + this.traitSum('gold') + (this.dexBonus().goldPct || 0)) * petGold;
+    const accGold = 1 + ((NH.P935 && NH.P935.accStat) ? NH.P935.accStat('gold') / 100 : 0);
+    return (1 + 0.04 * (this.state.stats.gold - 1) + this.traitSum('gold') + (this.dexBonus().goldPct || 0)) * petGold * accGold;
   },
   xpMul(){
     const buff = this.state.buffUntil && Date.now() / 1000 < this.state.buffUntil ? 2 : 1;
@@ -351,8 +397,15 @@ NH.Progress = {
   },
   doubleChance(){ return Math.min(0.75, 0.06 + this.traitSum('double') + this.relicEffect('double')); },
   tripleChance(){ return Math.min(0.35, 0.02 + this.traitSum('double') * 0.3); },
-  damageReduction(){ return 0; },
-  dashCooldown(){ return 3.5 * (1 - Math.min(0.5, this.relicEffect('dashCd'))); },
+  damageReduction(){
+    /* 11차 D: 장신구 피해 감소 */
+    const acc = (NH.P935 && NH.P935.accStat) ? NH.P935.accStat('reduce') / 100 : 0;
+    return Math.min(0.4, acc);
+  },
+  dashCooldown(){
+    const accDash = (NH.P935 && NH.P935.accStat) ? NH.P935.accStat('dashCd') / 100 : 0;
+    return 3.5 * (1 - Math.min(0.5, this.relicEffect('dashCd') + accDash));
+  },
   weaponDps(w){ return this.WP.dps(w); },
   cp(){
     let wpn = 0;

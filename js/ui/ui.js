@@ -708,6 +708,7 @@ NH.UI = {
     if (action === 'train'){ this.showTraining(); return; }
     if (action === 'bounty'){ this.showBounty(); return; }
     if (action === 'potion'){ this.showPotion(); return; }
+    if (action === 'salon'){ if (NH.P935) NH.P935.openSalon(); return; }
   },
 
   /* ---------- 훈련장 · 강화 ---------- */
@@ -1026,6 +1027,12 @@ NH.UI = {
     if (this.worldMapOpen) return;
     this.worldMapOpen = true;
     NH.Input.locked = true;
+    /* 11차 D: 전체 지도를 열면 우상단 미니맵·지도 버튼을 자동으로 숨겨 X 버튼과 겹치지 않게 */
+    try {
+      document.body.classList.add('map-open');
+      const mmw = document.getElementById('minimapWrap');
+      if (mmw) mmw.style.visibility = 'hidden';
+    } catch (e){}
     const wrap = document.createElement('div');
     wrap.id = 'worldMap';
     const chips = NH_DATA.ZONES.map(z =>
@@ -1069,6 +1076,11 @@ NH.UI = {
     const w = document.getElementById('worldMap');
     if (w) w.remove();
     this.worldMapOpen = false;
+    try {
+      document.body.classList.remove('map-open');
+      const mmw = document.getElementById('minimapWrap');
+      if (mmw) mmw.style.visibility = '';
+    } catch (e){}
     if (!this.sheetOpen && !this.modalOpen) NH.Input.locked = false;
   },
 

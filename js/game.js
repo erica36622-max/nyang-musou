@@ -25,6 +25,9 @@ NH.Game = {
   SAVE_EVERY: 5.0,
   /* 10차: 히트스톱 — 강한 타격 순간 전투/물리 dt만 0.032초 정지 */
   hitStop: { t: 0, cd: 0, lastAt: 0, dur: 0.032, count: 0, frames: 0, lastKind: '', enabled: true },
+  /* 11차 D: 저스트 회피 슬로모션 타이머 */
+  slowT: 0,
+  slowScale: 0.34,
 
   init(){
     try {
@@ -60,6 +63,8 @@ NH.Game = {
       if (NH.P913){ try { NH.P913.init(); } catch (e){ console.warn('p913 init', e); } }
       /* 11차 배치 C: 가공 타이머 · 일꾼 관리 · 황금 태엽 생쥐 · 3컷 오프닝 */
       if (NH.P934){ try { NH.P934.init(); } catch (e){ console.warn('p934 init', e); } }
+      /* 11차 배치 D: 무기 스킬 · 장신구 · 속성 연쇄 · 저스트 회피 · 미용실 */
+      if (NH.P935){ try { NH.P935.init(); } catch (e){ console.warn('p935 init', e); } }
       /* 11차 배치 B: GLB 기사 하이브리드 대신 절차적 3D 고양이 기사(redesign_3_hero.png 1:1) 사용
          → 장비창 마네킹과 필드 주인공이 같은 모델을 공유한다 */
       NH.Hero.useProceduralCat = true;
@@ -245,23 +250,27 @@ NH.Game = {
       if (NH.P912) NH.P912.update(dt);
       if (NH.P913) NH.P913.update(dt);
       if (NH.P934) NH.P934.update(dt);
+      if (NH.P935) { try { NH.P935.update(dt); } catch (e){} }
       this.saveTick(dt);
     } else if (this.started){
-      NH.Hero.update(gdt, this.elapsed);
-      NH.Enemies.update(gdt, this.elapsed);
-      NH.Projectiles.update(gdt);
-      NH.Loot.update(gdt, this.elapsed);
-      if (NH.Pets) NH.Pets.update(gdt, this.elapsed);
-      if (NH.Portal) NH.Portal.update(gdt);
-      if (NH.Land) NH.Land.update(gdt, this.elapsed);
-      if (NH.Destruct) NH.Destruct.update(gdt, this.elapsed);
-      if (NH.Nyang910) NH.Nyang910.update(gdt, this.elapsed);
-      if (NH.Nyang911) NH.Nyang911.update(gdt, this.elapsed);
-      if (NH.P912) NH.P912.update(gdt);
-      if (NH.P913) NH.P913.update(gdt);
-      if (NH.P934) NH.P934.update(gdt);
-      this.bossLogic(gdt);
-      if (NH.Dungeon) NH.Dungeon.update(gdt, this.elapsed);
+      /* 11차 D: 저스트 회피 슬로모션 — 전투/물리 dt만 느리게 (UI·렌더는 그대로) */
+      const sdt = gdt * ((NH.P935 && NH.P935.timeScale) ? NH.P935.timeScale() : 1);
+      NH.Hero.update(sdt, this.elapsed);
+      NH.Enemies.update(sdt, this.elapsed);
+      NH.Projectiles.update(sdt);
+      NH.Loot.update(sdt, this.elapsed);
+      if (NH.Pets) NH.Pets.update(sdt, this.elapsed);
+      if (NH.Portal) NH.Portal.update(sdt);
+      if (NH.Land) NH.Land.update(sdt, this.elapsed);
+      if (NH.Destruct) NH.Destruct.update(sdt, this.elapsed);
+      if (NH.Nyang910) NH.Nyang910.update(sdt, this.elapsed);
+      if (NH.Nyang911) NH.Nyang911.update(sdt, this.elapsed);
+      if (NH.P912) NH.P912.update(sdt);
+      if (NH.P913) NH.P913.update(sdt);
+      if (NH.P934) NH.P934.update(sdt);
+      if (NH.P935) { try { NH.P935.update(dt); } catch (e){} }
+      this.bossLogic(sdt);
+      if (NH.Dungeon) NH.Dungeon.update(sdt, this.elapsed);
       NH.UI.tick(dt);
       /* 10차: 5초 자동 저장 */
       this.saveTick(dt);

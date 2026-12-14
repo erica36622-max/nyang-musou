@@ -706,6 +706,9 @@ NH.Cat = {
       ink:    std('#43301F', { roughness: 0.6 }),
       nose:   std('#EF9A93', { roughness: 0.56 })
     };
+    /* 11차 D: 미용실 스킨 — 주둥이 재질을 외부에서 바꿀 수 있게 등록 */
+    M.muzzle = std('#FFFAF1', { roughness: 0.7 });
+    const eyeMeshes = [];
 
     /* ---------------- 몸통 (2등신 슬림) ---------------- */
     const bodyG = new THREE.Group();
@@ -789,7 +792,7 @@ NH.Cat = {
     headG.add(cheekL);
     const cheekR = cheekL.clone(); cheekR.position.x = 0.245; headG.add(cheekR);
     /* 주둥이 */
-    const muzzle = NH.Parts.sph(0.165, std('#FFFAF1', { roughness: 0.7 }), 16);
+    const muzzle = NH.Parts.sph(0.165, M.muzzle, 16);
     muzzle.position.set(0, -0.115, 0.300); muzzle.scale.set(1.12, 0.78, 0.72);
     headG.add(muzzle);
 
@@ -839,6 +842,7 @@ NH.Cat = {
       const eye = NH.Parts.sph(0.104, M.eye, 16);
       eye.position.set(s * 0.152, 0.038, 0.356); eye.scale.set(0.93, 1.02, 0.62);
       headG.add(eye);
+      eyeMeshes.push(eye);
       const hi = NH.Parts.sph(0.038, M.white, 10);
       hi.position.set(s * 0.118, 0.090, 0.404); hi.scale.set(1, 1, 0.55);
       headG.add(hi);
@@ -1144,6 +1148,8 @@ NH.Cat = {
 
     return {
       rig, mats,
+      /* 11차 D: 미용실 스킨용 파츠 참조 (털색 · 눈 모양 · 모자 부착점) */
+      skinParts: { M, eyes: eyeMeshes },
       setWeapon(famId, gradeId, level, animate, dye){
         if (rig.weaponMesh){ socket.remove(rig.weaponMesh); }
         /* 11차 배치 B: 무기를 몸 옆으로 내려 쥐게 — 얼굴/몸을 가리지 않는 크기·각도 */

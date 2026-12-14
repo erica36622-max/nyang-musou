@@ -32,7 +32,12 @@ NH.Pets = {
   owned(){ return this.ensure().owned; },
   isOwned(id){ return this.ensure().owned.indexOf(id) >= 0; },
   isActive(id){ return this.ensure().active.indexOf(id) >= 0; },
-  activeIds(){ return this.ensure().active.slice(0, 2); },
+  /* 11차 D: 집사 소환수 4세트 — 최대 4마리 출격 (기본 2) */
+  activeIds(){
+    let max = 2;
+    try { if (NH.P935 && NH.P935.setCounts && NH.P935.setCounts().butler >= 4) max = 4; } catch (e){}
+    return this.ensure().active.slice(0, max);
+  },
   def(id){
     return this.DEFS.find(d => d.id === id) || (NH_DATA.CAT_PET_BY_ID ? NH_DATA.CAT_PET_BY_ID[id] : null) || null;
   },
@@ -330,7 +335,7 @@ NH.Pets = {
           const tgt = NH.Enemies.nearest(hero.pos, 7.5);
           if (tgt && tgt.alive){
             p.dmgT = era.interval || 2.5;
-            const dmg = NH.Progress.attackPower() * (era.dmgMul || 0.9);
+            const dmg = NH.Progress.attackPower() * (era.dmgMul || 0.9) * ((NH.P935 && NH.P935.petMul) ? NH.P935.petMul() : 1);
             const at = new THREE.Vector3(tgt.pos.x, tgt.pos.z ? NH.World.getGroundHeight(tgt.pos.x, tgt.pos.z) + 0.1 : 0.1, tgt.pos.z);
             NH.FX.ring(at, '#FF5400', { to: 3.0, life: 0.45, from: 0.3 });
             NH.FX.spawnSparks(at.clone().add(new THREE.Vector3(0, 0.6, 0)), '#FFB703', 16, { speed: 3.4, up: 3.4, life: 0.6 });
@@ -354,7 +359,7 @@ NH.Pets = {
     const from = new THREE.Vector3(p.x, gy + 0.5, p.z);
     const dir = new THREE.Vector3(tgt.pos.x - from.x, 0, tgt.pos.z - from.z).normalize();
     NH.Projectiles.spawn({
-      from, vel: dir.multiplyScalar(speed), dmg: NH.Progress.attackPower() * mul,
+      from, vel: dir.multiplyScalar(speed), dmg: NH.Progress.attackPower() * mul * ((NH.P935 && NH.P935.petMul) ? NH.P935.petMul() : 1),
       crit: false, color, size: 0.85, life: 1.4, homing: 2.2, target: tgt, type: 'pet'
     });
     NH.FX.spawnSparks(from, color, 6, { speed: 2, up: 1.4, life: 0.3 });

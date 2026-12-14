@@ -834,25 +834,32 @@ NH.Props = {
   lantern(){
     const g = new THREE.Group();
     const wood = NH.Parts.clay('#6b4620', { roughness: 0.9 });
-    const post = NH.Parts.cyl(0.06, 0.08, 1.5, wood, 6); post.position.y = 0.75; g.add(post);
-    const arm = NH.Parts.box(0.36, 0.05, 0.05, wood); arm.position.set(0.16, 1.5, 0); g.add(arm);
-    const hook = NH.Parts.cyl(0.02, 0.02, 0.14, wood, 4); hook.position.set(0.32, 1.42, 0); g.add(hook);
-    const lampMat = NH.Parts.clay('#ffe6a8', { emissive: '#ffcf5c', emissiveIntensity: 1.4, roughness: 0.4, transparent: true, opacity: 0.9 });
-    const lamp = NH.Parts.box(0.18, 0.24, 0.18, lampMat); lamp.position.set(0.32, 1.28, 0); g.add(lamp);
-    const cage = NH.Parts.torus(0.14, 0.014, wood, 8); cage.position.set(0.32, 1.42, 0); cage.rotation.x = Math.PI / 2; g.add(cage);
-    const glow = NH.Parts.glowSprite('#ffcf5c', 1.3, 0.5); glow.position.set(0.32, 1.28, 0); g.add(glow);
+    /* 11차 D: 이쑤시개 같은 가둥 → 굵기·받춴대 보강, 등불을 키우고 틀을 넓힘 */
+    const foot = NH.Parts.cyl(0.17, 0.20, 0.12, wood, 10); foot.position.y = 0.06; g.add(foot);
+    const post = NH.Parts.cyl(0.085, 0.105, 1.5, wood, 7); post.position.y = 0.75; g.add(post);
+    const arm = NH.Parts.box(0.42, 0.07, 0.07, wood); arm.position.set(0.18, 1.5, 0); g.add(arm);
+    const brace = NH.Parts.box(0.26, 0.05, 0.05, wood); brace.position.set(0.12, 1.38, 0); brace.rotation.z = 0.78; g.add(brace);
+    const hook = NH.Parts.cyl(0.025, 0.025, 0.16, wood, 4); hook.position.set(0.34, 1.41, 0); g.add(hook);
+    const lampMat = NH.Parts.clay('#ffe6a8', { emissive: '#ffcf5c', emissiveIntensity: 1.4, roughness: 0.4, transparent: true, opacity: 0.92 });
+    const lamp = NH.Parts.box(0.23, 0.30, 0.23, lampMat); lamp.position.set(0.34, 1.24, 0); g.add(lamp);
+    /* 등 뚜껑 */
+    const cap = NH.Parts.cone(0.20, 0.14, wood, 6); cap.position.set(0.34, 1.44, 0); g.add(cap);
+    const cage = NH.Parts.torus(0.175, 0.018, wood, 10); cage.position.set(0.34, 1.40, 0); cage.rotation.x = Math.PI / 2; g.add(cage);
+    const cage2 = NH.Parts.torus(0.175, 0.018, wood, 10); cage2.position.set(0.34, 1.08, 0); cage2.rotation.x = Math.PI / 2; g.add(cage2);
+    const glow = NH.Parts.glowSprite('#ffcf5c', 1.35, 0.42); glow.position.set(0.34, 1.24, 0); g.add(glow);
     g.userData = { lamp, glow, mats: NH.Parts.collectMats(g) };
     return g;
   },
   fence(){
     const g = new THREE.Group();
     const wood = NH.Parts.clay('#8a6a45', { roughness: 0.88 });
+    /* 11차 D: 이쑤시개 말벅 → 기둥·가로대 모두 굵기 보강 */
     for (let i = 0; i < 2; i++){
-      const p = NH.Parts.box(0.11, 0.95, 0.11, wood); p.position.set(0, 0.47, i * 0.9 - 0.45); g.add(p);
-      const cap = NH.Parts.cone(0.09, 0.14, wood, 4); cap.position.set(0, 1.0, i * 0.9 - 0.45); cap.rotation.y = Math.PI / 4; g.add(cap);
+      const p = NH.Parts.box(0.15, 0.98, 0.15, wood); p.position.set(0, 0.49, i * 0.9 - 0.45); g.add(p);
+      const cap = NH.Parts.cone(0.12, 0.17, wood, 4); cap.position.set(0, 1.03, i * 0.9 - 0.45); cap.rotation.y = Math.PI / 4; g.add(cap);
     }
-    const rail = NH.Parts.box(0.06, 0.09, 1.0, wood); rail.position.set(0, 0.66, 0); g.add(rail);
-    const rail2 = NH.Parts.box(0.05, 0.07, 1.0, wood); rail2.position.set(0, 0.34, 0); g.add(rail2);
+    const rail = NH.Parts.box(0.08, 0.12, 1.0, wood); rail.position.set(0, 0.68, 0); g.add(rail);
+    const rail2 = NH.Parts.box(0.07, 0.10, 1.0, wood); rail2.position.set(0, 0.36, 0); g.add(rail2);
     g.userData = { mats: NH.Parts.collectMats(g) };
     return g;
   },
@@ -863,9 +870,9 @@ NH.Props = {
     const wood = NH.Parts.clay('#8a6a45', { roughness: 0.88 });
     const wood2 = NH.Parts.clay('#6f5334', { roughness: 0.9 });
     const N = 44;
-    const postGeo = new THREE.CylinderGeometry(0.07, 0.09, 1.0, 6);
-    const capGeo = new THREE.ConeGeometry(0.09, 0.14, 4);
-    const railGeo = new THREE.BoxGeometry(0.055, 0.09, 1);
+    const postGeo = new THREE.CylinderGeometry(0.10, 0.12, 1.05, 6);
+    const capGeo = new THREE.ConeGeometry(0.12, 0.17, 4);
+    const railGeo = new THREE.BoxGeometry(0.075, 0.11, 1);
     const posts = new THREE.InstancedMesh(postGeo, wood, N + 8);
     const caps = new THREE.InstancedMesh(capGeo, wood2, N + 8);
     const rails = new THREE.InstancedMesh(railGeo, wood2, N * 2 + 8);
@@ -3139,20 +3146,44 @@ NH.Props = {
       log.position.set(0, 0.5, s * 0.2); log.rotation.x = Math.PI / 2; log.rotation.z = s * 0.12;
       log.scale.y = 0.72; g.add(log);
     }
-    /* 카툰 불꽃 — 큰 불꽃 3갈래 + 중불 + 심지 */
-    const fireOuter = NH.Parts.clay('#FF7A1A', { emissive: '#FF5A0A', emissiveIntensity: 1.8, roughness: 0.45 });
-    const fireMid = NH.Parts.clay('#FFA33C', { emissive: '#FF7A1A', emissiveIntensity: 2.0, roughness: 0.4 });
-    const fireCore = NH.Parts.clay('#FFE066', { emissive: '#FFD166', emissiveIntensity: 2.2, roughness: 0.35 });
-    const f1 = new THREE.Mesh(this.geo('cfFlameA', () => new THREE.ConeGeometry(0.46, 1.5, 7)), fireOuter);
-    f1.position.y = 1.02; g.add(f1);
-    const f1b = new THREE.Mesh(this.geo('cfFlameB', () => new THREE.ConeGeometry(0.3, 1.0, 6)), fireOuter);
-    f1b.position.set(0.36, 0.86, 0.14); f1b.rotation.z = -0.26; g.add(f1b);
-    const f1c = new THREE.Mesh(this.geo('cfFlameB', () => new THREE.ConeGeometry(0.3, 1.0, 6)), fireOuter);
-    f1c.position.set(-0.34, 0.82, -0.12); f1c.rotation.z = 0.28; g.add(f1c);
-    const f2 = new THREE.Mesh(this.geo('cfFlameC', () => new THREE.ConeGeometry(0.28, 0.94, 6)), fireMid);
-    f2.position.y = 0.92; g.add(f2);
-    const f3 = new THREE.Mesh(this.geo('cfFlameD', () => new THREE.ConeGeometry(0.16, 0.56, 6)), fireCore);
-    f3.position.y = 0.74; g.add(f3);
+    /* 11차 D: 부드러운 다층 화염 — 각진 원뽄 대신 물방울 프로파일(Lathe) 3겹 + 작은 불티 2갈래 */
+    const flameMat = (color, emissive, inten, op) => new THREE.MeshStandardMaterial({
+      color: new THREE.Color(color), emissive: new THREE.Color(emissive), emissiveIntensity: inten,
+      roughness: 0.42, metalness: 0.0, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide
+    });
+    const fireOuter = flameMat('#FF8A2B', '#FF5A0A', 1.7, 0.72);
+    const fireMid = flameMat('#FFB65C', '#FF8A2B', 2.0, 0.82);
+    const fireCore = flameMat('#FFE9A8', '#FFD166', 2.4, 0.92);
+    const dropGeo = (h, r, key) => this.geo(key, () => {
+      const pts = [];
+      const n = 10;
+      for (let i = 0; i <= n; i++){
+        const t = i / n;
+        const rad = r * Math.sin(Math.PI * Math.pow(t, 0.68)) * (1 - 0.34 * t) + 0.004;
+        pts.push(new THREE.Vector2(Math.max(0.004, rad), t * h));
+      }
+      return new THREE.LatheGeometry(pts, 12);
+    });
+    const f1 = new THREE.Mesh(dropGeo(1.75, 0.52, 'cfDropA'), fireOuter);
+    f1.position.y = 0.34; f1.renderOrder = 4; g.add(f1);
+    const f2 = new THREE.Mesh(dropGeo(1.34, 0.34, 'cfDropB'), fireMid);
+    f2.position.y = 0.38; f2.renderOrder = 5; g.add(f2);
+    const f3 = new THREE.Mesh(dropGeo(0.98, 0.20, 'cfDropC'), fireCore);
+    f3.position.y = 0.42; f3.renderOrder = 6; g.add(f3);
+    /* 옆으로 흐르는 작은 두 갈래 — 하나의 큰 뽀족이 아니라 잔불처럼 */
+    const f1b = new THREE.Mesh(dropGeo(0.78, 0.22, 'cfDropD'), fireOuter);
+    f1b.position.set(0.34, 0.32, 0.12); f1b.rotation.z = -0.22; g.add(f1b);
+    const f1c = new THREE.Mesh(dropGeo(0.66, 0.20, 'cfDropD'), fireMid);
+    f1c.position.set(-0.33, 0.30, -0.10); f1c.rotation.z = 0.24; g.add(f1c);
+    const fireLayers = [
+      { mesh: f1, h: 1.0, phase: 0.0, sway: 0.055 },
+      { mesh: f2, h: 0.86, phase: 1.7, sway: 0.045 },
+      { mesh: f3, h: 0.76, phase: 3.1, sway: 0.035 },
+      { mesh: f1b, h: 0.62, phase: 2.2, sway: 0.10 },
+      { mesh: f1c, h: 0.58, phase: 4.4, sway: 0.11 }
+    ];
+    /* 불증기(부드러운 후광) 한 겸 추가 */
+    const haze = NH.Parts.glowSprite('#FFB066', 2.2, 0.22); haze.position.y = 0.95; g.add(haze);
     /* 불티 8개 — world.update가 위로 떠오르게 한다 */
     const embers = [];
     const embGeo = this.geo('cfEmber', () => new THREE.SphereGeometry(0.05, 6, 5));
@@ -3166,8 +3197,11 @@ NH.Props = {
     const glow = NH.Parts.glowSprite('#ff9a3c', 3.4, 0.34); glow.position.y = 1.0; g.add(glow);
     const light = new THREE.PointLight('#ff9a3c', 1.15, 9, 2);
     light.position.set(0, 1.35, 0); g.add(light);
+    /* 외과선은 불꽃에서는 제외(반투명 불꽃이 빨간 테로 보이지 않게) */
+    f1.userData.noOutline = f2.userData.noOutline = f3.userData.noOutline = true;
+    f1b.userData.noOutline = f1c.userData.noOutline = true;
     NH.Parts.addOutline(g, 0.28, 1.03);
-    g.userData = { fire: f1, fire2: f2, fire3: f3, light, glow, embers, mats: NH.Parts.collectMats(g) };
+    g.userData = { fire: f1, fire2: f2, fire3: f3, fireLayers, haze, light, glow, embers, mats: NH.Parts.collectMats(g) };
     return g;
   },
 

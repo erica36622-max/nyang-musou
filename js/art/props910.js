@@ -475,12 +475,14 @@ NH.Props910 = {
     const g = new THREE.Group();
     const wood = this._m('#B07D4F');
     const woodD = this._m('#7C4D25');
-    const seat = NH.Parts.box(1.5, 0.12, 0.5, wood); seat.position.y = 0.5; g.add(seat);
-    const back = NH.Parts.box(1.5, 0.34, 0.1, woodD); back.position.set(0, 0.78, -0.2); g.add(back);
+    /* 11차 D: 바닥에 반쯤 파뭍히지 않도록 낮은 석재 받춴 + 다리 굵기 보강 */
+    const base = NH.Parts.box(1.62, 0.1, 0.62, this._m('#CFC8B8')); base.position.y = 0.05; g.add(base);
+    const seat = NH.Parts.box(1.5, 0.14, 0.52, wood); seat.position.y = 0.52; g.add(seat);
+    const back = NH.Parts.box(1.5, 0.38, 0.12, woodD); back.position.set(0, 0.82, -0.21); g.add(back);
     for (const sx of [-0.58, 0.58]) for (const sz of [-0.18, 0.18]){
-      const leg = NH.Parts.box(0.1, 0.5, 0.1, woodD); leg.position.set(sx, 0.25, sz); g.add(leg);
+      const leg = NH.Parts.box(0.14, 0.42, 0.14, woodD); leg.position.set(sx, 0.31, sz); g.add(leg);
     }
-    const pad = NH.Parts.box(1.2, 0.08, 0.4, this._m('#FFB3C6')); pad.position.y = 0.58; g.add(pad);
+    const pad = NH.Parts.box(1.2, 0.08, 0.4, this._m('#FFB3C6')); pad.position.y = 0.61; g.add(pad);
     NH.Parts.addOutline(g, 0.18, 1.05);
     return g;
   },

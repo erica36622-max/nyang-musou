@@ -2079,10 +2079,10 @@ NH.World = {
       addNpc(alch, alchPos, convPos);
       /* 9-1차: 상주 주민 고양이 9명 — 5대 거점 앞에서 대기·순찰 */
       const residents = [
-        { pos: { x: -9.3, z: -5.9 },  seed: 0, opts: { apron: '#3D5A80', hat: '#F2CC8F', tool: 'basket' } },
-        { pos: { x: -12.4, z: -5.4 }, seed: 1, opts: { apron: '#E07A5F', tool: 'basket' } },
-        { pos: { x: 8.6, z: -5.9 },   seed: 2, opts: { apron: '#E07A5F', hat: '#84A98C' } },
-        { pos: { x: 12.6, z: -5.0 },  seed: 3, opts: { apron: '#3D5A80', tool: 'broom' } },
+        { pos: { x: -11.9, z: -4.4 }, seed: 0, opts: { apron: '#3D5A80', hat: '#F2CC8F', tool: 'basket' } },
+        { pos: { x: -13.6, z: -3.2 }, seed: 1, opts: { apron: '#E07A5F', tool: 'basket' } },
+        { pos: { x: 6.4, z: -5.2 },   seed: 2, opts: { apron: '#E07A5F', hat: '#84A98C' } },
+        { pos: { x: 11.2, z: -3.4 },  seed: 3, opts: { apron: '#3D5A80', tool: 'broom' } },
         { pos: { x: -10.6, z: 4.4 },  seed: 1, opts: { apron: '#84A98C', hat: '#F2CC8F', tool: 'basket' } },
         { pos: { x: 10.4, z: 4.9 },   seed: 2, opts: { apron: '#E07A5F', tool: 'basket' } },
         { pos: { x: 14.6, z: 6.0 },   seed: 0, opts: { apron: '#3D5A80', hat: '#F2CC8F', tool: 'broom' } },
@@ -3077,6 +3077,16 @@ NH.World = {
     /* 9-12차: 대시 중 카메라가 앞질러 튀지 않게 리드값을 줄인다 */
     const leadK = (h.dashT > 0) ? Math.min(0.05, this.CAM.lead * 0.36) : this.CAM.lead;
     const lead = h.vel ? h.vel.clone().multiplyScalar(leadK) : new THREE.Vector3();
+    /* 11차 D: 카메라 관성 — 멈출 때 딱 끊기지 않고 살짝 미끄러지며 자리잡는다 */
+    if (!this._camFollow) this._camFollow = { x: h.pos.x, z: h.pos.z };
+    const CF = this._camFollow;
+    CF.x = NH.Util.damp(CF.x, h.pos.x, 0.11, dt);
+    CF.z = NH.Util.damp(CF.z, h.pos.z, 0.11, dt);
+    /* 11차 D: 사냥터에서는 탑뷰 각을 살짝 눕혀 입체감을 살린다 (마을은 그대로) */
+    const zinNow = this.zoneAt(h.pos.x, h.pos.z);
+    const wantPitch = (zinNow > 0 ? 47 : 52) * Math.PI / 180;
+    if (this._camPitch == null) this._camPitch = this.CAM.pitch;
+    this._camPitch = NH.Util.damp(this._camPitch, wantPitch, 1.6, dt);
     /* 9-10차: 고지대·언덕·절벽·패드 이동 시 높이/거리 스무딩 추종 */
     if (!this._camTerr) this._camTerr = { h: gy, grade: 0, dist: 0 };
     const CT = this._camTerr;
@@ -3086,7 +3096,7 @@ NH.World = {
     CT.grade = NH.Util.damp(CT.grade, grade, 0.10, dt);
     CT.h = NH.Util.damp(CT.h, gy, 0.09, dt);
     CT.dist = NH.Util.damp(CT.dist, Math.min(5.2, Math.max(-1.2, CT.h * 0.55)) + CT.grade * 2.2, 0.08, dt);
-    const focus = new THREE.Vector3(h.pos.x + lead.x, CT.h + 1.7 + Math.max(0, CT.h) * 0.35, h.pos.z + lead.z);
+    const focus = new THREE.Vector3(CF.x + lead.x * 1.1, CT.h + 1.7 + Math.max(0, CT.h) * 0.35, CF.z + lead.z * 1.1);
     focus.z -= this.CAM.ahead;
     /* 9-12차: 시선 따라가기(납품처·건물 비추기) — 진입/응시/복귀 3구간 스무딩 */
     let gazeDist = 0;
@@ -3104,8 +3114,8 @@ NH.World = {
     this.camState.dist = NH.Util.damp(this.camState.dist, this.CAM.dist - bossZoom + CT.dist + gazeDist, 0.5, dt);
     const off = new THREE.Vector3(
       0,
-      Math.sin(this.CAM.pitch) * this.camState.dist,
-      Math.cos(this.CAM.pitch) * this.camState.dist
+      Math.sin(this._camPitch) * this.camState.dist,
+      Math.cos(this._camPitch) * this.camState.dist
     );
     const desired = focus.clone().add(off);
     /* 카메라가 언덕·절벽을 뚫지 않도록 최소 높이 보정 */
@@ -3160,6 +3170,21 @@ NH.World = {
       fire.userData.glow.material.opacity = 0.45 + 0.12 * flick;
       fire.userData.fire2.rotation.y += dt * 1.5;
       if (fire.userData.fire3) fire.userData.fire3.scale.set(1 + Math.sin(t * 11) * 0.08, 1 + Math.sin(t * 7.3) * 0.1, 1);
+      /* 11차 D: 다층 화염 — 층마다 다른 위상으로 일렁이며 부드럽게 휘어진다 */
+      if (fire.userData.fireLayers){
+        for (let li = 0; li < fire.userData.fireLayers.length; li++){
+          const L = fire.userData.fireLayers[li];
+          const m = L.mesh;
+          if (!m) continue;
+          const w1 = Math.sin(t * 7.3 + L.phase), w2 = Math.sin(t * 12.1 + L.phase * 1.7);
+          m.scale.set(1 + w1 * 0.06, L.h * (1 + w1 * 0.10 + w2 * 0.05), 1 + w2 * 0.05);
+          m.rotation.y += dt * (0.6 + li * 0.25);
+          m.rotation.z = Math.sin(t * 3.1 + L.phase) * L.sway;
+          m.rotation.x = Math.cos(t * 2.6 + L.phase) * L.sway * 0.6;
+          if (m.material) m.material.emissiveIntensity = 1.4 + 0.45 * (0.5 + 0.5 * w2);
+        }
+      }
+      if (fire.userData.haze) fire.userData.haze.material.opacity = 0.18 + Math.abs(Math.sin(t * 2.2)) * 0.12;
       /* 9-4차: 불티가 이글이글 피어오른다 */
       if (fire.userData.embers){
         for (let i = 0; i < fire.userData.embers.length; i++){
@@ -3808,8 +3833,9 @@ NH.World = {
       ctx.fillStyle = h[2]; ctx.fill();
       ctx.strokeStyle = '#090d16'; ctx.lineWidth = 1; ctx.stroke();
     }
-    /* 마을 확대 인셋 (거점 이름까지 한눈에) */
-    const IW = Math.min(96, S * 0.27), IX = S - IW - 8, IY = 8;
+    /* 마을 확대 인셋 (거점 이름까지 한눈에)
+       11차 D: 우상단 X(닫기) 버튼과 겹치지 않도록 좌하단으로 이동 */
+    const IW = Math.min(96, S * 0.27), IX = 8, IY = S - IW - 8;
     ctx.save();
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(IX, IY, IW, IW, 10); else ctx.rect(IX, IY, IW, IW);

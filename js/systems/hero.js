@@ -82,7 +82,7 @@ NH.Projectiles = {
           if (p.hit.indexOf(e) >= 0) continue;
           const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z;
           if (dx * dx + dz * dz < (e.radius + p.radius) * (e.radius + p.radius)){
-            NH.Enemies.damage(e, p.dmg, { crit: p.crit, from: p.pos.clone(), source: 'projectile', sound: 'ranged' });
+            NH.Enemies.damage(e, p.dmg, { crit: p.crit, from: p.pos.clone(), source: 'projectile', sound: 'ranged', elem: p.elem || null });
             p.hit.push(e);
             NH.FX.spawnSparks(p.pos, p.color, 6, { speed: 2, up: 2, life: 0.3 });
             /* 9-14차: 명중 시 작은 별/원형 탄착 폭발 */
@@ -469,6 +469,8 @@ NH.Hero = {
       NH.Input.dash = false;
       this.dashCd = NH.Progress.dashCooldown();
       this.dashT = 0.2;
+      /* 11차 D: 저스트 회피 — 전조 직전에 대시하면 무적 + 슬로모션 + 반격 버프 */
+      if (NH.P935 && NH.P935.onDash) { try { NH.P935.onDash(); } catch (e){} }
       this.invuln = Math.max(this.invuln, 0.25);
       if (mag > 0.05) this.dashDir.set(mx, 0, mz).normalize();
       else this.dashDir.set(Math.sin(this.facing), 0, Math.cos(this.facing));
@@ -989,10 +991,11 @@ NH.Hero = {
       NH.Audio.swing(1.06);
       this.swingSound = this.soundFor(type);
       const dmgRoll = w ? NH.Progress.rollDamage(w) : { dmg: NH.Progress.baseAtk(), crit: false, hits: 1 };
+      const elem35 = w ? (NH.FX14 ? NH.FX14.elemOf(w) : (NH_DATA.WEAPON.familyById(w.baseId).elem || null)) : null;
       const half = ((type.arc || 100) * Math.PI / 180) / 2 + 0.2;
       const hits = NH.Enemies.inCone(this.pos, reach, ang, half);
-      for (const e of hits) NH.Enemies.damage(e, dmgRoll.dmg, { crit: dmgRoll.crit, from: this.pos.clone(), sound: this.swingSound, heavy: type.motion === 'smash' });
-      if (!hits.length && enemy) NH.Enemies.damage(enemy, dmgRoll.dmg * 0.7, { crit: dmgRoll.crit, from: this.pos.clone(), sound: this.swingSound, heavy: type.motion === 'smash' });
+      for (const e of hits) NH.Enemies.damage(e, dmgRoll.dmg, { crit: dmgRoll.crit, from: this.pos.clone(), sound: this.swingSound, heavy: type.motion === 'smash', elem: elem35 });
+      if (!hits.length && enemy) NH.Enemies.damage(enemy, dmgRoll.dmg * 0.7, { crit: dmgRoll.crit, from: this.pos.clone(), sound: this.swingSound, heavy: type.motion === 'smash', elem: elem35 });
       if (hits.length) this.addUltCharge(1);
     } else if (kind === 'node'){
       NH.Gather.hit(node, { manual: true });
@@ -1042,9 +1045,10 @@ NH.Hero = {
       /* 부채꼴 판정 */
       const half = (type.arc * Math.PI / 180) / 2;
       this.swingSound = this.soundFor(type);
+      const elem35 = NH.FX14 ? NH.FX14.elemOf(w) : null;
       const hitList = NH.Enemies.inCone(this.pos, type.range, ang, half + 0.15);
       for (const e of hitList){
-        NH.Enemies.damage(e, dmgRoll.dmg, { crit: dmgRoll.crit, from: this.pos.clone(), sound: this.swingSound, heavy: type.motion === 'smash' });
+        NH.Enemies.damage(e, dmgRoll.dmg, { crit: dmgRoll.crit, from: this.pos.clone(), sound: this.swingSound, heavy: type.motion === 'smash', elem: elem35 });
       }
       /* 무기 휘두를 때 밀밭의 밀도 벤다 */
       if (NH.Farm && NH.Farm.inField(this.pos)) NH.Farm.cutArc(this.pos, ang, half + 0.12, type.range);
@@ -1110,11 +1114,13 @@ NH.Hero = {
     }
     NH.Util.vibrate([30, 40, 60]);
     const dmg = NH.Progress.baseAtk() * 5;
+    const uw35 = (this.weaponList || [])[0];
+    const ultElem = uw35 && NH.FX14 ? NH.FX14.elemOf(uw35) : 'star';
     for (const e of NH.Enemies.list){
       if (!e.alive) continue;
       const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z);
       if (d < 10){
-        NH.Enemies.damage(e, dmg, { crit: false, from: this.pos.clone(), knock: 6 });
+        NH.Enemies.damage(e, dmg, { crit: false, from: this.pos.clone(), knock: 6, elem: ultElem });
       }
     }
     NH.UI.toast('💥 궁극기! 광역 500% 피해 + 공속 2배', 'gold');
@@ -1145,6 +1151,16 @@ NH.Hero = {
     if (this.dead) return;
     if (!silent && this.invuln > 0) return;
     if (NH.Progress.state.invincible && !silent) return;
+    /* 11차 D: 장신구 회피 — 확률적으로 피해를 완전히 흘리기 */
+    if (!silent && NH.P935 && NH.P935.accStat){
+      const dodge = NH.P935.accStat('dodge') / 100;
+      if (dodge > 0.001 && Math.random() < dodge){
+        NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, 1.7, 0)), 'MISS', 'dmg', { color: '#9FE8FF', life: 0.5, size: 13 });
+        NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 1.0, 0)), '#BFE9FF', 6, { speed: 2, up: 2, life: 0.3 });
+        this.invuln = Math.max(this.invuln, 0.2);
+        return;
+      }
+    }
     dmg = Math.max(1, Math.round(dmg * (1 - NH.Progress.damageReduction())));
     this.hp -= dmg;
     this.totalDamage += dmg;

@@ -178,6 +178,8 @@ NH.Enemy = class {
       }
     }
     if (this.slowT > 0) this.slowT -= dt;
+    if (this.aspdDownT > 0) this.aspdDownT -= dt;
+    if (this.defDownT > 0) this.defDownT -= dt;
     if (this.stunT > 0){
       this.stunT -= dt;
       if (Math.random() < dt * 6) NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, this.topY * 0.9, 0)), '⭐', 'dmg');
@@ -290,6 +292,8 @@ NH.Enemy = class {
         } else {
           this.state = 'windup';
           this.windupT = this.isBoss ? 1.0 : (this.isSig ? 1.2 : 0.42);
+          /* 11차 D: 뜨거운 수증기 — 공속 -25%면 전조가 길어진다 */
+          if (this.aspdDownT > 0) this.windupT *= 1.33;
           this.windupMax = this.windupT;
           this.timer = 0;
           if (this.isBoss) this.beginBossTelegraph();
@@ -590,6 +594,8 @@ NH.Enemy = class {
           'Lv차이 · 피해 -' + Math.round((1 - bal.dmg) * 100) + '%', 'dmg', { color: '#9AA2C8', life: 1.0, size: 12 });
       }
     }
+    /* 11차 D: 연쇄 폭발 — 방어력 -20% (받는 피해 +20%) */
+    if (this.defDownT > 0) dealt *= 1.2;
     this.hp -= dealt;
     /* 9-9차: 아이보리 하이라이트 플래시 (#FFFBEB) */
     NH.Parts.flash(this.mats, 0xFFFBEB, 1.45);
@@ -624,7 +630,13 @@ NH.Enemy = class {
     this.alive = false;
     this.hp = 0;
     this.clearTelegraph();
-    NH.World.scene.remove(this.group);
+    /* 11차 D: 즉시 삭제 대신 쓰러지는 연출 후 제거 */
+    if (NH.P935 && NH.P935.deathFx) { try { NH.P935.deathFx(this); } catch (e){ NH.World.scene.remove(this.group); } }
+    else NH.World.scene.remove(this.group);
+    /* 11차 D: 장신구 드롭 */
+    if (NH.P935 && NH.P935.maybeDropAccessory){
+      try { NH.P935.maybeDropAccessory(this); } catch (e){}
+    }
     const pos = this.pos.clone().add(new THREE.Vector3(0, 0.6, 0));
     NH.FX.spawnSparks(pos, this.def.color, this.isBoss ? 60 : this.isElite ? 30 : 16, { speed: this.isBoss ? 8 : 4, up: this.isBoss ? 8 : 4, life: this.isBoss ? 1.2 : 0.6 });
     NH.FX.spawnDebris(pos, this.def.color, this.isBoss ? 18 : 5, { size: this.isBoss ? 1.8 : 1 });
@@ -1081,6 +1093,10 @@ NH.Enemies = {
     }
     opts = opts || {};
     e.damage(dmg, opts);
+    /* 11차 D: 속성 연쇄 콤보 판정 (적이 살아 있을 때만) */
+    if (opts.elem && e.alive && NH.P935 && NH.P935.chainOnHit){
+      try { NH.P935.chainOnHit(e, opts); } catch (err){}
+    }
     /* 9-8차: 무기·펫·특성 시너지 적중 패시브 */
     if (NH.Synergy && e.alive) { try { NH.Synergy.onHit(e, dmg, opts); } catch (err){} }
     const ls = NH.Progress.lifesteal();
