@@ -483,6 +483,27 @@ NH.Hero = {
     /* 충돌 이동 */
     const stepX = this.vel.x * dt, stepZ = this.vel.z * dt;
     NH.World.resolve(this.pos, this.radius, stepX, stepZ);
+    /* 9-9차: 관문·다리 통로에서 끼임 방지 — 축선 안으로 강제 정렬 + 정체 시 탈출 */
+    if (NH.World.inGate(this.pos.x, this.pos.z, 0.5) > 0){
+      NH.World.snapToGateAxis(this.pos, 0.6);
+      const moved = Math.hypot(this.pos.x - (this.lastStuckX == null ? this.pos.x : this.lastStuckX),
+                               this.pos.z - (this.lastStuckZ == null ? this.pos.z : this.lastStuckZ));
+      this.stuckT = (this.stuckT || 0) + dt;
+      if (this.stuckT > 0.45){
+        if (moved < 0.09 && (this.moving || this.dashT > 0)){
+          /* 진행 방향으로 살짝 밀어준다 (끼임 탈출) */
+          const ang = this.facing;
+          this.pos.x += Math.sin(ang) * 0.45;
+          this.pos.z += Math.cos(ang) * 0.45;
+          NH.World.snapToGateAxis(this.pos, 1);
+          NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), '#E0F2FE', 6, { speed: 1.6, up: 2.2, life: 0.35 });
+        }
+        this.stuckT = 0;
+        this.lastStuckX = this.pos.x; this.lastStuckZ = this.pos.z;
+      }
+    } else {
+      this.stuckT = 0; this.lastStuckX = this.pos.x; this.lastStuckZ = this.pos.z;
+    }
     const gy = NH.World.getGroundHeight(this.pos.x, this.pos.z);
 
     /* ---------- 바다: 물깊이 · 수영 3단계 ---------- */

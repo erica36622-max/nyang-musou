@@ -58,7 +58,7 @@ NH.World = {
   tiers: [],
   /* 구역 경계 곡선 절벽·관문 충돌 세그먼트 (원-캡슐 충돌) */
   segs: [],
-  gateW: 11.6,
+  gateW: 14.2,
   /* 5차: 곡선 해안선 · 바다 · 무인도 */
   beach: { baseX: -43, waterY: -0.35, sandEnd: 5.0, shelfEnd: 7.0, minX: -61.5, curveAmp: 5.5, curveAmp2: 2.5 },
   island: { x: -57.5, z: -9.5, r: 5.0, y: 0.5 },
@@ -228,8 +228,13 @@ NH.World = {
       const k = force == null ? 0.35 : force;
       const nx = g.x + b.ux * along + b.vx * want;
       const nz = g.z + b.uz * along + b.vz * want;
-      pos.x = NH.Util.lerp(pos.x, nx, k);
-      pos.z = NH.Util.lerp(pos.z, nz, k);
+      if (k >= 0.5){
+        /* 9-9차: 강제 모드 — 통로 밖으로 밀려 있으면 즉시 축선 안으로 붙인다 */
+        pos.x = nx; pos.z = nz;
+      } else {
+        pos.x = NH.Util.lerp(pos.x, nx, k);
+        pos.z = NH.Util.lerp(pos.z, nz, k);
+      }
       return true;
     }
     return false;
@@ -851,7 +856,8 @@ NH.World = {
         post.position.set(px, gy - 0.2, pz);
         post.rotation.y = Math.atan2(b.ux, b.uz);
         this.scene.add(post);
-        this.segs.push({ ax: px, az: pz, bx: px, bz: pz, r: 1.0 });
+        /* 9-9차: 관문 안쪽 통행 구간에서는 기둥 충돌을 제거하고 바깥 쪽만 남긴다 */
+        this.segs.push({ ax: px, az: pz, bx: px, bz: pz, r: 0.55, gateSoft: true });
         /* 관문 등불 */
         const l = NH.Props.lantern();
         const lx = g0.x + b.vx * sgn * (halfW - 0.6) + b.ux * 4.2;
@@ -2714,8 +2720,11 @@ NH.World = {
       if (dx * dx + dz * dz < rr * rr) return true;
     }
     const segs = this.segs;
+    const inGateNow = this.inGate(x, z, 1.2) > 0;
     for (let i = 0; i < segs.length; i++){
       const sg = segs[i];
+      /* 9-9차: 관문 통로 안에서는 기둥 충돌로 끼지 않도록 통과 허용 */
+      if (sg.gateSoft && inGateNow) continue;
       const vx = sg.bx - sg.ax, vz = sg.bz - sg.az;
       const wx = x - sg.ax, wz = z - sg.az;
       const L2 = vx * vx + vz * vz;
