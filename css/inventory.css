@@ -89,7 +89,8 @@
 /* ================= 2) 통합 인벤토리 (크림/목재) ================= */
 .inv-modal{
   position:absolute; inset:0; z-index:110;
-  display:grid; place-items:center; padding:10px;
+  display:grid; place-items:center;
+  padding:calc(var(--safe-t, 0px) + 14px) 10px calc(var(--safe-b, 0px) + 10px);
   background:rgba(20,12,4,.55); backdrop-filter:blur(4px);
   animation:fadeIn .16s;
 }
@@ -102,10 +103,10 @@
   padding:10px 10px 12px; overflow:hidden;
 }
 .inv-x{
-  position:absolute; top:-12px; right:-8px; width:46px; height:46px; border-radius:50%;
+  position:absolute; top:8px; right:8px; width:42px; height:42px; border-radius:50%;
   background:radial-gradient(circle at 34% 26%, #FF9AA6, #E11D48 54%, #8B0E28);
   border:3px solid var(--ink-c); box-shadow:0 4px 0 var(--ink-c), inset 0 3px 0 rgba(255,255,255,.6);
-  display:grid; place-items:center; z-index:20; padding:0;
+  display:grid; place-items:center; z-index:30; padding:0; pointer-events:auto; cursor:pointer;
 }
 .inv-x svg{ width:20px; height:20px; }
 .inv-x:active{ transform:translateY(3px); }
@@ -307,7 +308,7 @@
 .gear-detail .gd-stats b{ font-family:var(--num-font); font-size:14px; color:var(--wood-1); }
 
 /* ================= 3) 크림/목재 모달 공통 테마 ================= */
-.modal{ z-index:130 !important; padding:16px; background:rgba(28,18,8,.5) !important; backdrop-filter:blur(4px); }
+.modal{ z-index:130 !important; padding:calc(var(--safe-t, 0px) + 16px) 16px calc(var(--safe-b, 0px) + 16px); background:rgba(28,18,8,.5) !important; backdrop-filter:blur(4px); }
 .modal-frame .modal-card,
 .modal-card{
   background:linear-gradient(180deg, var(--cream-0) 0%, var(--cream-1) 60%, #FBEED0 100%) !important;
