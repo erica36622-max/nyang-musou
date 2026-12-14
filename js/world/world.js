@@ -1649,6 +1649,23 @@ NH.World = {
       this.scene.add(st);
       this.campItems.apron = st;
     }
+    /* 9-12차: 광장 가장자리에 끼어든 작은 흙・모래 패치 — 원형 윤곽을 끊는다 */
+    const patchGeo = new THREE.CircleGeometry(1, 12);
+    const patchMatA = new THREE.MeshBasicMaterial({ color: '#C8A87C', transparent: true, opacity: 0.6, depthWrite: false });
+    const patchMatB = new THREE.MeshBasicMaterial({ color: '#D8BE95', transparent: true, opacity: 0.5, depthWrite: false });
+    for (let i = 0; i < 22; i++){
+      const a = rnd() * Math.PI * 2;
+      const rr = R * (1.02 + rnd() * 0.55);
+      const px = Math.cos(a) * rr, pz = Math.sin(a) * rr;
+      if (this.nearRoad(px, pz, 1.6)) continue;
+      const m = new THREE.Mesh(patchGeo, rnd() > 0.5 ? patchMatA : patchMatB);
+      m.rotation.x = -Math.PI / 2;
+      m.rotation.z = rnd() * 6.28;
+      m.scale.set(0.7 + rnd() * 1.5, 0.55 + rnd() * 1.1, 1);
+      m.position.set(px, this.getGroundHeight(px, pz) + 0.052, pz);
+      m.renderOrder = 1;
+      this.scene.add(m);
+    }
 
     /* 마을 경계석 + 입구 횃불 — 5대 거점 길 + 북쪽 포털 출구 */
     const borderGaps = [Math.PI, -2.257, -1.344, 0, 1.344, 2.257];
