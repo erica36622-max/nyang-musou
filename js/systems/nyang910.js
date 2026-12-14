@@ -286,7 +286,8 @@ NH.Nyang910 = {
       h += '<div class="row"><div class="ico">' + (NH.UI.itemIcon ? NH.UI.itemIcon(it.icon) : '') + '</div>' +
         '<div class="mid"><b>' + it.name + (active > 0 ? ' <span class="now">' + Math.ceil(active) + '초</span>' : '') + '</b>' +
         '<small>' + it.desc + '</small></div>' +
-        '<button class="buy ' + (have ? 'can' : 'cant') + '" data-act="n10_buy" data-id="' + it.id + '"' + (have ? '' : ' disabled') + '>🪙' + NH.Util.fmt(it.price) + '</button></div>';
+        '<button class="buy ' + (have ? 'can' : 'cant') + '" data-act="n10_buy" data-id="' + it.id + '"' + (have ? '' : ' disabled') + '>' +
+          (NH.UI.itemIcon ? '<i class="n11-price-ico">' + NH.UI.itemIcon('gold') + '</i>' : '') + NH.Util.fmt(it.price) + '</button></div>';
     }
     h += '<div class="note" style="margin-top:6px">꾹 누르면 설명이 보여요 · 부족 시 골드를 모아 오세요</div>';
     return h;

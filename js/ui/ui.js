@@ -271,6 +271,11 @@ NH.UI = {
       });
     });
     $('sheetClose').addEventListener('click', () => this.closeSheet());
+    /* 9-11차: 시트 배경 탭으로 닫기 */
+    const sb = document.getElementById('sheetBack');
+    if (sb){ sb.style.pointerEvents = 'auto'; sb.addEventListener('click', () => { NH.Audio.ui(); this.closeSheet(); }); }
+    const im = document.getElementById('invModal');
+    if (im){ im.addEventListener('click', (e) => { if (e.target === im && NH.InvUI && NH.InvUI.close) NH.InvUI.close(); }); }
 
     /* 시트 내부 위임 */
     this.el.sheetBody.addEventListener('click', (e) => this.onSheetClick(e));
@@ -1225,6 +1230,8 @@ NH.UI = {
     this.panel = panel;
     this.sheetOpen = true;
     this.el.sheet.classList.remove('hidden');
+    const sbEl = document.getElementById('sheetBack');
+    if (sbEl) sbEl.classList.remove('hidden');
     const sheetName = { stats:'스탯', weapons:'장비', traits:'영웅', build:'건설', shop:'상점' }[panel] || '메뉴';
     this.el.sheetTitle.textContent = sheetName;
     const rb = this.q('sheetRibbon');
@@ -1240,6 +1247,8 @@ NH.UI = {
     this.sheetOpen = false;
     this.panel = null;
     this.el.sheet.classList.add('hidden');
+    const sbEl = document.getElementById('sheetBack');
+    if (sbEl) sbEl.classList.add('hidden');
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     this.sheetCooldown = NH.Game.elapsed + 2.5;
     NH.Input.locked = this.modalOpen || !!(NH.InvUI && NH.InvUI.open);
@@ -1462,6 +1471,8 @@ NH.UI = {
     html += '<div class="note" style="margin-top:6px">일꾼 오두막은 채집으로 모은 목재·판자·골드로 마을 외곽에서 지을 수 있어요.</div>';
     /* 9-10차: 순차 해금 · 점증 비용 사다리 */
     if (NH.Nyang910) html += NH.Nyang910.ladderHTML();
+    /* 9-11차: 마을 거리 건물 3종 순차 해금 */
+    if (NH.Nyang911) html += NH.Nyang911.streetHTML();
     return html;
   },
 
@@ -1525,6 +1536,8 @@ NH.UI = {
     const s = NH.Progress.state;
     const act = b.dataset.act;
     NH.Audio.resume();
+    /* 9-11차: 마을 거리 건물 해금·교환 */
+    if (NH.Nyang911 && NH.Nyang911.onAct && NH.Nyang911.onAct(act, b, e)) return;
     /* 9-10차: 제재소·간식 상점·특별 교환·순차 해금 액션 */
     if (NH.Nyang910 && NH.Nyang910.onAct && NH.Nyang910.onAct(act, b, e)) return;
     /* 9-8차: 도감 · 부화기 진입 */
@@ -1859,16 +1872,40 @@ NH.UI = {
 
   showSettings(){
     const s = NH.Progress.state;
-    const html = '<h2>⚙️ 설정</h2>' +
-      '<div class="row"><div class="ico">🔢</div><div class="mid"><b>데미지 숫자</b><small>화면에 피해량 표시</small></div><button class="buy" data-act="toggle" data-k="dmgNumbers">' + (s.dmgNumbers ? 'ON' : 'OFF') + '</button></div>' +
-      '<div class="row"><div class="ico">🎥</div><div class="mid"><b>카메라 쉐이크</b><small>타격 연출 흔들림</small></div><button class="buy" data-act="toggle" data-k="shake">' + (s.shake ? 'ON' : 'OFF') + '</button></div>' +
-      '<div class="row"><div class="ico">🌫️</div><div class="mid"><b>저사양 파티클</b><small>파티클 수를 줄입니다</small></div><button class="buy" data-act="toggle" data-k="lowFx">' + (s.lowFx ? 'ON' : 'OFF') + '</button></div>' +
-      '<div class="row"><div class="ico">🔊</div><div class="mid"><b>효과음</b><small>SFX ON/OFF</small></div><button class="buy" data-act="toggle" data-k="muted">' + (s.muted ? 'OFF' : 'ON') + '</button></div>' +
-      '<div class="sec-title">세이브 코드 (길게 눌러 복사)</div>' +
+    const K = 'stroke="#111827" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
+    const ico = {
+      hit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.4 6.2 6.2.4-4.8 4.2 1.5 6.2-5.3-3.3-5.3 3.3 1.5-6.2L3.4 9.2l6.2-.4z" fill="#FFD166" '+K+'/></svg>',
+      cam:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7.4" width="12.4" height="9.2" rx="2.4" fill="#BAE6FD" '+K+'/><path d="M15.4 11.2l4.2-2.4v6.4l-4.2-2.4z" fill="#7DD3FC" '+K+'/><circle cx="9.2" cy="12" r="2.2" fill="#FFFBEB" '+K+'/></svg>',
+      leaf:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 3.6c-8 0-14 4-14 10.2 0 2.2.7 4 1.8 5.4C10 15 13.4 12 18 10.2" fill="none" stroke="#3F8F7A" stroke-width="1.9" stroke-linecap="round"/><path d="M20.4 3.6c.6 4.6-1.4 8.6-5.2 10.6-2.4 1.2-5 1.4-7.4.8" fill="none" stroke="#3F8F7A" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>',
+      sound:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.2L12 5.6v12.8L7.2 14.6H4z" fill="#FFE9A8" '+K+'/><path d="M15.4 8.6a4.8 4.8 0 010 6.8M18 6a8.4 8.4 0 010 12" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round"/></svg>',
+      gear:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3.4" fill="#FFFBEB" '+K+'/><path d="M12 2.8l1.9 2.3 3-.6.9 2.9 2.6 1.6-1.3 2.8 1.3 2.8-2.6 1.6-.9 2.9-3-.6-1.9 2.3-1.9-2.3-3 .6-.9-2.9-2.6-1.6L5.4 11.9 4.1 9.1l2.6-1.6.9-2.9 3 .6z" fill="#F2B33D" '+K+'/></svg>',
+      save:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.6h11.2L20 7.4V20a.8.8 0 01-.8.8H5a.8.8 0 01-.8-.8V4.4A.8.8 0 015 3.6z" fill="#D9F6FF" '+K+'/><path d="M8 3.6v5.2h7V3.6M8 15.6h8" fill="none" '+K+'/></svg>'
+    };
+    const row = (k, title, sub, icon) =>
+      '<div class="set-row"><i class="set-ico">' + icon + '</i>' +
+      '<div class="set-mid"><b>' + title + '</b><small>' + sub + '</small></div>' +
+      '<button class="n11-toggle' + (s[k] ? ' on' : '') + '" data-act="toggle" data-k="' + k + '" role="switch" aria-checked="' + (s[k] ? 'true' : 'false') + '" aria-label="' + title + '">' +
+      '<i></i><span class="tg-state">' + (s[k] ? 'ON' : 'OFF') + '</span></button></div>';
+    let html = '<h2 style="display:flex;align-items:center;justify-content:center;gap:7px">' + ico.gear + ' 설정</h2>' +
+      '<p style="margin-bottom:10px">화면과 소리를 내 취향에 맞게 조절하세요.</p>' +
+      '<div class="n11-set">' +
+      '<div class="set-sec"><b>화면</b>' +
+      row('dmgNumbers', '데미지 숫자', '화면에 피해량 표시', ico.hit) +
+      row('shake', '카메라 쉐이크', '타격 연출 흔들림', ico.cam) +
+      row('lowFx', '저사양 파티클', '파티클 수를 줄여 부드럽게', ico.leaf) +
+      '</div>' +
+      '<div class="set-sec"><b>소리</b>' +
+      row('muted', '효과음', '타격·수집·알림 소리', ico.sound) +
+      '</div>' +
+      '<div class="set-sec"><b>세이브</b>' +
+      '<div style="display:flex;align-items:center;gap:7px;margin-bottom:6px"><i class="set-ico">' + ico.save + '</i>' +
+      '<div class="set-mid"><b>세이브 코드</b><small>길게 눌러 복사 · 다른 기기에서 불러오기</small></div></div>' +
       '<textarea id="saveCode" class="code-area" readonly>' + NH.Progress.exportCode() + '</textarea>' +
       '<textarea id="loadCode" class="code-area" placeholder="불러올 세이브 코드를 붙여넣으세요" style="margin-top:6px"></textarea>' +
-      '<button class="mini-btn" style="width:100%;margin-top:6px" data-act="importSave">📥 세이브 코드 불러오기</button>' +
-      '<button class="big-btn alt" style="margin-top:10px" data-act="closeModal">닫기</button>';
+      '<button class="big-btn alt" style="margin-top:8px" data-act="importSave">세이브 코드 불러오기</button>' +
+      '</div>' +
+      '</div>' +
+      '<button class="big-btn" style="margin-top:12px" data-act="closeModal">닫기</button>';
     this.openModal(html);
   },
 
@@ -1953,6 +1990,8 @@ NH.UI = {
       return;
     }
     const act = b.dataset.act;
+    /* 9-11차: 마을 거리 건물 액션 */
+    if (NH.Nyang911 && NH.Nyang911.onAct && NH.Nyang911.onAct(act, b, e)) return;
     /* 9-10차: 제재소·간식 상점·특별 교환 액션 */
     if (NH.Nyang910 && NH.Nyang910.onAct && NH.Nyang910.onAct(act, b, e)) return;
     /* 9-8차: 염색 · 도감 · 부화기 */
@@ -2014,9 +2053,16 @@ NH.UI = {
       const s = NH.Progress.state;
       s[k] = !s[k];
       NH.Progress.applySettings();
-      b.textContent = (k === 'muted' ? (s.muted ? 'OFF' : 'ON') : (s[k] ? 'ON' : 'OFF'));
-      this.el.mute.textContent = s.muted ? '🔇' : '🔊';
+      if (b.classList && b.classList.contains('n11-toggle')){
+        b.classList.toggle('on', !!s[k]);
+        const lab = b.querySelector('.tg-state');
+        if (lab) lab.textContent = s[k] ? 'ON' : 'OFF';
+        b.setAttribute('aria-checked', s[k] ? 'true' : 'false');
+      } else {
+        b.textContent = (k === 'muted' ? (s.muted ? 'OFF' : 'ON') : (s[k] ? 'ON' : 'OFF'));
+      }
       this.el.mute.classList.toggle('off', s.muted);
+      this.el.mute.classList.toggle('muted', s.muted);
       NH.Progress.save();
     } else if (act === 'importSave'){
       const el = document.getElementById('loadCode');

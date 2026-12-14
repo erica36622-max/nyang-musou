@@ -289,7 +289,9 @@ NH.Progress = {
     const v = 1 + 0.04 * (this.state.stats.aspd - 1) + this.traitSum('aspd') + this.relicEffect('aspd') + this.petSum('atk') * 0.8 + runeSpd + petAspd + syn;
     /* 9-10차: 캣닢 젤리 캔디 — 채집/공격 리듬 +10% */
     const candy = (NH.Nyang910 && NH.Nyang910.buffActive && NH.Nyang910.buffActive('candy')) ? 1.10 : 1;
-    return Math.min(3.2, v) * this.dungeonBuff('aspd') * candy;
+    /* 9-11차: 베이커리 발판 리듬 버프 +12% */
+    const rhythm = (NH.Nyang911 && NH.Nyang911.buffActive && NH.Nyang911.buffActive()) ? 1.12 : 1;
+    return Math.min(3.4, v) * this.dungeonBuff('aspd') * candy * rhythm;
   },
   critChance(){
     const dg = (NH.Dungeon && NH.Dungeon.active) ? NH.Dungeon.critBonus() : 0;
@@ -312,7 +314,9 @@ NH.Progress = {
     const synMove = 1 + (this.synergyBonus().moveSpeed || 0);
     /* 9-10차: 캣닢 젤리 캔디 — 25초 이동속도 +18% */
     const candy = (NH.Nyang910 && NH.Nyang910.buffActive && NH.Nyang910.buffActive('candy')) ? 1.18 : 1;
-    return Math.min(2.5, v) * this.dungeonBuff('move') * pet * synMove * (1 + this.shrine('move')) * candy;
+    /* 9-11차: 베이커리 발판 리듬 버프 이동 +10% */
+    const rhythm = (NH.Nyang911 && NH.Nyang911.buffActive && NH.Nyang911.buffActive()) ? 1.10 : 1;
+    return Math.min(2.6, v) * this.dungeonBuff('move') * pet * synMove * (1 + this.shrine('move')) * candy * rhythm;
   },
   bagCap(){
     return Math.round(20 + 2 * (this.state.stats.bag - 1) + 4 * this.state.buildings.warehouse + this.traitSum('bag') + this.relicEffect('bag') + this.petSum('bag'));

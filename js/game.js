@@ -41,6 +41,8 @@ NH.Game = {
       NH.UI.init();
       /* 9-10차: 순차 해금·제재소·미니게임·신규 소품 */
       if (NH.Nyang910){ try { NH.Nyang910.init(); } catch (e){ console.warn('n10 init', e); } }
+      /* 9-11차: 마을 거리 건물 3종 */
+      if (NH.Nyang911){ try { NH.Nyang911.init(); } catch (e){ console.warn('n11 init', e); } }
       /* 8차: 고양이 기사 하이브리드 모델(비동기) + 장비 외형 */
       if (NH.Knight) NH.Knight.attach(NH.Hero);
       /* 8차: 펫 부화기 + 동행 펫 */
@@ -52,8 +54,9 @@ NH.Game = {
         } catch (e){ console.warn('pets init', e); }
       }
       if (NH.Gear){ try { NH.Gear.ensure(); NH.Gear.refresh(); } catch (e){ console.warn(e); } }
-      NH.UI.el.mute.textContent = NH.Progress.state.muted ? '🔇' : '🔊';
       NH.UI.el.mute.classList.toggle('off', !!NH.Progress.state.muted);
+      NH.UI.el.mute.classList.toggle('muted', !!NH.Progress.state.muted);
+      NH.UI.el.mute.setAttribute('aria-label', NH.Progress.state.muted ? '소리 꺼짐' : '소리 켜짐');
       NH.UI.el.auto.classList.toggle('on', NH.Input.autoHunt);
       NH.UI.el.auto.classList.toggle('off', !NH.Input.autoHunt);
       const ast = document.getElementById('autoState'); if (ast) ast.textContent = NH.Input.autoHunt ? 'ON' : 'OFF';
@@ -200,6 +203,7 @@ NH.Game = {
       if (NH.Land) NH.Land.update(dt, this.elapsed);
       if (NH.Destruct) NH.Destruct.update(dt, this.elapsed);
       if (NH.Nyang910) NH.Nyang910.update(dt, this.elapsed);
+      if (NH.Nyang911) NH.Nyang911.update(dt, this.elapsed);
       this.bossLogic(dt);
       if (NH.Dungeon) NH.Dungeon.update(dt, this.elapsed);
       NH.UI.tick(dt);
