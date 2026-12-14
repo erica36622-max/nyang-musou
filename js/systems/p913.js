@@ -774,7 +774,7 @@ NH.P913 = {
     }
     /* 단일 알림 */
     NH.UI.toast('🎁 보물상자 개봉! ' + got.join(' · '), 'gold');
-    NH.Progress.save();
+    NH.Progress.flush('chest');
     NH.UI.updateBag(); NH.UI.updateWallet();
   },
 
@@ -858,7 +858,7 @@ NH.P913 = {
       if (o.plank) NH.Progress.addMat('plank', o.plank);
     }
     if (o.gold) NH.Progress.addGold(o.gold);
-    NH.UI.updateWallet(); NH.UI.updateBag(); NH.Progress.save();
+    NH.UI.updateWallet(); NH.UI.updateBag(); NH.Progress.flush('offline');
   },
 
   /* ================= 7) 소모품 퀵슬롯 ================= */

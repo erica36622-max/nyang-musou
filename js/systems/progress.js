@@ -211,15 +211,24 @@ NH.Progress = {
     const s = this.state;
     NH.FX.daeDamage = s.dmgNumbers !== false;
     NH.World.shakeEnabled = s.shake !== false;
-    NH.Audio.muted = !!s.muted;
+    /* 10차: 음소거는 마스터 게인까지 함께 반영 */
+    if (NH.Audio && NH.Audio.setMuted) NH.Audio.setMuted(!!s.muted); else NH.Audio.muted = !!s.muted;
     NH.Input.autoHunt = s.autoHunt !== false;
   },
 
-  save(){
-    if (!this.state) return;
+  save(reason){
+    if (!this.state) return false;
     this.state.lastSave = Date.now();
-    NH.Save.write(this.state);
+    return NH.Save.write(this.state, reason || 'auto');
   },
+
+  /* 10차: 중요 이벤트(구매/장착/강화/건설/가방 정산/보물상자/오프라인/튜토리얼 스킵) 즉시 저장
+   *  - 5초 자동 저장과 별개로, 이벤트 직후 무조건 디스크에 내려놓는다.
+   *  - 다중 탭 방어는 NH.Save.write가 판단(다른 탭의 최신 세이브를 덮지 않음). */
+  flush(reason){
+    return this.save(reason || 'flush');
+  },
+  saveStats(){ return NH.Save.status_all(); },
 
   /* ================= 파생 능력치 ================= */
   traitSum(stat){
@@ -500,7 +509,7 @@ NH.Progress = {
       NH.Audio.buy();
       NH.UI.toast('⚔️ ' + def.name + ' +' + count + '  (CP ' + NH.Util.fmt(this.cp()) + ')', 'good');
       NH.UI.updateWallet(); NH.UI.updateBars();
-      this.save();
+      this.flush('stat-buy');
     } else {
       NH.Audio.error();
       NH.UI.toast('골드가 부족합니다', 'warn');
@@ -554,7 +563,7 @@ NH.Progress = {
     NH.Hero.maxHp = this.maxHp();
     NH.UI.toast('🗡️ ' + this.WP.displayName(w) + ' 장착  (CP ' + NH.Util.fmt(before) + ' → ' + NH.Util.fmt(this.cp()) + ')', 'good');
     NH.UI.updateAll();
-    this.save();
+    this.flush('equip');
     return true;
   },
   unequipSlot(slot){
@@ -606,10 +615,11 @@ NH.Progress = {
     w.investedGold += cost.gold;
     w.investedBlueStones += cost.blue;
     NH.Hero.refreshWeapons(true);
-    NH.Audio.buy();
+    /* 10차: 강화 성공 팡파르 */
+    NH.Audio.fanfare('forge');
     NH.UI.toast('🗡️ ' + this.WP.displayName(w) + ' Lv.' + w.level + '  (CP ' + NH.Util.fmt(this.cp()) + ')', 'good');
     NH.UI.updateAll();
-    this.save();
+    this.flush('enhance');
   },
   /* 9-8차: 무기 염색 (5색 컬러 스와치) — 즉시 3D 반영 + 저장 */
   setWeaponDye(uid, dyeId){
@@ -822,7 +832,7 @@ NH.Progress = {
     NH.Progress.dailyEvent('pull', n);
     NH.Hero.refreshWeapons(true);
     NH.UI.updateWallet(); NH.UI.updateAll();
-    this.save();
+    this.flush('pull');
     return results;
   },
   todayKey(){
@@ -874,12 +884,12 @@ NH.Progress = {
     s.wood -= cost.wood; s.ore -= (cost.ore || 0);
     s.buildings[id]++;
     NH.World.refreshBuilding(id, s.buildings[id]);
-    NH.Audio.levelUp();
+    NH.Audio.fanfare('build');
     NH.World.shake(0.12);
     NH.Hero.maxHp = this.maxHp();
     NH.UI.toast('🏗️ ' + def.name + ' Lv.' + s.buildings[id] + ' 완성! ' + def.effect, 'gold');
     this.questEvent('build', 1);
-    NH.UI.updateAll(); this.save();
+    NH.UI.updateAll(); this.flush('build');
   },
   builtCount(){ return Object.values(this.state.buildings).filter(v => v > 0).length; },
   autoDisenchantNew(){
@@ -1015,6 +1025,8 @@ NH.Progress = {
     NH.Save.clear();
     this.state = this.defaults();
     this.applySettings();
-    this.save();
+    /* 10차: 궤적 풀도 초기화 (새 모험에 이전 이펙트 잔상 남기지 않음) */
+    try { if (NH.FX31) NH.FX31.reset(); } catch (e) {}
+    this.save('new-game');
   }
 };

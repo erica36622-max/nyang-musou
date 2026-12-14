@@ -3450,7 +3450,19 @@ NH.World = {
 
   shake(amount){
     if (!this.shakeEnabled) return;
-    this.camState.shake = Math.min(0.5, this.camState.shake + amount);
+    /* 10차: 멀미 방지 — 약한 진폭·상한 0.34 (저사양 모드에서는 절반) */
+    const k = (NH.Progress && NH.Progress.state && NH.Progress.state.lowFx) ? 0.5 : 1;
+    const max = 0.34;
+    this.camState.shake = Math.min(max, this.camState.shake + amount * k);
+  },
+  /* 10차: 타격 종류별 감쇠 쉐이크 — 카메라 추종 기준점(camState.pos)과 분리된 오프셋 */
+  SHAKE: { hit: 0.028, crit: 0.07, heavy: 0.1, bossHit: 0.12, ult: 0.3, land: 0.1, dash: 0.03, kill: 0.045 },
+  shakeHit(kind, mul){
+    if (!this.shakeEnabled) return 0;
+    const base = this.SHAKE[kind] != null ? this.SHAKE[kind] : this.SHAKE.hit;
+    const v = base * (mul == null ? 1 : mul);
+    this.shake(v);
+    return v;
   },
 
   resize(){

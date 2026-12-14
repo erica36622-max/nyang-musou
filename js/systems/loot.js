@@ -1406,7 +1406,13 @@ NH.Loot = {
   pickup(it, idx){
     const def = this.defs[it.type] || {};
     const st = NH.Progress.state;
-    NH.Audio.pickup(1 + Math.min(0.9, this.pickCombo * 0.06));
+    /* 10차: 획득음 — 코인 / 보석 / 재료 / 경험치를 구분 */
+    const lootKind = it.type === 'gold' ? 'coin'
+      : it.type === 'gem_pink' ? 'gem'
+      : it.type === 'xp_gem' ? 'xp'
+      : (it.type === 'scroll_wpn' || it.type === 'blueprint' || def.gear) ? 'gear'
+      : 'mat';
+    NH.Audio.loot(lootKind, 1 + Math.min(0.9, this.pickCombo * 0.06));
     this.pickCombo++; this.comboT = 0.7;
     const icon = (NH.UI && NH.UI.itemName) ? NH.UI.itemName(it.type) : '';
     let label = '';
@@ -1521,7 +1527,7 @@ NH.Loot = {
       if (sums.weapon > 0) gains.push({ text: '무기 +' + sums.weapon, color: '#C084FC' });
       NH.UI.floatGain(gains, hero.pos.clone().add(new THREE.Vector3(0, 1.4, 0)));
       NH.UI.updateAll();
-      NH.Progress.save();
+      NH.Progress.flush('bag-settle');
     }, 500 + total * 12);
   },
 

@@ -82,7 +82,7 @@ NH.Projectiles = {
           if (p.hit.indexOf(e) >= 0) continue;
           const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z;
           if (dx * dx + dz * dz < (e.radius + p.radius) * (e.radius + p.radius)){
-            NH.Enemies.damage(e, p.dmg, { crit: p.crit, from: p.pos.clone(), source: 'projectile' });
+            NH.Enemies.damage(e, p.dmg, { crit: p.crit, from: p.pos.clone(), source: 'projectile', sound: 'ranged' });
             p.hit.push(e);
             NH.FX.spawnSparks(p.pos, p.color, 6, { speed: 2, up: 2, life: 0.3 });
             /* 9-14차: 명중 시 작은 별/원형 탄착 폭발 */
@@ -130,6 +130,7 @@ NH.Hero = {
   attackAnims: [],
   gatherCd: 0, gatherTarget: null,
   atkCd: 0, atkCdMax: 0.4,
+  swingSound: 'slash',
   harvestGlow: null,
   weaponTimers: [],
   ultCharge: 0, ultActive: 0,
@@ -851,6 +852,8 @@ NH.Hero = {
   /* 9-12차: 대시 착지 — 탄성 착지 바운스 + 작은 먼지 (몸이 찌그러지지 않게) */
   _dashLand(){
     this.model.squash(0.1);
+    /* 10차: 대시 착지 — 감쇠 쉐이크(설정에서 끄면 0) */
+    if (NH.World && NH.World.shakeHit) NH.World.shakeHit('land');
     if (this.swimming) return;
     NH.FX.spawnDebris(this.pos.clone().add(new THREE.Vector3(0, 0.06, 0)), '#EFE6D2', 5, { size: 0.6 });
     NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 0.12, 0)), '#FFFFFF', 6, { speed: 1.8, up: 1.6, life: 0.28 });
@@ -921,6 +924,16 @@ NH.Hero = {
     return best;
   },
 
+  /* 10차: 무기 타입 → 타격음 종류 (베기·둔기·찌르기·원거리) */
+  soundFor(type){
+    const id = type && type.id;
+    if (id === 'MACE') return 'blunt';
+    if (id === 'SPEAR') return 'pierce';
+    if (id === 'WAND' || id === 'CROSSBOW' || id === 'GUN') return 'ranged';
+    if (type && type.motion === 'smash') return 'blunt';
+    return 'slash';
+  },
+
   /* 공격 버튼: 가장 가까운 적 → 나무/광석 → 상자 순으로 무기를 휘두른다 */
   manualSwing(){
     const w = (this.weaponList || [])[0];
@@ -965,13 +978,16 @@ NH.Hero = {
     }
     this.manualCount = (this.manualCount || 0) + 1;
     if (NH.Tut) NH.Tut.notify('attack');
+    /* 10차: 초승달 궤적 (FX14 궤적 위에 겹쳐 그리는 별도 레이어) */
+    if (NH.FX31 && kind !== 'chest') NH.FX31.slash({ inst: w, x: this.pos.x, z: this.pos.z, gy: this.pos.y, ang, type, heavy: smash, scale: smash ? 0.94 : 1, spin0: side * 0.14 });
     if (kind === 'enemy'){
       NH.Audio.swing(1.06);
+      this.swingSound = this.soundFor(type);
       const dmgRoll = w ? NH.Progress.rollDamage(w) : { dmg: NH.Progress.baseAtk(), crit: false, hits: 1 };
       const half = ((type.arc || 100) * Math.PI / 180) / 2 + 0.2;
       const hits = NH.Enemies.inCone(this.pos, reach, ang, half);
-      for (const e of hits) NH.Enemies.damage(e, dmgRoll.dmg, { crit: dmgRoll.crit, from: this.pos.clone() });
-      if (!hits.length && enemy) NH.Enemies.damage(enemy, dmgRoll.dmg * 0.7, { crit: dmgRoll.crit, from: this.pos.clone() });
+      for (const e of hits) NH.Enemies.damage(e, dmgRoll.dmg, { crit: dmgRoll.crit, from: this.pos.clone(), sound: this.swingSound, heavy: type.motion === 'smash' });
+      if (!hits.length && enemy) NH.Enemies.damage(enemy, dmgRoll.dmg * 0.7, { crit: dmgRoll.crit, from: this.pos.clone(), sound: this.swingSound, heavy: type.motion === 'smash' });
       if (hits.length) this.addUltCharge(1);
     } else if (kind === 'node'){
       NH.Gather.hit(node, { manual: true });
@@ -1016,11 +1032,14 @@ NH.Hero = {
       } else {
         NH.Audio.swing(slot % 2 ? 1.1 : 1);
       }
+      /* 10차: 초승달 궤적 — 무기·프리셋 색감을 그대로 입는다 */
+      if (NH.FX31) NH.FX31.slash({ inst: w, x: this.pos.x, z: this.pos.z, gy: this.pos.y, ang, type, heavy: type.motion === 'smash' });
       /* 부채꼴 판정 */
       const half = (type.arc * Math.PI / 180) / 2;
+      this.swingSound = this.soundFor(type);
       const hitList = NH.Enemies.inCone(this.pos, type.range, ang, half + 0.15);
       for (const e of hitList){
-        NH.Enemies.damage(e, dmgRoll.dmg, { crit: dmgRoll.crit, from: this.pos.clone() });
+        NH.Enemies.damage(e, dmgRoll.dmg, { crit: dmgRoll.crit, from: this.pos.clone(), sound: this.swingSound, heavy: type.motion === 'smash' });
       }
       /* 무기 휘두를 때 밀밭의 밀도 벤다 */
       if (NH.Farm && NH.Farm.inField(this.pos)) NH.Farm.cutArc(this.pos, ang, half + 0.12, type.range);
@@ -1074,7 +1093,16 @@ NH.Hero = {
     NH.FX.ring(this.pos.clone(), '#ffd166', { to: 6.5, life: 0.55, from: 0.35, y: 0.06 });
     const back = new THREE.Vector3(-Math.sin(this.facing) * 3.4, 0, -Math.cos(this.facing) * 3.4);
     NH.FX.beam(this.pos.clone().add(back), '#ff8fa8', { height: 9.5, life: 0.8, r0: 0.32, r1: 1.15, opacity: 0.34 });
+    /* 10차: 궁극기는 히트스톱 + 강한 감쇠 쉐이크 + 큰 초승달 */
+    if (NH.Game && NH.Game.hitStopTrigger) NH.Game.hitStopTrigger('ult', 0.032);
     NH.World.shake(0.3);
+    if (NH.World.shakeHit) NH.World.shakeHit('ult');
+    if (NH.FX31){
+      const uw = (this.weaponList || [])[0];
+      for (let i = 0; i < 3; i++){
+        NH.FX31.slash({ inst: uw, x: this.pos.x, z: this.pos.z, gy: this.pos.y, ang: this.facing + (i - 1) * 1.15, scale: 1.5 + i * 0.1, spin0: (i - 1) * 0.3 });
+      }
+    }
     NH.Util.vibrate([30, 40, 60]);
     const dmg = NH.Progress.baseAtk() * 5;
     for (const e of NH.Enemies.list){
@@ -1247,8 +1275,10 @@ NH.Gather = {
     NH.FX.spawnSparks(pos, S.spark, S.tree ? 6 : 7, { speed: 2.4, up: 2, life: 0.35 });
     NH.World.shake(0.055);
     NH.Util.vibrate(15);
-    if (node.kind === 'ore' || node.kind === 'rock') NH.Audio.ore();
-    else NH.Audio.wood();
+    /* 10차: 채집/벌목음 세분화 — 벌목·채광·약초 */
+    if (node.kind === 'ore' || node.kind === 'rock') NH.Audio.chop('ore');
+    else if (node.kind === 'berry') NH.Audio.chop('herb');
+    else NH.Audio.chop('wood');
   },
 
   hit(node, opts){
@@ -1417,7 +1447,7 @@ NH.Gather = {
     const baseY = NH.World.getGroundHeight(c.x, c.z);
     const pos = new THREE.Vector3(c.x, baseY + 0.6, c.z);
     NH.FX.spawnDebris(pos, c.kind === 'chest' ? '#a9773f' : '#c98b6b', 4);
-    NH.Audio.ore();
+    NH.Audio.chop('chest');
     NH.World.shake(0.05);
     NH.Util.vibrate(15);
     c.group.rotation.z = (Math.random() - 0.5) * 0.2;

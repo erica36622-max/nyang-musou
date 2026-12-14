@@ -262,11 +262,14 @@ NH.UI = {
     this.el.mute.addEventListener('click', () => {
       if (NH.Tut && !NH.Tut.allows('settings')){ NH.Tut.nudge('settings'); return; }
       const s = NH.Progress.state;
+      /* 10차: 첫 입력에서 오디오 잠금 해제 후 토글 */
+      NH.Audio.resume();
       s.muted = !s.muted;
       NH.Audio.setMuted(s.muted);
-      this.el.mute.textContent = s.muted ? '🔇' : '🔊';
-      this.el.mute.classList.toggle('off', s.muted);
-      NH.Progress.save();
+      this.syncSound();
+      if (!s.muted) NH.Audio.ui('select');
+      NH.Util.vibrate(12);
+      NH.Progress.flush('mute');
     });
     /* 설정 */
     this.el.settings.addEventListener('click', () => {
@@ -617,7 +620,7 @@ NH.UI = {
     const fam = NH.Util.weighted(NH_DATA.WEAPON.FAMILIES.map(f => ({ id: f.id, w: 1 }))).id;
     const w = NH.Progress.addWeapon(fam, 'RARE', true);
     NH.Hero.refreshWeapons(true);
-    NH.Audio.levelUp();
+    NH.Audio.fanfare('forge');
     NH.FX.beam(new THREE.Vector3(NH.Hero.pos.x, (NH.Hero.pos.y || 0) + 0.1, NH.Hero.pos.z), '#FFD166', { height: 8, life: 0.7, r0: 0.4, r1: 1.6 });
     this.toast('🗡️ 대장간 제작 완료: ' + NH_DATA.WEAPON.displayName(w), 'gold');
     this.updateAll();
@@ -1295,7 +1298,7 @@ NH.UI = {
     this.el.joy.classList.add('hidden');
     NH.Input.move.x = 0; NH.Input.move.y = 0;
     this.renderPanel();
-    NH.Audio.ui();
+    NH.Audio.ui('open');
   },
   closeSheet(){
     this.sheetOpen = false;
@@ -1305,9 +1308,28 @@ NH.UI = {
     if (sbEl) sbEl.classList.add('hidden');
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     this.sheetCooldown = NH.Game.elapsed + 2.5;
+    NH.Audio.ui('close');
     NH.Input.locked = this.modalOpen || !!(NH.InvUI && NH.InvUI.open);
     this.updateAll();
   },
+  /* ============================================================
+   * 10차 (?v=31): 상단 🔊/🔇 사운드 토글 — 상태와 100% 동기화
+   *  (아이콘·aria·클래스를 한 곳에서만 바꿔 어긋남을 없앤다)
+   * ============================================================ */
+  syncSound(){
+    const b = this.el && this.el.mute;
+    if (!b) return;
+    const muted = !!(NH.Progress && NH.Progress.state && NH.Progress.state.muted);
+    const on = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.2L12 5.6v12.8L7.2 14.6H4z" fill="#E2E8F0" stroke="#090d16" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M15.4 8.6a4.8 4.8 0 010 6.8M18 6a8.4 8.4 0 010 12" fill="none" stroke="#67E8F9" stroke-width="2.2" stroke-linecap="round"/></svg>';
+    const off = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.2L12 5.6v12.8L7.2 14.6H4z" fill="#94A3B8" stroke="#090d16" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M15.4 9.4l5 5M20.4 9.4l-5 5" fill="none" stroke="#F87171" stroke-width="2.2" stroke-linecap="round"/></svg>';
+    b.innerHTML = muted ? off : on;
+    b.classList.toggle('off', muted);
+    b.classList.toggle('muted', muted);
+    b.setAttribute('aria-label', muted ? '소리 꺼짐' : '소리 켜짐');
+    b.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    b.dataset.sound = muted ? 'off' : 'on';
+  },
+
   /* 8차: [무기] 탭 → 통합 인벤토리(3D 프리뷰) */
   openInventory(tab){
     if (this.sheetOpen) this.closeSheet();
@@ -2015,12 +2037,15 @@ NH.UI = {
     if (h2 && title && h2.textContent.trim() === title.trim()) h2.style.display = 'none';
     this.el.modal.classList.remove('hidden');
     this.modalOpen = true;
+    /* 10차: UI 클릭음(열기) */
+    NH.Audio.ui('open');
     NH.Input.locked = true;
     this.el.joy.classList.add('hidden');
     NH.Input.move.x = 0; NH.Input.move.y = 0;
   },
   closeModal(){
     this.el.modal.classList.add('hidden');
+    NH.Audio.ui('close');
     this.modalOpen = false;
     if (this._hatchModal && NH.Pets) NH.Pets._hintT = Math.min(NH.Pets._hintT || 0, -4);
     this._hatchModal = false;
@@ -2113,9 +2138,8 @@ NH.UI = {
       } else {
         b.textContent = (k === 'muted' ? (s.muted ? 'OFF' : 'ON') : (s[k] ? 'ON' : 'OFF'));
       }
-      this.el.mute.classList.toggle('off', s.muted);
-      this.el.mute.classList.toggle('muted', s.muted);
-      NH.Progress.save();
+      this.syncSound();
+      NH.Progress.flush('settings');
     } else if (act === 'importSave'){
       const el = document.getElementById('loadCode');
       const code = el ? el.value : '';

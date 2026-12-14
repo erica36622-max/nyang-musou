@@ -590,7 +590,18 @@ NH.Enemy = class {
     const txt = NH.Util.fmt(Math.round(dealt));
     NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, this.topY + 0.35, 0)),
       (opts.label ? opts.label + ' ' : '') + txt, opts.crit ? 'crit' : 'dmg', { scale: opts.crit ? 1.25 : 1 });
-    if (opts.crit) NH.Audio.crit(); else NH.Audio.hit();
+    /* 10차: 타격음 — 무기 종류(베기·둔기·찌르기·원거리)와 치명타를 구분 */
+    const soundKind = opts.sound || (opts.heavy ? 'blunt' : (NH.Hero && NH.Hero.swingSound) || 'slash');
+    NH.Audio.impact(opts.crit ? 'crit' : soundKind, { heavy: !!opts.heavy, boss: !!this.isBoss });
+    /* 10차: 타격감 3종 — 히트스톱(0.032초) + 감싈 카메라 쉐이크 (강한 타격만) */
+    const killed = this.hp <= 0;
+    const strong = !!opts.crit || killed || !!this.isBoss || !!opts.heavy;
+    if (strong){
+      if (NH.Game && NH.Game.hitStopTrigger)
+        NH.Game.hitStopTrigger(killed ? 'kill' : (opts.crit ? 'crit' : (this.isBoss ? 'boss' : 'heavy')), 0.032);
+      if (NH.World && NH.World.shakeHit)
+        NH.World.shakeHit(opts.crit ? 'crit' : (killed ? 'kill' : 'heavy'), this.isBoss ? 1.4 : 1);
+    }
     /* 무리 어그로 공유 */
     this.shareAggro();
     if (this.hp <= 0) this.die();

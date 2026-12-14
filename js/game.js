@@ -21,6 +21,11 @@ NH.Game = {
   errorShown: false,
   raf: 0,
 
+  /* 10차 (?v=31): 5초 주기 자동 저장 */
+  SAVE_EVERY: 5.0,
+  /* 10차: 히트스톱 — 강한 타격 순간 전투/물리 dt만 0.032초 정지 */
+  hitStop: { t: 0, cd: 0, lastAt: 0, dur: 0.032, count: 0, frames: 0, lastKind: '', enabled: true },
+
   init(){
     try {
       const offline = NH.Progress.init();
@@ -30,6 +35,10 @@ NH.Game = {
       NH.FX.init(NH.World.scene, NH.World.camera, document.getElementById('stage'));
       /* 9-14차: 무기별·속성별 공격 이펙트 풀 */
       if (NH.FX14) NH.FX14.init(NH.World.scene);
+      /* 10차: 초승달 슬래시 궤적 풀 (FX14와 별도 레이어로 공존) */
+      if (NH.FX31) NH.FX31.init(NH.World.scene);
+      /* 10차: 첫 사용자 입력에서 AudioContext 언락 */
+      if (NH.Audio) { NH.Audio.bindUnlock(); NH.Audio.setMuted(!!NH.Progress.state.muted); }
       NH.Projectiles.init(NH.World.scene);
       NH.Loot.init(NH.World.scene);
       NH.Hero.init(NH.World.scene);
@@ -60,9 +69,8 @@ NH.Game = {
         } catch (e){ console.warn('pets init', e); }
       }
       if (NH.Gear){ try { NH.Gear.ensure(); NH.Gear.refresh(); } catch (e){ console.warn(e); } }
-      NH.UI.el.mute.classList.toggle('off', !!NH.Progress.state.muted);
-      NH.UI.el.mute.classList.toggle('muted', !!NH.Progress.state.muted);
-      NH.UI.el.mute.setAttribute('aria-label', NH.Progress.state.muted ? '소리 꺼짐' : '소리 켜짐');
+      /* 10차: 상단 사운드 토글을 저장된 설정과 동기화 (아이콘·aria 한 곳에서) */
+      NH.UI.syncSound();
       NH.UI.el.auto.classList.toggle('on', NH.Input.autoHunt);
       NH.UI.el.auto.classList.toggle('off', !NH.Input.autoHunt);
       const ast = document.getElementById('autoState'); if (ast) ast.textContent = NH.Input.autoHunt ? 'ON' : 'OFF';
@@ -97,7 +105,7 @@ NH.Game = {
     document.getElementById('title').classList.add('hidden');
     document.body.classList.remove('title-mode');
     NH.Audio.resume();
-    NH.Audio.levelUp();
+    NH.Audio.fanfare('levelup');
     NH.Game.lastTs = performance.now();
     const o = this.offline;
     if (o && (o.gold > 0 || o.wood > 0 || o.plank > 0)){
@@ -170,6 +178,35 @@ NH.Game = {
     this.schedules.push({ t: this.elapsed + delay, fn });
   },
 
+  /* 10차: 히트스톱 트리거 — 최소 재발동 간격으로 연속 타격 시 끊김 방지 */
+  hitStopTrigger(kind, sec){
+    const H = this.hitStop;
+    if (!H.enabled) return false;
+    const now = (window.performance ? performance.now() : Date.now()) / 1000;
+    if (now - H.lastAt < 0.085) return false;
+    H.lastAt = now;
+    H.t = Math.max(H.t, sec || H.dur);
+    H.count++;
+    H.lastKind = kind || '';
+    return true;
+  },
+  /* 히트스톱 중이면 전투 dt를 0으로 (렌더·이펙트·카메라는 계속) */
+  hitStopStep(dt){
+    const H = this.hitStop;
+    if (H.t <= 0) return dt;
+    H.t = Math.max(0, H.t - dt);
+    H.frames++;
+    return 0;
+  },
+  /* 10차: 5초 자동 저장 (실게임 dt 기준) */
+  saveTick(dt){
+    this.saveTimer += dt;
+    if (this.saveTimer >= this.SAVE_EVERY){
+      this.saveTimer = 0;
+      try { NH.Progress.save('auto'); } catch (e) { console.warn('autosave', e); }
+    }
+  },
+
   loop(ts){
     this.raf = requestAnimationFrame(t => this.loop(t));
     const raw = (ts - this.lastTs) / 1000;
@@ -187,6 +224,8 @@ NH.Game = {
   },
 
   update(dt){
+    /* 10차: 히트스톱 — 이 프레임의 전투/물리 dt (렌더 프레임은 그대로) */
+    const gdt = this.hitStopStep(dt);
     /* 예약 */
     for (let i = this.schedules.length - 1; i >= 0; i--){
       if (this.elapsed >= this.schedules[i].t){
@@ -202,27 +241,25 @@ NH.Game = {
       /* 9-13차: 모달/시트 중에도 튜토리얼 단계·퀵슬롯·오프라인 카드가 진행되게 */
       if (NH.P912) NH.P912.update(dt);
       if (NH.P913) NH.P913.update(dt);
-      this.saveTimer += dt;
-      if (this.saveTimer > 6){ this.saveTimer = 0; NH.Progress.save(); }
+      this.saveTick(dt);
     } else if (this.started){
-      NH.Hero.update(dt, this.elapsed);
-      NH.Enemies.update(dt, this.elapsed);
-      NH.Projectiles.update(dt);
-      NH.Loot.update(dt, this.elapsed);
-      if (NH.Pets) NH.Pets.update(dt, this.elapsed);
-      if (NH.Portal) NH.Portal.update(dt);
-      if (NH.Land) NH.Land.update(dt, this.elapsed);
-      if (NH.Destruct) NH.Destruct.update(dt, this.elapsed);
-      if (NH.Nyang910) NH.Nyang910.update(dt, this.elapsed);
-      if (NH.Nyang911) NH.Nyang911.update(dt, this.elapsed);
-      if (NH.P912) NH.P912.update(dt);
-      if (NH.P913) NH.P913.update(dt);
-      this.bossLogic(dt);
-      if (NH.Dungeon) NH.Dungeon.update(dt, this.elapsed);
+      NH.Hero.update(gdt, this.elapsed);
+      NH.Enemies.update(gdt, this.elapsed);
+      NH.Projectiles.update(gdt);
+      NH.Loot.update(gdt, this.elapsed);
+      if (NH.Pets) NH.Pets.update(gdt, this.elapsed);
+      if (NH.Portal) NH.Portal.update(gdt);
+      if (NH.Land) NH.Land.update(gdt, this.elapsed);
+      if (NH.Destruct) NH.Destruct.update(gdt, this.elapsed);
+      if (NH.Nyang910) NH.Nyang910.update(gdt, this.elapsed);
+      if (NH.Nyang911) NH.Nyang911.update(gdt, this.elapsed);
+      if (NH.P912) NH.P912.update(gdt);
+      if (NH.P913) NH.P913.update(gdt);
+      this.bossLogic(gdt);
+      if (NH.Dungeon) NH.Dungeon.update(gdt, this.elapsed);
       NH.UI.tick(dt);
-      /* 자동 세이브 */
-      this.saveTimer += dt;
-      if (this.saveTimer > 6){ this.saveTimer = 0; NH.Progress.save(); }
+      /* 10차: 5초 자동 저장 */
+      this.saveTick(dt);
       /* 무기 사거리 링 갱신 */
       if (NH.Hero.model) NH.Hero.model.rig.ringUpdate && NH.Hero.model.rig.ringUpdate();
     } else {
@@ -236,6 +273,7 @@ NH.Game = {
     }
     NH.FX.update(dt);
     if (NH.FX14) NH.FX14.update(dt);
+    if (NH.FX31) NH.FX31.update(dt);
     NH.World.update(dt, this.elapsed);
   },
 
@@ -368,6 +406,21 @@ NH.Game = {
     offlineNow(sec){ const s = NH.Progress.state; s.lastSave = Date.now() - (sec || 7200) * 1000; const o = NH.P913.computeOffline(s); NH.P913.queueOffline(o); return o; },
     /* 9-14차 검증 훅 */
     n14(){ return NH.FX14 ? NH.FX14.status() : null; },
+    /* 10차 검증 훅 — 저장/오디오/히트스톱/카메라/초승달 */
+    p10(){
+      return {
+        version: 31,
+        save: NH.Save.status_all(),
+        autosave: { every: NH.Game.SAVE_EVERY, timer: +NH.Game.saveTimer.toFixed(2), lastSave: NH.Progress.state ? NH.Progress.state.lastSave : 0 },
+        audio: NH.Audio.status(),
+        hitStop: { t: +NH.Game.hitStop.t.toFixed(4), dur: NH.Game.hitStop.dur, count: NH.Game.hitStop.count, frames: NH.Game.hitStop.frames, lastKind: NH.Game.hitStop.lastKind, enabled: NH.Game.hitStop.enabled },
+        shake: { enabled: !!NH.World.shakeEnabled, amount: +NH.World.camState.shake.toFixed(3), t: +NH.World.camState.shakeT.toFixed(2) },
+        crescent: NH.FX31 ? NH.FX31.status() : null
+      };
+    },
+    hitstopNow(kind){ return NH.Game.hitStopTrigger(kind || 'debug', 0.032); },
+    muteNow(m){ NH.Audio.setMuted(m === undefined ? !NH.Audio.muted : !!m); return NH.Audio.muted; },
+    saveNow(reason){ return NH.Progress.flush(reason || 'debug'); },
     equipOne(id, grade, lvl){
       const st = NH.Progress.state;
       const w = NH.Progress.addWeapon(id, grade || 'NORMAL', true);
@@ -391,16 +444,29 @@ NH.Game = {
 };
 
 NH.Game.paused = false;
+/* 10차: 5초 자동 저장 + 탭 전환/앱 종료 시 즉시 flush (사파리 pagehide 포함) */
 document.addEventListener('visibilitychange', () => {
   if (document.hidden){
     NH.Game.paused = true;
-    NH.Progress.save();
+    try { NH.Progress.flush('hidden'); } catch (e) {}
     try { if (NH.Audio.ctx && NH.Audio.ctx.state === 'running') NH.Audio.ctx.suspend(); } catch (e) {}
   } else {
     NH.Game.paused = false;
     NH.Game.lastTs = performance.now();
+    /* 10차: 탭이 돌아오면 저장 소유권 재확인 (사파리 중복 탭 대비) */
+    try { if (NH.Save && NH.Save.recheck) NH.Save.recheck(); } catch (e) {}
     NH.Audio.resume();
   }
+});
+window.addEventListener('focus', () => { try { if (NH.Save && NH.Save.recheck) NH.Save.recheck(); } catch (e) {} });
+window.addEventListener('pagehide', () => {
+  try { NH.Progress.flush('pagehide'); } catch (e) {}
+});
+window.addEventListener('beforeunload', () => {
+  try { NH.Progress.flush('unload'); } catch (e) {}
+});
+document.addEventListener('freeze', () => {
+  try { NH.Progress.flush('freeze'); } catch (e) {}
 });
 
 window.addEventListener('DOMContentLoaded', () => NH.Game.init());

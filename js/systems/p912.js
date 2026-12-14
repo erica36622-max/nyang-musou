@@ -448,7 +448,7 @@ NH.Tut = {
         NH.UI.el.auto.classList.add('on'); NH.UI.el.auto.classList.remove('off');
         const as = document.getElementById('autoState'); if (as) as.textContent = 'ON';
       } catch (e) {}
-      try { NH.Progress.save(); } catch (e) {}
+      try { NH.Progress.flush(how === 'skip' ? 'tutorial-skip' : 'tutorial-done'); } catch (e) {}
     }
     if (how === 'skip') NH.UI.toast('튜토리얼을 건너뛰고 자유 플레이로 전환했어요', 'good');
     else NH.UI.toast('튜토리얼 완료! 이제 자유롭게 모험해요', 'gold');
