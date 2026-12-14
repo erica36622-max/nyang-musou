@@ -364,8 +364,8 @@ NH.Props = {
     const leafA = NH.Parts.clay('#4FB86A', { map: NH.Parts.tex('leaf'), roughness: 0.82 });
     const leafB = NH.Parts.clay('#63C98A', { map: NH.Parts.tex('leaf'), roughness: 0.78 });
     const leafC = NH.Parts.clay('#8FE3A6', { map: NH.Parts.tex('leaf'), roughness: 0.74 });
-    const top = new THREE.Group(); top.position.y = S.topY;
-    /* 둥글게 뭉친 잎 덩어리 6개 — 원뿔이 아닌 구름형 실루엣 */
+    const top = new THREE.Group(); top.position.y = S.topY + 0.28;
+    /* 둥글게 뭉친 잎 덩어리 — 원뿔이 아닌 구름형 실루엣 */
     const puffs = [
       [0, 0.38, 0, 1.05, leafA], [0.78, 0.24, 0.22, 0.74, leafB], [-0.74, 0.26, 0.12, 0.76, leafB],
       [0.06, 0.3, -0.72, 0.74, leafB], [0.02, 0.88, 0.08, 0.66, leafC]
@@ -428,43 +428,54 @@ NH.Props = {
     return g;
   },
 
-  /* ================= 채집: 달빛 버드나무 (2구역 — 늘어진 가지 + 달빛) ================= */
+  /* ================= 채집: 달빛 버드나무 (2구역 — 늘어진 잎커튼 + 달빛) ================= */
   willowTree(variant){
     const S = this._treeScaffold({ bark: variant === 1 ? '#55616E' : '#5F6B78', r0: 0.22, h: 2.1, segs: 3, lean: 0.05, branches: 4, cut: '#CFE3DC', sprout: '#B7EBD8', rough: 0.9 });
     const g = S.g, grow = S.grow;
-    const strandA = NH.Parts.clay('#8FD6C0', { roughness: 0.7, emissive: '#4FD1C5', emissiveIntensity: 0.22 });
-    const strandB = NH.Parts.clay('#BFE8D8', { roughness: 0.66, emissive: '#8FD6C0', emissiveIntensity: 0.18 });
-    const strandC = NH.Parts.clay('#D8F3E6', { roughness: 0.62, emissive: '#BFE8D8', emissiveIntensity: 0.22 });
-    const top = new THREE.Group(); top.position.y = S.topY - 0.1;
-    /* 가지 끝에서 아래로 늘어진 잎실 14가닥 */
-    for (let i = 0; i < 9; i++){
-      const a = (i / 9) * Math.PI * 2 + 0.2;
-      const rr = 0.42 + (i % 3) * 0.16;
-      const len = 0.85 + ((i * 7) % 5) * 0.13;
-      const str = NH.Parts.box(0.07, len, 0.03, i % 3 === 0 ? strandA : i % 3 === 1 ? strandB : strandC);
-      str.position.set(Math.cos(a) * rr, 0.1 - len * 0.42, Math.sin(a) * rr);
-      str.rotation.set(Math.sin(a) * 0.16, -a, Math.cos(a) * 0.2);
-      top.add(str);
-      str.scale.z = 1;
+    const strandA = NH.Parts.clay('#5FC9AE', { roughness: 0.7, emissive: '#2DD4BF', emissiveIntensity: 0.18 });
+    const strandB = NH.Parts.clay('#8FDFC4', { roughness: 0.66, emissive: '#4FD1C5', emissiveIntensity: 0.16 });
+    const strandC = NH.Parts.clay('#B9EEDB', { roughness: 0.62, emissive: '#8FD6C0', emissiveIntensity: 0.18 });
+    const top = new THREE.Group(); top.position.y = S.topY - 0.05;
+    /* 수관: 위쪽 잎 무리 */
+    const crown = [[0, 0.34, 0, 0.46], [0.34, 0.26, 0.1, 0.32], [-0.32, 0.26, 0.08, 0.32], [0.02, 0.28, -0.34, 0.3]];
+    crown.forEach((c, i) => {
+      const sp = NH.Parts.sph(c[3], i === 0 ? strandB : strandA, 9);
+      sp.position.set(c[0], c[1], c[2]); sp.scale.set(1.15, 0.8, 1.1);
+      top.add(sp);
+    });
+    /* 아래로 늘어진 잎커튼: 수관 가장자리에서 방사형으로 늘어뜨린다 */
+    for (let ring = 0; ring < 2; ring++){
+      const n = ring === 0 ? 7 : 6;
+      const rr = ring === 0 ? 0.34 : 0.52;
+      const baseLen = ring === 0 ? 0.95 : 1.25;
+      for (let i = 0; i < n; i++){
+        const a = (i / n) * Math.PI * 2 + ring * 0.45;
+        const len = baseLen + ((i * 7) % 4) * 0.14;
+        const mat = (i + ring) % 3 === 0 ? strandA : (i + ring) % 3 === 1 ? strandB : strandC;
+        const pivot = new THREE.Group();
+        pivot.rotation.y = a;
+        const strip = NH.Parts.box(0.16, len, 0.022, mat);
+        strip.position.set(rr, -len * 0.45 + (i % 3) * 0.1, 0);
+        strip.rotation.z = 0.26 + (i % 3) * 0.08;
+        pivot.add(strip);
+        const tip = NH.Parts.sph(0.07, strandC, 6);
+        tip.position.set(rr + len * 0.28, -len * 0.92 + (i % 3) * 0.1, 0);
+        tip.scale.set(1.2, 0.8, 0.75);
+        pivot.add(tip);
+        top.add(pivot);
+      }
     }
-    /* 수관 상단 잎 무리 */
-    for (let i = 0; i < 4; i++){
-      const a = (i / 4) * Math.PI * 2;
-      const s = NH.Parts.sph(0.3, i % 2 ? strandB : strandA, 9);
-      s.position.set(Math.cos(a) * 0.24, 0.22, Math.sin(a) * 0.24); s.scale.set(1.1, 0.7, 1.05);
-      top.add(s);
-    }
-    /* 달빛 구슬 3개 */
+    /* 달빛 구슬 */
     const moonMat = NH.Parts.clay('#EAF7FF', { roughness: 0.3, emissive: '#BFE8D8', emissiveIntensity: 0.9 });
-    for (let i = 0; i < 3; i++){
-      const a = (i / 3) * Math.PI * 2 + 0.6;
-      const m = NH.Parts.sph(0.045, moonMat, 7);
-      m.position.set(Math.cos(a) * 0.55, -0.25 + i * 0.1, Math.sin(a) * 0.55);
+    for (let i = 0; i < 2; i++){
+      const a = (i / 2) * Math.PI * 2 + 0.6;
+      const m = NH.Parts.sph(0.05, moonMat, 7);
+      m.position.set(Math.cos(a) * 0.5, -0.3 + i * 0.12, Math.sin(a) * 0.5);
       top.add(m);
     }
-    const glow = NH.Parts.glowSprite('#8FD6C0', 2.0, 0.26); glow.position.y = 0.1; top.add(glow);
+    const glow = NH.Parts.glowSprite('#8FD6C0', 2.0, 0.24); glow.position.y = 0.1; top.add(glow);
     grow.add(top);
-    NH.Parts.addOutline(top, 0.2, 1.06);
+    NH.Parts.addOutline(top, 0.18, 1.07);
     NH.Parts.addOutline(S.trunkG, 0.28, 1.04);
     g.userData = { type: 'willow', base: S.base, grow, top, stump: S.base, sprout: S.sprout, fruits: [], mats: NH.Parts.collectMats(g), maxHits: 4 };
     return g;
@@ -479,7 +490,7 @@ NH.Props = {
     const rockC = NH.Parts.clay('#C4BBA6', { roughness: 0.9 });
     const top = new THREE.Group(); top.position.y = S.topY - 0.15;
     /* 돌판 4단 (원뿔 대신 납작한 원반을 층층이) */
-    const tiers = [[0.86, 0.26, 0.05, rockA], [0.68, 0.24, 0.4, rockB], [0.48, 0.22, 0.74, rockB], [0.3, 0.2, 1.04, rockC]];
+    const tiers = [[1.02, 0.34, 0.05, rockA], [0.82, 0.32, 0.46, rockB], [0.6, 0.3, 0.86, rockB], [0.38, 0.28, 1.22, rockC], [0.18, 0.3, 1.54, rockC]];
     for (const t of tiers){
       const disc = NH.Parts.cyl(t[0], t[0] * 1.08, t[1], t[3], 6);
       disc.position.y = t[2]; disc.rotation.y = t[2] * 2;
@@ -488,11 +499,16 @@ NH.Props = {
     /* 화석 뼈 갈비 */
     const boneMat = NH.Parts.clay('#EFE6D2', { roughness: 0.8 });
     for (let i = 0; i < 3; i++){
-      const rib = NH.Parts.torus(0.2 - i * 0.03, 0.022, boneMat, 8);
-      rib.position.set(0, 0.5 + i * 0.22, -0.62 + i * 0.02);
-      rib.rotation.set(0.2, 0, Math.PI / 2);
+      const rib = NH.Parts.torus(0.24 - i * 0.04, 0.03, boneMat, 10);
+      rib.position.set(0, 0.55 + i * 0.3, 0.52 - i * 0.14);
+      rib.rotation.set(Math.PI / 2, 0, 0);
+      rib.scale.set(1, 0.55, 1);
       top.add(rib);
     }
+    /* 나선 화석 (암모나이트) */
+    const spiral = NH.Parts.torus(0.13, 0.028, boneMat, 8);
+    spiral.position.set(0.34, 0.34, 0.62); spiral.rotation.set(0.3, 0.4, 0);
+    top.add(spiral);
     /* 결정 광맥 */
     const qMat = NH.Parts.clay('#DCE9FF', { roughness: 0.2, emissive: '#BFD7FF', emissiveIntensity: 0.6 });
     for (let i = 0; i < 4; i++){
@@ -528,7 +544,7 @@ NH.Props = {
     for (let i = 0; i < 9; i++){
       const a = (i / 9) * Math.PI * 2;
       const y = 0.1 + (i % 4) * 0.2;
-      top.add(leaf(0.24 + (i % 3) * 0.05, i % 3 === 0 ? fireA : i % 3 === 1 ? fireB : fireC, y, a, 0.3));
+      top.add(leaf(0.19 + (i % 3) * 0.045, i % 3 === 0 ? fireA : i % 3 === 1 ? fireB : fireC, y, a, 0.34));
     }
     const core = NH.Parts.sph(0.34, fireA, 10); core.position.y = 0.42; core.scale.set(1.15, 0.8, 1.1); top.add(core);
     /* 불티 */
@@ -551,8 +567,8 @@ NH.Props = {
     const S = this._treeScaffold({ bark: variant === 1 ? '#6C7F95' : '#7A8FA6', r0: 0.21, h: 1.95, segs: 3, lean: 0, branches: 2, cut: '#E8F6FF', sprout: '#CFE9F7', rough: 0.88 });
     const g = S.g, grow = S.grow;
     const snow = NH.Parts.clay('#F8FCFF', { roughness: 0.7, emissive: '#E8F6FF', emissiveIntensity: 0.12 });
-    const frostA = NH.Parts.clay('#CFE9F7', { map: NH.Parts.tex('pine'), roughness: 0.72 });
-    const frostB = NH.Parts.clay('#A8DADC', { map: NH.Parts.tex('pine'), roughness: 0.76 });
+    const frostA = NH.Parts.clay('#B7DEF0', { map: NH.Parts.tex('pine'), roughness: 0.72 });
+    const frostB = NH.Parts.clay('#8EC9DE', { map: NH.Parts.tex('pine'), roughness: 0.76 });
     const frostC = NH.Parts.clay('#EAF7FF', { map: NH.Parts.tex('pine'), roughness: 0.66 });
     const ice = NH.Parts.clay('#BAE6FD', { roughness: 0.16, transparent: true, opacity: 0.86, emissive: '#93C5FD', emissiveIntensity: 0.35 });
     const top = new THREE.Group(); top.position.y = S.topY - 0.3;
