@@ -145,7 +145,8 @@ NH.DungeonBoss = class {
     }
 
     /* 거리 유지 이동 — 커진 몸집(radius)에 맞춰 간격을 잡는다 */
-    const nearGap = this.radius + 1.1, farGap = this.radius + 2.6;
+    /* 커진 몸집이 화면을 덮지 않도록, 보스는 조금 떨어져서 패턴을 쓰는 간격을 유지한다 */
+    const nearGap = this.radius + 2.6, farGap = this.radius + 5.0;
     let moving = false;
     if (!this.casting){
       if (dist > farGap){ this.pos.addScaledVector(toH, this.speed * dt); moving = true; }
