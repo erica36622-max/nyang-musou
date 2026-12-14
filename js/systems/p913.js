@@ -358,9 +358,9 @@ NH.P913 = {
       n += it.value || 1;
     }
     if (n){
-      NH.P913.fxGate(true);
-      const p = new THREE.Vector3(cat.pos.x, NH.World.getGroundHeight(cat.pos.x, cat.pos.z) + 1.1, cat.pos.z);
-      NH.FX.floatText(p, '도우미 납품 +' + n, 'gold', { life: 0.7 });
+      /* 9-13차: 연속 납품 피드백은 0.6초에 한 번, 하나의 숫자로 합쳐 알린다 */
+      this._depAcc = (this._depAcc || 0) + n;
+      this._depAt = { x: cat.pos.x, z: cat.pos.z };
       if (NH.Workers) NH.Workers.updateBarnShelf();
       NH.UI.updateBag();
     }
@@ -1142,6 +1142,13 @@ NH.P913 = {
     /* 도우미는 AUTO ON/OFF와 무관하게 독립 운행 */
     this.updateCats(dt);
     this.updateChests(dt);
+    /* 도우미 납품 합산 알림 (0.6초 간격 · 단일) */
+    if (this._depAcc && this.fxGate()){
+      const at = this._depAt || { x: NH.Hero.pos.x, z: NH.Hero.pos.z };
+      const gy = NH.World ? NH.World.getGroundHeight(at.x, at.z) : 0;
+      NH.FX.floatText(new THREE.Vector3(at.x, gy + 1.2, at.z), '집사 납품 +' + this._depAcc, 'gain', { life: 0.6 });
+      this._depAcc = 0;
+    }
     this._flushTemp(false);
     /* 거점(창고) 앞이면 임시 적재 즉시 수령 */
     const b = NH.Workers && NH.Workers.barn;
