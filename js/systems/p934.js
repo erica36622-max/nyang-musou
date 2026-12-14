@@ -50,8 +50,7 @@ NH.P934 = {
     this.registerNames();
     /* 오프라인 동안 완료된 가공 정리 */
     try { this.tick(true); } catch (e){}
-    /* 첫 진입 3컷 오프닝 */
-    try { if (!NH.Progress.state.seenStory34) setTimeout(() => this.showOpening(), 900); } catch (e){}
+    /* 첫 진입 3컷 오프닝은 게임이 실제로 시작된 뒤(타이틀 화면이 아닐 때) 띄운다 */
   },
 
   registerNames(){
@@ -465,6 +464,11 @@ NH.P934 = {
    * 프레임 업데이트
    * ============================================================ */
   update(dt){
+    /* 3컷 오프닝 — 첫 모험 시작 시 1회 */
+    if (!this._storyShown && NH.Game && NH.Game.started && !NH.Progress.state.seenStory34){
+      this._storyShown = true;
+      this.showOpening();
+    }
     /* 가공 타이머 (0.5초 주기) */
     this._acc = (this._acc || 0) + dt;
     if (this._acc >= 0.5){
