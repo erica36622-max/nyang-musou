@@ -458,16 +458,20 @@ NH.Hero = {
       else this.dashDir.set(Math.sin(this.facing), 0, Math.cos(this.facing));
       NH.Audio.dash();
       NH.Util.vibrate(20);
-      this.model.squash(0.35);
-      NH.FX.ring(this.pos.clone(), '#9fe8ff', { to: 3, life: 0.3, y: 0.1 });
-      for (let i = 0; i < 10; i++) NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 0.6, 0)), '#bfe9ff', 1, { speed: 3, up: 1, life: 0.35 });
+      /* 9-12차: SD 체형이 찌그러지지 않게 스쿼시 최소화 + 짧은 먼지 퍼프 (큰 원형 링 제거) */
+      this.model.squash(0.14);
+      this._dashDust();
+      if (NH.Tut) NH.Tut.notify('dash');
     }
     if (this.dashT > 0){
       this.dashT -= dt;
       target.copy(this.dashDir).multiplyScalar(this.speed * (this.swimming ? 2.4 : 3.2));
       /* 대시 잔상 2~3개 */
       this.ghostT = (this.ghostT || 0) - dt;
-      if (this.ghostT <= 0){ this.ghostT = 0.055; this.spawnGhost(); }
+      if (this.ghostT <= 0){ this.ghostT = 0.065; this.spawnGhost(); }
+      this.dashDustT = (this.dashDustT || 0) - dt;
+      if (this.dashDustT <= 0 && !this.swimming){ this.dashDustT = 0.07; this._dashDust(0.6); }
+      if (this.dashT <= 0) this._dashLand();
     }
     this.updateGhosts(dt);
     NH.Input.dash = false;
@@ -825,6 +829,23 @@ NH.Hero = {
     this.hazardTick(dt);
   },
 
+  /* 9-12차: 대시 먼지 — 큰 링 대신 짧고 작은 풀링 파편 (60FPS 유지) */
+  _dashDust(k){
+    const amount = k == null ? 0 : k;
+    const back = new THREE.Vector3(-this.dashDir.x, 0, -this.dashDir.z);
+    const p = this.pos.clone().add(back.clone().multiplyScalar(0.5)).add(new THREE.Vector3(0, 0.1, 0));
+    NH.FX.spawnDebris(p, '#EFE6D2', amount ? 2 : 4, { size: 0.5 });
+    NH.FX.spawnSparks(p, '#FFF6E0', amount ? 2 : 5, { speed: 1.6, up: 1.2, life: 0.26 });
+  },
+
+  /* 9-12차: 대시 착지 — 탄성 착지 바운스 + 작은 먼지 (몸이 찌그러지지 않게) */
+  _dashLand(){
+    this.model.squash(0.1);
+    if (this.swimming) return;
+    NH.FX.spawnDebris(this.pos.clone().add(new THREE.Vector3(0, 0.06, 0)), '#EFE6D2', 5, { size: 0.6 });
+    NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 0.12, 0)), '#FFFFFF', 6, { speed: 1.8, up: 1.6, life: 0.28 });
+  },
+
   spawnGhost(){
     if (!this.ghosts){
       this.ghosts = [];
@@ -919,9 +940,15 @@ NH.Hero = {
     if (kind === 'node') this.setTool(this.toolForNode(node.kind));
     else this.restoreWeapon();
     this.model.attack(smash ? 'smash' : (type.motion === 'smash' ? 'smash' : 'slash'));
+    /* 9-12차: 연속 공격 교차 베기 (오른→왼 번갈아) + 짧은 궤적 */
+    this.swingSide = !this.swingSide;
+    const side = this.swingSide ? 1 : -1;
     NH.FX.slashArc(this.pos.clone(), ang, smash ? '#ffcf5c' : col, {
-      arc: smash ? 78 : (type.arc || 100), y: smash ? 0.72 : 0.95, size: 1.15, tilt: 0.35
+      arc: smash ? 78 : (type.arc || 100), y: smash ? 0.72 : 0.95, size: 1.15, tilt: 0.35,
+      spin0: smash ? side * 0.08 : side * 0.24, life: smash ? 0.2 : 0.26
     });
+    this.manualCount = (this.manualCount || 0) + 1;
+    if (NH.Tut) NH.Tut.notify('attack');
     if (kind === 'enemy'){
       NH.Audio.swing(1.06);
       const dmgRoll = w ? NH.Progress.rollDamage(w) : { dmg: NH.Progress.baseAtk(), crit: false, hits: 1 };
@@ -1017,11 +1044,14 @@ NH.Hero = {
   ultimate(){
     this.ultCharge = 0;
     this.ultActive = 5;
+    /* 9-12차: 시선 따라가기·튜토리얼 카메라와 쫀돌하지 않게 정리 */
+    if (NH.Gaze && NH.Gaze.active) NH.Gaze.cancel();
     NH.Audio.levelUp();
-    NH.FX.ring(this.pos.clone(), '#ff5d78', { to: 12, life: 0.8, from: 0.6 });
-    NH.FX.ring(this.pos.clone(), '#ffd166', { to: 8, life: 0.6, from: 0.4 });
-    NH.FX.beam(this.pos.clone(), '#ff8fa8', { height: 14, life: 0.9, r0: 0.6, r1: 3 });
-    NH.World.shake(0.35);
+    /* SD 고양이 얼굴·실루엣을 가리지 않게 바닥 링은 캐릭터 발밑·작게 */
+    NH.FX.ring(this.pos.clone(), '#ff5d78', { to: 9.5, life: 0.7, from: 0.5, y: 0.05 });
+    NH.FX.ring(this.pos.clone(), '#ffd166', { to: 6.5, life: 0.55, from: 0.35, y: 0.07 });
+    NH.FX.beam(this.pos.clone().add(new THREE.Vector3(0, 0, 2.6)), '#ff8fa8', { height: 11, life: 0.8, r0: 0.5, r1: 1.9 });
+    NH.World.shake(0.3);
     NH.Util.vibrate([30, 40, 60]);
     const dmg = NH.Progress.baseAtk() * 5;
     for (const e of NH.Enemies.list){
@@ -1063,17 +1093,28 @@ NH.Hero = {
     this.hp -= dmg;
     this.totalDamage += dmg;
     if (NH.Portal && NH.Portal.casting) NH.Portal.cancel('피격');
-    NH.Parts.flash(this.mats, 0xff5d78, 1.1);
-    this.hitFlash = 0.08;
+    /* 9-12차: 연속 피격 시 번짝임·흔들림 중복 차단 (반응 최소 간격 0.18초) */
+    const now = NH.Game ? NH.Game.elapsed : 0;
+    const fresh = !this._lastHitAt || (now - this._lastHitAt) > 0.18;
+    this._lastHitAt = now;
+    if (fresh){
+      NH.Parts.flash(this.mats, 0xff5d78, 1.1);
+      this.hitFlash = 0.08;
+      NH.FX.ring(this.pos.clone(), '#8FE9FF', { to: 2.4, life: 0.22, from: 0.2, y: 0.12 });
+      NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 1, 0)), '#ff5d78', 8, { speed: 2, up: 2, life: 0.4 });
+      if (!silent) { NH.Audio.hurt(); NH.World.shake(0.09); NH.Util.vibrate(25); }
+    }
     this.invuln = Math.max(this.invuln, 0.45);   /* 피격 직후 보호 프레임 */
     this.blink = 0;
-    NH.FX.ring(this.pos.clone(), '#8FE9FF', { to: 3.2, life: 0.25, from: 0.2, y: 0.12 });
     NH.FX.floatText(this.pos.clone().add(new THREE.Vector3(0, 1.7, 0)), '-' + NH.Util.fmt(dmg), 'player');
-    NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 1, 0)), '#ff5d78', 8, { speed: 2, up: 2, life: 0.4 });
-    if (!silent) { NH.Audio.hurt(); NH.World.shake(0.12); NH.Util.vibrate(25); }
     if (fromPos){
-      const away = new THREE.Vector3(this.pos.x - fromPos.x, 0, this.pos.z - fromPos.z).normalize();
-      this.pos.addScaledVector(away, 0.35);
+      /* 9-12차: 넉백 거리 줄이고 충돌 슬라이드로 밀어내기 — 장애물 끼임·떨림 방지 */
+      const away = new THREE.Vector3(this.pos.x - fromPos.x, 0, this.pos.z - fromPos.z);
+      if (away.lengthSq() < 1e-4) away.set(Math.sin(this.facing + Math.PI), 0, Math.cos(this.facing + Math.PI));
+      away.normalize();
+      const k = 0.24;
+      NH.World.resolve(this.pos, this.radius, away.x * k, away.z * k);
+      if (NH.World.blockedAt(Math.round(this.pos.x * 10) / 10, Math.round(this.pos.z * 10) / 10, this.radius)) NH.World.pushOut(this.pos, this.radius);
     }
     if (this.hp <= 0){
       this.die();

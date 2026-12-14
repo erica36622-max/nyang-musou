@@ -169,6 +169,7 @@ NH.UI = {
     const zone = this.el.joyZone;
     const onDown = (e) => {
       if (NH.Input.locked || this.sheetOpen || this.modalOpen) return;
+      if (NH.Tut && !NH.Tut.allows('move')){ NH.Tut.nudge('move'); return; }
       if (this.joyActive) return;
       this.joyActive = true;
       this.joyId = e.pointerId;
@@ -184,6 +185,7 @@ NH.UI = {
     };
     const onMove = (e) => {
       if (!this.joyActive || e.pointerId !== this.joyId) return;
+      if (NH.Tut && !NH.Tut.allows('move')) return;
       const r = zone.getBoundingClientRect();
       let dx = e.clientX - r.left - this.joyCenter.x;
       let dy = e.clientY - r.top - this.joyCenter.y;
@@ -215,14 +217,15 @@ NH.UI = {
     zone.addEventListener('pointerleave', onUp);
 
     /* 대시·궁극기 */
-    this.el.dash.addEventListener('pointerdown', e => { e.preventDefault(); NH.Audio.resume(); NH.Input.dash = true; });
-    this.el.ult.addEventListener('pointerdown', e => { e.preventDefault(); NH.Audio.resume(); NH.Input.ult = true; });
+    this.el.dash.addEventListener('pointerdown', e => { e.preventDefault(); NH.Audio.resume(); if (NH.Tut && !NH.Tut.allows('dash')){ NH.Tut.nudge('dash'); return; } NH.Input.dash = true; });
+    this.el.ult.addEventListener('pointerdown', e => { e.preventDefault(); NH.Audio.resume(); if (NH.Tut && !NH.Tut.allows('ult')){ NH.Tut.nudge('ult'); return; } NH.Input.ult = true; });
     /* 공격 (수동) — 탭/꾹 누르기 모두 무기를 휘두른다 */
     const atk = this.el.atk;
     if (atk){
       const atkDown = e => {
         e.preventDefault();
         NH.Audio.resume();
+        if (NH.Tut && !NH.Tut.allows('attack')){ NH.Tut.nudge('attack'); return; }
         NH.Input.attackHeld = true;
         NH.Input.attackTap = true;
         try { atk.setPointerCapture(e.pointerId); } catch (err) {}
@@ -236,6 +239,7 @@ NH.UI = {
     }
     /* 자동사냥 */
     this.el.auto.addEventListener('click', () => {
+      if (NH.Tut && !NH.Tut.allows('auto')){ NH.Tut.nudge('auto'); return; }
       const s = NH.Progress.state;
       s.autoHunt = !s.autoHunt;
       NH.Input.autoHunt = s.autoHunt;
@@ -247,6 +251,7 @@ NH.UI = {
     });
     /* 사운드 */
     this.el.mute.addEventListener('click', () => {
+      if (NH.Tut && !NH.Tut.allows('settings')){ NH.Tut.nudge('settings'); return; }
       const s = NH.Progress.state;
       s.muted = !s.muted;
       NH.Audio.setMuted(s.muted);
@@ -255,7 +260,10 @@ NH.UI = {
       NH.Progress.save();
     });
     /* 설정 */
-    this.el.settings.addEventListener('click', () => this.showSettings());
+    this.el.settings.addEventListener('click', () => {
+      if (NH.Tut && !NH.Tut.allows('settings')){ NH.Tut.nudge('settings'); return; }
+      this.showSettings();
+    });
 
     /* 가방 상세 */
     if (this.el.bag){ this.el.bag.style.pointerEvents = 'auto'; this.el.bag.addEventListener('click', () => this.showBag()); }
@@ -265,6 +273,7 @@ NH.UI = {
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const p = btn.dataset.panel;
+        if (NH.Tut && !NH.Tut.allows('tabs')){ NH.Tut.nudge('tabs'); return; }
         if (p === 'weapons'){ this.openInventory('gear'); return; }
         if (this.sheetOpen && this.panel === p) this.closeSheet();
         else this.openSheet(p);
@@ -307,6 +316,7 @@ NH.UI = {
       pb.addEventListener('click', (e) => {
         e.preventDefault(); e.stopPropagation();
         NH.Audio.resume();
+        if (NH.Tut && !NH.Tut.allows('portal')){ NH.Tut.nudge('portal'); return; }
         if (NH.Portal) NH.Portal.start('village');
       });
     }
@@ -340,14 +350,15 @@ NH.UI = {
       const k = e.key.toLowerCase();
       if (k === 'f9'){ e.preventDefault(); this.toggleCheat(); return; }
       if (NH.Input.locked) return;
-      if (k === 'w' || k === 'arrowup'){ NH.Input.move.y = -1; NH.Input.keys = true; }
-      else if (k === 's' || k === 'arrowdown'){ NH.Input.move.y = 1; NH.Input.keys = true; }
-      else if (k === 'a' || k === 'arrowleft'){ NH.Input.move.x = -1; NH.Input.keys = true; }
-      else if (k === 'd' || k === 'arrowright'){ NH.Input.move.x = 1; NH.Input.keys = true; }
-      else if (k === ' ' || k === 'shift'){ NH.Input.dash = true; }
-      else if (k === 'q'){ NH.Input.ult = true; }
-      else if (k === 'j'){ NH.Input.attackHeld = true; NH.Input.attackTap = true; }
-      else if (k === 'f'){ this.el.auto.click(); }
+      const tut = (name) => (NH.Tut && !NH.Tut.allows(name)) ? (NH.Tut.nudge(name), true) : false;
+      if (k === 'w' || k === 'arrowup'){ if (tut('move')) return; NH.Input.move.y = -1; NH.Input.keys = true; }
+      else if (k === 's' || k === 'arrowdown'){ if (tut('move')) return; NH.Input.move.y = 1; NH.Input.keys = true; }
+      else if (k === 'a' || k === 'arrowleft'){ if (tut('move')) return; NH.Input.move.x = -1; NH.Input.keys = true; }
+      else if (k === 'd' || k === 'arrowright'){ if (tut('move')) return; NH.Input.move.x = 1; NH.Input.keys = true; }
+      else if (k === ' ' || k === 'shift'){ if (tut('dash')) return; NH.Input.dash = true; }
+      else if (k === 'q'){ if (tut('ult')) return; NH.Input.ult = true; }
+      else if (k === 'j'){ if (tut('attack')) return; NH.Input.attackHeld = true; NH.Input.attackTap = true; }
+      else if (k === 'f'){ if (tut('auto')) return; this.el.auto.click(); }
       else if (k === 'escape'){ if (this.modalOpen) this.closeModal(); else this.closeSheet(); }
     });
     window.addEventListener('keyup', (e) => {
@@ -1180,8 +1191,22 @@ NH.UI = {
   },
   hint(msg, ms){
     if (!msg){ this.el.hint.classList.add('hidden'); return; }
-    this.el.hint.textContent = msg;
-    this.el.hint.classList.remove('hidden');
+    const el = this.el.hint;
+    /* 9-12차: 카툰 말푼선 — 발바닥 배지 + 꼬리 */
+    if (!el.querySelector('.hint-txt')){
+      el.innerHTML = '<i class="hint-badge" aria-hidden="true">' +
+        '<svg viewBox="0 0 24 24"><path d="M12 12.6c2.6 0 4.8 2 4.8 4.2 0 1.5-1.2 2.4-2.7 2.4-.9 0-1.4-.3-2.1-.3s-1.2.3-2.1.3c-1.5 0-2.7-.9-2.7-2.4 0-2.2 2.2-4.2 4.8-4.2z" fill="#F8B4A6" stroke="#3D2E24" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<circle cx="7.1" cy="8.6" r="1.5" fill="#F8B4A6" stroke="#3D2E24" stroke-width="1.4"/>' +
+        '<circle cx="10.7" cy="6.4" r="1.5" fill="#F8B4A6" stroke="#3D2E24" stroke-width="1.4"/>' +
+        '<circle cx="13.9" cy="6.4" r="1.5" fill="#F8B4A6" stroke="#3D2E24" stroke-width="1.4"/>' +
+        '<circle cx="17.2" cy="8.8" r="1.5" fill="#F8B4A6" stroke="#3D2E24" stroke-width="1.4"/></svg></i>' +
+        '<span class="hint-txt"></span>';
+    }
+    el.querySelector('.hint-txt').textContent = msg;
+    el.classList.remove('hidden');
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
     clearTimeout(this._hintT);
     if (ms) this._hintT = setTimeout(() => this.el.hint.classList.add('hidden'), ms);
   },

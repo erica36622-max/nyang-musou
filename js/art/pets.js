@@ -186,7 +186,8 @@ NH.PetArt = {
         }
         if (kind === 'slime'){
           const sq = 1 - Math.abs(Math.sin(t * 3)) * 0.08;
-          G.scale.set(1 + (1 - sq) * 0.5, sq, 1 + (1 - sq) * 0.5);
+          const S = st.scale || 1;
+          G.scale.set(S * (1 + (1 - sq) * 0.5), S * sq, S * (1 + (1 - sq) * 0.5));
         }
         if (parts.head) parts.head.rotation.z = Math.sin(t * 1.8) * 0.06;
       },

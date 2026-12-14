@@ -226,11 +226,14 @@ NH.Pets = {
       if (!d) return;
       try {
         const built = NH.PetArt.build(id);
+        /* 9-12차: 필드에서 잘 보이도록 펫 체급 1.3배 */
+        const PS = 1.3;
+        built.group.scale.setScalar(PS);
         built.group.position.set(NH.Hero.pos.x + 0.9, NH.Hero.pos.y || 0, NH.Hero.pos.z + 0.9);
         scene.add(built.group);
         const def = this.def(id) || {};
         this.slots.push({
-          id, built, def,
+          id, built, def, scale: PS,
           x: NH.Hero.pos.x + 0.9, z: NH.Hero.pos.z + 0.9,
           t: Math.random() * 6, dmgT: 0.9 + i * 0.8, goldT: 3 + i
         });
@@ -260,10 +263,12 @@ NH.Pets = {
 
     const facing = hero.facing || 0;
     const n = Math.max(1, this.slots.length);
+    /* 9-12차: 펫끼리 뭉치지 않게 넓게 — 뒤 2.15m · 좌우 1.15m 간격, 캐릭터 1.9m 최소 거리 */
+    const BACK = 2.15, SIDE = 1.15, MIN_HERO = 1.9;
     this.slots.forEach((p, i) => {
       const spread = (i - (n - 1) / 2);
-      const behindX = hero.pos.x - Math.sin(facing) * 1.15 + Math.cos(facing) * spread * 0.75;
-      const behindZ = hero.pos.z - Math.cos(facing) * 1.15 - Math.sin(facing) * spread * 0.75;
+      const behindX = hero.pos.x - Math.sin(facing) * BACK + Math.cos(facing) * spread * SIDE;
+      const behindZ = hero.pos.z - Math.cos(facing) * BACK - Math.sin(facing) * spread * SIDE;
       const dx = behindX - p.x, dz = behindZ - p.z;
       const d = Math.hypot(dx, dz);
       const speed = Math.min(9, 2.4 + d * 3.2);
@@ -272,12 +277,22 @@ NH.Pets = {
         p.z += dz / d * Math.min(d, speed * dt);
         p.moving = true;
       } else p.moving = false;
+      /* 캐릭터 몸속 침투 방지: 최소 추종 반경 밖으로 밀어낸다 */
+      const hx = p.x - hero.pos.x, hz = p.z - hero.pos.z;
+      const hd = Math.hypot(hx, hz);
+      if (hd < MIN_HERO){
+        let ox = hx, oz = hz;
+        if (hd < 0.001){ ox = -Math.sin(facing); oz = -Math.cos(facing); }
+        const ol = Math.hypot(ox, oz) || 1;
+        p.x = hero.pos.x + (ox / ol) * MIN_HERO;
+        p.z = hero.pos.z + (oz / ol) * MIN_HERO;
+      }
       const gy = NH.World.getGroundHeight(p.x, p.z);
       p.built.group.position.set(p.x, gy + (p.id === 'dragon' ? 0.24 : 0.02), p.z);
       const face = Math.atan2(hero.pos.x - p.x, hero.pos.z - p.z);
       p.built.group.rotation.y = NH.Util.rotateTowards(p.built.group.rotation.y, face, dt * 8);
       p.t += dt;
-      p.built.update(dt, p.t, { moving: p.moving, baseY: p.built.group.position.y });
+      p.built.update(dt, p.t, { moving: p.moving, baseY: p.built.group.position.y, scale: p.scale || 1 });
 
       /* ---------- 기존 3종 ---------- */
       if (p.id === 'dragon'){

@@ -145,32 +145,45 @@ NH.FX = {
     const y = (opts.y == null ? 0.95 : opts.y);
     const rotX = -Math.PI / 2 + (opts.tilt == null ? 0.35 : opts.tilt);
     const base = opts.size || 1;
+    /* 9-12차: 60FPS 유지 — 검기 궤적 메쉬·머티리얼 재사용 풀 */
+    const take = (core) => {
+      this._slashPool = this._slashPool || [];
+      for (const it of this._slashPool){
+        if (!it.busy && it.core === core && it.geometry === geo) return it;
+      }
+      const mat = new THREE.MeshBasicMaterial({
+        color: core ? 0xffffff : (color || '#9fe8ff'), transparent: true, opacity: 0.7,
+        blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.renderOrder = 7;
+      mesh.visible = false;
+      this.scene.add(mesh);
+      const it = { mesh, mat, core, geometry: geo, busy: false };
+      this._slashPool.push(it);
+      return it;
+    };
     /* 1) 바깥 잔상(색) — 살짝 크고 오래 남는다 */
-    const outerMat = new THREE.MeshBasicMaterial({
-      color: color || '#9fe8ff', transparent: true, opacity: 0.7,
-      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
-    });
-    const trail = new THREE.Mesh(geo, outerMat);
+    const trailIt = take(false);
+    trailIt.busy = true;
+    const trail = trailIt.mesh;
+    trailIt.mat.color.set(color || '#9fe8ff');
+    trail.visible = true;
     trail.position.copy(pos);
     trail.position.y = y;
     trail.rotation.set(rotX, 0, facing + (opts.spin0 || 0));
     trail.scale.setScalar(base * 1.06);
-    trail.renderOrder = 7;
-    this.scene.add(trail);
-    this.slashes.push({ mesh: trail, life: life * 1.35, max: life * 1.35, from: base * 0.92, to: base * 1.3, spin: opts.spin || 0, op: 0.62 });
+    this.slashes.push({ mesh: trail, pool: trailIt, life: life * 1.35, max: life * 1.35, from: base * 0.92, to: base * 1.3, spin: opts.spin || 0, op: 0.62 });
     /* 2) 밝은 코어 — 얇고 짧게 빛난다 */
-    const coreMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff, transparent: true, opacity: 0.95,
-      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
-    });
-    const core = new THREE.Mesh(geo, coreMat);
+    const coreIt = take(true);
+    coreIt.busy = true;
+    const core = coreIt.mesh;
+    core.visible = true;
     core.position.copy(pos);
     core.position.y = y + 0.01;
     core.rotation.set(rotX, 0, facing + (opts.spin0 || 0));
     core.scale.setScalar(base * 0.92);
-    core.renderOrder = 7;
-    this.scene.add(core);
-    this.slashes.push({ mesh: core, life: life * 0.7, max: life * 0.7, from: base * 0.82, to: base * 1.06, spin: opts.spin || 0, op: 1 });
+    this.slashes.push({ mesh: core, pool: coreIt, life: life * 0.7, max: life * 0.7, from: base * 0.82, to: base * 1.06, spin: opts.spin || 0, op: 1 });
     return trail;
   },
 
@@ -513,7 +526,11 @@ NH.FX = {
     for (let i = this.slashes.length - 1; i >= 0; i--){
       const s = this.slashes[i];
       s.life -= dt;
-      if (s.life <= 0){ this.scene.remove(s.mesh); s.mesh.material.dispose(); this.slashes.splice(i, 1); continue; }
+      if (s.life <= 0){
+        s.mesh.visible = false;
+        if (s.pool) s.pool.busy = false; else { this.scene.remove(s.mesh); s.mesh.material.dispose(); }
+        this.slashes.splice(i, 1); continue;
+      }
       const k = 1 - s.life / s.max;
       const sc = s.from + (s.to - s.from) * (1 - Math.pow(1 - k, 2));
       s.mesh.scale.setScalar(sc);
@@ -604,7 +621,11 @@ NH.FX = {
   },
 
   clearAll(){
-    for (const s of this.slashes){ this.scene.remove(s.mesh); s.mesh.material.dispose(); }
+    for (const s of this.slashes){
+      if (s.pool) s.pool.busy = false;
+      else { this.scene.remove(s.mesh); s.mesh.material.dispose(); }
+      s.mesh.visible = false;
+    }
     for (const r of this.rings){ this.scene.remove(r.mesh); r.mesh.geometry.dispose(); r.mesh.material.dispose(); }
     for (const t of this.telegraphs){ this._tgDispose(t); }
     for (const b of this.beams){ this.scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); }

@@ -525,10 +525,25 @@ NH.Knight = {
       rig, mats,
       update(dt, st){
         st = st || {};
-        rig.moving = !!st.moving;
+        const spd = Math.max(0, Math.min(1, st.speedRatio || 0));
+        /* 9-12차: 최소 이동 임계값 — 제자리 방향 떨림 없이 자연스럽게 정지 */
+        rig.moving = spd > 0.12;
         rig.t = (rig.t || 0) + dt;
         /* 이동/대기 전환 */
-        if (atkT <= 0) setLoco(locoName(), 0.2);
+        if (atkT <= 0){
+          const want = spd > 0.55 ? (A.run || A.walk || A.idle) : spd > 0.12 ? (A.walk || A.run || A.idle) : A.idle;
+          setLoco(want, 0.18);
+        }
+        /* 9-12차: 걷기/달리기 재생 속도를 실제 이동 속도에 맞춰 보폭 미끌림 제거 */
+        if (A.run) A.run.setEffectiveTimeScale(0.92 + spd * 0.85);
+        if (A.walk && A.walk !== A.run) A.walk.setEffectiveTimeScale(0.95 + spd * 0.9);
+        /* 9-12차: 걷기 위상 기반 상하 바운스·좌우 미세 흔들림 */
+        rig.walkPhase = (rig.walkPhase || 0) + dt * (3.2 + spd * 9.6);
+        const amp = Math.min(1, spd * 1.6);
+        if (inner){
+          inner.position.y = Math.abs(Math.sin(rig.walkPhase)) * 0.03 * amp;
+          inner.rotation.z = Math.sin(rig.walkPhase) * 0.014 * amp;
+        }
         /* 9-5차: 원본 메쉬가 꾸어졌는데 외곽선(검은 막대)만 남는 문제 방지 */
         if (this._outlines){
           for (let i = 0; i < this._outlines.length; i++){
@@ -538,7 +553,6 @@ NH.Knight = {
           }
         }
         /* 9-5차: 달리기 애니메이션 배속 (rig.running 미정의 → rig.moving) · 기본 1.42배 */
-        if (A.run) A.run.setEffectiveTimeScale(1.42 + Math.min(0.25, (st.speedRatio || 0) * 0.25));
         /* 점프/스쿼시 */
         if (rig.squashV){
           rig.squashV *= Math.max(0, 1 - dt * 8);

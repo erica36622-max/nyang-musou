@@ -1,0 +1,231 @@
+/* ============================================================
+ * 냥이 무쌍 · 9-12차 (?v=28)
+ *  - 튜토리얼 바/키캡/딤 처리
+ *  - 시선 따라가기 안내 칩
+ *  - 좌측 거리 칩 짤림 보정
+ * ============================================================ */
+
+/* ---------- 좌측 도크 거리 칩: 왼쪽 끝이 잘리지 않게 ---------- */
+#arrows .oarrow.dock{
+  left:12px !important;
+  right:auto !important;
+  transform:translateY(-50%) !important;
+  transform-origin:left center !important;
+  max-width:calc(100vw - 132px) !important;
+  padding-left:10px !important;
+  padding-right:12px !important;
+}
+
+/* ---------- 튜토리얼 상단 안내 바 ---------- */
+#tutBar{
+  position:fixed;
+  left:10px;
+  top:calc(env(safe-area-inset-top, 0px) + 182px);
+  transform:none;
+  transform-origin:left center;
+  width:min(322px, calc(100vw - 96px));
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 9px 8px 10px;
+  border-radius:16px;
+  background:linear-gradient(180deg,#FFFBEB,#FFF3E0);
+  border:2px solid #3D2E24;
+  box-shadow:0 3px 0 rgba(61,46,36,.5), 0 8px 18px rgba(20,16,12,.22);
+  z-index:64;
+  pointer-events:auto;
+}
+#tutBar.hidden{ display:none; }
+#tutBar .tb-step{
+  flex:none;
+  min-width:34px; height:26px; padding:0 7px;
+  display:grid; place-items:center;
+  border-radius:9px;
+  background:#FBEBB5;
+  border:1.6px solid #3D2E24;
+  color:#6B4A2E;
+  font-size:11.5px; font-weight:900;
+  letter-spacing:.2px;
+}
+#tutBar .tb-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+#tutBar .tb-txt b{
+  font-size:13px; font-weight:900; color:#4A3324; letter-spacing:-.2px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#tutBar .tb-txt span{
+  font-size:10.5px; font-weight:800; color:#8A6A4F;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#tutBar .tb-skip{
+  flex:none;
+  height:28px; padding:0 10px;
+  border-radius:10px;
+  background:#F8B4A6;
+  border:1.6px solid #3D2E24;
+  color:#5A2A22;
+  font-size:11px; font-weight:900;
+  box-shadow:0 2px 0 rgba(61,46,36,.55);
+}
+#tutBar .tb-skip:active{ transform:translateY(1px); box-shadow:0 1px 0 rgba(61,46,36,.55); }
+
+/* ---------- 키캡 힌트 ---------- */
+#tutKeys{ position:fixed; inset:0; pointer-events:none; z-index:63; }
+.tut-key{
+  position:absolute;
+  padding:4px 8px;
+  border-radius:9px;
+  background:rgba(255,251,235,.96);
+  border:1.6px solid #3D2E24;
+  color:#4A3324;
+  font-size:10.5px; font-weight:900; letter-spacing:.2px;
+  box-shadow:0 2px 0 rgba(61,46,36,.5);
+  white-space:nowrap;
+  animation:tutBob 1.6s ease-in-out infinite;
+}
+.tut-key::after{
+  content:'';
+  position:absolute; left:50%; bottom:-5px;
+  width:8px; height:8px;
+  background:inherit;
+  border-right:1.6px solid #3D2E24;
+  border-bottom:1.6px solid #3D2E24;
+  transform:translateX(-50%) rotate(45deg);
+}
+@keyframes tutBob{ 0%,100%{ transform:translateY(0) } 50%{ transform:translateY(-3px) } }
+
+/* ---------- 잠금/딤 + 강조 ---------- */
+.tut-dim{
+  opacity:.38 !important;
+  filter:grayscale(.55) saturate(.7) !important;
+  transition:opacity .18s ease, filter .18s ease;
+}
+.tut-focus{
+  animation:tutPulse 1.25s ease-in-out infinite;
+}
+.tut-focus-zone{
+  box-shadow:inset 0 0 0 2px rgba(251,235,181,.5), inset 0 0 60px rgba(255,243,196,.12);
+  border-radius:24px;
+}
+@keyframes tutPulse{
+  0%,100%{ filter:brightness(1); }
+  50%{ filter:brightness(1.14) drop-shadow(0 0 6px rgba(251,235,181,.85)); }
+}
+.tut-shake{ animation:tutShake .42s ease; }
+@keyframes tutShake{
+  0%,100%{ transform:translateX(0) }
+  22%{ transform:translateX(-3px) }
+  44%{ transform:translateX(3px) }
+  66%{ transform:translateX(-2px) }
+  88%{ transform:translateX(2px) }
+}
+
+/* ---------- 시선 따라가기 안내 칩 ---------- */
+#gazeChip{
+  position:fixed;
+  left:0; top:0;
+  display:inline-flex; align-items:center; gap:6px;
+  padding:5px 10px;
+  border-radius:999px;
+  background:rgba(255,251,235,.95);
+  border:1.8px solid #3D2E24;
+  box-shadow:0 3px 0 rgba(61,46,36,.45), 0 6px 16px rgba(20,16,12,.2);
+  z-index:60;
+  pointer-events:none;
+  white-space:nowrap;
+  transition:opacity .16s ease;
+}
+#gazeChip.hidden{ display:none; }
+#gazeChip.off{ opacity:.25; }
+#gazeChip b{ font-size:11.5px; font-weight:900; color:#4A3324; }
+#gazeChip i{ font-size:10.5px; font-weight:900; color:#9C6644; font-style:normal; }
+
+/* ---------- 카툰 말풍선 안내 (힌트) ---------- */
+#hint{
+  background:linear-gradient(180deg,#FFFBEB,#FFF3E0) !important;
+  border:2px solid #3D2E24 !important;
+  border-radius:16px !important;
+  box-shadow:0 3px 0 rgba(61,46,36,.42), 0 10px 22px rgba(20,16,12,.18) !important;
+  color:#4A3324 !important;
+  display:flex; align-items:center; gap:7px;
+  padding:7px 12px 7px 8px !important;
+  opacity:1 !important;
+  max-width:min(74vw, 330px) !important;
+  white-space:pre-line;
+  line-height:1.35;
+  font-size:11px !important;
+  font-weight:900 !important;
+  transform-origin:left center !important;
+  top:calc(var(--safe-t) + 266px) !important;
+  left:10px !important; right:auto !important;
+}
+#hint::after{
+  content:'';
+  position:absolute; left:16px; top:-6px;
+  width:10px; height:10px;
+  background:#FFFBEB;
+  border-left:2px solid #3D2E24;
+  border-top:2px solid #3D2E24;
+  transform:rotate(45deg);
+  border-top-left-radius:2px;
+}
+#hint .hint-badge{
+  flex:none; width:22px; height:22px;
+  display:grid; place-items:center;
+  border-radius:8px;
+  background:#FFF7E4;
+  border:1.6px solid #3D2E24;
+  box-shadow:inset 0 -1px 0 rgba(61,46,36,.12);
+}
+#hint .hint-badge svg{ width:16px; height:16px; display:block; }
+#hint .hint-txt{ flex:1; min-width:0; }
+#hint.pop{ animation:cartoonPop .34s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes cartoonPop{
+  from{ scale:.9; }
+  62%{ scale:1.035; }
+  to{ scale:1; }
+}
+
+/* ---------- 카툰 토스트 ---------- */
+#toastWrap .toast{
+  background:linear-gradient(180deg,#FFFBEB,#FFF3E0) !important;
+  border:2px solid #3D2E24 !important;
+  border-radius:14px !important;
+  box-shadow:0 3px 0 rgba(61,46,36,.4) !important;
+  color:#4A3324 !important;
+  font-size:11.5px !important;
+  font-weight:900 !important;
+  line-height:1.35 !important;
+  padding:7px 14px !important;
+  animation:cartoonToast .32s cubic-bezier(.34,1.56,.64,1) both, toastOut .3s 1.5s forwards !important;
+}
+#toastWrap .toast.good{ border-color:#3F8F7A !important; color:#166534 !important; }
+#toastWrap .toast.warn{ border-color:#B91C1C !important; color:#9F1239 !important; }
+#toastWrap .toast.gold{ border-color:#B4711A !important; color:#7C2D12 !important; }
+@keyframes cartoonToast{
+  from{ scale:.9; }
+  62%{ scale:1.035; }
+  to{ scale:1; }
+}
+
+/* ---------- 튜토리얼 바: 고양이 리본 말풍선 ---------- */
+#tutBar::before{
+  content:'';
+  position:absolute; left:50%; bottom:-7px;
+  width:12px; height:12px;
+  background:#FFF3E0;
+  border-right:2px solid #3D2E24;
+  border-bottom:2px solid #3D2E24;
+  transform:translateX(-50%) rotate(45deg);
+}
+#tutBar.pop{ animation:cartoonPop .34s cubic-bezier(.34,1.56,.64,1) both; opacity:1 !important; }
+#tutBar .tb-step{ background:#FBEBB5; box-shadow:inset 0 -1px 0 rgba(61,46,36,.15); }
+
+/* ---------- 튜토리얼 발바닥 배지 ---------- */
+#tutBar .tb-paw{
+  flex:none; width:26px; height:26px;
+  display:grid; place-items:center;
+  border-radius:9px;
+  background:#FFF7E4;
+  border:1.6px solid #3D2E24;
+}
+#tutBar .tb-paw svg{ width:19px; height:19px; display:block; }

@@ -251,21 +251,34 @@ NH.Construction = {
         NH.World.obstacles.push(blockObs);
       }
       /* 더미 4개: 앞쪽 납품 존을 비우고 뒤/옆을 막는다 (건물 부지만) */
+      /* 9-12차: 거리 건물·제재소와 같은 큼직한 피라미드 묶음 크기로 통일 */
       const pileAngles = [70, 140, 220, 290];
       const piles = [];
       if (!isStatue && !isWheat2){
         for (let i = 0; i < pileAngles.length; i++){
           const a = Math.atan2(dir.x, dir.z) + pileAngles[i] * Math.PI / 180;
-          const rr = def.r + 0.5;
+          const rr = def.r + 0.72;
           const px = pos.x + Math.sin(a) * rr, pz = pos.z + Math.cos(a) * rr;
           const pile = NH.Props.plotPile(i);
           pile.position.set(px, NH.World.getGroundHeight(px, pz), pz);
           pile.rotation.y = a + Math.PI / 2 + (Math.random() - 0.5) * 0.3;
-          pile.scale.setScalar(def.r > 2.6 ? 1.1 : 0.9);
+          const PS = def.r > 2.6 ? 1.62 : 1.42;
+          pile.scale.setScalar(PS);
           NH.World.scene.add(pile);
-          const obs = { type: 'circle', x: px, z: pz, r: def.r > 2.6 ? 0.85 : 0.66, _pad: def.id };
+          const obs = { type: 'circle', x: px, z: pz, r: def.r > 2.6 ? 1.02 : 0.9, _pad: def.id };
           NH.World.obstacles.push(obs);
           piles.push({ mesh: pile, obs, t: 0 });
+        }
+        /* 9-12차: 부지 옆 목판 더미도 함께 — 큼직한 자재 적재 슬롯 */
+        if (NH.Props911 && NH.Props911.plankStack && def.r > 2.4){
+          const pa = Math.atan2(dir.x, dir.z) + Math.PI;
+          const px = pos.x + Math.sin(pa) * (def.r + 0.8), pz = pos.z + Math.cos(pa) * (def.r + 0.8);
+          const planks = NH.Props911.plankStack({ w: 1.35, d: 0.44, layers: 3 });
+          planks.position.set(px, NH.World.getGroundHeight(px, pz), pz);
+          planks.rotation.y = pa + Math.PI / 2;
+          NH.World.scene.add(planks);
+          NH.World.obstacles.push({ type: 'circle', x: px, z: pz, r: 0.82, _pad: def.id });
+          piles.push({ mesh: planks, obs: null, t: 0, plank: true });
         }
       }
       const pad = {
@@ -380,9 +393,9 @@ NH.Construction = {
       if (i >= 0) NH.World.obstacles.splice(i, 1);
     };
     for (const pl of pad.piles){
-      NH.FX.spawnDebris(new THREE.Vector3(pl.obs.x, pad.y + 0.4, pl.obs.z), '#B07D4F', 6, { size: 1.0 });
+      if (pl.obs) NH.FX.spawnDebris(new THREE.Vector3(pl.obs.x, pad.y + 0.4, pl.obs.z), '#B07D4F', 6, { size: 1.0 });
       NH.World.scene.remove(pl.mesh);
-      strip(pl.obs);
+      if (pl.obs) strip(pl.obs);
     }
     pad.piles = [];
     if (pad.blockObs) strip(pad.blockObs);

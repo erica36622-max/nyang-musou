@@ -43,6 +43,8 @@ NH.Game = {
       if (NH.Nyang910){ try { NH.Nyang910.init(); } catch (e){ console.warn('n10 init', e); } }
       /* 9-11차: 마을 거리 건물 3종 */
       if (NH.Nyang911){ try { NH.Nyang911.init(); } catch (e){ console.warn('n11 init', e); } }
+      /* 9-12차: 튜토리얼 · 시선 따라가기 */
+      if (NH.P912){ try { NH.P912.init(); } catch (e){ console.warn('p912 init', e); } }
       /* 8차: 고양이 기사 하이브리드 모델(비동기) + 장비 외형 */
       if (NH.Knight) NH.Knight.attach(NH.Hero);
       /* 8차: 펫 부화기 + 동행 펫 */
@@ -103,6 +105,8 @@ NH.Game = {
       NH.Progress.state.seenIntro = true;
       NH.UI.hint('드래그해서 이동 · 자동으로 사냥해요!\n가방이 차면 마을 초록 원에서 정산', 6000);
     }
+    /* 9-12차: 첫 모험이면 5단계 튜토리얼 시작 (스킵 가능) */
+    if (NH.Tut){ try { NH.Tut.maybeStart(); } catch (e){ console.warn('tut start', e); } }
     /* 보스 준비 상태 갱신 */
     NH.UI.updateAll();
     NH.Progress.save();
@@ -204,6 +208,7 @@ NH.Game = {
       if (NH.Destruct) NH.Destruct.update(dt, this.elapsed);
       if (NH.Nyang910) NH.Nyang910.update(dt, this.elapsed);
       if (NH.Nyang911) NH.Nyang911.update(dt, this.elapsed);
+      if (NH.P912) NH.P912.update(dt);
       this.bossLogic(dt);
       if (NH.Dungeon) NH.Dungeon.update(dt, this.elapsed);
       NH.UI.tick(dt);

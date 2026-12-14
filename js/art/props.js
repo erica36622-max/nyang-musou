@@ -1399,24 +1399,48 @@ NH.Props = {
     return inst;
   },
 
-  /* 잔디 (InstancedMesh) */
+  /* 잔디 풀잎 지오메트리 — 9-12차: 뾰족한 원뿔 대신 교차 풀잎(삼각 2~5장)
+     · 원점(anchor)이 잎 밑동 → 지형 표면에 정확히 접지 (매몰 없음)
+     · 삼각 2장이라 인스턴스를 많이 뿌려도 부담이 적다 */
+  bladeGeo(H, w, n, spread){
+    H = H == null ? 0.95 : H;
+    w = w == null ? 0.085 : w;
+    n = n == null ? 2 : n;
+    const pos = [];
+    for (let i = 0; i < n; i++){
+      const a = (i / n) * Math.PI + (n > 1 ? 0.35 : 0);
+      const ox = Math.cos(a * 2) * (spread || 0), oz = Math.sin(a * 2) * (spread || 0);
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const tri = [[-w, 0, 0], [w, 0, 0], [0.02, H, 0.10]];
+      for (const p of tri){
+        pos.push(p[0] * ca - p[2] * sa + ox, p[1], p[0] * sa + p[2] * ca + oz);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    return g;
+  },
+
+  /* 잔디 (InstancedMesh) — 풀잎 밑동을 지형에 붙여 온전한 잎이 보이게 */
   grass(count, area, zoneFn, opts){
     opts = opts || {};
-    const geo = new THREE.ConeGeometry(0.055, 0.34, 4);
-    geo.translate(0, 0.17, 0);
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.02 });
+    const H = opts.h || 1.05;
+    const geo = this.bladeGeo(H, 0.15, 2, 0);
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.02, side: THREE.DoubleSide });
     const inst = new THREE.InstancedMesh(geo, mat, count);
     inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const dummy = new THREE.Object3D();
-    const colors = ['#4f8f63', '#447f57', '#3d7550', '#57996b', '#3d7a72', '#6b5fae', '#574b8f'];
+    const colors = ['#3f8055', '#356e4a', '#2f6342', '#4c9a63', '#2f6b62', '#6b5fae', '#574b8f'];
     const cx0 = (opts.center && opts.center.x) || 0, cz0 = (opts.center && opts.center.z) || 0;
     for (let i = 0; i < count; i++){
       const x = cx0 + (Math.random() - 0.5) * area, z = cz0 + (Math.random() - 0.5) * area;
       const hide = opts.skip && opts.skip(x, z);
-      dummy.position.set(x, hide ? -40 : (opts.yFn ? opts.yFn(x, z) : 0), z);
-      dummy.rotation.y = Math.random() * Math.PI;
-      const s = hide ? 0 : 0.6 + Math.random() * 0.9;
-      dummy.scale.set(s, s * (0.7 + Math.random() * 0.7), s);
+      const baseY = hide ? -40 : (opts.yFn ? opts.yFn(x, z) : 0);
+      dummy.position.set(x, baseY, z);
+      dummy.rotation.set(0, Math.random() * Math.PI, 0);
+      const s = hide ? 0 : 0.7 + Math.random() * 0.85;
+      dummy.scale.set(s, s * (0.78 + Math.random() * 0.6), s);
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
       const zi = zoneFn ? zoneFn(z) : 0;
@@ -1429,11 +1453,10 @@ NH.Props = {
     return inst;
   },
 
-  /* 풍성한 풀 뭉치 (뭉치 단위로 묶어 배치) */
+  /* 풍성한 풀 뭉치 (뭉치 단위로 묶어 배치) — 지형 높이에 정확히 접지 */
   grassClumps(clumps, perClump, area, center){
-    const geo = new THREE.ConeGeometry(0.07, 0.5, 4);
-    geo.translate(0, 0.25, 0);
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0.02 });
+    const geo = this.bladeGeo(1.05, 0.12, 5, 0.12);
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.02, side: THREE.DoubleSide });
     const total = clumps * perClump;
     const inst = new THREE.InstancedMesh(geo, mat, total);
     const dummy = new THREE.Object3D();
@@ -1444,13 +1467,14 @@ NH.Props = {
       const px = cx + (Math.random() - 0.5) * area;
       const pz = cz + (Math.random() - 0.5) * area;
       for (let i = 0; i < perClump; i++){
-        const a = Math.random() * Math.PI * 2, r = Math.random() * 0.32;
+        const a = Math.random() * Math.PI * 2, r = Math.random() * 0.34;
         const gx = px + Math.cos(a) * r, gz = pz + Math.sin(a) * r;
-        const hide = !!(NH.World && NH.World.spawnBlocked && NH.World.spawnBlocked(gx, gz));
-        dummy.position.set(gx, hide ? -40 : 0, gz);
-        dummy.rotation.set((Math.random() - 0.5) * 0.5, Math.random() * Math.PI, (Math.random() - 0.5) * 0.5);
-        const s = hide ? 0 : 0.7 + Math.random() * 0.8;
-        dummy.scale.set(s, s * (0.8 + Math.random() * 0.6), s);
+        const hide = !!(NH.World && NH.World.spawnBlocked && (NH.World.spawnBlocked(gx, gz) || (NH.World.propClear && NH.World.propClear(gx, gz))));
+        const gy = (NH.World && NH.World.getGroundHeight) ? NH.World.getGroundHeight(gx, gz) : 0;
+        dummy.position.set(gx, hide ? -40 : gy, gz);
+        dummy.rotation.set((Math.random() - 0.5) * 0.16, Math.random() * Math.PI, (Math.random() - 0.5) * 0.16);
+        const s = hide ? 0 : 0.75 + Math.random() * 0.7;
+        dummy.scale.set(s, s * (0.85 + Math.random() * 0.5), s);
         dummy.updateMatrix();
         inst.setMatrixAt(n, dummy.matrix);
         inst.setColorAt(n, new THREE.Color(colors[Math.floor(Math.random() * colors.length)]));

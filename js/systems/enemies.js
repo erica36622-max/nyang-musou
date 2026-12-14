@@ -350,6 +350,11 @@ NH.Enemy = class {
     const gy = NH.World.getGroundHeight(this.pos.x, this.pos.z);
     this.pos.y = gy;
     this.group.position.set(this.pos.x, gy, this.pos.z);
+    /* 9-12차: 보행 리듬 — 실제 이동 여부·속도에 맞춰 상하 바운스·좌우 흔들림 */
+    this.walkPhase = (this.walkPhase || Math.random() * 6) + dt * (moving ? (this.isBoss ? 6.4 : 9.4) : 2.0);
+    const bobAmp = moving ? (this.isBoss ? 0.085 : 0.055) : 0.012;
+    this.group.position.y = gy + Math.abs(Math.sin(this.walkPhase)) * bobAmp;
+    this.group.rotation.z = Math.sin(this.walkPhase) * (moving ? 0.028 : 0.006);
     this.group.rotation.y = NH.Util.rotateTowards(this.group.rotation.y, this.facing, 8 * dt);
     this.model.update(dt, {
       t: elapsed, moving, windup: this.state === 'windup' ? 1 - this.windupT / (this.windupMax || 0.42) : 0,

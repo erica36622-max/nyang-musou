@@ -880,39 +880,49 @@ NH.Cat = {
         bodyG.scale.set(1 + sq * 0.35, 1 - sq * 0.4, 1 + sq * 0.35);
         headG.scale.setScalar(1 - sq * 0.12);
         /* 다리 */
-        legL.rotation.x = Math.sin(rig.walk) * 0.7 * sp;
-        legR.rotation.x = -Math.sin(rig.walk) * 0.7 * sp;
-        legL.position.y = 0.46 + Math.max(0, Math.sin(rig.walk)) * 0.04 * sp;
-        legR.position.y = 0.46 + Math.max(0, -Math.sin(rig.walk)) * 0.04 * sp;
+        /* 9-12차: 실제 이동량 기반 워크 진폭 — 제자리 떨림 없이 서서히 복귀 */
+        rig.walkAmp = (rig.walkAmp || 0) + ((sp > 0.06 ? Math.min(1, sp) : 0) - (rig.walkAmp || 0)) * Math.min(1, dt * 8);
+        const wA = rig.walkAmp;
+        legL.rotation.x = Math.sin(rig.walk) * 0.72 * wA;
+        legR.rotation.x = -Math.sin(rig.walk) * 0.72 * wA;
+        legL.position.y = 0.46 + Math.max(0, Math.sin(rig.walk)) * 0.05 * wA;
+        legR.position.y = 0.46 + Math.max(0, -Math.sin(rig.walk)) * 0.05 * wA;
+        bodyG.position.y += Math.abs(Math.sin(rig.walk)) * 0.042 * wA;
+        bodyG.rotation.z += Math.sin(rig.walk) * 0.016 * wA;
         /* 팔 스윙 */
-        const armSwing = -Math.sin(rig.walk) * 0.55 * sp;
+        const armSwing = -Math.sin(rig.walk) * 0.55 * wA;
         armL.rotation.x = -armSwing * 0.6;
         armR.rotation.x = armSwing;
-        /* 공격 모션 */
+        /* 공격 모션 — 9-12차: 백스윙 → 다운스윙 → 리커버리 3단 리듬 (dt 기반) */
         if (rig.attackT >= 0){
-          rig.attackT += dt / 0.26;
+          rig.attackT += dt / (rig.attackDur || 0.3);
           const k = Math.min(1, rig.attackT);
           let ang;
           if (rig.attackKind === 'smash'){
-            ang = k < 0.3 ? -2.4 * (k / 0.3) : -2.4 + 2.9 * ((k - 0.3) / 0.7);
+            if (k < 0.3) ang = -2.25 * (k / 0.3);
+            else if (k < 0.74){ const q = (k - 0.3) / 0.44; ang = -2.25 + 3.15 * (1 - Math.pow(1 - q, 2.4)); }
+            else { const q = (k - 0.74) / 0.26; ang = 0.9 - 0.9 * (q * q * (3 - 2 * q)); }
           } else if (rig.attackKind === 'shot'){
             ang = -0.15 - Math.sin(k * Math.PI) * 0.5;
           } else {
             ang = -1.9 + 2.6 * (1 - Math.pow(1 - k, 2.2));
           }
           armR.rotation.x = ang;
-          armR.rotation.z = -0.24 - Math.sin(k * Math.PI) * 0.5;
+          armR.rotation.z = -0.24 - Math.sin(k * Math.PI) * (rig.attackKind === 'smash' ? 0.42 : 0.5);
           bodyG.rotation.y = Math.sin(k * Math.PI) * 0.28;
-          if (k >= 1){ rig.attackT = -1; bodyG.rotation.y = 0; armR.rotation.z = -0.24; }
+          if (k >= 1){ rig.attackT = -1; bodyG.rotation.y = 0; armR.rotation.z = -0.24; armR.rotation.x = 0; }
         }
         if (rig.gatherT >= 0){
           rig.gatherT += dt / 0.5;
           const k = Math.min(1, rig.gatherT);
-          const ang = k < 0.45 ? -2.0 * (k / 0.45) : -2.0 + 2.6 * ((k - 0.45) / 0.55);
+          let ang;
+          if (k < 0.32) ang = -2.0 * (k / 0.32);
+          else if (k < 0.72){ const q = (k - 0.32) / 0.4; ang = -2.0 + 2.85 * (1 - Math.pow(1 - q, 2.2)); }
+          else { const q = (k - 0.72) / 0.28; ang = 0.85 - 0.85 * (q * q * (3 - 2 * q)); }
           armR.rotation.x = ang;
           armR.rotation.z = -0.24 - Math.sin(k * Math.PI) * 0.35;
           bodyG.rotation.y = -Math.sin(k * Math.PI) * 0.2;
-          if (k >= 1){ rig.gatherT = -1; bodyG.rotation.y = 0; armR.rotation.z = -0.24; }
+          if (k >= 1){ rig.gatherT = -1; bodyG.rotation.y = 0; armR.rotation.z = -0.24; armR.rotation.x = 0; }
         }
         /* 귀 */
         earL.rotation.z = 0.24 + Math.sin(rig.t * 3.1) * 0.05;
@@ -991,6 +1001,7 @@ NH.Cat = {
       },
       attack(kind){
         rig.attackT = 0; rig.attackKind = kind || 'slash';
+        rig.attackDur = kind === 'smash' ? 0.30 : 0.26;
       },
       gather(){ rig.gatherT = 0; },
       squash(v){ rig.squash = v; },

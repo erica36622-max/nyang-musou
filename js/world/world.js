@@ -667,16 +667,16 @@ NH.World = {
     }
 
     /* 잔디 */
-    const grass = NH.Props.grass(3000, 200, (z) => (z > 24 ? 0 : z < -24 ? 1 : 0), {
+    const grass = NH.Props.grass(16000, 170, (z) => (z > 24 ? 0 : z < -24 ? 1 : 0), {
       center: { x: 0, z: 0 },
-      yFn: (x, z) => this.getGroundHeight(x, z) - 0.02,
-      skip: (x, z) => x < this.getCoastlineX(z) + 1.2 || this.spawnBlocked(x, z)
+      yFn: (x, z) => this.getGroundHeight(x, z) + 0.005,
+      skip: (x, z) => x < this.getCoastlineX(z) + 1.2 || this.spawnBlocked(x, z) || this.propClear(x, z)
     });
     this.scene.add(grass);
     this.grass = grass;
 
     /* 풀숲 뭉치 · 야생화 (마을 주변) */
-    const clumps = NH.Props.grassClumps(120, 6, 42, { x: 0, z: 0 });
+    const clumps = NH.Props.grassClumps(150, 8, 46, { x: 0, z: 0 });
     this.scene.add(clumps);
     const flowersA = NH.Props.flowers(240, 52);
     flowersA.position.set(4, 0, 2);
@@ -1257,6 +1257,27 @@ NH.World = {
     return this.inFarmArea(x, z) || this.isInStairZone(x, z);
   },
 
+  /* 9-12차: 건물·부지·광장·데크 주변 클리어런스 — 풀·소품이 바닥을 뚫지 않게 */
+  propClear(x, z){
+    const P = 0.6;
+    if (Math.hypot(x, z) < this.plazaR + 0.7) return true;
+    for (const k in this.hubs){
+      const h = this.hubs[k];
+      if (Math.hypot(x - h.x, z - h.z) < 4.4 + P) return true;
+    }
+    for (const k in this.factoryPos){
+      const f = this.factoryPos[k];
+      if (Math.hypot(x - f.x, z - f.z) < (f.r || 2.2) + 1.4 + P) return true;
+    }
+    for (const k in this.hutPos){
+      const f = this.hutPos[k];
+      if (Math.hypot(x - f.x, z - f.z) < (f.r || 2.0) + 1.2 + P) return true;
+    }
+    if (this.barnPos && Math.hypot(x - this.barnPos.x, z - this.barnPos.z) < 4.0 + P) return true;
+    if (this.shipPos && Math.hypot(x - this.shipPos.deck.x, z - this.shipPos.deck.z) < 3.4 + P) return true;
+    return false;
+  },
+
   /* 시드 난수 (배치를 매번 같게) */
   _rng(seed){
     let a = seed >>> 0;
@@ -1498,15 +1519,8 @@ NH.World = {
 
   _camp(){
     const R = this.plazaR;
-    const ringMat = new THREE.MeshBasicMaterial({ color: '#5ff0c6', transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(R - 0.22, R - 0.02, 72), ringMat);
-    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.105;
-    this.scene.add(ring);
-    this.campItems.ring = ring;
-    const ring2 = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.55, 56), ringMat.clone());
-    ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.1; ring2.material.opacity = 0.22;
-    this.scene.add(ring2);
-    this.campItems.ring2 = ring2;
+    /* 9-12차: 어색한 원형 링 경계 제거 — 바닥은 흙・모래 패치로 자연스럽게 번지고,
+       초원과 맞닿는 부분은 불규칙한 알파 테두리로 이어지게 한다. */
 
     const fire = NH.Props.campfire();
     fire.position.set(0, 0, 0.7);
@@ -1533,7 +1547,7 @@ NH.World = {
       if (i === 0) this.campItems.lantern = l;
     }
 
-    /* 돌 광장 */
+    /* 돌 광장 — 크림・모래 톤 불규칙 패치 (칼로 자른 원 금지) */
     const fc = document.createElement('canvas'); fc.width = fc.height = 512;
     const fx = fc.getContext('2d');
     fx.fillStyle = '#8f8b82'; fx.beginPath(); fx.arc(256, 256, 256, 0, Math.PI * 2); fx.fill();
@@ -1551,15 +1565,90 @@ NH.World = {
       fx.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.07) + ')';
       fx.beginPath(); fx.arc(256 + Math.cos(a) * rr, 256 + Math.sin(a) * rr, 1 + Math.random() * 4, 0, Math.PI * 2); fx.fill();
     }
-    const ftex = new THREE.CanvasTexture(fc);
+
+    /* 패치 텍스처: 중심 돌바닥 → 불규칙 흙 번짐 → 알파 0 (초원과 연결) */
+    const pc = document.createElement('canvas'); pc.width = pc.height = 512;
+    const px = pc.getContext('2d');
+    const rnd = this._rng(9128);
+    const blobR = (a) => 150 + Math.sin(a * 3.1) * 11 + Math.sin(a * 7.7 + 1.4) * 7 + (rnd() - 0.5) * 16;
+    /* 1) 돌바닥 덩이 — 9-12차: 동심원 무늬 대신 불규칙 한 돌(플래그스톤) */
+    px.save();
+    px.beginPath();
+    for (let i = 0; i <= 96; i++){
+      const a = (i / 96) * Math.PI * 2;
+      const r = blobR(a);
+      const x = 256 + Math.cos(a) * r, y = 256 + Math.sin(a) * r;
+      if (i === 0) px.moveTo(x, y); else px.lineTo(x, y);
+    }
+    px.closePath();
+    px.clip();
+    px.fillStyle = '#F0E6D2';
+    px.fillRect(0, 0, 512, 512);
+    /* 가로질러 울퉁불퉁한 판석 조각 */
+    for (let i = 0; i < 260; i++){
+      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 165;
+      const x = 256 + Math.cos(a) * r, y = 256 + Math.sin(a) * r;
+      const w = 14 + rnd() * 26, h = 10 + rnd() * 20;
+      const rot = rnd() * Math.PI;
+      const tone = ['#EADFC7', '#F7EFDE', '#E2D5B8', '#FFF8EA', '#DCCEB0'][Math.floor(rnd() * 5)];
+      px.save(); px.translate(x, y); px.rotate(rot);
+      px.fillStyle = tone;
+      px.beginPath();
+      px.moveTo(-w / 2, -h / 2); px.quadraticCurveTo(0, -h / 2 - 2, w / 2, -h / 2 + 1);
+      px.quadraticCurveTo(w / 2 + 2, 0, w / 2 - 1, h / 2);
+      px.quadraticCurveTo(0, h / 2 + 2, -w / 2 + 1, h / 2);
+      px.quadraticCurveTo(-w / 2 - 2, 0, -w / 2, -h / 2);
+      px.closePath(); px.fill();
+      px.strokeStyle = 'rgba(140,120,92,0.38)'; px.lineWidth = 1.7; px.stroke();
+      px.restore();
+    }
+    px.restore();
+    /* 2) 돌바닥 → 흙・모래 톤 번짐 (패치 알갱이) */
+    for (let i = 0; i < 300; i++){
+      const a = rnd() * Math.PI * 2;
+      const r = 148 + Math.pow(rnd(), 0.7) * 92;
+      const x = 256 + Math.cos(a) * r, y = 256 + Math.sin(a) * r;
+      const rr = 6 + rnd() * 22;
+      const t = Math.min(1, (r - 118) / 118);
+      px.fillStyle = t < 0.5 ? 'rgba(196,172,138,' + (0.12 + rnd() * 0.16) + ')' : 'rgba(186,160,124,' + (0.08 + rnd() * 0.2) + ')';
+      px.beginPath(); px.arc(x, y, rr, 0, Math.PI * 2); px.fill();
+    }
+    /* 3) 바깥으로 튀는 흙 얼룩 — 원형 경계를 지운다 (작고 은은하게) */
+    for (let i = 0; i < 150; i++){
+      const a = rnd() * Math.PI * 2;
+      const r = 176 + Math.pow(rnd(), 1.3) * 80;
+      const x = 256 + Math.cos(a) * r, y = 256 + Math.sin(a) * r;
+      const rr = 4 + rnd() * 12;
+      px.fillStyle = 'rgba(184,158,124,' + (0.05 + rnd() * 0.11) + ')';
+      px.beginPath(); px.arc(x, y, rr, 0, Math.PI * 2); px.fill();
+    }
+    const ftex = new THREE.CanvasTexture(pc);
     if ('encoding' in ftex) ftex.encoding = THREE.sRGBEncoding;
+    ftex.anisotropy = 4;
     const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(R - 0.1, 56),
-      new THREE.MeshStandardMaterial({ map: ftex, color: '#d9d4c8', roughness: 0.9 })
+      new THREE.PlaneGeometry(R * 2.62, R * 2.62),
+      new THREE.MeshStandardMaterial({ map: ftex, transparent: true, roughness: 0.93, metalness: 0.0, depthWrite: false })
     );
-    floor.rotation.x = -Math.PI / 2; floor.position.y = 0.085; floor.receiveShadow = true;
+    floor.rotation.x = -Math.PI / 2; floor.position.y = 0.098; floor.receiveShadow = false;
+    floor.renderOrder = 4;
     this.scene.add(floor);
     this.campItems.floor = floor;
+    /* 광장 바깥 살짝 솟은 디딤돌・흙 패치 — 길과 초원 사이를 잇는다 */
+    const apron = [];
+    for (let i = 0; i < 46; i++){
+      const a = rnd() * Math.PI * 2;
+      const r = R * (1.0 + rnd() * 0.55);
+      const ax = Math.cos(a) * r, az = Math.sin(a) * r;
+      if (this.nearRoad && this.nearRoad(ax, az, 1.1)) continue;
+      apron.push([ax, az, rnd() * 3, 0.5 + rnd() * 0.9]);
+    }
+    if (apron.length){
+      const st = NH.Props.steppingStones(apron);
+      st.position.y = 0.045;
+      st.material.color = new THREE.Color('#B7A38A');
+      this.scene.add(st);
+      this.campItems.apron = st;
+    }
 
     /* 마을 경계석 + 입구 횃불 — 5대 거점 길 + 북쪽 포털 출구 */
     const borderGaps = [Math.PI, -2.257, -1.344, 0, 1.344, 2.257];
@@ -1580,14 +1669,19 @@ NH.World = {
     const br = NH.Props.barrel(); br.position.set(6.4, 0, 0.1); br.scale.setScalar(1.4); this.scene.add(br);
     this.obstacles.push({ type: 'circle', x: 6.1, z: -0.9, r: 0.72 });
 
-    for (let i = 0; i < 5; i++){
-      const a = [2.95, 3.3, -2.85, -2.55, 0.45][i];
-      const rk = NH.Props.rock(0.24 + Math.random() * 0.16);
-      rk.position.set(Math.sin(a) * 7.9, 0, Math.cos(a) * 7.9);
+    /* 마당 가장자리 바위 — 9-12차: 같은 반경의 원형 배치 대신 길을 피해 드문드문 */
+    const rockAngles = [2.95, 3.42, -2.85, -2.28, 0.62, 1.34, -0.72];
+    for (let i = 0; i < rockAngles.length; i++){
+      const a = rockAngles[i];
+      const rr = 8.4 + (i % 3) * 0.85;
+      const rx = Math.sin(a) * rr, rz = Math.cos(a) * rr;
+      if (this.nearRoad(rx, rz, 2.2)) continue;
+      const rk = NH.Props.rock(0.22 + Math.random() * 0.18);
+      rk.position.set(rx, this.getGroundHeight(rx, rz), rz);
       rk.rotation.y = Math.random() * 6;
       this.scene.add(rk);
     }
-    const clumps = NH.Props.grassClumps(26, 7, 13, { x: 0, z: 0 });
+    const clumps = NH.Props.grassClumps(26, 7, 15, { x: 0, z: 0 });
     this.scene.add(clumps);
   },
 
@@ -2933,7 +3027,9 @@ NH.World = {
     this.sun.target.updateMatrixWorld();
 
     /* 카메라: 지형 높이를 부드럽게 따라간다 */
-    const lead = h.vel ? h.vel.clone().multiplyScalar(this.CAM.lead) : new THREE.Vector3();
+    /* 9-12차: 대시 중 카메라가 앞질러 튀지 않게 리드값을 줄인다 */
+    const leadK = (h.dashT > 0) ? Math.min(0.05, this.CAM.lead * 0.36) : this.CAM.lead;
+    const lead = h.vel ? h.vel.clone().multiplyScalar(leadK) : new THREE.Vector3();
     /* 9-10차: 고지대·언덕·절벽·패드 이동 시 높이/거리 스무딩 추종 */
     if (!this._camTerr) this._camTerr = { h: gy, grade: 0, dist: 0 };
     const CT = this._camTerr;
@@ -2945,8 +3041,20 @@ NH.World = {
     CT.dist = NH.Util.damp(CT.dist, Math.min(5.2, Math.max(-1.2, CT.h * 0.55)) + CT.grade * 2.2, 0.08, dt);
     const focus = new THREE.Vector3(h.pos.x + lead.x, CT.h + 1.7 + Math.max(0, CT.h) * 0.35, h.pos.z + lead.z);
     focus.z -= this.CAM.ahead;
+    /* 9-12차: 시선 따라가기(납품처·건물 비추기) — 진입/응시/복귀 3구간 스무딩 */
+    let gazeDist = 0;
+    if (NH.Gaze && NH.Gaze.active && NH.Gaze.target){
+      const gw = NH.Gaze.weight();
+      if (gw > 0.002){
+        const gf = NH.Gaze.focusVec();
+        focus.x = NH.Util.lerp(focus.x, gf.x, gw);
+        focus.y = NH.Util.lerp(focus.y, gf.y, gw);
+        focus.z = NH.Util.lerp(focus.z, gf.z, gw);
+        gazeDist = 8.0 * gw;
+      }
+    }
     const bossZoom = (NH.Enemies && NH.Enemies.boss && NH.Enemies.boss.alive) ? (NH.Enemies.boss.isDungeonBoss ? -7.5 : 6.5) : 0;
-    this.camState.dist = NH.Util.damp(this.camState.dist, this.CAM.dist - bossZoom + CT.dist, 0.5, dt);
+    this.camState.dist = NH.Util.damp(this.camState.dist, this.CAM.dist - bossZoom + CT.dist + gazeDist, 0.5, dt);
     const off = new THREE.Vector3(
       0,
       Math.sin(this.CAM.pitch) * this.camState.dist,
@@ -2964,7 +3072,7 @@ NH.World = {
     this.camState.target.z = NH.Util.damp(this.camState.target.z, focus.z, this.CAM.smooth, dt);
 
     let sx = 0, sy = 0;
-    if (this.shakeEnabled && this.camState.shake > 0.001){
+    if (this.shakeEnabled && this.camState.shake > 0.001 && !(NH.Gaze && NH.Gaze.active && NH.Gaze.weight() > 0.5)){
       this.camState.shakeT += dt * 40;
       sx = Math.sin(this.camState.shakeT * 1.7) * this.camState.shake;
       sy = Math.cos(this.camState.shakeT * 2.3) * this.camState.shake * 0.6;
@@ -3026,7 +3134,7 @@ NH.World = {
     const ring = this.campItems.ring;
     if (ring){
       ring.material.opacity = 0.32 + Math.sin(t * 2.2) * 0.1;
-      this.campItems.ring2.rotation.z += dt * 0.15;
+      if (this.campItems.ring2) this.campItems.ring2.rotation.z += dt * 0.15;
       ring.rotation.z -= dt * 0.08;
     }
     /* 마을 NPC */

@@ -156,6 +156,7 @@ NH.Workers = {
     const H = NH.World.hutPos[kind];
     const built = NH.Cat.build({ npc: true });
     const root = built.rig.root;
+    let w_tool = null;
     root.scale.setScalar(this.NPC_SCALE);
     /* 모자 · 소품 */
     if (kind === 'miner'){
@@ -166,8 +167,9 @@ NH.Workers = {
       const lamp = NH.Parts.sph(0.07, NH.Parts.clay('#FFF7CC', { emissive: '#FDE047', emissiveIntensity: 1.4 }), 8);
       lamp.position.set(0, 1.62, 0.28); root.add(lamp);
       const pick = NH.Cat.buildTool('pickaxe', NH.Progress.toolLevel('pickaxe'));
-      pick.scale.setScalar(1.2); pick.rotation.set(0.2, 0, -0.5); pick.position.set(0.34, 0.9, 0.1);
-      root.add(pick);
+      pick.scale.setScalar(1.05); pick.rotation.set(0.1, 0.1, -0.16); pick.position.set(0, 0.02, 0);
+      (built.rig && built.rig.socket ? built.rig.socket : root).add(pick);
+      w_tool = pick;
     } else if (kind === 'farmer'){
       const brim = NH.Parts.cyl(0.46, 0.46, 0.05, NH.Parts.clay('#EAB308', { roughness: 0.85 }), 16);
       brim.position.y = 1.56; root.add(brim);
@@ -176,14 +178,16 @@ NH.Workers = {
       const band = NH.Parts.torus(0.27, 0.025, NH.Parts.clay('#B45309', { roughness: 0.8 }), 14);
       band.position.y = 1.58; band.rotation.x = Math.PI / 2; root.add(band);
       const scythe = NH.Cat.buildTool('scythe', NH.Progress.toolLevel('scythe'));
-      scythe.scale.setScalar(1.15); scythe.rotation.set(0.2, 0, 0.4); scythe.position.set(-0.32, 0.9, 0.1);
-      root.add(scythe);
+      scythe.scale.setScalar(1.0); scythe.rotation.set(0.1, -0.1, 0.14); scythe.position.set(0, 0.02, 0);
+      (built.rig && built.rig.socket ? built.rig.socket : root).add(scythe);
+      w_tool = scythe;
     } else {
       const band = NH.Parts.torus(0.28, 0.05, NH.Parts.clay('#DC2626', { roughness: 0.7 }), 16);
       band.position.y = 1.52; band.rotation.x = Math.PI / 2; root.add(band);
       const axe = NH.Cat.buildTool('axe', NH.Progress.toolLevel('axe'));
-      axe.scale.setScalar(1.25); axe.rotation.set(0.18, 0, -0.4); axe.position.set(0.34, 0.86, 0.1);
-      root.add(axe);
+      axe.scale.setScalar(1.1); axe.rotation.set(0.1, 0.1, -0.16); axe.position.set(0, 0.02, 0);
+      (built.rig && built.rig.socket ? built.rig.socket : root).add(axe);
+      w_tool = axe;
     }
     /* 오두막 충돌체 밖(2.1m)에서 시작 — 안에서 시작하면 resolve에 갱리지 않는다 */
     const hd = Math.hypot(H.x, H.z) || 1;
@@ -191,7 +195,7 @@ NH.Workers = {
     root.position.set(sx, NH.World.getGroundHeight(sx, sz), sz);
     NH.World.scene.add(root);
     const w = {
-      kind, built, root,
+      kind, built, root, tool: w_tool,
       pos: corePos(root),
       home: { x: H.x, z: H.z },
       radius: this.NPC_RADIUS,
@@ -369,7 +373,15 @@ NH.Workers = {
           w.chopCd -= dt;
           if (w.chopCd <= 0){
             w.chopCd = 0.95;
+            /* 9-12차: 백스윙 → 다운스윙 → 리커버리 3단 리듬 + 짧은 도구 궤적 */
             w.built.attack ? w.built.attack('smash') : null;
+            const ang = w.root.rotation.y;
+            const hitPos = new THREE.Vector3(w.pos.x + Math.sin(ang) * 0.75, NH.World.getGroundHeight(w.pos.x, w.pos.z) + 0.55, w.pos.z + Math.cos(ang) * 0.75);
+            NH.Game.schedule(0.1, () => {
+              if (!w.root || !w.root.visible) return;
+              NH.FX.slashArc(hitPos.clone().setY(NH.World.getGroundHeight(hitPos.x, hitPos.z) + 0.35), ang, w.kind === 'miner' ? '#CFE9F7' : '#FBEBB5', { arc: 66, y: 0.4, size: 0.72, tilt: 0.5, life: 0.16 });
+              NH.FX.spawnDebris(hitPos, w.kind === 'miner' ? '#9AA3B2' : '#C8A274', 2, { size: 0.5 });
+            });
             if (w.target.type === 'node') this.workHit(w.target.node);
             else this.harvestWheat(w.target.plant);
             if (Math.random() < 0.35) NH.Audio.playPop(1);
@@ -394,7 +406,7 @@ NH.Workers = {
 
       const gy = NH.World.getGroundHeight(w.pos.x, w.pos.z);
       w.root.position.set(w.pos.x, gy, w.pos.z);
-      w.built.update(dt, { speedRatio: moving ? 0.7 : 0, moving });
+      w.built.update(dt, { speedRatio: moving ? Math.min(1, w.speed / 2.2) : 0, moving });
     }
   },
 
