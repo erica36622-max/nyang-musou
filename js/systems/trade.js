@@ -16,11 +16,9 @@ NH.Trade = {
   boardTex: null,
 
   POOL: [
-    { k: 'bread', w: 10, n: [2, 4], v: 3 },
     { k: 'plank', w: 10, n: [2, 4], v: 3 },
     { k: 'brick', w: 8, n: [2, 4], v: 3 },
     { k: 'fish', w: 8, n: [3, 5], v: 2 },
-    { k: 'wheat', w: 8, n: [3, 5], v: 2 },
     { k: 'wool', w: 6, n: [2, 4], v: 3 },
     { k: 'honey', w: 6, n: [2, 3], v: 4 },
     { k: 'iron_ingot', w: 5, n: [2, 3], v: 5 },

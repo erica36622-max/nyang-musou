@@ -1353,7 +1353,7 @@ NH.UI = {
     html += '<div class="tabs" style="margin-bottom:8px">' +
       [1, 10, 'MAX'].map(v => '<button data-act="bulk" data-v="' + v + '" class="' + (String(bulk) === String(v) ? 'on' : '') + '">' + (v === 'MAX' ? 'MAX' : 'x' + v) + '</button>').join('') +
       '</div>';
-    html += '<div class="note">길게 누르면 연속 강화 · 비용 = 50 × 1.15^(Lv-1) · 전투력 ' + NH.Util.fmt(NH.Progress.cp()) + '</div>';
+    html += '<div class="note">길게 누르면 연속 강화 · 전투력 ' + NH.Util.fmt(NH.Progress.cp()) + '</div>';
     for (const st of NH_DATA.STATS){
       const lv = s.stats[st.id];
       const cost = NH.Progress.statCost(st.id, lv);

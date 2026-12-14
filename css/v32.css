@@ -1,0 +1,794 @@
+/* ============================================================
+ * 냥이 무쌍 · 11차 배치 A (?v=32)
+ *  - 1:1 기준: assets/redesign_1_full_ui.png · modal_skin_simple.png · equip_redesign_simple.png
+ *  - 크림 카드 + 부드러운 코코아 1.5px 테두리 + 파스텔 젤리 버튼 (구규칙 #111827 순검정 폐기)
+ * ============================================================ */
+
+:root{
+  --v32-cream:#FFF9ED;
+  --v32-cream2:#FFEFD8;
+  --v32-cream3:#FFFDF7;
+  --v32-line:rgba(120,85,68,.36);
+  --v32-line2:rgba(120,85,68,.22);
+  --v32-line3:rgba(120,85,68,.14);
+  --v32-ink:#6B4A32;
+  --v32-ink2:#4F3521;
+  --v32-sub:#9A7A5E;
+  --v32-gold:#E9A83B;
+  --v32-mint:#8FDCC0;
+  --v32-mint2:#B9EBD7;
+  --v32-coral:#FF8FA6;
+  --v32-sky:#9FD9F2;
+  --v32-soft:0 4px 12px rgba(120,85,60,.13);
+  --v32-soft2:0 2px 6px rgba(120,85,60,.10);
+  --v32-gloss:inset 0 2px 0 rgba(255,255,255,.85);
+}
+
+/* ============================================================
+ * 1. 상단 HUD — 크림 알약 + 젤리 광택
+ * ============================================================ */
+.hud-top{ top:calc(var(--safe-t) + 9px) !important; gap:7px !important; }
+
+.lv-badge{
+  width:46px !important; height:46px !important; border-radius:16px !important;
+  background:linear-gradient(180deg,#FFF6DF,#FFE3AC 60%,#FFD07A) !important;
+  border:1.5px solid var(--v32-line) !important;
+  box-shadow:var(--v32-soft), var(--v32-gloss) !important;
+  color:#C97A16 !important; font-size:24px !important; font-family:Jua,system-ui !important;
+  text-shadow:0 1px 0 rgba(255,255,255,.9) !important;
+}
+.lv-badge::before{
+  content:'Lv' !important; position:absolute !important; top:-9px !important; left:50% !important;
+  transform:translateX(-50%) !important; font-size:9px !important; font-weight:900 !important;
+  color:#8A5A1C !important; background:linear-gradient(180deg,#FFF8E8,#FFEBBB) !important;
+  border:1.5px solid var(--v32-line) !important; border-radius:8px !important;
+  padding:0 6px !important; letter-spacing:.3px !important;
+}
+.bars{ gap:4px !important; }
+.bar{
+  height:21px !important; border-radius:12px !important; max-width:168px !important;
+  background:linear-gradient(180deg,#FFF6E4,#FFEAD1) !important;
+  border:1.5px solid var(--v32-line) !important;
+  box-shadow:inset 0 1px 3px rgba(150,110,80,.18), var(--v32-soft2) !important;
+}
+.bar.hp i{
+  background:linear-gradient(180deg,#FFB2C4,#FF8AA3 55%,#F26F8B) !important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.6) !important;
+}
+.bar.hp::before{
+  content:'♥'; position:absolute; left:5px; top:50%; transform:translateY(-50%);
+  font-size:11px; color:#fff; text-shadow:0 1px 1px rgba(170,50,80,.55); z-index:2;
+  pointer-events:none;
+}
+.bar span{
+  font-size:10.5px !important; font-weight:900 !important; color:#7A3B2A !important;
+  text-shadow:0 1px 0 rgba(255,255,255,.8) !important; letter-spacing:.2px;
+}
+.bar.xp{ height:11px !important; }
+.bar.xp i{
+  background:linear-gradient(180deg,#B7E9FB,#78CCEE) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8) !important;
+}
+
+.wallet{ gap:6px !important; }
+.coin{
+  height:36px !important; border-radius:15px !important; padding:0 10px !important;
+  background:linear-gradient(180deg,var(--v32-cream),var(--v32-cream2)) !important;
+  border:1.5px solid var(--v32-line) !important;
+  box-shadow:var(--v32-soft), var(--v32-gloss) !important;
+  font-size:13px !important; font-weight:900 !important;
+}
+.coin b{ width:20px !important; height:20px !important; }
+.coin b svg{ width:20px !important; height:20px !important; }
+.coin span{ color:#7A5636 !important; font-weight:900 !important; }
+.coin.gold span{ color:#8A530F !important; }
+.coin.gem span{ color:#1F7E93 !important; }
+.icon-btn{
+  width:40px !important; height:40px !important; border-radius:15px !important;
+  background:linear-gradient(180deg,var(--v32-cream),var(--v32-cream2)) !important;
+  border:1.5px solid var(--v32-line) !important;
+  box-shadow:var(--v32-soft), var(--v32-gloss) !important;
+}
+.icon-btn svg{ width:22px !important; height:22px !important; }
+.icon-btn.off{ opacity:.55 !important; }
+
+/* 좌측 세로 스택: 마을 → 퀘스트 → AUTO */
+#hudLeft{
+  top:calc(var(--safe-t) + 112px) !important;
+  left:9px !important;
+  gap:7px !important;
+  max-width:calc(100% - 204px) !important;
+}
+#hudLeft > .chip,
+#hudLeft > .quest-pill,
+#hudLeft > #autoBtn{
+  background:linear-gradient(180deg,var(--v32-cream),var(--v32-cream2)) !important;
+  border:1.5px solid var(--v32-line) !important;
+  box-shadow:var(--v32-soft), var(--v32-gloss) !important;
+  color:var(--v32-ink) !important;
+}
+#hudLeft > .chip.hud-zone{
+  height:34px !important; padding:0 14px !important; font-size:12px !important;
+  font-weight:900 !important; border-radius:16px !important;
+  color:#6B4A32 !important;
+}
+#hudLeft > .quest-pill{
+  height:40px !important; padding:0 13px !important;
+  border-radius:20px !important; font-size:11.5px !important; font-weight:900 !important;
+  gap:7px !important; width:auto !important; max-width:100% !important;
+}
+#hudLeft .quest-pill .q-ico{ width:24px; height:24px; display:grid; place-items:center; }
+#hudLeft .quest-pill .q-ico svg{ width:23px; height:23px; }
+#hudLeft .quest-pill .q-text{ color:#5B3D28 !important; font-weight:900 !important; }
+#hudLeft .quest-pill .q-num{ color:#B4711A !important; font-weight:900 !important; }
+#autoBtn.auto-btn{
+  height:38px !important; padding:0 14px !important; border-radius:19px !important;
+  gap:8px !important; font-size:12px !important; letter-spacing:1.2px !important;
+}
+#autoBtn.auto-btn .auto-label{ color:var(--v32-ink) !important; font-weight:900 !important; }
+#autoBtn.auto-btn .led{
+  width:13px !important; height:13px !important; border-radius:50% !important;
+  background:radial-gradient(circle at 36% 30%,#B6F0C4,#57C077 70%) !important;
+  box-shadow:0 1px 3px rgba(60,140,90,.45), inset 0 1px 0 rgba(255,255,255,.7) !important;
+}
+#autoBtn.auto-btn.off .led{ background:radial-gradient(circle at 36% 30%,#E4D8C6,#B9A88F 70%) !important; }
+
+/* 우측 가방 · 지도 — 퀘스트 줄과 같은 높이 (id 선택자로 v27 position:relative 를 덮는다) */
+#hud .hud-sub{
+  position:absolute !important;
+  top:calc(var(--safe-t) + 153px) !important;
+  left:auto !important; right:9px !important;
+  width:auto !important; margin:0 !important;
+  justify-content:flex-end !important;
+  gap:6px !important;
+  align-items:center !important;
+}
+.hud-sub .chip.bag,
+.hud-sub .map-btn{
+  background:linear-gradient(180deg,var(--v32-cream),var(--v32-cream2)) !important;
+  border:1.5px solid var(--v32-line) !important;
+  box-shadow:var(--v32-soft), var(--v32-gloss) !important;
+  color:var(--v32-ink) !important;
+}
+.hud-sub .chip.bag{
+  height:40px !important; border-radius:20px !important;
+  padding:0 30px 0 10px !important; font-size:12px !important; font-weight:900 !important;
+  margin:0 !important; gap:6px !important;
+}
+.hud-sub .chip.bag .bag-ico{ width:20px; height:20px; display:grid; place-items:center; }
+.hud-sub .chip.bag .bag-ico svg{ width:20px; height:20px; }
+.hud-sub .chip.bag #bagText{ color:#8A530F !important; font-weight:900 !important; }
+.hud-sub .chip.bag .bag-ring{ right:6px !important; width:24px !important; height:24px !important; }
+.hud-sub .chip.bag .bag-ring .bg{ stroke:#EBDCC6 !important; }
+.hud-sub .chip.bag .bag-ring .fg{ stroke:#E9A83B !important; }
+.hud-sub .map-btn{
+  height:40px !important; border-radius:20px !important; padding:0 11px 0 9px !important;
+  display:inline-flex !important; align-items:center !important; gap:6px !important;
+  font-size:12.5px !important; font-weight:900 !important; color:#3F6B4A !important;
+}
+.hud-sub .map-btn svg{ width:20px !important; height:20px !important; }
+.hud-sub .map-btn span{ color:#3F6B4A !important; font-weight:900 !important; }
+
+/* 구역 배너 · 가득 참 배너 톤 */
+.zone-banner, .bag-full-banner{
+  background:linear-gradient(180deg,var(--v32-cream),var(--v32-cream2)) !important;
+  border:1.5px solid var(--v32-line) !important;
+  box-shadow:var(--v32-soft) !important;
+  color:var(--v32-ink) !important;
+}
+
+/* ============================================================
+ * 2. 액션 버튼 — 몽글 젤리 입체 쿠션
+ * ============================================================ */
+.atk-btn, .dash-btn, .ult-btn, .portal-btn{
+  border:1.5px solid rgba(140,95,72,.34) !important;
+  z-index:31 !important;
+  transition:transform .09s ease-out, box-shadow .09s ease-out !important;
+}
+.atk-btn{
+  width:104px !important; height:104px !important;
+  right:86px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 66px) !important;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 42%),
+    radial-gradient(circle at 50% 34%, #FFC0CE 0%, #FF97AC 40%, #F4718D 78%, #E75F7E 100%) !important;
+  box-shadow:
+    inset 0 3px 5px rgba(255,255,255,.45),
+    inset 0 -9px 16px rgba(198,66,96,.38),
+    0 10px 20px rgba(170,66,92,.32) !important;
+  color:#FFF6F2 !important;
+}
+.atk-btn .btn-svg{ width:46px !important; height:46px !important; color:#FFFFFF !important; filter:drop-shadow(0 2px 2px rgba(150,50,80,.35)) !important; }
+.atk-btn .atk-label{ color:#FFFFFF !important; font-size:12px !important; bottom:13px !important; text-shadow:0 1px 2px rgba(150,50,80,.45) !important; }
+.atk-btn:active{ transform:translateY(4px) scale(.97) !important; box-shadow:inset 0 5px 12px rgba(198,66,96,.4) !important; }
+
+.dash-btn{
+  width:84px !important; height:84px !important;
+  right:10px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 62px) !important;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 44%),
+    radial-gradient(circle at 50% 36%, #D6F1FF 0%, #ABDFF6 42%, #86C9EC 82%, #74B9DE 100%) !important;
+  box-shadow:
+    inset 0 4px 9px rgba(255,255,255,.75),
+    inset 0 -8px 14px rgba(78,150,190,.35),
+    0 9px 17px rgba(90,150,190,.28) !important;
+  color:#2E6D8E !important;
+}
+.dash-btn .btn-svg{ width:34px !important; height:34px !important; color:#2E6D8E !important; }
+.dash-btn .dash-label{ color:#2E6D8E !important; font-size:10px !important; bottom:9px !important; font-weight:900 !important; }
+.dash-btn .cd-num{ color:#1F5A79 !important; }
+.dash-sweep circle{ stroke:rgba(255,255,255,.9) !important; }
+
+.ult-btn{
+  width:84px !important; height:84px !important;
+  right:12px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 154px) !important;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(255,255,255,.65) 0%, rgba(255,255,255,0) 44%),
+    radial-gradient(circle at 50% 36%, #FFF1C4 0%, #FFE099 40%, #F9C863 80%, #F0B44C 100%) !important;
+  box-shadow:
+    inset 0 4px 9px rgba(255,255,255,.7),
+    inset 0 -8px 14px rgba(200,140,50,.35),
+    0 9px 17px rgba(200,150,60,.28) !important;
+  color:#B4711A !important;
+}
+.ult-btn .btn-svg{ width:32px !important; height:32px !important; color:#C77E1E !important; }
+.ult-btn .ult-label{ color:#8A530F !important; font-size:10px !important; bottom:9px !important; font-weight:900 !important; }
+.ult-btn .ult-sweep circle{ stroke:rgba(255,255,255,.9) !important; }
+.ult-btn.ready{ box-shadow:inset 0 4px 9px rgba(255,255,255,.75), 0 0 20px rgba(255,200,90,.55), 0 9px 17px rgba(200,150,60,.3) !important; }
+
+.portal-btn{
+  width:78px !important; height:78px !important;
+  right:14px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 246px) !important;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(255,255,255,.8) 0%, rgba(255,255,255,0) 46%),
+    radial-gradient(circle at 50% 36%, #FFFCF2 0%, #FFF1D8 44%, #F6DFB8 84%, #EDD1A2 100%) !important;
+  box-shadow:
+    inset 0 4px 9px rgba(255,255,255,.85),
+    inset 0 -7px 13px rgba(180,140,90,.28),
+    0 8px 16px rgba(160,120,70,.22) !important;
+  color:#8A5A34 !important;
+}
+.portal-btn .btn-svg{ width:32px !important; height:32px !important; color:#9C6B3E !important; }
+.portal-btn .p-label{ color:#8A5A34 !important; font-size:9.5px !important; bottom:7px !important; font-weight:900 !important; }
+.portal-btn .paw-ring{ border-color:rgba(233,168,59,.45) !important; }
+
+/* 상황(확인) 버튼도 같은 젤리 톤 */
+#ctxBtn.ctx-btn{
+  background:linear-gradient(180deg,#FFFCF4,#FFEFD8) !important;
+  border:1.5px solid rgba(140,95,72,.34) !important;
+  box-shadow:inset 0 3px 6px rgba(255,255,255,.85), 0 6px 12px rgba(120,85,60,.16) !important;
+  color:#6B4A32 !important;
+}
+#ctxBtn .ctx-label{ color:#6B4A32 !important; }
+
+/* ============================================================
+ * 3. 좌하단 퀵슬롯 3칸 — 불투명 크림 카드
+ * ============================================================ */
+.quick-bar{
+  left:9px !important; right:auto !important;
+  bottom:calc(var(--nav-h) + var(--safe-b) + 8px) !important;
+  gap:6px !important;
+}
+.quick-bar .qslot{
+  width:56px !important; height:66px !important; border-radius:17px !important;
+  background:linear-gradient(180deg,#FFFDF7,#FFEFD9) !important;
+  border:1.5px solid var(--v32-line) !important;
+  box-shadow:var(--v32-soft), var(--v32-gloss) !important;
+  overflow:visible !important;
+}
+.quick-bar .qslot .q-ico{ width:34px !important; height:34px !important; margin-top:-4px; }
+.quick-bar .qslot .q-ico svg{ width:30px !important; height:30px !important; }
+.quick-bar .qslot .q-name{
+  bottom:5px !important; font-size:9.5px !important; font-weight:900 !important;
+  color:#7A5636 !important; letter-spacing:-.2px !important;
+}
+.quick-bar .qslot .q-n{
+  right:-4px !important; top:-6px !important;
+  min-width:20px !important; height:20px !important; padding:0 5px !important;
+  border-radius:11px !important;
+  background:linear-gradient(180deg,#FFFDF5,#FFEFD6) !important;
+  border:1.5px solid var(--v32-line) !important;
+  color:#7A4E2E !important; font-size:10.5px !important; font-weight:900 !important;
+  box-shadow:0 2px 4px rgba(120,85,60,.18) !important;
+}
+.quick-bar .qslot.empty{ opacity:1 !important; filter:none !important; }
+.quick-bar .qslot.empty .q-ico,
+.quick-bar .qslot.empty .q-name{ opacity:.45 !important; }
+.quick-bar .qslot.empty .q-n{ opacity:.5 !important; }
+.quick-bar .qslot .q-cd{
+  border-radius:0 0 16px 16px !important;
+  background:rgba(120,85,68,.26) !important;
+}
+
+/* ============================================================
+ * 4. 하단 5탭 — 크림 캡슐
+ * ============================================================ */
+#nav{
+  left:7px !important; right:7px !important;
+  bottom:calc(var(--safe-b) + 6px) !important;
+  gap:4px !important; padding:5px !important;
+  border-radius:22px !important;
+  background:linear-gradient(180deg,#FFFCF4,#FFF1DC) !important;
+  border:1.5px solid var(--v32-line) !important;
+  box-shadow:0 -4px 16px rgba(120,85,60,.12), inset 0 2px 0 rgba(255,255,255,.9) !important;
+}
+.nav-btn{
+  border-radius:17px !important;
+  color:#8A6B50 !important;
+  position:relative !important;
+}
+.nav-btn svg{ width:26px !important; height:26px !important; }
+.nav-btn em{ color:#7A5636 !important; font-size:10px !important; font-weight:900 !important; }
+.nav-btn.active{
+  background:linear-gradient(180deg,#FFF8E8,#FFE9C4) !important;
+  border-color:rgba(120,85,68,.28) !important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.9), inset 0 0 0 1.5px rgba(233,168,59,.35) !important;
+  color:#6B4A32 !important;
+}
+.nav-btn .reddot{
+  position:absolute !important; top:2px !important; right:16px !important;
+  width:8px !important; height:8px !important; border-radius:50% !important;
+  background:radial-gradient(circle at 34% 30%,#FFA6B4,#FF5F7C 70%) !important;
+  border:1.5px solid #FFF9ED !important;
+  box-shadow:0 1px 3px rgba(190,60,90,.35) !important;
+}
+.nav-btn .reddot.hidden{ display:none !important; }
+
+/* ============================================================
+ * 5. 시트 · 모달 — 심플 크림 스킨 (검정 테두리·장식 제거)
+ * ============================================================ */
+#sheet{
+  background:linear-gradient(180deg,#FFFCF4 0%,#FFF8EA 55%,#FFEFD8 100%) !important;
+  border:1.5px solid var(--v32-line) !important;
+  border-bottom:none !important;
+  border-radius:26px 26px 0 0 !important;
+  box-shadow:0 -10px 30px rgba(120,85,60,.22), inset 0 2px 0 rgba(255,255,255,.9) !important;
+}
+#sheetBack{ background:rgba(64,42,28,.34) !important; backdrop-filter:blur(2px) !important; }
+.sheet-head{ border-bottom:1px solid rgba(120,85,68,.16) !important; }
+.sheet-head h2{ color:#6B4A32 !important; }
+.sheet-ribbon, .modal-ribbon{
+  background:linear-gradient(180deg,#FFF0C9,#FFD98D) !important;
+  border:1.5px solid rgba(180,130,60,.4) !important;
+  border-radius:16px !important;
+  box-shadow:0 3px 8px rgba(160,120,50,.22), inset 0 2px 0 rgba(255,255,255,.85) !important;
+  padding:5px 22px !important;
+  color:#8A530F !important;
+}
+.sheet-ribbon span, .modal-ribbon span{ color:#8A530F !important; font-weight:900 !important; }
+/* 나뭇잎·나무 장식 리본 꼬리 제거 */
+.sheet-ribbon::before, .sheet-ribbon::after,
+.modal-ribbon::before, .modal-ribbon::after{ display:none !important; content:none !important; }
+.sheet-head .sheet-wallet{ padding-right:52px !important; }
+.sheet-wallet .sw-pill{
+  background:linear-gradient(180deg,#FFFDF7,#FFF1DC) !important;
+  border:1.5px solid var(--v32-line2) !important;
+  border-radius:12px !important;
+  box-shadow:inset 0 1px 0 #fff !important;
+  color:#7A5636 !important;
+}
+.sheet-wallet .sw-pill b{ color:#6B4A32 !important; }
+#sheetClose, .close-btn, #modalClose, .corner-x, .inv-x{
+  background:radial-gradient(circle at 36% 28%, #FFB3BE 0%, #FF8095 52%, #F0687F 100%) !important;
+  border:1.5px solid rgba(170,80,95,.36) !important;
+  border-radius:50% !important;
+  box-shadow:inset 0 3px 6px rgba(255,255,255,.65), 0 4px 9px rgba(180,80,100,.28) !important;
+  color:#fff !important;
+}
+#sheetClose{ width:36px !important; height:36px !important; top:-15px !important; right:10px !important; }
+#sheetClose svg, .close-btn svg, #modalClose svg, .corner-x svg, .inv-x svg{
+  width:18px !important; height:18px !important;
+}
+#sheetClose svg path, .close-btn svg path, #modalClose svg path, .corner-x svg path, .inv-x svg path{
+  stroke:#fff !important; stroke-width:3 !important;
+}
+
+#modal{ background:rgba(64,42,28,.32) !important; }
+.modal-frame .modal-card{
+  background:linear-gradient(180deg,#FFFCF4 0%,#FFF7E8 60%,#FFEED7 100%) !important;
+  border:1.5px solid var(--v32-line) !important;
+  border-radius:26px !important;
+  box-shadow:0 12px 30px rgba(120,85,60,.24), inset 0 2px 0 rgba(255,255,255,.9) !important;
+  color:#5B3D28 !important;
+}
+.modal-card h2{ color:#6B4A32 !important; }
+.modal-card p, .modal-card .note, .modal-card small{ color:#9A7A5E !important; }
+
+/* 시트 내부 행 카드 */
+.row{
+  background:linear-gradient(180deg,#FFFDF8,#FFF6E7) !important;
+  border:1.5px solid #F0E1CA !important;
+  border-radius:18px !important;
+  box-shadow:0 2px 5px rgba(120,85,60,.06) !important;
+}
+.row .ico{
+  background:linear-gradient(180deg,#FFFDF7,#FFF2DF) !important;
+  border:1.5px solid #F0E1CA !important;
+  border-radius:13px !important;
+}
+.row .mid b{ color:#5B3D28 !important; }
+.row .mid small{ color:#A08268 !important; }
+.row .mid .now{ color:#C97A16 !important; }
+.sec-title{ color:#8A6B50 !important; }
+.sec-title::after{ background:linear-gradient(90deg,rgba(120,85,68,.18),transparent) !important; }
+.note{ color:#A08268 !important; }
+
+/* 강화·구매 버튼 = 파스텔 민트 젤리 */
+.buy{
+  background:linear-gradient(180deg,#C6F2E0,#9CE3C6 60%,#7FD3B1) !important;
+  border:1.5px solid rgba(78,150,118,.35) !important;
+  border-radius:15px !important;
+  color:#2F6B52 !important;
+  box-shadow:inset 0 2px 4px rgba(255,255,255,.75), 0 3px 7px rgba(80,150,120,.18) !important;
+}
+.buy small{ color:#2F6B52 !important; }
+.buy.can{
+  background:linear-gradient(180deg,#C6F2E0,#9CE3C6 60%,#7FD3B1) !important;
+  border-color:rgba(78,150,118,.4) !important;
+  box-shadow:inset 0 2px 4px rgba(255,255,255,.8), 0 4px 9px rgba(80,150,120,.22) !important;
+}
+.buy.cant{
+  background:linear-gradient(180deg,#FFFCF5,#FBEEDC) !important;
+  border-color:#E7D8C0 !important;
+  color:#B49A7A !important;
+  box-shadow:none !important;
+  opacity:1 !important;
+}
+.buy.cant small{ color:#B49A7A !important; }
+.buy.done{ opacity:.55 !important; }
+
+.big-btn{
+  border-radius:16px !important;
+  border:1.5px solid rgba(120,85,68,.3) !important;
+  background:linear-gradient(180deg,#C6F2E0,#8FDCC0) !important;
+  color:#2F6B52 !important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.8), 0 4px 10px rgba(80,150,120,.2) !important;
+  font-weight:900 !important;
+}
+.big-btn.alt{ background:linear-gradient(180deg,#FFFCF5,#FFEFD9) !important; color:#7A5636 !important; }
+.big-btn.danger{ background:linear-gradient(180deg,#FFB3BE,#FF8A9E) !important; color:#fff !important; border-color:rgba(170,80,95,.35) !important; }
+
+.mini-btn{
+  border-radius:14px !important;
+  border:1.5px solid var(--v32-line2) !important;
+  background:linear-gradient(180deg,#FFFDF7,#FFF1DE) !important;
+  color:#7A5636 !important;
+  box-shadow:inset 0 1px 0 #fff !important;
+}
+.tabs button{
+  border-radius:14px !important;
+  border:1.5px solid #EFE0C8 !important;
+  background:linear-gradient(180deg,#FFFDF8,#FFF5E6) !important;
+  color:#9A7A5E !important;
+  box-shadow:none !important;
+}
+.tabs button.on{
+  background:linear-gradient(180deg,#FFE7AE,#F8C862) !important;
+  border-color:rgba(180,130,60,.4) !important;
+  color:#7A4E0E !important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.8), 0 3px 7px rgba(180,130,60,.2) !important;
+}
+
+/* 스탯 행 등 커스텀 카드 */
+.sheet-body .card, .modal-card .card, .card{
+  background:linear-gradient(180deg,#FFFDF8,#FFF6E7) !important;
+  border:1.5px solid #F0E1CA !important;
+  border-radius:18px !important;
+  color:#5B3D28 !important;
+}
+.sheet-body .card b, .modal-card .card b{ color:#5B3D28 !important; }
+
+/* ============================================================
+ * 6. 장비창 (equip_redesign_simple.png)
+ * ============================================================ */
+.inv-modal{ background:rgba(60,40,26,.4) !important; backdrop-filter:blur(3px) !important; }
+.inv-frame{
+  background:linear-gradient(180deg,#FFFCF4 0%,#FFF8EA 55%,#FFEED7 100%) !important;
+  border:1.5px solid var(--v32-line) !important;
+  border-radius:28px !important;
+  box-shadow:0 12px 30px rgba(120,85,60,.22), inset 0 2px 0 rgba(255,255,255,.9) !important;
+}
+.inv-name{ color:#6B4A32 !important; }
+.inv-lv{
+  background:linear-gradient(180deg,#FFE7AE,#F8C862) !important;
+  border:1.5px solid rgba(180,130,60,.4) !important;
+  color:#7A4E0E !important;
+  box-shadow:0 2px 0 rgba(180,130,60,.2), inset 0 2px 0 rgba(255,255,255,.8) !important;
+  border-radius:11px !important;
+}
+.inv-hp{
+  background:linear-gradient(180deg,#FFF3E0,#FFE7C9) !important;
+  border:1.5px solid var(--v32-line) !important;
+}
+.inv-hp i{ background:linear-gradient(180deg,#FFB2C4,#FF8AA3 55%,#F26F8B) !important; }
+.inv-canvas-wrap{
+  background:
+    radial-gradient(62% 52% at 50% 60%, rgba(255,247,228,.98), rgba(255,238,210,.7) 58%, rgba(255,232,196,.25) 100%),
+    linear-gradient(180deg,#FFFCF4,#FFF1DA) !important;
+  border:1.5px solid #F0E1CA !important;
+  border-radius:20px !important;
+  box-shadow:inset 0 3px 10px rgba(180,140,90,.14) !important;
+}
+.inv-rot-hint{
+  background:linear-gradient(180deg,#FFFDF7,#FFF0DC) !important;
+  border:1.5px solid #F0E1CA !important;
+  color:#9A7A5E !important;
+  border-radius:12px !important;
+  padding:3px 12px !important;
+  font-size:9.5px !important;
+}
+.inv-slot{
+  background:linear-gradient(180deg,#FFFDF8,#FFF6E7) !important;
+  border:1.5px solid #F0E1CA !important;
+  box-shadow:none !important;
+  border-radius:16px !important;
+}
+.inv-slot.filled{ background:linear-gradient(180deg,#FFFDF8,#FFF3DF) !important; }
+.inv-slot em{ color:#8A6B50 !important; }
+.inv-slot .is-name{ color:#9A7A5E !important; }
+.inv-tab{
+  background:linear-gradient(180deg,#FFFDF8,#FFF5E6) !important;
+  border:1.5px solid #EFE0C8 !important;
+  color:#9A7A5E !important;
+  border-radius:16px !important;
+  box-shadow:none !important;
+}
+.inv-tab.on{
+  background:linear-gradient(180deg,#FFE7AE,#F8C862) !important;
+  border-color:rgba(180,130,60,.4) !important;
+  color:#7A4E0E !important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.8) !important;
+}
+.inv-body{ background:transparent !important; border:none !important; box-shadow:none !important; }
+.inv-btn{
+  background:linear-gradient(180deg,#FFFDF8,#FFF2DF) !important;
+  border:1.5px solid #F0E1CA !important;
+  color:#7A5636 !important;
+  border-radius:15px !important;
+  box-shadow:none !important;
+}
+.inv-btn .btn-sub{ color:#A08268 !important; }
+.inv-btn.on{ background:linear-gradient(180deg,#D7F6E7,#9FE3C4) !important; border-color:rgba(78,150,118,.32) !important; }
+.inv-btn.on .btn-sub{ color:#2F6B52 !important; }
+.inv-btn.glow{ background:linear-gradient(180deg,#C6F2E0,#8FDCC0) !important; }
+.inv-statline .ist{
+  background:linear-gradient(180deg,#FFFDF7,#FFF1DC) !important;
+  border:1.5px solid #F0E1CA !important;
+  color:#8A6B50 !important;
+  border-radius:14px !important;
+}
+.inv-statline .ist b{ color:#C97A16 !important; }
+
+/* ============================================================
+ * 7. 기타 — 라벨·토스트·힌트·튜토리얼
+ * ============================================================ */
+.wlabel{
+  background:linear-gradient(180deg,#FFFCF4,#FFEFD8) !important;
+  border:1.5px solid rgba(120,85,68,.28) !important;
+  box-shadow:0 2px 6px rgba(120,85,60,.14) !important;
+  color:#6B4A32 !important;
+  border-radius:999px !important;
+}
+.wlabel .wl-sub{
+  background:linear-gradient(180deg,#FFFCF4,#FFF0DC) !important;
+  border:1.5px solid rgba(120,85,68,.2) !important;
+  color:#B4711A !important;
+}
+#toastWrap .toast, .toast{
+  background:linear-gradient(180deg,#FFFCF4,#FFEFD8) !important;
+  border:1.5px solid var(--v32-line) !important;
+  color:#6B4A32 !important;
+  border-radius:16px !important;
+  box-shadow:0 6px 16px rgba(120,85,60,.16) !important;
+}
+#hint{
+  background:linear-gradient(180deg,#FFFCF4,#FFF1DC) !important;
+  border:1.5px solid var(--v32-line) !important;
+  color:#6B4A32 !important;
+  border-radius:16px !important;
+  box-shadow:0 6px 16px rgba(120,85,60,.14) !important;
+}
+#tutBar, .tut-bar{
+  background:linear-gradient(180deg,#FFFCF4,#FFEFD8) !important;
+  border:1.5px solid var(--v32-line) !important;
+  color:#6B4A32 !important;
+  border-radius:18px !important;
+  box-shadow:0 6px 16px rgba(120,85,60,.16) !important;
+}
+#buffBar .buff{
+  background:linear-gradient(180deg,#FFFCF4,#FFEFD8) !important;
+  border:1.5px solid var(--v32-line2) !important;
+  color:#7A5636 !important;
+}
+
+/* 오프라인 카드·분해 모달 등 #111827 검정 테두리 폐기 */
+.n13-off, .n13-off .n13-off-ico, .n13-salv .n13-row, .n13-slots, .n13-qcard{
+  border-color:var(--v32-line) !important;
+  box-shadow:0 4px 12px rgba(120,85,60,.14) !important;
+}
+
+/* 전체 지도 */
+.wm-frame{
+  background:linear-gradient(180deg,#FFFDF7,#FFF1DC) !important;
+  border:1.5px solid var(--v32-line) !important;
+  border-radius:26px !important;
+  box-shadow:0 12px 30px rgba(120,85,60,.24) !important;
+}
+
+/* 확인(confirm) 모달 */
+.confirm-body h2{ color:#6B4A32 !important; }
+.confirm-body p{ color:#9A7A5E !important; }
+
+/* 구형 검정 테두리 일괄 정리 (남아 있는 하드 #111827 계열) */
+.modal-card [style*="#111827"], .sheet-body [style*="#111827"]{ border-color:var(--v32-line) !important; }
+
+/* ============================================================
+ * 8. 타이포 · 잔오류 마감 (MINOR_BUGS_50)
+ * ============================================================ */
+/* 둥글둥글 카툰 글씨 — HUD 핵심 라벨만 (본문 가독성 유지) */
+.lv-badge, .coin span, .chip, .quest-pill, .auto-label, .nav-btn em,
+.atk-label, .dash-label, .ult-label, .p-label, .q-name, .q-n,
+.sheet-ribbon span, .modal-ribbon span, .sheet-head h2, .inv-name, .buy, .big-btn{
+  font-family:Jua, 'Apple SD Gothic Neo', system-ui, sans-serif !important;
+  letter-spacing:0 !important;
+}
+
+/* #21 모달 바닥 카드 잘림 방지 */
+.sheet-body{ padding-bottom:32px !important; }
+.modal-card{ padding-bottom:18px !important; }
+
+/* #30 닫기 버튼 히트박스 확대 */
+#sheetClose, #modalClose{ min-width:40px !important; min-height:40px !important; }
+.inv-x{ min-width:42px !important; min-height:42px !important; }
+
+/* #11 조이스틱 시작점이 하단 탭과 겹치지 않게 */
+#joyZone{ bottom:calc(var(--nav-h) + var(--safe-b) + 10px) !important; }
+
+/* #12 확인 버튼 ↔ 귀환 버튼 간격 */
+#ctxBtn.ctx-btn{ right:100px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 168px) !important; }
+
+/* #13 튜토리얼 문구 말줄임(...) 제거 — 두 줄까지 자연 줄바꿈 */
+#tutBar .tb-txt b,
+#tutBar .tb-txt span{
+  white-space:normal !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+  line-height:1.34 !important;
+}
+#tutBar .tb-txt b{ font-size:13px !important; }
+#tutBar .tb-txt span{ font-size:11px !important; }
+
+/* #23 가방 85% 경고 대비 */
+.chip.bag.warn85 #bagText, .chip.bag.full100 #bagText{ font-weight:900 !important; }
+
+/* #27 건설 재료 부족 버튼 대비 */
+.buy.cant, .build-row .buy.cant{ color:#A08268 !important; opacity:1 !important; }
+
+/* ============================================================
+ * 9. 배치 A 정밀 정렬 (?v=32 2차) — 퀘스트 ↔ 가방 비겹침
+ * ============================================================ */
+#hudLeft > .quest-pill{ min-width:0 !important; overflow:hidden !important; }
+#hudLeft > .quest-pill .q-text{
+  min-width:0 !important; overflow:hidden !important; text-overflow:ellipsis !important;
+  white-space:nowrap !important;
+}
+/* 가방·지도 줄을 퀘스트 줄과 같은 y로 */
+.hud-sub{ top:calc(var(--safe-t) + 153px) !important; }
+#hudLeft{ top:calc(var(--safe-t) + 112px) !important; }
+
+/* 공격 버튼 — 기준 시안의 진한 코랄 (흰 광택은 위쪽만) */
+.atk-btn{
+  background:
+    radial-gradient(58% 36% at 50% 18%, rgba(255,255,255,.62) 0%, rgba(255,255,255,0) 70%),
+    radial-gradient(circle at 50% 40%, #FF9DB0 0%, #F87590 46%, #E85C7B 100%) !important;
+}
+.ult-btn{
+  background:
+    radial-gradient(58% 34% at 50% 18%, rgba(255,255,255,.75) 0%, rgba(255,255,255,0) 72%),
+    radial-gradient(circle at 50% 42%, #FFE7A6 0%, #FBCB68 46%, #EFB347 100%) !important;
+}
+.dash-btn{
+  background:
+    radial-gradient(58% 34% at 50% 18%, rgba(255,255,255,.8) 0%, rgba(255,255,255,0) 72%),
+    radial-gradient(circle at 50% 42%, #C6EDFF 0%, #97D6F3 46%, #7CC1E6 100%) !important;
+}
+.portal-btn{
+  background:
+    radial-gradient(58% 34% at 50% 18%, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 72%),
+    radial-gradient(circle at 50% 42%, #FFFDF7 0%, #FFF2D9 46%, #F7E2C0 100%) !important;
+}
+
+/* 구역 배너: 글자가 카드 밖으로 넘치지 않게 */
+.zone-banner{ white-space:normal !important; overflow:hidden !important; line-height:1.3 !important; }
+.zone-banner *{ white-space:normal !important; }
+
+/* ============================================================
+ * 10. 시트 내부 버튼/탭 — inventory.css 2px 검정 테두리 덮기
+ * ============================================================ */
+.sheet .tabs button,
+.sheet-body .tabs button,
+.modal-card .tabs button{
+  background:linear-gradient(180deg,#FFFDF8,#FFF5E6) !important;
+  border:1.5px solid #EFE0C8 !important;
+  color:#9A7A5E !important;
+  border-radius:14px !important;
+  box-shadow:none !important;
+}
+.sheet .tabs button.on,
+.sheet-body .tabs button.on,
+.modal-card .tabs button.on{
+  background:linear-gradient(180deg,#FFE7AE,#F8C862) !important;
+  border-color:rgba(180,130,60,.42) !important;
+  color:#7A4E0E !important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.85) !important;
+}
+.sheet .buy,
+.sheet-body .buy,
+.modal-card .buy{
+  background:linear-gradient(180deg,#C6F2E0,#9CE3C6 60%,#7FD3B1) !important;
+  border:1.5px solid rgba(78,150,118,.35) !important;
+  color:#2F6B52 !important;
+  border-radius:15px !important;
+  box-shadow:inset 0 2px 4px rgba(255,255,255,.75) !important;
+}
+.sheet .buy small, .sheet-body .buy small, .modal-card .buy small{ color:#2F6B52 !important; }
+.sheet .buy.can, .sheet-body .buy.can, .modal-card .buy.can{
+  background:linear-gradient(180deg,#C6F2E0,#9CE3C6 60%,#7FD3B1) !important;
+  border-color:rgba(78,150,118,.4) !important;
+  color:#2F6B52 !important;
+}
+.sheet .buy.cant, .sheet-body .buy.cant, .modal-card .buy.cant{
+  background:linear-gradient(180deg,#FFFCF5,#FBEEDC) !important;
+  border-color:#E7D8C0 !important;
+  color:#B49A7A !important;
+  opacity:1 !important;
+  box-shadow:none !important;
+}
+.sheet .buy.cant small, .modal-card .buy.cant small{ color:#B49A7A !important; }
+.sheet .buy.done{ opacity:.55 !important; }
+/* 안내문: 점선 박스 대신 담백한 문장 */
+.sheet .note, .sheet-body .note, .modal-card .note{
+  background:transparent !important;
+  border:none !important;
+  color:#A08268 !important;
+  padding:0 4px !important;
+}
+.sheet .sec-title{ color:#8A6B50 !important; }
+
+/* 큰 버튼(짓기/업그레이드) — 민트 젤리 */
+.sheet-body .big-btn, .modal-card .big-btn, .sheet .big-btn{
+  background:linear-gradient(180deg,#C6F2E0,#9CE3C6 60%,#8AD9B9) !important;
+  border:1.5px solid rgba(78,150,118,.4) !important;
+  color:#2F6B52 !important;
+  border-radius:16px !important;
+  box-shadow:inset 0 2px 4px rgba(255,255,255,.8), 0 4px 10px rgba(80,150,120,.16) !important;
+}
+.sheet-body .big-btn.alt, .modal-card .big-btn.alt, .sheet .big-btn.alt{
+  background:linear-gradient(180deg,#FFF3D6,#FBE3B4) !important;
+  color:#7A4E0E !important;
+  border-color:rgba(180,130,60,.35) !important;
+}
+.sheet-body .big-btn:disabled, .modal-card .big-btn:disabled, .sheet-body .big-btn.dim{
+  background:linear-gradient(180deg,#FFFCF5,#F4EADB) !important;
+  color:#B49A7A !important;
+  border-color:#E7D8C0 !important;
+  opacity:1 !important;
+  box-shadow:none !important;
+}
+
+/* 장비창 하단 4버튼 — 민트/크림 젤리 (검정 테두리 제거) */
+#invModal .inv-btn{
+  background:linear-gradient(180deg,#FFFDF8,#FFF2DF) !important;
+  border:1.5px solid #F0E1CA !important;
+  box-shadow:none !important;
+  color:#7A5636 !important;
+  border-radius:15px !important;
+}
+#invModal .inv-btn.on, #invModal .inv-btn.glow{
+  background:linear-gradient(180deg,#D7F6E7,#9FE3C4) !important;
+  border-color:rgba(78,150,118,.32) !important;
+  color:#2F6B52 !important;
+}
+#invModal .inv-btn .btn-sub{ color:#A08268 !important; }
+#invModal .inv-btn.on .btn-sub{ color:#2F6B52 !important; }
+#invModal .inv-slot{ border:1.5px solid #F0E1CA !important; box-shadow:none !important; }
+#invModal .inv-tab{ border:1.5px solid #EFE0C8 !important; box-shadow:none !important; }

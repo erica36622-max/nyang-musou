@@ -185,14 +185,14 @@ NH.Tut = {
   keys: [],
   STEPS: [
     {
-      key: 'move', title: '이동 익히기', tip: '조이스틱을 끌거나 WASD·방향키로 움직여요',
+      key: 'move', title: '이동 익히기', tip: '화면을 끌어 조이스틱처럼 움직여요',
       allow: ['move'], want: 1.6,
-      keys: [{ el: 'joyZone', label: 'WASD · 방향키', at: 'bottom-left' }]
+      keys: [{ el: 'joyZone', label: '이동 조이스틱', at: 'bottom-left' }]
     },
     {
       key: 'attack', title: '공격 & 채집', tip: '공격 버튼을 눌러 나무·광석을 캐요',
       allow: ['move', 'attack'],
-      keys: [{ el: 'atkBtn', label: 'J', at: 'top-right' }]
+      keys: [{ el: 'atkBtn', label: '공격', at: 'top-right' }]
     },
     {
       key: 'gaze', title: '납품처 확인', tip: '카메라가 납품처를 비춰요 · 잠깐 따라가 보세요',
@@ -205,9 +205,9 @@ NH.Tut = {
       keys: [{ el: 'navBuild', label: '건설', at: 'top' }]
     },
     {
-      key: 'dash', title: '대시 · 궁극기 · 귀환', tip: '대시(Shift)로 빠르게 이동하면 자유 플레이!',
+      key: 'dash', title: '대시 · 궁극기 · 귀환', tip: '대시로 빠르게 이동하면 자유 플레이!',
       allow: ['move', 'attack', 'dash', 'ult', 'portal', 'tabs', 'auto', 'settings', 'map', 'bag'],
-      keys: [{ el: 'dashBtn', label: 'Shift', at: 'top-right' }, { el: 'ultBtn', label: 'Q', at: 'top-right' }]
+      keys: [{ el: 'dashBtn', label: '대시', at: 'top-right' }, { el: 'ultBtn', label: '궁극기', at: 'top-right' }]
     }
   ],
 

@@ -23,7 +23,6 @@ NH.Workers = {
     const lm = (NH.Progress.state && NH.Progress.state.landmarks) || {};
     if (lm.hut_lumber) this.spawnHut('lumber');
     if (lm.hut_miner) this.spawnHut('miner');
-    if (lm.hut_farmer) this.spawnHut('farmer');
   },
 
   /* ---------- 수거 창고 ---------- */
@@ -170,17 +169,6 @@ NH.Workers = {
       pick.scale.setScalar(1.05); pick.rotation.set(0.1, 0.1, -0.16); pick.position.set(0, 0.02, 0);
       (built.rig && built.rig.socket ? built.rig.socket : root).add(pick);
       w_tool = pick;
-    } else if (kind === 'farmer'){
-      const brim = NH.Parts.cyl(0.46, 0.46, 0.05, NH.Parts.clay('#EAB308', { roughness: 0.85 }), 16);
-      brim.position.y = 1.56; root.add(brim);
-      const cone = NH.Parts.cone(0.26, 0.24, NH.Parts.clay('#FACC15', { roughness: 0.85 }), 14);
-      cone.position.y = 1.66; root.add(cone);
-      const band = NH.Parts.torus(0.27, 0.025, NH.Parts.clay('#B45309', { roughness: 0.8 }), 14);
-      band.position.y = 1.58; band.rotation.x = Math.PI / 2; root.add(band);
-      const scythe = NH.Cat.buildTool('scythe', NH.Progress.toolLevel('scythe'));
-      scythe.scale.setScalar(1.0); scythe.rotation.set(0.1, -0.1, 0.14); scythe.position.set(0, 0.02, 0);
-      (built.rig && built.rig.socket ? built.rig.socket : root).add(scythe);
-      w_tool = scythe;
     } else {
       const band = NH.Parts.torus(0.28, 0.05, NH.Parts.clay('#DC2626', { roughness: 0.7 }), 16);
       band.position.y = 1.52; band.rotation.x = Math.PI / 2; root.add(band);
@@ -199,7 +187,7 @@ NH.Workers = {
       pos: corePos(root),
       home: { x: H.x, z: H.z },
       radius: this.NPC_RADIUS,
-      speed: kind === 'farmer' ? 1.7 : 1.9,
+      speed: 1.9,
       target: null, state: 'seek', chopT: 0, chopCd: 0.6, tip: 0, moving: false
     };
     this.cats.push(w);
@@ -210,19 +198,6 @@ NH.Workers = {
   findTarget(w){
     const wy = NH.World.getGroundHeight(w.pos.x, w.pos.z);
     const SAME = 0.35;               /* 같은 지형 층으로 볼 단차 */
-    if (w.kind === 'farmer'){
-      const f = NH.Farm && NH.Farm.field;
-      if (!f) return null;
-      let best = null, bd = 26 * 26;
-      for (const p of f.plants){
-        if (p.isCut) continue;
-        const py = NH.World.getGroundHeight(p.x, p.z);
-        if (Math.abs(py - wy) > SAME) continue;
-        const d = (p.x - w.pos.x) * (p.x - w.pos.x) + (p.z - w.pos.z) * (p.z - w.pos.z);
-        if (d < bd){ bd = d; best = p; }
-      }
-      return best ? { type: 'wheat', plant: best, x: best.x, z: best.z, r: 0.4 } : null;
-    }
     const want = w.kind === 'miner' ? ['rock', 'ore'] : null;
     let best = null, bd = 26 * 26;
     let cross = null, cd = 30 * 30;
@@ -287,12 +262,6 @@ NH.Workers = {
       NH.World.syncNode(node, 0.016);
       NH.FX.ring(new THREE.Vector3(node.x, baseY + 0.08, node.z), '#7fe0a8', { to: 2.2, life: 0.4, from: 0.2 });
     }
-  },
-
-  harvestWheat(p){
-    if (!p || p.isCut) return;
-    NH.Farm.cutPlant(p);
-    this.addStored('wheat', 1);
   },
 
   /* ---------- 매 프레임 ---------- */
@@ -383,7 +352,6 @@ NH.Workers = {
               NH.FX.spawnDebris(hitPos, w.kind === 'miner' ? '#9AA3B2' : '#C8A274', 2, { size: 0.5 });
             });
             if (w.target.type === 'node') this.workHit(w.target.node);
-            else this.harvestWheat(w.target.plant);
             if (Math.random() < 0.35) NH.Audio.playPop(1);
           }
           w.root.rotation.y = Math.atan2(dx, dz);

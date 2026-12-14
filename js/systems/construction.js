@@ -43,46 +43,6 @@ NH.Construction = {
           NH.Progress.questEvent('build', 1);
         }
       },
-      {
-        id: 'wheatfield',
-        label: '밀밭 부지',
-        color: '#F2CE5A',
-        r: 3.5,
-        cost: [['wood', 10]],
-        icon: 'wheat',
-        onComplete: (pad) => {
-          const s = NH.Progress.state;
-          s.landmarks = s.landmarks || {};
-          s.landmarks.wheatfield = 1;
-          const f = NH.Farm && NH.Farm.spawnField();
-          if (f && f.tufts){
-            f.tufts.scale.setScalar(0.01);
-            pad.bounce = { mesh: f.tufts, t: 0, dur: 0.75 };
-          }
-          NH.Progress.questEvent('build', 1);
-          NH.UI.toast('밀밭 완공! 칼을 휘둘러 밀을 수확하세요 (10초마다 재생)', 'gold');
-        }
-      },
-      {
-        id: 'bakery',
-        label: '빵집 부지',
-        color: '#FFB347',
-        r: 2.7,
-        cost: [['wood', 15], ['stone', 10]],
-        icon: 'bread',
-        onComplete: (pad) => {
-          const s = NH.Progress.state;
-          s.landmarks = s.landmarks || {};
-          s.landmarks.bakery = 1;
-          const b = NH.Farm && NH.Farm.spawnBakery();
-          if (b){
-            b.group.scale.setScalar(0.01);
-            pad.bounce = { mesh: b.group, t: 0, dur: 0.8, base: b.group.userData.baseScale || 1 };
-          }
-          NH.Progress.questEvent('build', 1);
-          NH.UI.toast('🍞 빵집 완공! 투입존에 서면 밀 3개로 빵 1개를 구워요', 'gold');
-        }
-      },
       /* ================= 6-2차: 2차 가공 공장 3종 ================= */
       {
         id: 'sawmill', label: '제재소 부지', color: '#D9A05B', r: 2.2,
@@ -144,18 +104,6 @@ NH.Construction = {
           NH.Progress.questEvent('build', 1);
           NH.UI.toast('광부 고양이 오두막 완공! 바위·광석을 대신 캐요', 'gold');
         }
-      },
-      {
-        id: 'hut_farmer', label: '농부 오두막 부지', color: '#FACC15', r: 2.0,
-        cost: [['wood', 10], ['plank', 6], ['gold', 600]], icon: 'wheat',
-        onComplete: (pad) => {
-          const s = NH.Progress.state;
-          s.landmarks = s.landmarks || {}; s.landmarks.hut_farmer = 1;
-          const h = NH.Workers && NH.Workers.spawnHut('farmer');
-          if (h) { h.group.scale.setScalar(0.01); pad.bounce = { mesh: h.group, t: 0, dur: 0.8 }; }
-          NH.Progress.questEvent('build', 1);
-          NH.UI.toast('농부 고양이 오두막 완공! 밀밭을 대신 수확해요', 'gold');
-        }
       }
     ];
   },
@@ -195,10 +143,6 @@ NH.Construction = {
       if (def.id === 'forge'){
         const b = NH.World.buildings.forge;
         pos = b ? { x: b.x, z: b.z } : { x: -3.9, z: 2.7 };
-      } else if (def.id === 'wheatfield'){
-        pos = { x: NH.World.farm.wheat.x, z: NH.World.farm.wheat.z };
-      } else if (def.id === 'bakery'){
-        pos = { x: NH.World.farm.bakery.x, z: NH.World.farm.bakery.z };
       } else if (NH.World.factoryPos && NH.World.factoryPos[def.id]){
         pos = NH.World.factoryPos[def.id];
       } else if (def.id.indexOf('hut_') === 0 && NH.World.hutPos && NH.World.hutPos[def.id.slice(4)]){
@@ -208,16 +152,10 @@ NH.Construction = {
         pos = p ? { x: p.x, z: p.z } : { x: 2.55, z: -4.35 };
       }
       const y = NH.World.getGroundHeight(pos.x, pos.z);
-      /* 9-1차: 밀밭 부지는 밀밭 흙바닥이 그대로 보이도록 홀로그램 판을 만들지 않는다 */
-      const isWheat = def.id === 'wheatfield';
-      let mesh = null;
-      if (!isWheat){
-        mesh = NH.Props.buildPad(def.color, def.icon);
-        mesh.position.set(pos.x, y + 0.02, pos.z);
-        if (def.id === 'bakery') mesh.scale.setScalar(1.9 / 1.35);
-        else if (def.id.indexOf('hut_') === 0) mesh.scale.setScalar(0.82);
-        NH.World.scene.add(mesh);
-      }
+      const mesh = NH.Props.buildPad(def.color, def.icon);
+      mesh.position.set(pos.x, y + 0.02, pos.z);
+      if (def.id.indexOf('hut_') === 0) mesh.scale.setScalar(0.82);
+      NH.World.scene.add(mesh);
       /* 진행 게이지 링 */
       const arcMat = new THREE.MeshBasicMaterial({ color: def.color, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
       const arcGeo = new THREE.RingGeometry(1.5, 1.72, 48, 1);
@@ -231,7 +169,6 @@ NH.Construction = {
       const fl = Math.hypot(fx, fz) || 1;
       const dir = { x: fx / fl, z: fz / fl };
       const isStatue = def.id === 'statue';
-      const isWheat2 = def.id === 'wheatfield';
       const front = isStatue ? { x: pos.x, z: pos.z, r: def.r } : {
         x: pos.x + dir.x * (def.r + 0.5),
         z: pos.z + dir.z * (def.r + 0.5),
@@ -254,7 +191,7 @@ NH.Construction = {
       /* 9-12차: 거리 건물·제재소와 같은 큼직한 피라미드 묶음 크기로 통일 */
       const pileAngles = [70, 140, 220, 290];
       const piles = [];
-      if (!isStatue && !isWheat2){
+      if (!isStatue){
         for (let i = 0; i < pileAngles.length; i++){
           const a = Math.atan2(dir.x, dir.z) + pileAngles[i] * Math.PI / 180;
           const rr = def.r + 0.72;

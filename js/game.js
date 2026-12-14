@@ -332,16 +332,6 @@ NH.Game = {
     fillBag(){ const cap = NH.Progress.bagCap(); while (NH.Loot.bag.length < cap) NH.Loot.bag.push({ type: 'stone', value: 5, bag: 'stone' }); NH.UI.updateBag(); },
     state(){ return NH.Progress.state; },
     give(k, n){ NH.Progress.addResource(k, n == null ? 20 : n); },
-    buildFarm(){
-      const s = NH.Progress.state;
-      s.landmarks = s.landmarks || {};
-      s.landmarks.wheatfield = 1; s.landmarks.bakery = 1;
-      NH.Farm.spawnField(); NH.Farm.spawnBakery();
-      NH.Construction.init();
-      NH.Progress.save();
-      return { field: !!NH.Farm.field, bakery: !!NH.Farm.bake };
-    },
-    goFarm(x, z){ this.teleport(x == null ? NH.World.farm.wheat.x - 5 : x, z == null ? NH.World.farm.wheat.z : z); },
     dungeon(){ return NH.Dungeon.debug; },
     nodeAt(kind){ return NH.World.nodes.filter(n => !kind || n.kind === kind).map(n => ({ kind: n.kind, x: n.x, z: n.z, state: n.state, prog: n.growthProgress })); },
     /* 테스트: 모든 건설 부지를 즉시 완공 */
