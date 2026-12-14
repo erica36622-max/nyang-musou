@@ -10,7 +10,7 @@ NH.InvUI = {
   sel: null,
   ready: false,
   dragging: false,
-  rotY: 0,
+  rotY: 0.0,
   autoRot: true,
 
   el(id){ return document.getElementById(id); },
@@ -88,8 +88,9 @@ NH.InvUI = {
       if ('outputEncoding' in this.renderer) this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 40);
-      this.camera.position.set(0, 1.5, 3.5);
-      this.camera.lookAt(0, 1.02, 0);
+      /* 9-1차: 검끝이 얼굴을 가리지 않게 살짝 왼쪽·위에서 본다 */
+      this.camera.position.set(0.18, 1.5, 4.2);
+      this.camera.lookAt(0, 0.92, 0);
       this.scene.add(new THREE.HemisphereLight('#FFF6E4', '#9A7A50', 1.25));
       const dir = new THREE.DirectionalLight('#FFFFFF', 1.15);
       dir.position.set(2.6, 4.6, 3.4);
@@ -167,9 +168,19 @@ NH.InvUI = {
       } catch (e){ console.warn(e); }
       const w = NH.Progress.state.equipped.map(u => NH.Progress.weaponByUid(u)).filter(Boolean)[0];
       if (w && model.setWeapon) model.setWeapon(w.baseId, w.grade, w.level, false);
+      this.hidePreviewOutlines();
     };
     if (NH.Knight && NH.Knight.loadFresh) NH.Knight.loadFresh(finish);
     else finish(null);
+  },
+
+  /* 9-1차: 프리뷰에서는 외곽선 파츠(검은 막대)를 끄고 깔끔한 조형만 보여준다 */
+  hidePreviewOutlines(){
+    const m = this.previewModel;
+    if (!m || !m.rig || !m.rig.root) return;
+    m.rig.root.traverse(o => {
+      if (o.isMesh && o.userData && o.userData.isOutline) o.visible = false;
+    });
   },
 
   refreshPreview(){
@@ -180,6 +191,7 @@ NH.InvUI = {
       else if (NH.Knight && NH.Knight.applyGearVisual) NH.Knight.applyGearVisual(this.previewModel, NH.Gear.equippedMap());
       if (this.previewModel.setWeapon) this.previewModel.setWeapon(w && w.baseId, w && w.grade, w && w.level, false);
     } catch (e){ console.warn(e); }
+    this.hidePreviewOutlines();
   },
 
   show(tab){

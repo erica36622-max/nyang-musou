@@ -461,22 +461,61 @@ NH.Props = {
   /* ================= 캠프 ================= */
   campfire(){
     const g = new THREE.Group();
-    for (let i = 0; i < 6; i++){
-      const a = (i / 6) * Math.PI * 2;
-      const log = NH.Parts.cyl(0.07, 0.09, 0.7, NH.Parts.clay('#6b4620', { roughness: 0.9 }), 6);
-      log.position.set(Math.cos(a) * 0.24, 0.16, Math.sin(a) * 0.24);
-      log.rotation.z = Math.PI / 2 - 0.35; log.rotation.y = a;
-      g.add(log);
+    const stone = NH.Parts.clay('#8F8B82', { map: NH.Parts.tex('rock'), roughness: 0.95 });
+    const stoneD = NH.Parts.clay('#6E6A62', { map: NH.Parts.tex('rock'), roughness: 0.96 });
+    const woodMat = NH.Parts.clay('#6B4620', { map: NH.Parts.tex('bark'), roughness: 0.9 });
+    const woodD = NH.Parts.clay('#4A2F16', { roughness: 0.92 });
+
+    /* 9-1차: 2배 커진 주인공에 맞춘 듬직한 중앙 화덕 */
+    const hearth = NH.Parts.cyl(1.12, 1.28, 0.34, stoneD, 18);
+    hearth.position.y = 0.17; hearth.receiveShadow = true; g.add(hearth);
+    const ash = NH.Parts.cyl(0.95, 1.02, 0.1, NH.Parts.clay('#3E3A34', { roughness: 1 }), 18);
+    ash.position.y = 0.35; g.add(ash);
+    /* 화덕 돌 8개 */
+    for (let i = 0; i < 8; i++){
+      const a = (i / 8) * Math.PI * 2;
+      const s = NH.Parts.ico(0.24, i % 2 ? stone : stoneD, 0);
+      s.position.set(Math.cos(a) * 1.12, 0.4, Math.sin(a) * 1.12);
+      s.scale.set(1.25, 0.75, 1.1);
+      s.rotation.y = a;
+      g.add(s);
     }
-    const fireMat = NH.Parts.clay('#ff9a3c', { emissive: '#ff7a1a', emissiveIntensity: 1.6, roughness: 0.4 });
-    const f1 = NH.Parts.cone(0.19, 0.55, fireMat, 6); f1.position.y = 0.42; g.add(f1);
-    const f2 = NH.Parts.cone(0.12, 0.36, NH.Parts.clay('#ffd166', { emissive: '#ffd166', emissiveIntensity: 1.8 }), 6);
-    f2.position.y = 0.5; g.add(f2);
-    const glow = NH.Parts.glowSprite('#ff9a3c', 2.6, 0.55); glow.position.y = 0.5; g.add(glow);
-    const light = new THREE.PointLight('#ff9a3c', 2.4, 14, 2);
-    light.position.set(0, 0.9, 0);
+    /* 장작 8개 — 별 모양으로 엇갈러 쌓기 */
+    for (let i = 0; i < 8; i++){
+      const a = (i / 8) * Math.PI * 2;
+      const log = NH.Parts.cyl(0.1, 0.13, 1.15, i % 2 ? woodMat : woodD, 6);
+      log.position.set(Math.cos(a) * 0.34, 0.42 + (i % 3) * 0.09, Math.sin(a) * 0.34);
+      log.rotation.z = Math.PI / 2 - 0.42; log.rotation.y = a;
+      log.castShadow = true;
+      g.add(log);
+      const end = NH.Parts.cyl(0.105, 0.105, 0.03, NH.Parts.clay('#D9B45C', { roughness: 0.85 }), 6);
+      end.rotation.z = Math.PI / 2; end.rotation.y = a;
+      end.position.set(Math.cos(a) * 0.9, 0.42 + (i % 3) * 0.09, Math.sin(a) * 0.9);
+      g.add(end);
+    }
+    /* 카툰 불꽃 — 큰 외불 → 중불 → 심지 */
+    const fireOuter = NH.Parts.clay('#FF7A1A', { emissive: '#FF5A0A', emissiveIntensity: 1.7, roughness: 0.45 });
+    const fireMid = NH.Parts.clay('#FF9A3C', { emissive: '#FF7A1A', emissiveIntensity: 1.9, roughness: 0.4 });
+    const fireCore = NH.Parts.clay('#FFD166', { emissive: '#FFD166', emissiveIntensity: 2.0, roughness: 0.35 });
+    const f1 = NH.Parts.cone(0.44, 1.34, fireOuter, 7); f1.position.y = 1.02; g.add(f1);
+    const f1b = NH.Parts.cone(0.3, 0.92, fireOuter, 6);
+    f1b.position.set(0.34, 0.86, 0.12); f1b.rotation.z = -0.24; g.add(f1b);
+    const f1c = NH.Parts.cone(0.28, 0.84, fireOuter, 6);
+    f1c.position.set(-0.32, 0.82, -0.1); f1c.rotation.z = 0.26; g.add(f1c);
+    const f2 = NH.Parts.cone(0.27, 0.86, fireMid, 6); f2.position.y = 0.94; g.add(f2);
+    const f3 = NH.Parts.cone(0.15, 0.5, fireCore, 6); f3.position.y = 0.72; g.add(f3);
+    /* 불티 */
+    for (let i = 0; i < 6; i++){
+      const e = NH.Parts.sph(0.045 + Math.random() * 0.02, fireCore, 6);
+      e.position.set((Math.random() - 0.5) * 0.8, 0.5 + Math.random() * 0.4, (Math.random() - 0.5) * 0.8);
+      g.add(e);
+    }
+    const glow = NH.Parts.glowSprite('#ff9a3c', 4.4, 0.55); glow.position.y = 0.95; g.add(glow);
+    const light = new THREE.PointLight('#ff9a3c', 3.4, 19, 2);
+    light.position.set(0, 1.3, 0);
     g.add(light);
-    g.userData = { fire: f1, fire2: f2, light, glow, mats: NH.Parts.collectMats(g) };
+    NH.Parts.addOutline(g, 0.3, 1.03);
+    g.userData = { fire: f1, fire2: f2, fire3: f3, light, glow, mats: NH.Parts.collectMats(g) };
     return g;
   },
   totem(){

@@ -215,6 +215,8 @@ NH.Workers = {
       if (want.indexOf(n.kind) < 0) continue;
       if (NH.World.isInStairZone(n.x, n.z)) continue;
       const gy = NH.World.getGroundHeight(n.x, n.z);
+      /* 9-1차: 해안가 수면·모래 경사(파묻힘 위험)는 일꾼 타겟에서 제외 */
+      if (gy < -0.15 || n.x < NH.World.getCoastlineX(n.z) + 2.2) continue;
       const d = (n.x - w.pos.x) * (n.x - w.pos.x) + (n.z - w.pos.z) * (n.z - w.pos.z);
       if (Math.abs(gy - wy) <= SAME){
         if (d < bd){ bd = d; best = n; }

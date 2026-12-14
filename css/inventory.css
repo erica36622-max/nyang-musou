@@ -445,10 +445,9 @@
 
 /* ================= 4) 지도 버튼 · HP 숫자 · 보스 배너 · 토스트 ================= */
 .map-btn{
-  position:absolute; z-index:26;
-  right:12px; top:calc(var(--safe-t) + 58px);
-  display:inline-flex; align-items:center; gap:4px;
-  height:30px; padding:0 9px 0 6px; border-radius:11px;
+  position:relative; z-index:26; right:auto; top:auto;
+  display:inline-flex; align-items:center; gap:4px; flex:none;
+  height:27px; padding:0 9px 0 6px; border-radius:10px;
   background:rgba(10,12,30,.72); border:2px solid #090d16;
   box-shadow:0 3px 0 #090d16, inset 0 2px 0 rgba(255,255,255,.18);
   color:#DFF7E6; font-family:Jua; font-size:11px; pointer-events:auto;
@@ -506,3 +505,42 @@
   filter:saturate(1.15);
 }
 .modal-card .wd-sub{ color:#7C2D12 !important; }
+
+/* ================= 9-1차: 상점 버튼 글자 선명도 · 모달 터치 스크롤 ================= */
+.modal-card .buy,
+.modal-card .buy.can,
+.modal-card .buy.cant,
+.modal-card .buy.done,
+.sheet .buy,
+.sheet .buy.can{
+  font-family:var(--game-font) !important;
+  font-size:11px !important;
+  font-weight:800 !important;
+  letter-spacing:0 !important;
+  text-shadow:none !important;
+  padding:0 8px !important;
+  min-width:40px;
+}
+.modal-card .buy.can, .sheet .buy.can{
+  background:linear-gradient(180deg,#34D399,#16A34A 60%,#047857) !important;
+  color:#FFFFFF !important;
+  border-color:#090d16 !important;
+  box-shadow:0 2px 0 #090d16, inset 0 1px 0 rgba(255,255,255,.35) !important;
+  text-shadow:0 1px 0 rgba(0,0,0,.45) !important;
+}
+.modal-card .buy.cant{ color:#8A7A5E !important; }
+/* iOS Safari 터치 스크롤 허용 */
+.modal{ touch-action:none; }
+.modal-frame{ max-height:100%; width:100%; display:flex; justify-content:center; }
+.modal-card{
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  max-height: min(78vh, 720px) !important;
+  overflow-y: auto !important;
+}
+.sheet, .sheet-body{
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}

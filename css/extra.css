@@ -131,7 +131,10 @@
 /* 퀘스트 pill 위치 조정 (미니맵 자리) */
 .quest-pill{left:10px;transform:none;max-width:calc(100% - 146px);top:calc(var(--safe-t) + 122px)}
 .chip.boss-timer{top:calc(var(--safe-t) + 90px)}
-.hud-sub{top:calc(var(--safe-t) + 58px)}
+.hud-sub{top:calc(var(--safe-t) + 58px);gap:6px}
+/* 9-1차: 가방 배지·지도 버튼을 한 줄에 나란히 (겹칩 해소) */
+.hud-sub .chip.bag{margin-left:auto}
+.hud-sub .map-btn{margin-left:0}
 .boss-bar{top:auto;bottom:calc(var(--nav-h) + var(--safe-b) + 14px);left:50%;transform:translateX(-50%);z-index:34}
 
 /* 하단 탭 돌출 + 금색 상단 테두리 (활성) */

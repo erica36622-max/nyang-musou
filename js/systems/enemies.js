@@ -24,6 +24,11 @@ NH.Enemy = class {
     this.alive = true;
     this.state = 'idle';
     this.timer = Math.random() * 0.6;
+    /* 9-1차: 리쉬 복귀 타임아웃·정체 감지 (MISS 무한 굳음 방지) */
+    this.returnT = 0;
+    this.returnStuck = 0;
+    this.returnLast = new THREE.Vector3(x, 0, z);
+    this.returnMax = 2.5;
     this.windupT = 0;
     this.attackAnim = 0;
     this.flashT = 0;
@@ -160,6 +165,8 @@ NH.Enemy = class {
       if (this.state !== 'return'){ this.state = 'return'; }
     }
     if (this.aggro && this.state === 'return' && !heroInSafe) this.state = 'chase';
+    /* 9-1차: return 상태가 아닌데 무적 플래그가 남아 있으면 즉시 해제 */
+    if (this.invulnReturn && this.state !== 'return') this.invulnReturn = false;
 
     if (hero.dead){
       this.state = 'idle';
@@ -200,8 +207,20 @@ NH.Enemy = class {
     } else if (this.state === 'return'){
       const toHome = new THREE.Vector3(this.home.x - this.pos.x, 0, this.home.z - this.pos.z);
       const dhome = toHome.length();
-      if (dhome < 1.2){
+      /* 9-1차: 계단·절벽에 끼어 복귀하지 못하면 2.5초 뒤 스폰 지점으로 리셋 */
+      this.returnT += dt;
+      if (dhome > 0.25){
+        const moved = Math.hypot(this.pos.x - this.returnLast.x, this.pos.z - this.returnLast.z);
+        this.returnStuck = moved < 0.02 ? this.returnStuck + dt : 0;
+        if (this.returnT % 0.3 < dt) this.returnLast.set(this.pos.x, 0, this.pos.z);
+      } else {
+        this.returnStuck = 0;
+      }
+      if (this.returnT > this.returnMax || this.returnStuck > 0.6){
+        this.finishReturn();
+      } else if (dhome < 1.2){
         this.state = 'idle';
+        this.returnT = 0; this.returnStuck = 0;
         this.hp = this.maxHp;
         this.aggro = false;
         this.invulnReturn = false;
@@ -311,6 +330,34 @@ NH.Enemy = class {
       NH.Parts.flash(this.mats, 0xff3b5c, 0.8);
       NH.UI.toast('⚠️ ' + this.def.name + ' 광폭화!', 'warn');
       NH.Audio.bossRoar();
+    }
+  }
+
+  /* 9-1차: 복귀 실패(계단·절벽 끼임) 시 스폰 지점으로 리셋하고 무적 해제 */
+  finishReturn(){
+    let sx = this.home.x, sz = this.home.z;
+    if (NH.World && NH.World.blockedAt(sx, sz, this.radius * 0.9)){
+      for (let i = 0; i < 12; i++){
+        const a = (i / 12) * Math.PI * 2;
+        const r = 1.2 + (i % 3) * 0.9;
+        const nx = this.home.x + Math.cos(a) * r;
+        const nz = this.home.z + Math.sin(a) * r;
+        if (!NH.World.blockedAt(nx, nz, this.radius * 0.9)){ sx = nx; sz = nz; break; }
+      }
+    }
+    this.pos.set(sx, NH.World ? NH.World.getGroundHeight(sx, sz) : 0, sz);
+    if (this.group) this.group.position.copy(this.pos);
+    this.state = 'idle';
+    this.aggro = false;
+    this.invulnReturn = false;
+    this.hp = this.maxHp;
+    this.returnT = 0;
+    this.returnStuck = 0;
+    this.windupT = 0;
+    if (NH.FX){
+      const rp = this.pos.clone();
+      rp.y = this.pos.y + 0.06;
+      NH.FX.ring(rp, '#9AA2C8', { to: 1.6, life: 0.35, from: 0.2 });
     }
   }
 
@@ -710,18 +757,26 @@ NH.Enemies = {
     const h = NH.Hero;
     if (h && Math.hypot(h.pos.x, h.pos.z) < NH.World.SAFE_R) return null;
     let best = null, bd = range * range;
+    let fallback = null, fbd = range * range;
     for (const e of this.list){
       if (!e.alive) continue;
       const dx = e.pos.x - pos.x, dz = e.pos.z - pos.z;
       const d = dx * dx + dz * dz;
+      if (d >= fbd) continue;
+      /* 9-1차: 복귀 중(무적) 몸은 타겟에서 제외 — 다른 몹이 없을 때만 차선 */
+      if (!e.isBoss && (e.state === 'return' || e.invulnReturn)){
+        fallback = e; fbd = d;
+        continue;
+      }
       if (d < bd){ bd = d; best = e; }
     }
-    return best;
+    return best || fallback;
   },
   inCone(pos, range, ang, half){
     const out = [];
     for (const e of this.list){
       if (!e.alive) continue;
+      if (!e.isBoss && (e.state === 'return' || e.invulnReturn)) continue;
       const dx = e.pos.x - pos.x, dz = e.pos.z - pos.z;
       const d = Math.hypot(dx, dz);
       if (d > range + e.radius) continue;

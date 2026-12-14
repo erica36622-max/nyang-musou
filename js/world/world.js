@@ -10,9 +10,9 @@ NH.World = {
   obstacles: [], nodes: [], chests: [], teleports: [], hazards: [],
   buildings: {}, barriers: [], campItems: {},
   hero: null,
-  /* 4차: 시야 1.65배 확장 (dist 14.8 → 24.4, fov 36 → 47, 각도 52°) */
-  CAM: { pitch: 52 * Math.PI / 180, yaw: 0, dist: 24.4, fov: 47, smooth: 0.16, lead: 0.14, ahead: 1.2 },
-  camState: { pos: new THREE.Vector3(), target: new THREE.Vector3(), dist: 24.4, shake: 0, shakeT: 0 },
+  /* 4차: 시야 1.65배 확장 (dist 14.8 → 24.4, fov 36 → 47, 각도 52°) / 9-1차: 주인공 2배에 맞춰 27.6 */
+  CAM: { pitch: 52 * Math.PI / 180, yaw: 0, dist: 29.6, fov: 47, smooth: 0.16, lead: 0.14, ahead: 1.2 },
+  camState: { pos: new THREE.Vector3(), target: new THREE.Vector3(), dist: 29.6, shake: 0, shakeT: 0 },
   shakeEnabled: true,
   zoneFog: [
     { fog: '#bfe6d8', sky: '#ffffff', hemi: '#cfeeff', ground: '#6fa87a' },
@@ -126,9 +126,12 @@ NH.World = {
     const limitX = cx - 13.6;
     if (pos.x < limitX) pos.x = limitX;
     /* 무인도는 밟을 수 있으니 통과 */
+    /* 9-1차: 해안 모래 경사 구간은 절벽 단차 차단 면제 (길 막힘 해소) */
+    const sandBand = pos.x < cx + 8.5;
     /* 단차 경계(경사로 제외) */
     for (const e of this.tiers){
       if (prevZ == null) continue;
+      if (sandBand) continue;
       const wasSouth = prevZ > e.z;
       const isSouth = pos.z > e.z;
       if (wasSouth === isSouth) continue;
@@ -984,7 +987,7 @@ NH.World = {
     fire.position.set(0, 0, 0.7);
     this.scene.add(fire);
     this.campItems.fire = fire;
-    this.obstacles.push({ type: 'circle', x: 0, z: 0.7, r: 0.55 });
+    this.obstacles.push({ type: 'circle', x: 0, z: 0.7, r: 1.32 });
 
     const totem = NH.Props.totem();
     totem.position.set(-5.95, 0, 3.15); totem.scale.setScalar(0.9);
@@ -1546,14 +1549,18 @@ NH.World = {
     ];
     const cy = currY == null ? this.getGroundHeight(x, z) : currY;
     const inWater = cy <= this.beach.waterY + 0.06;
+    /* 9-1차: 서쪽 해안선의 완만한 모래 경사는 걸어 내려갈 수 있게 단차를 풀어준다 */
+    const cx = this.getCoastlineX(z);
+    const onSandSlope = x < cx + 8.5 && x > cx - 13.6;
     /* 경사로/계단 위에서는 단차를 관대하게 (모서리 끼임 방지) */
-    const upLimit = this.inRamp(x, z) ? 1.15 : 0.5;
+    const upLimit = onSandSlope ? 2.4 : (this.inRamp(x, z) ? 1.15 : 0.5);
+    const downLimit = onSandSlope ? 2.6 : (this.inRamp(x, z) ? 1.4 : 0.95);
     for (let i = 0; i < pts.length; i++){
       const g = this.getGroundHeight(x + pts[i][0], z + pts[i][1]);
       if (g - cy > upLimit){
         if (!(inWater && g < this.beach.waterY + 1.1)) return false;
       }
-      if (cy - g > (this.inRamp(x, z) ? 1.4 : 0.95) && g > this.beach.waterY + 0.05) return false;
+      if (cy - g > downLimit && g > this.beach.waterY + 0.05) return false;
     }
     return true;
   },
@@ -1687,7 +1694,7 @@ NH.World = {
 
     /* 카메라: 지형 높이를 부드럽게 따라간다 */
     const lead = h.vel ? h.vel.clone().multiplyScalar(this.CAM.lead) : new THREE.Vector3();
-    const focus = new THREE.Vector3(h.pos.x + lead.x, gy + 0.85, h.pos.z + lead.z);
+    const focus = new THREE.Vector3(h.pos.x + lead.x, gy + 1.7, h.pos.z + lead.z);
     focus.z -= this.CAM.ahead;
     const bossZoom = (NH.Enemies && NH.Enemies.boss && NH.Enemies.boss.alive) ? (NH.Enemies.boss.isDungeonBoss ? 2.0 : 6.5) : 0;
     this.camState.dist = NH.Util.damp(this.camState.dist, this.CAM.dist - bossZoom, 0.5, dt);
@@ -1734,10 +1741,11 @@ NH.World = {
     const fire = this.campItems.fire;
     if (fire){
       const flick = 1 + Math.sin(t * 9) * 0.08 + Math.sin(t * 13.7) * 0.05;
-      fire.userData.light.intensity = 2.4 * flick;
+      fire.userData.light.intensity = 3.4 * flick;
       fire.userData.fire.scale.set(1, flick, 1);
       fire.userData.glow.material.opacity = 0.45 + 0.12 * flick;
       fire.userData.fire2.rotation.y += dt * 1.5;
+      if (fire.userData.fire3) fire.userData.fire3.scale.set(1 + Math.sin(t * 11) * 0.08, 1 + Math.sin(t * 7.3) * 0.1, 1);
     }
     if (this.campItems.totem){
       this.campItems.totem.userData.crystal.rotation.y += dt * 1.1;

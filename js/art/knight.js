@@ -249,6 +249,8 @@ NH.Knight = {
         hero.rig = km.rig;
         hero.mats = km.mats;
         hero.useKnight = true;
+        /* 9-1차: 2배 커진 주인공 스케일을 기사 모델에도 동일 적용 */
+        km.rig.root.scale.setScalar(NH.Hero && NH.Hero.SCALE ? NH.Hero.SCALE : 1);
         try { hero.refreshWeapons(false); } catch (e){ console.warn(e); }
         if (NH.Gear){ try { NH.Gear.refresh(); } catch (e){ console.warn(e); } }
       } catch (e){ console.warn('[knight] attach failed', e); }
@@ -276,6 +278,18 @@ NH.Knight = {
     src.traverse(n => {
       if (HIDE.indexOf(n.name) >= 0){ n.visible = false; found[n.name] = n; }
     });
+    /* 9-1차: GLB 기본 무기·방패 슬롯 전체 숨김 (게임 무기를 소켓에 따로 장착) */
+    let refWeapon = null;
+    for (const hn of ['handslotl', 'handslotr', 'handslot.l', 'handslot.r']){
+      src.traverse(n => {
+        if (n.name !== hn) return;
+        /* 뼈 자체는 살려 두고(무기 소켓 부모) GLB 기본 무기 메쉬만 숨긴다 */
+        n.traverse(o => {
+          if (o.isMesh && o !== n) o.visible = false;
+          if (o.name === '1H_Sword' && !refWeapon) refWeapon = o;
+        });
+      });
+    }
 
     /* ---- 메쉬 수집 ---- */
     const meshes = [];
@@ -297,10 +311,14 @@ NH.Knight = {
     /* ---- 주요 본 ---- */
     const bones = {};
     src.traverse(n => {
-      if (n.isBone && ['head', 'chest', 'spine', 'hips', 'hand.r', 'hand.l', 'handslot.r', 'handslot.l', 'upperarm.l', 'upperarm.r'].indexOf(n.name) >= 0){
+      if (n.isBone && ['head', 'chest', 'spine', 'hips', 'hand.r', 'hand.l', 'handslot.r', 'handslot.l', 'upperarm.l', 'upperarm.r',
+        'handr', 'handl', 'handslotr', 'handslotl', 'upperarmr', 'upperarml'].indexOf(n.name) >= 0){
         bones[n.name] = n;
       }
     });
+    /* 이름 별칭 (GLB에 점 없는 본 이름) */
+    const alias = { 'hand.r': 'handr', 'hand.l': 'handl', 'handslot.r': 'handslotr', 'handslot.l': 'handslotl', 'upperarm.r': 'upperarmr', 'upperarm.l': 'upperarml' };
+    for (const k in alias) if (!bones[k] && bones[alias[k]]) bones[k] = bones[alias[k]];
     rig.bones = bones;
     rig.headBone = bones['head'] || null;
     rig.chestBone = bones['chest'] || null;
@@ -326,9 +344,21 @@ NH.Knight = {
     const wslot = bones['handslot.r'];
     const socket = new THREE.Group();
     if (wslot){
-      socket.position.set(0, 0, 0);
-      socket.rotation.set(0, Math.PI, 0);
-      wslot.add(socket);
+      /* GLB 기본 검의 손 기준 트랜스폼을 그대로 소켓 기준으로 사용 */
+      if (refWeapon){
+        socket.position.copy(refWeapon.position);
+        socket.quaternion.copy(refWeapon.quaternion);
+        socket.rotateZ(-Math.PI / 2);
+        socket.rotateX(0.08);
+        const wrap = new THREE.Group();
+        wrap.add(socket);
+        wslot.add(wrap);
+        rig.socketWrap = wrap;
+      } else {
+        socket.position.set(0, 0, 0);
+        socket.rotation.set(0, Math.PI, 0);
+        wslot.add(socket);
+      }
     } else {
       socket.position.set(0.36, 0.9, 0.1);
       root.add(socket);
@@ -515,7 +545,7 @@ NH.Knight = {
       },
       gather(){ this.attack('smash'); },
       squash(v){ rig.squashV = v; },
-      setRangeRadius(r){ if (rangeRing) rangeRing.scale.setScalar(r); },
+      setRangeRadius(r){ if (rangeRing) rangeRing.scale.setScalar(r / (NH.Hero && NH.Hero.SCALE ? NH.Hero.SCALE : 1)); },
       setVisible(v){ root.visible = v; },
       setWeapon(famId, gradeId, level, animate){
         if (rig.weaponMesh){ rig.socket.remove(rig.weaponMesh); rig.weaponMesh = null; }
@@ -529,7 +559,7 @@ NH.Knight = {
           return null;
         }
         setVis(rig.glbSword, false);
-        const w = NH.Cat.buildWeapon(famId, gradeId, level, 0.92, 1.0);
+        const w = NH.Cat.buildWeapon(famId, gradeId, level, 1.28, 1.04);
         NH.Parts.addOutline(w, 0.09, 1.05);
         w.rotation.set(0, 0, 0);
         w.position.set(0.02, 0.02, 0);

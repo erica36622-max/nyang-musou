@@ -60,7 +60,7 @@ html,body{height:100%;margin:0;background:#05060f;color:var(--txt);
 .chip{display:inline-flex;align-items:center;gap:6px;height:27px;padding:0 10px;border-radius:10px;
   background:rgba(10,12,30,.66);border:1px solid var(--line);font-size:11px;font-weight:700;color:#dfe4ff;
   backdrop-filter:blur(6px)}
-.chip.zone{max-width:56%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chip.zone{max-width:42%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .chip.bag{position:relative;padding-right:34px;transition:transform .15s}
 .chip.bag .bag-ico{font-size:12px}
 .chip.bag b{color:var(--mint)}

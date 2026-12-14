@@ -674,7 +674,7 @@ NH.Cat = {
       gather(){ rig.gatherT = 0; },
       squash(v){ rig.squash = v; },
       setRangeRadius(r){
-        rig.rangeRing.scale.setScalar(r);
+        rig.rangeRing.scale.setScalar(r / (NH.Hero && NH.Hero.SCALE ? NH.Hero.SCALE : 1));
       },
       setVisible(v){ root.visible = v; }
     };

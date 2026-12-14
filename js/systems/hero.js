@@ -93,11 +93,13 @@ NH.Projectiles = {
 /* ---------------- 주인공 ---------------- */
 NH.Hero = {
   model: null, rig: null, mats: [],
+  /* 9-1차: 주인공(고양이 기사) 본체 스케일 — 기존 대비 약 2배 */
+  SCALE: 2.5,
   pos: new THREE.Vector3(0, 0, 3.4),
   vel: new THREE.Vector3(),
   facing: Math.PI,
   targetFacing: Math.PI,
-  radius: 0.42,
+  radius: 0.7,
   hp: 100, maxHp: 100,
   dead: false, deadAt: 0,
   invuln: 0, hitFlash: 0, blink: 0,
@@ -126,12 +128,14 @@ NH.Hero = {
     this.toolMesh = null;
     this.toolT = 0;
     this.rig.root.position.copy(this.pos);
+    this.rig.root.scale.setScalar(this.SCALE);
     scene.add(this.rig.root);
     this.hp = this.maxHp = 100;
     /* 궁극기 오라 */
     const auraMat = new THREE.MeshBasicMaterial({ color: '#ff5d78', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
     this.aura = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.0, 40), auraMat);
     this.aura.rotation.x = -Math.PI / 2; this.aura.position.y = 0.08;
+    this.aura.scale.setScalar(1.9);
     scene.add(this.aura);
     this.auraLight = new THREE.PointLight('#ff5d78', 0, 10, 2);
     this.auraLight.position.y = 1.2;
