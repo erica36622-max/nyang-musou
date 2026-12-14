@@ -627,6 +627,8 @@ NH.Dungeon = {
     this._buildLounge();
     this._buildArena();
     this._buildTownPortal();
+    /* 9-9차: 라운지 회복·가속 패드 */
+    try { if (NH.World && NH.World.buildDungeonPads) NH.World.buildDungeonPads(this.group); } catch (e) { console.warn('dungeon pads', e); }
     this._bindModal();
     this.built = true;
     return this;

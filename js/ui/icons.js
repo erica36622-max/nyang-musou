@@ -181,4 +181,48 @@ NH.Icons = {
     }
     return this.wrap(inner, size || 22);
   }
+
+,
+  /* ---------- 9-9차: 버프 · 거점 · 물약 (시스템 이모지 대체) ---------- */
+  hud(kind, size){
+    const S = this.S;
+    let inner = '';
+    if (kind === 'atk'){           /* 교차 검 */
+      inner = '<path d="M4.6 4.4l14.8 14.8M19.4 4.4L4.6 19.2" stroke="#F87171" stroke-width="4.4" stroke-linecap="round"/>' +
+        '<path d="M4.6 4.4l3.6-.4-.4 3.6M19.4 4.4l-3.6-.4.4 3.6" fill="none" ' + S + '/>' +
+        '<path d="M7.4 16.4l-3 3" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/>';
+    } else if (kind === 'move' || kind === 'speed'){  /* 질풍 */
+      inner = '<path d="M3.4 8.6h9.2a2.8 2.8 0 100-5.6 2.6 2.6 0 00-2.4 1.6" fill="none" stroke="#67E8F9" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<path d="M3.4 13.2h12.4a2.8 2.8 0 110 5.6 2.6 2.6 0 01-2.4-1.6" fill="none" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<path d="M3.4 17.6h6" stroke="#7DD3FC" stroke-width="2.4" stroke-linecap="round"/>';
+    } else if (kind === 'crit'){   /* 과녁 */
+      inner = '<circle cx="12" cy="12" r="8.4" fill="#FFFBEB" ' + S + '/><circle cx="12" cy="12" r="5.2" fill="#F87171" ' + S + '/><circle cx="12" cy="12" r="2" fill="#FFFBEB" ' + S + '/>';
+    } else if (kind === 'drop'){   /* 선물 상자 */
+      inner = '<rect x="3.6" y="9.4" width="16.8" height="10.6" rx="2" fill="#FFD166" ' + S + '/>' +
+        '<path d="M3.6 12.8h16.8" stroke="#090d16" stroke-width="2"/><path d="M12 9.4v10.6" stroke="#090d16" stroke-width="2"/>' +
+        '<path d="M12 9.4c-1.6-3.6-6-3.6-6-.4 0 1.6 2.6 1.8 6 .4zm0 0c1.6-3.6 6-3.6 6-.4 0 1.6-2.6 1.8-6 .4z" fill="#EF4444" ' + S + '/>';
+    } else if (kind === 'heal'){   /* 하트 */
+      inner = '<path d="M12 20.2s-7.2-4.4-7.2-9.4A4.2 4.2 0 0112 8.2a4.2 4.2 0 017.2 2.6c0 5-7.2 9.4-7.2 9.4z" fill="#F87171" ' + S + '/>';
+    } else if (kind === 'stats'){  /* 막대 그래프 */
+      inner = '<rect x="3.4" y="12.6" width="4.4" height="8" rx="1.2" fill="#4ADE80" ' + S + '/><rect x="9.8" y="8.8" width="4.4" height="11.8" rx="1.2" fill="#22C55E" ' + S + '/><rect x="16.2" y="4.6" width="4.4" height="16" rx="1.2" fill="#FBBF24" ' + S + '/>';
+    } else if (kind === 'traits'){ /* 별 */
+      inner = '<path d="M12 2.6l2.6 6.4 6.8.6-5.2 4.4 1.6 6.6L12 17.2 6.2 20.6l1.6-6.6L2.6 9.6l6.8-.6z" fill="#C084FC" ' + S + '/>';
+    } else if (kind === 'forge'){  /* 모루 */
+      inner = '<path d="M3.4 8.6h11.4l2.4 1.6h3.4v3.4h-3.4l-2.4 1.6H3.4z" fill="#94A3B8" ' + S + '/><path d="M6.6 15.2h8.8l-1.4 4.4H8z" fill="#64748B" ' + S + '/>';
+    } else if (kind === 'pets'){   /* 발바닥 */
+      inner = '<ellipse cx="12" cy="15.4" rx="4.2" ry="3.4" fill="#FFC2D6" ' + S + '/>' +
+        '<ellipse cx="6.6" cy="10.4" rx="1.6" ry="1.9" fill="#FFC2D6" ' + S + '/><ellipse cx="10" cy="7.4" rx="1.6" ry="1.9" fill="#FFC2D6" ' + S + '/>' +
+        '<ellipse cx="14" cy="7.4" rx="1.6" ry="1.9" fill="#FFC2D6" ' + S + '/><ellipse cx="17.4" cy="10.4" rx="1.6" ry="1.9" fill="#FFC2D6" ' + S + '/>';
+    } else if (kind === 'potion' || kind === 'herb'){ /* 플라스크 */
+      inner = '<path d="M10.2 3.4h3.6v3.2l3.2 7.2a4.6 4.6 0 01-4.2 6.4h-1.6a4.6 4.6 0 01-4.2-6.4l3.2-7.2z" fill="#7CFFB2" ' + S + '/>' +
+        '<path d="M8.4 14.4h7.2" stroke="#fff" stroke-width="1.8"/><rect x="10" y="2.2" width="4" height="1.8" rx=".8" fill="#8B5A2B" ' + S + '/>';
+    } else if (kind === 'map'){    /* 지도 */
+      inner = '<path d="M3.6 6.6l5.6-2 6 2 5.2-2v13.4l-5.2 2-6-2-5.6 2z" fill="#7DD3A0" ' + S + '/><path d="M9.2 4.6v13.4M15.2 6.6v13.4" stroke="#090d16" stroke-width="1.8"/>';
+    } else if (kind === 'bread'){  /* 빵 */
+      inner = '<path d="M3.6 14.4c0-3.4 3.4-5.8 8.4-5.8s8.4 2.4 8.4 5.8c0 1.4-1 2.4-2.6 2.4H6.2c-1.6 0-2.6-1-2.6-2.4z" fill="#C98A3E" ' + S + '/><path d="M8.4 11.2l1 3.4M12 10.6v4M15.6 11.2l-1 3.4" stroke="#F6DFAF" stroke-width="1.8" stroke-linecap="round"/>';
+    } else {
+      inner = '<circle cx="12" cy="12" r="8" fill="#FFD166" ' + S + '/>';
+    }
+    return this.wrap(inner, size || 20);
+  }
 };

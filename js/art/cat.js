@@ -941,10 +941,10 @@ NH.Cat = {
           const ph = rig.swimPhase;
           const swing = moving ? 0.85 : 0.42;
           const kick = moving ? 0.65 : 0.32;
-          bodyG.rotation.x = NH.Util.lerp(bodyG.rotation.x, 1.05, sk);
+          bodyG.rotation.x = NH.Util.lerp(bodyG.rotation.x, moving ? 1.22 : 1.12, sk);
           bodyG.rotation.z = NH.Util.lerp(bodyG.rotation.z, Math.sin(ph) * (moving ? 0.12 : 0.06), sk);
-          bodyG.position.y = NH.Util.lerp(bodyG.position.y, 0.42, sk);
-          headG.rotation.x = NH.Util.lerp(0, -0.95, sk);
+          bodyG.position.y = NH.Util.lerp(bodyG.position.y, 0.62 + Math.sin(ph * 0.9) * 0.04, sk);
+          headG.rotation.x = NH.Util.lerp(0, -1.05, sk);
           armL.rotation.x = NH.Util.lerp(armL.rotation.x, -0.8 + Math.sin(ph) * swing, sk);
           armR.rotation.x = NH.Util.lerp(armR.rotation.x, -0.8 + Math.sin(ph + Math.PI) * swing, sk);
           legL.rotation.x = NH.Util.lerp(legL.rotation.x, 0.6 + Math.sin(ph + Math.PI) * kick, sk);
@@ -957,19 +957,20 @@ NH.Cat = {
         }
         /* 서브 무기 궤도 + 돌진 후 복귀 */
         const n = rig.subWeapons.length;
+        /* 9-9차: 등 뒤 반원으로 고르게 펼쳐 무기가 뭉개지지 않게 */
+        const spreadA = Math.PI * 0.9;
         rig.subWeapons.forEach((s, i) => {
-          const ang = rig.t * 0.8 + (i / Math.max(1, n)) * Math.PI * 2;
-          const r = 1.34;
+          const base = n <= 1 ? 0 : (i / (n - 1) - 0.5) * spreadA;
+          const ang = base + Math.sin(rig.t * 0.9 + i * 0.4) * 0.1;
           const lunge = s.lunge;
           const dirA = s.dir || 0;
           s.mesh.position.set(
-            Math.cos(ang) * r + Math.cos(dirA) * lunge * 1.5,
-            Math.sin(rig.t * 2 + i) * 0.09 + Math.sin(dirA) * 0.1,
-            Math.sin(ang) * r * 0.45 + Math.sin(dirA) * lunge * 0.6
+            Math.sin(ang) * 0.95 + Math.cos(dirA) * lunge * 1.5,
+            1.02 + Math.sin(rig.t * 2 + i) * 0.07 + Math.sin(dirA) * 0.1,
+            -0.42 - Math.cos(ang) * 0.3 + Math.sin(dirA) * lunge * 0.6
           );
           if (lunge > 0) s.lunge = Math.max(0, lunge - dt * 7);
-          s.mesh.rotation.y = -ang + Math.PI / 2;
-          s.mesh.rotation.z = Math.sin(rig.t * 2 + i) * 0.15;
+          s.mesh.rotation.set(0.06, -ang + Math.PI / 2, Math.PI + Math.sin(ang) * 0.06);
         });
         /* 무기 팝인 */
         if (rig.weaponMesh && rig.weaponMesh.userData.popT != null){

@@ -311,6 +311,12 @@ NH.World = {
     this._buildings();
     this._town();
     this._hubSigns();
+    /* 9-9차: 구역 신단·가속/회복 패드·거점 발판·구역 장식 */
+    this._zoneDetail();
+    this._villageInteract();
+    this._shrines();
+    this._pads();
+    this._fieldDetail();
     this._fish();
     if (NH.Farm && NH.Farm.init) NH.Farm.init();
     if (NH.Factory && NH.Factory.init) NH.Factory.init();
@@ -1310,23 +1316,25 @@ NH.World = {
           if (!p) continue;
           const { x, z } = p;
           if (it.k === 'mushroom'){
-            const m = NH.Props.mushroom(0.55 + rand() * 0.7);
+            /* 9-9차: 커진 나무·주인공 비율에 맞춰 수풀/버섯 스케일 상향 */
+            const m = NH.Props.mushroom(0.85 + rand() * 0.85);
             m.position.set(x, G(x, z), z); m.rotation.y = rand() * 6;
             this.scene.add(m);
           } else if (it.k === 'rock'){
-            const r = NH.Props.rock(0.4 + rand() * 0.7);
+            const r = NH.Props.rock(0.62 + rand() * 0.85);
             r.position.set(x, G(x, z), z); r.rotation.y = rand() * 6;
             this.scene.add(r);
             this.obstacles.push({ type: 'circle', x, z, r: 0.6 });
           } else if (it.k === 'lantern'){
             const l = NH.Props.lantern();
+            l.scale.setScalar(1.25);
             l.position.set(x, G(x, z), z);
             this.scene.add(l);
             this.obstacles.push({ type: 'circle', x, z, r: 0.3 });
           } else if (it.k === 'gravestone'){
             const gs = NH.Props.gravestone();
             gs.position.set(x, G(x, z), z); gs.rotation.y = rand() * 0.9 - 0.45;
-            gs.scale.setScalar(0.85 + rand() * 0.5);
+            gs.scale.setScalar(1.05 + rand() * 0.6);
             this.scene.add(gs);
           } else if (it.k === 'pillar'){
             const pl = NH.Props.pillar();
@@ -1367,7 +1375,7 @@ NH.World = {
       if (this.getGroundHeight(x, z) < this.beach.waterY + 0.3) continue;
       if (this.blockedAt(x, z, 2.4)) continue;
       if (this.nearRoad(x, z, 3.6)) continue;
-      const r = NH.Props.rock(0.3 + rand() * 0.5);
+      const r = NH.Props.rock(0.55 + rand() * 0.7);
       r.position.set(x, G(x, z), z); r.rotation.y = rand() * 6;
       this.scene.add(r);
     }
@@ -1981,6 +1989,490 @@ NH.World = {
     };
   },
 
+  /* ============================================================
+   * 9-9차: 구역 버프 신단 · 가속/회복 패드 · 상호작용 거점 발판
+   *  - 신단: 45초 버프 + 신단별 쿨타임(바닥 링이 줄어드는 시각화)
+   *  - 패드: 밟으면 즉시 발동 → 짧은 재충전 게이지
+   *  - 거점 발판: 올라서면 해당 모달/시트가 열린다 (닫은 뒤 이탈해야 재진입)
+   * ============================================================ */
+  SHRINE_DEFS: [
+    { zone: 1, kind: 'atk',  name: '벚꽃의 맹세',   color: '#FF8FB1', icon: '⚔', value: 0.20, dur: 45, cd: 70,  text: '공격력 +20%' },
+    { zone: 2, kind: 'move', name: '안갯길 발걸음', color: '#7FE3D0', icon: '💨', value: 0.22, dur: 45, cd: 70,  text: '이동 속도 +22%' },
+    { zone: 3, kind: 'crit', name: '수정의 예리함', color: '#8FD4FF', icon: '🎯', value: 0.18, dur: 45, cd: 80,  text: '치명타 +18%' },
+    { zone: 4, kind: 'atk',  name: '화염의 격노',   color: '#FF9F1C', icon: '⚔', value: 0.30, dur: 45, cd: 90,  text: '공격력 +30%' },
+    { zone: 5, kind: 'move', name: '서리 질주',     color: '#BAE6FD', icon: '💨', value: 0.26, dur: 45, cd: 90,  text: '이동 속도 +26%' },
+    { zone: 6, kind: 'drop', name: '별빛의 인도',   color: '#FFD166', icon: '🎁', value: 0.45, dur: 45, cd: 100, text: '드롭률 +45%' },
+    { zone: -2, kind: 'crit', name: '모래톱의 노래', color: '#F4D35E', icon: '🎯', value: 0.15, dur: 45, cd: 80, text: '치명타 +15%' }
+  ],
+
+  shrines: [],
+  pads: [],
+  hubPads: [],
+  shrineBuff: { atk: { t: 0, max: 1, val: 0 }, move: { t: 0, max: 1, val: 0 }, crit: { t: 0, max: 1, val: 0 }, drop: { t: 0, max: 1, val: 0 } },
+  _shrineCache: { atk: 0, move: 0, crit: 0, drop: 0 },
+
+  shrineBonus(){ return this._shrineCache || { atk: 0, move: 0, crit: 0, drop: 0 }; },
+  dropChance(){ return (this._shrineCache && this._shrineCache.drop) || 0; },
+
+  /* HUD에 띄울 살아있는 버프 목록 */
+  activeBuffs(){
+    const out = [];
+    for (const k in this.shrineBuff){
+      const b = this.shrineBuff[k];
+      if (b && b.t > 0 && b.name) out.push({ kind: k, t: b.t, max: b.max, name: b.name, text: b.text || '', color: b.color || '#FFD166', icon: b.icon || '✦' });
+    }
+    return out;
+  },
+
+  /* 버프 잔여시간 · 신단 쿨타임 진행 (던전 안에서도 흐르도록 Hero.update가 호출) */
+  tickBuffs(dt){
+    const c = this._shrineCache || (this._shrineCache = { atk: 0, move: 0, crit: 0, drop: 0 });
+    c.atk = 0; c.move = 0; c.crit = 0; c.drop = 0;
+    for (const k in this.shrineBuff){
+      const b = this.shrineBuff[k];
+      if (!b || b.t <= 0) continue;
+      b.t -= dt;
+      if (b.t > 0) c[k] = b.val;
+      else { b.t = 0; this._buffHudDirty = true; }
+    }
+    for (let i = 0; i < this.shrines.length; i++){
+      const s = this.shrines[i];
+      if (s.cd > 0){ s.cd = Math.max(0, s.cd - dt); if (s.cd === 0) this._buffHudDirty = true; }
+    }
+    return c;
+  },
+
+  /* 신단 발동 */
+  activateShrine(s){
+    if (!s || s.cd > 0) return false;
+    const def = s.def;
+    const b = this.shrineBuff[def.kind] || (this.shrineBuff[def.kind] = { t: 0, max: 1, val: 0 });
+    b.t = def.dur; b.max = def.dur; b.val = def.value;
+    b.name = def.name; b.text = def.text; b.color = def.color; b.icon = def.icon;
+    s.cd = def.cd; s.cdMax = def.cd; s.pulse = 1; s.used = (s.used || 0) + 1;
+    this._buffHudDirty = true;
+    const y = this.getGroundHeight(s.x, s.z);
+    const at = new THREE.Vector3(s.x, y + 0.16, s.z);
+    if (NH.FX){
+      NH.FX.ring(at, def.color, { to: 6.6, life: 0.85, from: 0.8 });
+      NH.FX.ring(at, '#FFFFFF', { to: 4.0, life: 0.5, from: 0.5 });
+      NH.FX.beam(new THREE.Vector3(s.x, y + 0.05, s.z), def.color, { height: 9.5, life: 0.95, r0: 0.5, r1: 2.3 });
+      NH.FX.spawnSparks(new THREE.Vector3(s.x, y + 2.3, s.z), def.color, 26, { speed: 4.6, up: 5.5, life: 0.8 });
+      NH.FX.spawnSparks(new THREE.Vector3(s.x, y + 1.0, s.z), '#FFFFFF', 12, { speed: 2.4, up: 3.2, life: 0.55 });
+    }
+    if (NH.Audio && NH.Audio.shrine) NH.Audio.shrine(def.kind);
+    if (NH.UI){
+      NH.UI.floatText && NH.UI.floatText(new THREE.Vector3(NH.Hero.pos.x, (NH.Hero.pos.y || 0) + 2.4, NH.Hero.pos.z), def.name + ' · ' + def.text, 'buff');
+      NH.UI.toast(def.name + ' · ' + def.text + ' (' + def.dur + '초)', 'gold');
+    }
+    this.shakeEnabled && this.shake(0.1);
+    return true;
+  },
+
+  /* 가까운 신단 (안내용) */
+  nearShrine(range){
+    const r = range || 3.4;
+    for (const s of this.shrines){
+      if (s.zone > 0 && !this.unlockedZone(s.zone)) continue;
+      if (Math.hypot(s.x - NH.Hero.pos.x, s.z - NH.Hero.pos.z) < r) return s;
+    }
+    return null;
+  },
+
+  /* ---------- 배치 도우미 ---------- */
+  _freeSpot(x, z, r, tries){
+    const R = r == null ? 1.6 : r;
+    const n = tries == null ? 10 : tries;
+    for (let i = 0; i < n; i++){
+      const a = i * 2.399963;
+      const rad = i === 0 ? 0 : 0.8 + i * 0.55;
+      const px = x + Math.cos(a) * rad, pz = z + Math.sin(a) * rad;
+      if (this.blockedAt(px, pz, R)) continue;
+      if (this.spawnBlocked(px, pz)) continue;
+      if (this.inGate(px, pz, 1.6) > 0) continue;
+      if (this.getGroundHeight(px, pz) < this.beach.waterY + 0.35) continue;
+      return { x: px, z: pz };
+    }
+    return { x, z };
+  },
+
+  /* ---------- 구역 버프 신단 ---------- */
+  _shrines(){
+    this.shrines = [];
+    for (const def of this.SHRINE_DEFS){
+      let spot = null;
+      if (def.zone > 0){
+        const zi = this.zoneOf(def.zone);
+        if (!zi) continue;
+        const b = this.zoneBasis(zi);
+        /* 안길에서 비켜선 후보들 → 첫 번째 유효 지점 */
+        const cands = [[0.0, -0.52], [0.40, -0.40], [-0.40, -0.40], [0.0, 0.52], [0.52, 0.06], [-0.52, 0.06], [0.26, -0.68], [-0.26, -0.68], [0.0, 0.66]];
+        for (const [su, sv] of cands){
+          const x = zi.cx + b.ux * su * zi.r + b.vx * sv * zi.r;
+          const z = zi.cz + b.uz * su * zi.r + b.vz * sv * zi.r;
+          if (Math.hypot(x - zi.cx, z - zi.cz) > zi.r - 4.5) continue;
+          if (this.inGate(x, z, 3.2) > 0) continue;
+          if (this.onZoneRoad(zi, x, z, 4.2)) continue;
+          if (this.spawnBlocked(x, z)) continue;
+          if (this.getGroundHeight(x, z) < this.beach.waterY + 0.4) continue;
+          if (this.blockedAt(x, z, 2.1)) continue;
+          /* 나무·바위에 둘러싸여 가려지지 않게 주변 여유 확보 */
+          let crowded = false;
+          for (const n of this.nodes){
+            if (Math.hypot(n.x - x, n.z - z) < 4.6){ crowded = true; break; }
+          }
+          if (crowded) continue;
+          let campNear = false;
+          for (const c of (NH_DATA.CAMPS ? (NH_DATA.CAMPS[zi.id] || []) : [])){
+            if (Math.hypot(c.x - x, c.z - z) < 7.5){ campNear = true; break; }
+          }
+          if (campNear) continue;
+          spot = { x, z };
+          break;
+        }
+        if (!spot) spot = this._freeSpot(zi.cx + b.vx * zi.r * 0.5, zi.cz + b.vz * zi.r * 0.5, 1.8, 14);
+      } else if (def.zone === -2){
+        const I = this.island;
+        spot = { x: I.x + 1.4, z: I.z + 1.2 };
+      }
+      if (!spot) continue;
+      const g = NH.Props.shrine(def.kind, def.color);
+      const gy = this.getGroundHeight(spot.x, spot.z);
+      g.position.set(spot.x, gy, spot.z);
+      g.scale.setScalar(1.32);
+      g.rotation.y = Math.random() * 6.28;
+      this.scene.add(g);
+      this.obstacles.push({ type: 'circle', x: spot.x, z: spot.z, r: 1.65 });
+      this.shrines.push({
+        id: 'sh_' + def.zone + '_' + def.kind, zone: def.zone, def, x: spot.x, z: spot.z, y: gy,
+        group: g, cd: 0, cdMax: def.cd, pulse: 0, dwell: 0, used: 0, armed: true, spin: Math.random() * 6.28
+      });
+    }
+  },
+
+  /* ---------- 가속 · 회복 패드 ---------- */
+  _makePad(kind, x, z, opts){
+    opts = opts || {};
+    const color = opts.color || (kind === 'heal' ? '#5FF0A0' : '#67E8F9');
+    const g = NH.Props.boostPad(kind, color);
+    const gy = opts.y == null ? this.getGroundHeight(x, z) : opts.y;
+    g.position.set(x, gy, z);
+    if (opts.rot != null) g.rotation.y = opts.rot;
+    (opts.parent || this.scene).add(g);
+    const pad = {
+      kind, color, x, z, y: gy, r: kind === 'heal' ? 1.35 : 1.25,
+      group: g, cd: 0, cdMax: kind === 'heal' ? 12 : 6, armed: true, dungeon: !!opts.dungeon,
+      label: kind === 'heal' ? '회복 패드' : '가속 패드'
+    };
+    this.pads.push(pad);
+    return pad;
+  },
+
+  _pads(){
+    this.pads = [];
+    /* 마을 길목 */
+    this._makePad('speed', 0, -14.6, { rot: 0 });
+    this._makePad('heal', -2.4, -11.6, {});
+    /* 구역별 — 다리 앞 가속 / 다리 건너 회복 */
+    for (const zi of NH_DATA.ZONES){
+      const b = this.zoneBasis(zi);
+      const sx = zi.gate.x + b.ux * 8.6 + b.vx * 3.0;
+      const sz = zi.gate.z + b.uz * 8.6 + b.vz * 3.0;
+      this._makePad('speed', sx, sz, { rot: Math.atan2(-b.ux, -b.uz) });
+      const hx = zi.gate.x - b.ux * 8.8 - b.vx * 3.0;
+      const hz = zi.gate.z - b.uz * 8.8 - b.vz * 3.0;
+      this._makePad('heal', hx, hz, {});
+    }
+  },
+
+  /* 던전 라운지 패드 (던전 그룹에 붙인다) */
+  buildDungeonPads(group){
+    if (!group || this._dungeonPadsBuilt) return;
+    this._dungeonPadsBuilt = true;
+    this._makePad('heal', 0, 315.2, { y: 0.02, parent: group, dungeon: true, color: '#7CFFB2' });
+    this._makePad('speed', 0, 312.3, { y: 0.02, parent: group, dungeon: true, rot: Math.PI, color: '#8FD4FF' });
+  },
+
+  /* ---------- 5대 거점 + 현상수배 게시판 · 물약 공방 · 훈련장 ---------- */
+  _villageInteract(){
+    this.hubPads = [];
+    const G = (x, z) => this.getGroundHeight(x, z);
+    /* 새 상호작용 건물 3종 */
+    const yard = NH.Props.trainingYard();
+    const yp = this._freeSpot(6.0, 8.6, 2.4, 8);
+    yard.position.set(yp.x, G(yp.x, yp.z), yp.z);
+    yard.rotation.y = Math.atan2(-yp.x, -yp.z);
+    this.scene.add(yard);
+    this.trainingYard = yard;
+    this.obstacles.push({ type: 'circle', x: yp.x - 0.2, z: yp.z - 0.4, r: 1.5 });
+
+    const board = NH.Props.bountyBoard();
+    const bp = this._freeSpot(-14.2, -3.6, 1.8, 8);
+    board.position.set(bp.x, G(bp.x, bp.z), bp.z);
+    board.rotation.y = Math.atan2(-bp.x, -bp.z) + Math.PI;
+    this.scene.add(board);
+    this.bountyBoard = board;
+    this.obstacles.push({ type: 'circle', x: bp.x, z: bp.z, r: 1.1 });
+
+    const hut = NH.Props.potionHut();
+    const hp = this._freeSpot(10.6, -2.4, 2.0, 8);
+    hut.position.set(hp.x, G(hp.x, hp.z), hp.z);
+    hut.rotation.y = Math.atan2(-hp.x, -hp.z);
+    this.scene.add(hut);
+    this.potionHut = hut;
+    this.obstacles.push({ type: 'circle', x: hp.x, z: hp.z - 0.2, r: 1.3 });
+
+    const bForge = this.buildings.forge, bShop = this.buildings.warehouse;
+    const front = (b, d) => ({ x: b.x + Math.sin(b.rot) * d, z: b.z + Math.cos(b.rot) * d });
+    const fz = bForge ? front(bForge, 4.6) : { x: 8.5, z: -7.0 };
+    const dz = bShop ? front(bShop, 3.4) : { x: -8.4, z: -6.9 };
+    const shopV = { x: Math.cos(bShop ? bShop.rot : 0), z: -Math.sin(bShop ? bShop.rot : 0) };
+    const townPad = this.town ? this.town.pad : { x: -3.4, z: 4.3 };
+    const altar = this.buildings.altar || { x: 0, z: -7.6 };
+
+    const list = [
+      { id: 'forge',    action: 'forge',    color: '#FFB454', icon: 'anvil',  label: '대장간 · 제작소',   x: fz.x, z: fz.z },
+      { id: 'merchant', action: 'merchant', color: '#5FF0C6', icon: 'coins',  label: '교역소 · 창고',     x: dz.x + shopV.x * 3.1, z: dz.z + shopV.z * 3.1 },
+      { id: 'build',    action: 'build',    color: '#60A5FA', icon: 'build',  label: '영지 확장 · 건설',  x: townPad.x - 2.9, z: townPad.z + 1.9 },
+      { id: 'train',    action: 'train',    color: '#FFD166', icon: 'sword',  label: '훈련장 · 강화',     x: yp.x, z: yp.z + 3.0 },
+      { id: 'pets',     action: 'pets',     color: '#C084FC', icon: 'paw',    label: '펫 제단',           x: altar.x + 3.4, z: altar.z + 2.4 },
+      { id: 'bounty',   action: 'bounty',   color: '#FF8A5C', icon: 'scroll', label: '현상수배 게시판',    x: bp.x + 1.9, z: bp.z + 1.1 },
+      { id: 'potion',   action: 'potion',   color: '#7CFFB2', icon: 'potion', label: '물약 공방',         twist: true, x: hp.x - 2.0, z: hp.z + 1.6 }
+    ];
+    for (const it of list){
+      /* 발판은 통행을 막지 않는다 — 충돌체를 넣지 않고 시각만 배치 */
+      if (it.id === 'pets'){
+        /* 던전 포털 자동 프롬프트(반경 1.9)와 겹치지 않게 */
+        const dPort = Math.hypot(it.x - (this.town ? this.town.portal.x : 0), it.z - (this.town ? this.town.portal.z : -5.8));
+        if (dPort < 2.7){
+          const k = 2.7 / Math.max(0.001, dPort);
+          it.x = (this.town ? this.town.portal.x : 0) + (it.x - (this.town ? this.town.portal.x : 0)) * k;
+          it.z = (this.town ? this.town.portal.z : -5.8) + (it.z - (this.town ? this.town.portal.z : -5.8)) * k;
+        }
+      }
+      const g = NH.Props.hubPad(it.color, it.icon);
+      const gy = G(it.x, it.z);
+      g.position.set(it.x, gy, it.z);
+      g.rotation.y = Math.atan2(-it.x, -it.z);
+      this.scene.add(g);
+      this.hubPads.push({
+        id: it.id, action: it.action, label: it.label, color: it.color,
+        x: it.x, z: it.z, y: gy, r: 1.6, group: g, dwell: 0, armed: true, spin: Math.random() * 6.28
+      });
+    }
+    /* 거점 발판 라벨(작은 3D 표지) — 발판 위 마커로 충분하므로 텍스트 라벨은 두지 않는다 */
+  },
+
+  /* ---------- 구역별 바닥 장식 · 사각지대 디테일 ---------- */
+  _zoneDetail(){
+    const G = (x, z) => this.getGroundHeight(x, z);
+    const skipAt = (zi, padR) => (x, z) => {
+      if (x < this.getCoastlineX(z) + 0.8) return true;
+      if (this.inGate(x, z, 1.4) > 0) return true;
+      if (this.onZoneRoad(zi, x, z, padR == null ? 2.4 : padR)) return true;
+      if (this.inFarmArea(x, z, 0)) return true;
+      if (this.blockedAt(x, z, 0.6)) return true;
+      /* 신단·패드 위에는 깔지 않는다 */
+      for (const s of this.shrines) if (Math.hypot(s.x - x, s.z - z) < 2.4) return true;
+      for (const p of this.pads) if (Math.hypot(p.x - x, p.z - z) < 2.0) return true;
+      return false;
+    };
+    const THEME = {
+      1: { petals: 260, petalCol: ['#FFC2D6', '#FFD9E4', '#FFA8C4'], peb: 90, pebCol: ['#C9C4B6', '#B7AE9C', '#D8D2C2'], reeds: 0 },
+      2: { petals: 200, petalCol: ['#9BD7A8', '#7CC08C', '#BFE3C4'], peb: 110, pebCol: ['#9AA295', '#868E82', '#B4BCA9'], reeds: 70 },
+      3: { petals: 90, petalCol: ['#BFD8E6', '#9FB8C6', '#D6E6EF'], peb: 150, pebCol: ['#8E94A6', '#767C90', '#A8AEC0'], reeds: 0 },
+      4: { petals: 90, petalCol: ['#FFB07C', '#E0794F', '#FFD2A8'], peb: 140, pebCol: ['#4A4550', '#3A3542', '#5A5562'], reeds: 0 },
+      5: { petals: 300, petalCol: ['#FFFFFF', '#E8F6FF', '#D8ECFA'], peb: 90, pebCol: ['#DCE6EE', '#C2D2DE', '#EFF7FC'], reeds: 0 },
+      6: { petals: 160, petalCol: ['#FFD166', '#FFE9A8', '#C9B8FF'], peb: 80, pebCol: ['#4B4260', '#3A3350', '#5C5372'], reeds: 0 }
+    };
+    for (const zi of NH_DATA.ZONES){
+      const th = THEME[zi.id];
+      if (!th) continue;
+      const skip = skipAt(zi);
+      const yFn = (x, z) => G(x, z);
+      if (th.petals){
+        const pm = NH.Props.petals(th.petals, zi.r * 1.7, { center: { x: zi.cx, z: zi.cz }, colors: th.petalCol, yFn, skip });
+        this.scene.add(pm);
+      }
+      if (th.peb){
+        const pb = NH.Props.pebbles(th.peb, zi.r * 1.6, { center: { x: zi.cx, z: zi.cz }, colors: th.pebCol, yFn, skip });
+        this.scene.add(pb);
+      }
+      if (th.reeds){
+        /* 수변(늪·연못) 쪽에만 갈대 */
+        const z5 = NH_DATA.ZONES[1];
+        const spots = [[zi.cx - 18, zi.cz + 14], [zi.cx + 16, zi.cz - 12], [zi.cx + 2, zi.cz + 20]];
+        for (const [x, z] of spots){
+          const r = NH.Props.reeds(th.reeds, 5.0, { center: { x, z }, yFn, skip });
+          this.scene.add(r);
+        }
+      }
+      /* 표지판: 관문 안쪽에 보스 방향 안내판 1개 */
+      const b = this.zoneBasis(zi);
+      const sx = zi.gate.x + b.ux * 2.4 + b.vx * 4.6;
+      const sz = zi.gate.z + b.uz * 2.4 + b.vz * 4.6;
+      if (this.inGate(sx, sz, 0) > 0 && !this.blockedAt(sx, sz, 0.9)){
+        const sign = new THREE.Group();
+        const wood = NH.Parts.clay('#8D5B4C', { roughness: 0.9, map: NH.Parts.tex('bark') });
+        const woodD = NH.Parts.clay('#6F4518', { roughness: 0.92 });
+        const post = NH.Parts.cyl(0.06, 0.075, 1.5, wood, 6); post.position.y = 0.75; sign.add(post);
+        const plank = NH.Parts.box(0.9, 0.26, 0.07, woodD); plank.position.set(0.28, 1.28, 0); plank.rotation.z = -0.08; sign.add(plank);
+        const arrow = NH.Parts.cone(0.12, 0.22, NH.Parts.clay(zi.gateColor || '#FFD166', { emissive: zi.gateColor || '#FFD166', emissiveIntensity: 0.5, roughness: 0.5 }), 4);
+        arrow.rotation.z = -Math.PI / 2; arrow.position.set(0.74, 1.28, 0); sign.add(arrow);
+        sign.position.set(sx, G(sx, sz), sz);
+        sign.rotation.y = Math.atan2(zi.boss.x - sx, zi.boss.z - sz);
+        this.scene.add(sign);
+        this.obstacles.push({ type: 'circle', x: sx, z: sz, r: 0.35 });
+      }
+    }
+    /* 서쪽 무인도 · 마을 주변 잔디 디테일 */
+    const isl = this.island;
+    const islPet = NH.Props.petals(90, 9.0, { center: { x: isl.x, z: isl.z }, colors: ['#FFE9A8', '#FFF6D8', '#FFC2D6'], yFn: G, skip: (x, z) => this.getGroundHeight(x, z) < this.beach.waterY + 0.2 });
+    this.scene.add(islPet);
+    const islPeb = NH.Props.pebbles(70, 9.5, { center: { x: isl.x, z: isl.z }, colors: ['#E4D6BC', '#CFC0A4', '#F2E8D2'], yFn: G, skip: (x, z) => this.getGroundHeight(x, z) < this.beach.waterY + 0.2 });
+    this.scene.add(islPeb);
+    const vilPeb = NH.Props.pebbles(120, 34, { center: { x: 0, z: 0 }, colors: ['#C9C4B6', '#B7AE9C', '#D8D2C2'], yFn: G, skip: (x, z) => Math.hypot(x, z) < 8 || this.inFarmArea(x, z, 0) || this.nearRoad(x, z, 1.2) || this.blockedAt(x, z, 0.5) });
+    this.scene.add(vilPeb);
+  },
+
+  /* ============================================================
+   * 9-9차: 필드 밀도 — 길가·빈터 군집(클러스터) + 고양이 발자국 데컬
+   *  - 길 중심·관문·패드 주변은 비워 두고, 옆 빈터에 2~4개씩 묶어 배치
+   * ============================================================ */
+  _fieldDetail(){
+    const G = (x, z) => this.getGroundHeight(x, z);
+    const rand = this._rng(44771);
+    const keepClear = (x, z) => {
+      if (this.inGate(x, z, 2.2) > 0) return true;
+      if (this.nearRoad(x, z, 2.2)) return true;
+      if (this.inFarmArea(x, z, 0.6)) return true;
+      if (this.blockedAt(x, z, 1.1)) return true;
+      for (const s of this.shrines) if (Math.hypot(s.x - x, s.z - z) < 3.6) return true;
+      for (const p of this.pads) if (Math.hypot(p.x - x, p.z - z) < 2.8) return true;
+      for (const h of this.hubPads) if (Math.hypot(h.x - x, h.z - z) < 2.8) return true;
+      if (this.getGroundHeight(x, z) < this.beach.waterY + 0.35) return true;
+      return false;
+    };
+    /* ---- 구역별 군집 ---- */
+    const KINDS = {
+      1: ['shrub', 'flower', 'rock'],
+      2: ['shrub', 'flower', 'rock', 'mushroom'],
+      3: ['rock', 'rock', 'flower'],
+      4: ['rock', 'rock', 'shrub'],
+      5: ['rock', 'shrub', 'flower'],
+      6: ['rock', 'flower', 'shrub']
+    };
+    for (const zi of NH_DATA.ZONES){
+      const kinds = KINDS[zi.id] || ['shrub', 'rock'];
+      let placed = 0, tries = 0;
+      while (placed < 9 && tries < 90){
+        tries++;
+        const p = this._zoneSpot(zi, rand, 0.22, 0.9, 2.6);
+        if (!p) continue;
+        if (keepClear(p.x, p.z)) continue;
+        if (this.onZoneRoad(zi, p.x, p.z, 3.0)) continue;
+        const n = 2 + Math.floor(rand() * 3);
+        for (let i = 0; i < n; i++){
+          const a = rand() * Math.PI * 2, r = 0.5 + rand() * 1.5;
+          const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+          if (keepClear(x, z)) continue;
+          const kind = kinds[Math.floor(rand() * kinds.length)];
+          let g = null;
+          if (kind === 'shrub') g = NH.Props.shrub(Math.floor(rand() * 3));
+          else if (kind === 'flower') g = NH.Props.flowerCluster(Math.floor(rand() * 4));
+          else if (kind === 'mushroom') g = NH.Props.mushroom(0.9 + rand() * 0.7);
+          else g = NH.Props.rock(0.55 + rand() * 0.6);
+          if (!g) continue;
+          g.position.set(x, G(x, z), z);
+          g.rotation.y = rand() * 6;
+          g.scale.setScalar(1.15 + rand() * 0.35);
+          this.scene.add(g);
+          if (kind === 'rock') this.obstacles.push({ type: 'circle', x, z, r: 0.55 });
+        }
+        placed++;
+      }
+    }
+    /* ---- 마을 밖 들판 · 해변 군집 ---- */
+    for (let i = 0; i < 14; i++){
+      const a = rand() * Math.PI * 2, rr = 22 + rand() * 16;
+      const cx = Math.sin(a) * rr, cz = Math.cos(a) * rr;
+      if (keepClear(cx, cz)) continue;
+      const n = 2 + Math.floor(rand() * 3);
+      for (let k = 0; k < n; k++){
+        const x = cx + (rand() - 0.5) * 3.0, z = cz + (rand() - 0.5) * 3.0;
+        if (keepClear(x, z)) continue;
+        const g = rand() < 0.5 ? NH.Props.shrub(Math.floor(rand() * 3)) : NH.Props.rock(0.5 + rand() * 0.55);
+        if (!g) continue;
+        g.position.set(x, G(x, z), z); g.rotation.y = rand() * 6;
+        g.scale.setScalar(1.1 + rand() * 0.3);
+        this.scene.add(g);
+      }
+    }
+    /* ---- 고양이 발자국 데컬 (육구 + 젤리 3개) ---- */
+    const pawTex = (main, pads) => {
+      if (!this._pawTex) this._pawTex = {};
+      const key = main + pads;
+      if (this._pawTex[key]) return this._pawTex[key];
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d');
+      g.clearRect(0, 0, 128, 128);
+      g.fillStyle = main;
+      g.beginPath(); g.ellipse(64, 80, 30, 24, 0, 0, 6.3); g.fill();
+      g.fillStyle = pads;
+      for (const [x, y, rx, ry] of [[34, 44, 11, 13], [56, 30, 11, 13], [80, 32, 11, 13], [100, 52, 10, 12]]){
+        g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.3); g.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      if ('encoding' in tex) tex.encoding = THREE.sRGBEncoding;
+      this._pawTex[key] = tex;
+      return tex;
+    };
+    const pawMat = (main, pads) => new THREE.MeshBasicMaterial({ map: pawTex(main, pads), transparent: true, opacity: 0.5, depthWrite: false });
+    const mats = {
+      grass: pawMat('#FF8FAB', '#FFF7ED'),
+      bright: pawMat('#FB7185', '#FFB703'),
+      dark: pawMat('#C084FC', '#67E8F9')
+    };
+    const geo = new THREE.PlaneGeometry(1, 1);
+    const addPaw = (x, z, ang, mat, s) => {
+      if (keepClear(x, z)) return;
+      const m = new THREE.Mesh(geo, mat);
+      m.rotation.x = -Math.PI / 2; m.rotation.z = ang;
+      m.position.set(x, this.getGroundHeight(x, z) + 0.05, z);
+      m.scale.setScalar(s || 0.85);
+      m.renderOrder = 3;
+      m.userData.noOutline = true;
+      this.scene.add(m);
+    };
+    /* 광장 → 길목으로 이어지는 발자국 줄 */
+    for (let i = 0; i < 16; i++){
+      const t = i / 15;
+      const ang = t * Math.PI * 2;
+      const x = Math.sin(ang) * (8 + t * 9), z = Math.cos(ang) * (8 + t * 9);
+      addPaw(x, z, ang + Math.PI / 2, mats.grass, 0.85);
+    }
+    /* 들판 · 해변 · 구역 발자국 */
+    for (let i = 0; i < 26; i++){
+      const a = rand() * Math.PI * 2, rr = 19 + rand() * 17;
+      addPaw(Math.sin(a) * rr, Math.cos(a) * rr, rand() * 6, mats.bright, 0.7 + rand() * 0.3);
+    }
+    for (const zi of NH_DATA.ZONES){
+      const mat = zi.id >= 4 ? mats.dark : mats.grass;
+      for (let i = 0; i < 10; i++){
+        const p = this._zoneSpot(zi, rand, 0.2, 0.92, 2.0);
+        if (p) addPaw(p.x, p.z, rand() * 6, mat, 0.75 + rand() * 0.35);
+      }
+    }
+    /* 서쪽 무인도 */
+    const I = this.island;
+    for (let i = 0; i < 8; i++){
+      const a = rand() * Math.PI * 2, rr = rand() * (I.r - 1.2);
+      const x = I.x + Math.cos(a) * rr, z = I.z + Math.sin(a) * rr;
+      if (this.getGroundHeight(x, z) < this.beach.waterY + 0.15) continue;
+      addPaw(x, z, rand() * 6, mats.bright, 0.7 + rand() * 0.3);
+    }
+  },
+
   /* 가장 가까운 살아있는 물고기 */
   nearestFish(pos, range){
     let best = null, bd = (range || 1.9) * (range || 1.9);
@@ -2262,6 +2754,9 @@ NH.World = {
   /* 구역 경계를 넘을 때: 이전 구역의 장판·투사체·오버레이 정리 */
   onZoneEnter(prev, next){
     if (prev === next) return;
+    /* 9-9차: 구역 이동 시 잔여 안내 문구/힌트 정리 */
+    try { if (NH.UI && NH.UI.hint) NH.UI.hint(''); } catch (e) {}
+    try { if (NH.Hero){ NH.Hero.shrineDwell = 0; NH.Hero.uiHold = null; } } catch (e) {}
     try { NH.Projectiles.clear(); } catch (e) {}
     try { NH.FX.clearAll(); } catch (e) {}
     /* 9-6차: 이전 구역 몬스터의 전조 장판 참조·대기 판정을 모두 해제 */
@@ -2417,6 +2912,51 @@ NH.World = {
     if (this.deliveryRing){
       this.deliveryRing.material.opacity = 0.3 + Math.sin(t * 2.6) * 0.14;
       this.deliveryRing.rotation.z += dt * 0.4;
+    }
+    /* 9-9차: 버프 신단 연출 — 결정 부양·룬 회전·쿨타임 링 */
+    for (let si = 0; si < this.shrines.length; si++){
+      const s = this.shrines[si];
+      if (!s) continue;
+      const u = s.group.userData;
+      const ready = s.cd <= 0;
+      const k = ready ? 1 : Math.max(0.18, 1 - s.cd / Math.max(1, s.cdMax));
+      if (u.crystal){
+        u.crystal.rotation.y += dt * 0.8;
+        u.crystal.position.y = 2.3 + Math.sin(t * 1.7 + s.spin) * 0.1;
+      }
+      if (u.crystalCore){
+        u.crystalCore.rotation.y -= dt * 1.2;
+        u.crystalCore.position.y = u.crystal ? u.crystal.position.y : 2.3;
+        u.crystalCore.scale.setScalar(0.8 + k * 0.35 + Math.sin(t * 4 + s.spin) * 0.06 * k);
+      }
+      if (u.ringA) u.ringA.rotation.z += dt * (ready ? 0.8 : 0.2);
+      if (u.ringB) u.ringB.rotation.z -= dt * (ready ? 1.3 : 0.3);
+      if (u.runeMarks) u.runeMarks.rotation.y += dt * (ready ? 0.35 : 0.1);
+      if (u.glow) u.glow.material.opacity = (0.18 + 0.22 * k) * (0.85 + Math.sin(t * 2.4 + s.spin) * 0.15);
+      if (u.floorRing) u.floorRing.material.opacity = 0.12 + 0.34 * k;
+      if (u.cdRing){
+        /* 쿨타임 동안 게이지가 줄어드는 것이 보이도록 링을 스케일로 표현 */
+        u.cdRing.material.opacity = ready ? 0 : 0.5;
+        const sc = ready ? 0.9 : 0.55 + 0.45 * k;
+        u.cdRing.scale.set(sc, sc, 1);
+        u.cdRing.rotation.z -= dt * 1.6;
+      }
+      if (u.crystal) u.crystal.material.emissiveIntensity = 0.25 + 0.95 * k;
+      if (u.crystalCore) u.crystalCore.material.emissiveIntensity = 0.5 + 1.2 * k;
+      if (s.pulse > 0) s.pulse = Math.max(0, s.pulse - dt * 1.6);
+    }
+    /* 9-9차: 거점 발판 표식 부양 */
+    for (let hi = 0; hi < this.hubPads.length; hi++){
+      const hp = this.hubPads[hi];
+      const u = hp.group.userData;
+      if (u.marker){
+        u.marker.position.y = 1.22 + Math.sin(t * 2.1 + hp.spin) * 0.09;
+        u.marker.rotation.y += dt * 0.9;
+      }
+      if (u.disc) u.disc.material.opacity = 0.24 + Math.abs(Math.sin(t * 2.2 + hp.spin)) * 0.16;
+      if (u.rim) u.rim.material.opacity = 0.65 + Math.abs(Math.sin(t * 2.6 + hp.spin)) * 0.3;
+      if (u.beam) u.beam.material.opacity = 0.1 + Math.abs(Math.sin(t * 1.8 + hp.spin)) * 0.09;
+      if (u.glow) u.glow.material.opacity = 0.3 + Math.abs(Math.sin(t * 2.4 + hp.spin)) * 0.2;
     }
     /* 바다 물결 · 곡선 포말 */
     if (this.water){

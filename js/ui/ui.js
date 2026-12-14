@@ -647,6 +647,174 @@ NH.UI = {
   },
   reopenConverter(){ if (this.modalOpen) this.showConverter(); },
 
+  /* ============================================================
+   * 9-9차: 상호작용 발판 → 모달/시트 분기
+   * ============================================================ */
+  openHub(action){
+    NH.Audio.resume();
+    NH.Audio.ui();
+    if (action === 'forge'){ NH.Audio.buy(); this.showForge(); return; }
+    if (action === 'merchant'){ NH.Audio.buy(); this.showMerchant('sell'); return; }
+    if (action === 'build'){ this.openSheet('build'); return; }
+    if (action === 'pets'){ if (NH.Pets) NH.Pets.openHatch(true); return; }
+    if (action === 'train'){ this.showTraining(); return; }
+    if (action === 'bounty'){ this.showBounty(); return; }
+    if (action === 'potion'){ this.showPotion(); return; }
+  },
+
+  /* ---------- 훈련장 · 강화 ---------- */
+  showTraining(){
+    const s = NH.Progress.state;
+    const P = NH.Progress;
+    const cp = P.cp ? P.cp() : 0;
+    const ic = (k, n) => (NH.Icons && NH.Icons.hud) ? NH.Icons.hud(k, n || 16) : '';
+    const row = (icon, name, val, unit) => '<div class="tr-row"><span class="tr-ico">' + ic(icon) + '</span><b>' + name + '</b><em>' + val + (unit || '') + '</em></div>';
+    let html = '<h2>훈련장 · 강화</h2><p>허수아비 겐 연습대가 서 있다 · 오늘의 전투력을 점검하고 바로 강화하세요</p>';
+    html += '<div class="tr-card">' +
+      row('atk', '공격력', NH.Util.fmt(Math.round(P.attackPower ? P.attackPower() : 0))) +
+      row('heal', '최대 체력', NH.Util.fmt(Math.round(P.maxHp ? P.maxHp() : 0))) +
+      row('crit', '치명타', Math.round((P.critChance ? P.critChance() : 0) * 100) + '%') +
+      row('move', '이동 속도', Math.round((P.moveSpeedMul ? P.moveSpeedMul() : 1) * 100) + '%') +
+      row('traits', '전투력', NH.Util.fmt(cp)) +
+      '</div>';
+    html += '<div class="tr-links">' +
+      '<button class="tr-link" data-act="hubLink" data-v="stats"><span>' + ic('stats', 20) + '</span><b>능력치 강화</b><small>골드로 공·체·속도</small></button>' +
+      '<button class="tr-link" data-act="hubLink" data-v="traits"><span>' + ic('traits', 20) + '</span><b>특성</b><small>특성 포인트 투자</small></button>' +
+      '<button class="tr-link" data-act="hubLink" data-v="forge"><span>' + ic('forge', 20) + '</span><b>장비 강화</b><small>대장간에서 무기 강화</small></button>' +
+      '<button class="tr-link" data-act="hubLink" data-v="pets"><span>' + ic('pets', 20) + '</span><b>동료 정비</b><small>펫 교체·부화</small></button>' +
+      '</div>';
+    html += '<div class="note">발밑의 초록 원(마을)에서는 초당 10%씩 체력이 차오르고, 길목의 회복 패드를 밟으면 즉시 22%가 찹니다.</div>' +
+      '<button class="big-btn alt" data-act="closeModal" style="margin-top:8px">닫기</button>';
+    this.openModal(html, '훈련장 · 강화');
+  },
+
+  /* ---------- 현상수배 게시판 ---------- */
+  showBounty(){
+    const s = NH.Progress.state;
+    const pl = s.level;
+    let html = '<h2>현상수배 게시판</h2><p>구역별 두목의 현상금 · 해금한 구역의 보상이 열립니다</p>';
+    for (const zi of NH_DATA.ZONES){
+      const b = NH_DATA.BOSSES[zi.id];
+      if (!b) continue;
+      const unlocked = (s.zoneMax || 1) >= zi.id;
+      const killed = s.bossKills[zi.id] || 0;
+      const ready = !unlocked ? false : NH.Progress.bossReady(zi.id);
+      const remain = NH.Progress.bossRemain(zi.id);
+      const state = !unlocked ? '비해금' : (killed === 0 ? '미처치' : (ready ? '재도전 가능' : '대기 ' + NH.Util.fmtTime(remain)));
+      const col = !unlocked ? '#8b96c4' : (killed && !ready ? '#FFA24C' : '#7DE3A0');
+      html += '<div class="bounty-row" style="--c:' + (zi.gateColor || zi.color) + '">' +
+        '<span class="bt-lv">Lv.' + b.lv + '</span>' +
+        '<div class="bt-mid"><b>' + b.name + '</b><small>' + zi.short + ' · ' + b.title + ' · 처치 ' + killed + '회</small></div>' +
+        '<em class="bt-state" style="color:' + col + '">' + state + '</em>' +
+        '</div>';
+    }
+    html += '<div class="note">보스는 해당 구역 제단 근처(반경 15m)에 가면 등장합니다. 내 레벨 ' + pl + ' · 권장 레벨보다 3 이상 높으면 받는 피해가 커집니다.</div>' +
+      '<button class="big-btn" data-act="hubMap" style="margin-top:6px">지도에서 보기</button>' +
+      '<button class="big-btn alt" data-act="closeModal" style="margin-top:6px">닫기</button>';
+    this.openModal(html, '현상수배 게시판');
+  },
+
+  /* ---------- 물약 공방 ---------- */
+  POTIONS: [
+    { id: 'p_full', name: '회복 물약', icon: 'potion', color: '#FF8FB1', desc: '들꽃 약초 2 + 베리 2 → 지금 바로 HP 를 가득 채운다', from: [['wild_herb', 2], ['berry', 2]], heal: 1 },
+    { id: 'p_elixir', name: '영웅 엘릭서', icon: 'potion', color: '#F59E0B', desc: '베리 3 + 조개 2 → 영웅 엘릭서 1개 (판매 60 G)', from: [['berry', 3], ['shell', 2]], give: 'elixir' },
+    { id: 'p_bread', name: '허니브레드', icon: 'bread', color: '#E09F3E', desc: '벌꿀 1 + 밀 4 → 빵 2개 (납품 골드)', from: [['honey', 1], ['wheat', 4]], give: 'bread', n: 2 },
+    { id: 'p_elixir2', name: '든든한 엘릭서', icon: 'potion', color: '#7CFFB2', desc: '들꽃 약초 3 + 버섯 포자 2 → 영웅 엘릭서 1개', from: [['wild_herb', 3], ['mushroom_spore', 2]], give: 'elixir' }
+  ],
+  potionHave(k){ return NH.Progress.matCount(k) + (NH.Town ? NH.Town.countBag(k) : 0); },
+  showPotion(){
+    let html = '<h2>물약 공방</h2><p>가마솥이 보글보글 · 약초와 열매로 회복·판매용 물약을 만듭니다</p>';
+    for (const p of this.POTIONS){
+      const cost = p.from.map(f => {
+        const have = this.potionHave(f[0]);
+        return '<span class="' + (have >= f[1] ? 'ok' : 'no') + '">' + this.itemName(f[0]) + ' ' + have + '/' + f[1] + '</span>';
+      }).join('');
+      const can = p.from.every(f => this.potionHave(f[0]) >= f[1]);
+      html += '<div class="potion-row" style="--pc:' + p.color + '">' +
+        '<span class="pt-ico">' + ((NH.Icons && NH.Icons.hud) ? NH.Icons.hud(p.icon, 18) : '') + '</span>' +
+        '<div class="pt-mid"><b>' + p.name + '</b><small>' + p.desc + '</small><div class="pt-cost">' + cost + '</div></div>' +
+        '<button class="big-btn ' + (can ? 'alt' : '') + '" data-act="potionBrew" data-v="' + p.id + '"' + (can ? '' : ' disabled') + ' style="width:74px;margin:0;height:38px;font-size:11px">만들기</button></div>';
+    }
+    html += '<div class="note">현재 HP ' + Math.round(NH.Hero.hp) + ' / ' + Math.round(NH.Hero.maxHp) + ' · 회복 물약은 바로 마셔서 체력을 채웁니다.</div>' +
+      '<button class="big-btn alt" data-act="closeModal" style="margin-top:6px">닫기</button>';
+    this.openModal(html, '물약 공방');
+  },
+  potionBrew(id){
+    const p = this.POTIONS.find(x => x.id === id);
+    if (!p) return;
+    if (!p.from.every(f => this.potionHave(f[0]) >= f[1])){ NH.Audio.error(); this.toast('재료가 부족합니다', 'warn'); return; }
+    for (const f of p.from){
+      let need = f[1];
+      const inStore = Math.min(need, NH.Progress.matCount(f[0]));
+      if (inStore > 0){ NH.Progress.takeMat(f[0], inStore); need -= inStore; }
+      if (need > 0){
+        const bag = NH.Loot.bag;
+        for (let i = bag.length - 1; i >= 0 && need > 0; i--){
+          if (bag[i].type === f[0]){ bag.splice(i, 1); need--; }
+        }
+      }
+    }
+    if (p.heal){
+      const before = NH.Hero.hp;
+      NH.Hero.hp = NH.Hero.maxHp;
+      NH.FX.ring(NH.Hero.pos.clone(), '#FF8FB1', { to: 3.4, life: 0.6, from: 0.3 });
+      NH.FX.spawnSparks(NH.Hero.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), '#BFF7D8', 18, { speed: 1.6, up: 3.2, life: 0.7, gravity: -1.2 });
+      this.toast('회복 물약 · HP +' + Math.round(NH.Hero.maxHp - before), 'good');
+      NH.Audio.heal();
+    } else {
+      const n = p.n || 1;
+      if (p.give === 'bread'){ NH.Progress.addResource('bread', n); }
+      else { for (let i = 0; i < n; i++) NH.Loot.bag.push({ type: p.give, value: 1, bag: 'elixir' }); }
+      NH.Audio.buy();
+      this.toast(this.itemName(p.give) + ' ×' + n + ' 완성!', 'good');
+    }
+    const hut = NH.World.potionHut;
+    if (hut){
+      const gy = NH.World.getGroundHeight(hut.position.x, hut.position.z);
+      NH.FX.ring(new THREE.Vector3(hut.position.x, gy + 0.7, hut.position.z), p.color, { to: 2.4, life: 0.5, from: 0.2 });
+      NH.FX.spawnSparks(new THREE.Vector3(hut.position.x, gy + 1.1, hut.position.z), p.color, 10, { speed: 1.8, up: 2.6, life: 0.5 });
+    }
+    this.updateBag(); this.updateWallet(); this.updateAll();
+    NH.Progress.save();
+    this.showPotion();
+  },
+
+  /* 버프 종류 → SVG 아이콘 키 */
+  buffIcon(kind){
+    return kind === 'atk' ? 'atk' : kind === 'move' ? 'move' : kind === 'crit' ? 'crit' : kind === 'drop' ? 'drop' : 'atk';
+  },
+
+  /* ---------- HUD 버프 배지 ---------- */
+  updateBuffBadges(){
+    const bar = this.q('buffBar');
+    if (!bar) return;
+    const W = NH.World;
+    const list = (W && W.activeBuffs) ? W.activeBuffs() : [];
+    if (!list.length){
+      if (bar.childElementCount){ bar.innerHTML = ''; bar.classList.add('hidden'); }
+      this._buffKey = '';
+      return;
+    }
+    bar.classList.remove('hidden');
+    const key = list.map(b => b.kind).join(',') + '|' + list.length;
+    if (this._buffKey !== key){
+      this._buffKey = key;
+      bar.innerHTML = list.map(b =>
+        '<div class="buff-badge" data-k="' + b.kind + '" style="--bc:' + b.color + '">' +
+        '<span class="bb-ico">' + (NH.Icons && NH.Icons.hud ? NH.Icons.hud(this.buffIcon(b.kind), 14) : '') + '</span>' +
+        '<span class="bb-body"><b class="bb-t">' + b.t.toFixed(0) + 's</b><i class="bb-track"><i class="bb-fill"></i></i></span>' +
+        '</div>').join('');
+    }
+    for (const b of list){
+      const el = bar.querySelector('.buff-badge[data-k="' + b.kind + '"]');
+      if (!el) continue;
+      const tt = el.querySelector('.bb-t');
+      if (tt) tt.textContent = Math.ceil(b.t) + 's';
+      const f = el.querySelector('.bb-fill');
+      if (f) f.style.width = Math.max(0, Math.min(100, (b.t / Math.max(1, b.max)) * 100)) + '%';
+    }
+  },
+
   /* ================= 6-2차: 상인 — 재료 판매 / 자원 교환 ================= */
   showMerchant(tab){
     this._modalSource = 'merchant';
@@ -1779,7 +1947,17 @@ NH.UI = {
       return;
     }
     if (act === 'closeModal') this.closeModal();
-    else if (act === 'skipReveal'){
+    else if (act === 'potionBrew'){
+      this.potionBrew(b.dataset.v);
+    } else if (act === 'hubLink'){
+      const v = b.dataset.v;
+      if (v === 'stats' || v === 'traits' || v === 'build'){ this.closeModal(); this.openSheet(v); }
+      else if (v === 'forge'){ this.showForge(); }
+      else if (v === 'pets'){ if (NH.Pets) NH.Pets.openHatch(true); }
+    } else if (act === 'hubMap'){
+      this.closeModal();
+      this.toggleWorldMap();
+    } else if (act === 'skipReveal'){
       clearTimeout(this._revealT);
       document.querySelectorAll('#gres .g').forEach((el, i) => {
         el.style.opacity = '1';
@@ -1848,6 +2026,8 @@ NH.UI = {
     this.updateBars();
     this.updateBag();
     this.updateZone();
+    /* 9-9차: 신단 버프 배지 */
+    this.updateBuffBadges();
     /* 패널/모달이 열리면 수동 공격 입력을 놓는다 */
     if (this.sheetOpen || this.modalOpen) NH.Input.attackHeld = false;
     /* 미니맵 (약 8fps) */
@@ -1990,9 +2170,9 @@ NH.UI = {
       const ca = Math.cos(ang), sa = Math.sin(ang);
       const tt = Math.min(Math.abs(rx / (ca || 1e-4)), Math.abs(ry / (sa || 1e-4)));
       let cx = W / 2 + ca * tt, cy = H * 0.5 + sa * tt;
-      /* 스킬 버튼과 겹치지 않게 하단 여유 확보 */
-      cy = Math.min(cy, H - 210);
-      cx = Math.max(70, Math.min(cx, W - 70));
+      /* 9-9차: 우즈 버튼 열·힌트·구역 배지를 피하는 안전 밴드 */
+      cy = Math.max(232, Math.min(cy, H - 330));
+      cx = Math.max(76, Math.min(cx, W - 104));
       const dock = !!item.t.cam;
       const deg = Math.round((ang * 180 / Math.PI) / 15) * 15;
       html.push('<div class="oarrow' + (dock ? ' dock' : '') + '" style="' + (dock ? '' : 'left:' + cx.toFixed(0) + 'px;top:' + cy.toFixed(0) + 'px;') + 'border-color:' + item.t.color + '">' +

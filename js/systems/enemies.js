@@ -562,8 +562,10 @@ NH.Enemy = class {
       }
     }
     this.hp -= dealt;
-    NH.Parts.flash(this.mats, 0xffffff, 1.3);
-    this.flashT = 0.08;
+    /* 9-9차: 아이보리 하이라이트 플래시 (#FFFBEB) */
+    NH.Parts.flash(this.mats, 0xFFFBEB, 1.45);
+    this.flashT = 0.09;
+    this.hitSquash = 1;
     if (opts.knock){
       const dir = new THREE.Vector3(this.pos.x - NH.Hero.pos.x, 0, this.pos.z - NH.Hero.pos.z).normalize();
       this.knock(dir, opts.knock);
@@ -647,6 +649,13 @@ NH.Enemy = class {
       }
       drop('gold', Math.max(2, Math.round((this.def.gold || 2) * 0.4)));
       if (Math.random() < (this.isSig ? 0.9 : 0.22)) drop('xp_gem');
+      /* 9-9차: 드롭률 신단 버프 — 확률로 재료/보석 1개 추가 */
+      const dropB = (NH.World && NH.World.dropChance) ? NH.World.dropChance() : 0;
+      if (dropB > 0 && Math.random() < dropB){
+        if (mats.length) drop(mats[Math.floor(Math.random() * mats.length)]);
+        else if (Math.random() < 0.5) drop('xp_gem');
+        if (NH.FX) NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 1.1, 0)), '#FFD166', 8, { speed: 2.2, up: 3, life: 0.45 });
+      }
     }
     /* 정예: 보상 3배 + 장비 드롭 */
     if (this.isElite){

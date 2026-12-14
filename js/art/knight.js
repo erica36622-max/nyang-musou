@@ -612,7 +612,7 @@ NH.Knight = {
         if (!orbit.parent){ orbit.position.set(0, 1.35, -0.42); root.add(orbit); }
         list.forEach((inst, i) => {
           if (!inst) return;
-          const mesh = NH.Cat.buildWeapon(inst.baseId, inst.grade, inst.level, 0.92, 0.86, inst.dye);
+          const mesh = NH.Cat.buildWeapon(inst.baseId, inst.grade, inst.level, 0.80, 0.76, inst.dye);
           const halo = NH.Parts.glowSprite(NH_DATA.WEAPON.gradeById(inst.grade).color, 1.2, 0.34);
           halo.position.y = 0.3;
           mesh.add(halo);
@@ -633,9 +633,12 @@ NH.Knight = {
       if (!orbit) return;
       const n = rig.subWeapons.length;
       rig.subWeapons.forEach((s, i) => {
-        const ang = (rig.t || 0) * 0.8 + (i / Math.max(1, n)) * Math.PI * 2;
-        s.mesh.position.set(Math.cos(ang) * 0.75, Math.sin((rig.t || 0) * 2 + i) * 0.08, Math.sin(ang) * 0.28 - 0.32);
-        s.mesh.rotation.set(0, -ang + Math.PI / 2, Math.PI);
+        /* 9-9차: 등 뒤 반원에 고르게 펼쳐 무기가 뭉치지 않게 (간격 확보) */
+        const spread = Math.PI * 0.92;
+        const base = n <= 1 ? 0 : (i / (n - 1) - 0.5) * spread;
+        const ang = base + Math.sin((rig.t || 0) * 0.9 + i * 0.4) * 0.1;
+        s.mesh.position.set(Math.sin(ang) * 0.92, Math.sin((rig.t || 0) * 2 + i) * 0.07, -0.34 - Math.cos(ang) * 0.34);
+        s.mesh.rotation.set(0.05, -ang + Math.PI / 2, Math.PI + Math.sin(ang) * 0.06);
         if (s.lunge > 0){ s.lunge = Math.max(0, s.lunge - dt * 6); s.mesh.position.z += s.lunge * 0.6; }
       });
       /* 무기 팝인 */

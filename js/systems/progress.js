@@ -249,6 +249,12 @@ NH.Progress = {
     const D = NH.Dungeon;
     return (D && D.active && D.buffs && D.buffs[kind]) ? D.buffs[kind] : 1;
   },
+  /* 9-9차: 구역 버프 신단 보너스 (45초 · 종류별 1개) */
+  shrine(kind){
+    const W = NH.World;
+    if (!W || !W.shrineBonus) return 0;
+    return W.shrineBonus()[kind] || 0;
+  },
   attackPower(){
     const base = this.baseAtk();
     const mastery = 0.08 * (this.state.stats.atk - 1);
@@ -261,7 +267,7 @@ NH.Progress = {
     const petAtk = (NH.Pets && NH.Pets.bonus) ? (NH.Pets.bonus().atkMul - 1) : 0;
     const dexAtk = this.dexBonus().atkPct || 0;
     const synAtk = this.synergyBonus().atkPct || 0;
-    return base * (1 + mastery + traitAtk + global + gearAtk + petAtk + dexAtk + synAtk) * this.dungeonBuff('atk');
+    return base * (1 + mastery + traitAtk + global + gearAtk + petAtk + dexAtk + synAtk) * this.dungeonBuff('atk') * (1 + this.shrine('atk'));
   },
   maxHp(){
     const s = this.state.stats.hp;
@@ -284,7 +290,7 @@ NH.Progress = {
     const runeCrit = this.state.land ? (this.state.land.rune || 0) * 0.006 : 0;
     const petCrit = (NH.Pets && NH.Pets.bonus) ? (NH.Pets.bonus().crit || 0) : 0;
     const synCrit = this.synergyBonus().crit || 0;
-    return Math.min(1, 0.05 + 0.02 * (this.state.stats.crit - 1) + this.traitSum('crit') + dg + runeCrit + petCrit + synCrit);
+    return Math.min(1, 0.05 + 0.02 * (this.state.stats.crit - 1) + this.traitSum('crit') + dg + runeCrit + petCrit + synCrit + this.shrine('crit'));
   },
   critMult(){
     return 1.6 + 0.08 * (this.state.stats.critDmg - 1) + this.traitSum('critDmg');
@@ -298,7 +304,7 @@ NH.Progress = {
     const v = 1 + 0.03 * (this.state.stats.speed - 1) + this.traitSum('moveSpeed') + this.relicEffect('moveSpeed');
     const pet = (NH.Pets && NH.Pets.bonus) ? NH.Pets.bonus().moveMul : 1;
     const synMove = 1 + (this.synergyBonus().moveSpeed || 0);
-    return Math.min(2.5, v) * this.dungeonBuff('move') * pet * synMove;
+    return Math.min(2.5, v) * this.dungeonBuff('move') * pet * synMove * (1 + this.shrine('move'));
   },
   bagCap(){
     return Math.round(20 + 2 * (this.state.stats.bag - 1) + 4 * this.state.buildings.warehouse + this.traitSum('bag') + this.relicEffect('bag') + this.petSum('bag'));

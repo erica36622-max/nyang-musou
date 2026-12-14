@@ -64,7 +64,7 @@ NH.Destruct = {
     if (!g) return null;
     g.position.set(x, NH.World.getGroundHeight(x, z), z);
     g.rotation.y = Math.random() * 6;
-    g.scale.setScalar((scale || 1) * (kind === 'cut' ? 1.15 : 1));
+    g.scale.setScalar((scale || 1) * (kind === 'cut' ? 1.45 : 1.12));
     if (NH.World.overworldGroup) NH.World.overworldGroup.add(g);
     else NH.World.scene.add(g);
     const obj = {

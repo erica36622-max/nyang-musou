@@ -5,6 +5,21 @@ window.NH = window.NH || {};
 
 NH.Util = {
   clamp(v, a, b){ return v < a ? a : (v > b ? b : v); },
+  /* 9-9차: 받침에 맞는 한국어 조사 — "화석 원목이 / 베리가" */
+  josa(word, pair){
+    const w = String(word == null ? '' : word).trim();
+    const p = pair || '이가';
+    if (!w) return p.charAt(0);
+    const code = w.charCodeAt(w.length - 1);
+    if (code < 0xAC00 || code > 0xD7A3){
+      const digMap = { '0': 1, '1': 1, '2': 0, '3': 1, '4': 0, '5': 0, '6': 1, '7': 1, '8': 1, '9': 0 };
+      const last = w[w.length - 1];
+      if (digMap[last] != null) return p.charAt(digMap[last]);
+      return p.charAt(0);
+    }
+    const jong = (code - 0xAC00) % 28;
+    return p.charAt(jong === 0 ? 1 : 0);
+  },
   lerp(a, b, t){ return a + (b - a) * t; },
   /* 프레임 독립 감쇠 (smooth damp) */
   damp(cur, target, smooth, dt){ const k = 1 - Math.exp(-dt / Math.max(0.0001, smooth)); return cur + (target - cur) * k; },

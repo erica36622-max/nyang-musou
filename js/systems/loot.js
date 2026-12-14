@@ -1349,7 +1349,8 @@ NH.Loot = {
         if (ub >= 1){
           it.pos.y = it.to.y;
           it.state = 'idle';
-          it.pickAt = it.t + 0.4;
+          /* 9-9차: 드롭 고유 색·형태를 0.35~0.5초 보여준 뒤 끌어온다 */
+          it.pickAt = it.t + 0.35 + Math.random() * 0.15;
           it.baseY = it.to.y;
           NH.FX.spawnSparks(it.to.clone(), it.beam || '#FFE9B0', 3, { speed: 1.1, up: 1.6, life: 0.25 });
         }
@@ -1359,9 +1360,9 @@ NH.Loot = {
         it.pos.y = gy + Math.sin(it.t * 3.2) * 0.035;
         if (it.t >= it.pickAt && this.canPick(it)){
           const d = Math.hypot(it.pos.x - hero.pos.x, it.pos.z - hero.pos.z);
-          /* 9-3차: 2.5배 주인공 크기에 맞춰 흡수 반경을 넓힌다 */
-          const mag = magnet + 1.7 * ((hero.SCALE || 1) / 2.5);
-          if (d < mag){ it.state = 'fly'; it.petSlot = this._nearPet(it.pos); }
+          /* 9-9차: 자석 반경을 근접 거리로 제한 (3.2~4.4m) + 착지 후 0.3~0.5s 감상 */
+          const mag = Math.min(4.4, Math.max(3.2, magnet * 0.62 + 1.0));
+          if (d < mag){ it.state = 'fly'; it.petSlot = this._nearPet(it.pos); it.flyT = 0; }
           else if (d < 2.2 && !it.free && this.isFull()) this._fullWarn();
         }
       } else if (it.state === 'fly'){
@@ -1377,15 +1378,18 @@ NH.Loot = {
         }
         const dx = tx - it.pos.x, dy = ty - it.pos.y, dz = tz - it.pos.z;
         const d = Math.hypot(dx, dz);
-        const sp = Math.max(6, 22 * dt + 8);
         if (d < reach){
           this.pickup(it, i);
           continue;
         }
-        const pull = Math.min(1, dt * 22);
-        it.pos.x += dx * pull * 0.85;
-        it.pos.z += dz * pull * 0.85;
-        it.pos.y += (dy * 0.18 + 0.06) * Math.min(1, dt * 12);
+        /* 9-9차: 처음엔 느리게, 가까울수록 부드럽게 가속 (dt 기반 보간) */
+        it.flyT = (it.flyT || 0) + dt;
+        const near = 1 - Math.min(1, d / 4.6);
+        const k = (0.9 + 9.5 * near * near) * Math.min(1.6, 0.6 + it.flyT * 2.6);
+        const pull = Math.min(1, dt * k);
+        it.pos.x += dx * pull;
+        it.pos.z += dz * pull;
+        it.pos.y += (dy * 0.5 + 0.06) * Math.min(1, dt * k * 0.9);
         it.mesh.rotation.y += dt * 14;
       }
       /* 그림자 */

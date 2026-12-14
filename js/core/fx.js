@@ -590,7 +590,10 @@ NH.FX = {
       f.vy *= 0.96;
       const v = f.pos.clone().project(cam);
       if (v.z > 1){ f.el.style.opacity = '0'; continue; }
-      const x = NH.Util.clamp((v.x * 0.5 + 0.5) * 100, 6, 94), y = NH.Util.clamp((-v.y * 0.5 + 0.5) * 100, 12, 88) - (f.stackY || 0) * 4;
+      /* 9-9차: 우즈 버튼 영역(하단 32%)을 침범하지 않게 위로 붙이고 y를 띄운다 */
+      const ry0 = (-v.y * 0.5 + 0.5) * 100;
+      const x = NH.Util.clamp((v.x * 0.5 + 0.5) * 100, 6, 94);
+      const y = NH.Util.clamp(ry0 - 4.5, 12, 66) - (f.stackY || 0) * 4;
       const k = 1 - f.life / f.max;
       const s = f.scale * (1 + 0.25 * Math.max(0, 0.35 - k) * 3 - 0.1 * k);
       f.el.style.left = x.toFixed(2) + '%';

@@ -177,19 +177,28 @@ NH.Land = {
   drawTag(c, text, color){
     const g = c.getContext('2d');
     g.clearRect(0, 0, c.width, c.height);
-    const r = 38;
-    g.fillStyle = 'rgba(15,18,34,0.86)';
+    const r = 34;
+    g.fillStyle = 'rgba(12,15,30,0.9)';
     g.beginPath();
     g.moveTo(r, 8); g.lineTo(512 - r, 8); g.quadraticCurveTo(504, 8, 504, 8 + r);
     g.lineTo(504, 120 - r); g.quadraticCurveTo(504, 120, 512 - r, 120);
     g.lineTo(r, 120); g.quadraticCurveTo(8, 120, 8, 120 - r);
     g.lineTo(8, r + 8); g.quadraticCurveTo(8, 8, r, 8); g.fill();
     g.strokeStyle = color || '#FFD166'; g.lineWidth = 5; g.stroke();
-    g.fillStyle = '#fff7e6'; g.font = 'bold 46px Pretendard, sans-serif';
+    g.fillStyle = '#fff7e6'; g.font = 'bold 52px Jua, Pretendard, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    let fs = 46;
-    while (g.measureText(text).width > 450 && fs > 22){ fs -= 3; g.font = 'bold ' + fs + 'px Pretendard, sans-serif'; }
-    g.fillText(text, 256, 66);
+    let fs = 52;
+    while (g.measureText(text).width > 452 && fs > 30){ fs -= 2; g.font = 'bold ' + fs + 'px Jua, Pretendard, sans-serif'; }
+    g.fillText(text, 256, 62);
+    /* 진행 바 — 퍼센트가 한눈에 읽히게 */
+    const pctM = /(\d+)%$/.exec(text || '');
+    if (pctM){
+      const pct = Math.max(0, Math.min(100, parseInt(pctM[1], 10)));
+      g.fillStyle = 'rgba(255,255,255,0.18)';
+      g.fillRect(60, 96, 392, 14);
+      g.fillStyle = color || '#FFD166';
+      g.fillRect(60, 96, Math.max(6, 392 * pct / 100), 14);
+    }
   },
 
   makeTag(text, color){
@@ -199,7 +208,7 @@ NH.Land = {
     const tex = new THREE.CanvasTexture(c);
     if ('encoding' in tex) tex.encoding = THREE.sRGBEncoding;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-    sp.scale.set(7.2, 1.8, 1);
+    sp.scale.set(8.8, 2.2, 1);
     sp.userData = { canvas: c, text, color };
     return sp;
   },
@@ -310,7 +319,7 @@ NH.Land = {
     NH.FX.spawnDebris(new THREE.Vector3(site.x, site.y + 0.5, site.z), '#8A5A2E', 10, { size: 1.2 });
     NH.World.shake(0.34);
     NH.Audio.levelUp();
-    NH.UI.toast('🎉 ' + site.def.name + ' 개척 완료! ' + site.def.facility + '이(가) 생겼어요', 'gold');
+    NH.UI.toast(site.def.name + ' 개척 완료! ' + site.def.facility + NH.Util.josa(site.def.facility, '이가') + ' 생겼어요', 'gold');
     site.uiWait = 3.2;
     this.spawnFacility(site, false);
     NH.Progress.save();
@@ -387,7 +396,7 @@ NH.Land = {
               if (!site.warned || elapsed - site.warned > 5){
                 site.warned = elapsed;
                 const lack = site.def.cost.find(c => (st.spent[site.def.id] || {})[c[0]] < c[1]) || site.def.cost[0];
-                NH.UI.toast(NH.UI.itemName(lack[0]) + ' 이(가) 부족해요 · ' + this.total(site) + '개 중 ' + this.delivered(site) + '개 투입됨', 'warn');
+                const lackNm = NH.UI.itemName(lack[0]); NH.UI.toast(lackNm + NH.Util.josa(lackNm, '이가') + ' 부족해요 · ' + this.delivered(site) + '/' + this.total(site) + '개 투입', 'warn');
               }
             }
           }
@@ -451,7 +460,7 @@ NH.Land = {
     for (const c of rec.cost){
       if (NH.Progress.matCount(c[0]) < c[1]){
         NH.Audio.error();
-        NH.UI.toast(NH.UI.itemName(c[0]) + ' 이(가) 부족해요 (' + NH.Progress.matCount(c[0]) + '/' + c[1] + ')', 'warn');
+        const cn = NH.UI.itemName(c[0]); NH.UI.toast(cn + NH.Util.josa(cn, '이가') + ' 부족해요 (' + NH.Progress.matCount(c[0]) + '/' + c[1] + ')', 'warn');
         return null;
       }
     }

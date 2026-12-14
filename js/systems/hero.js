@@ -131,6 +131,8 @@ NH.Hero = {
   totalDamage: 0,
   deathCount: 0,
   lastHpNotified: 0,
+  /* 9-9차: 상호작용 발판 · 신단 · 패드 상태 */
+  uiHold: null, shrineDwell: 0, shrineHintT: 0, padBoostT: 0, padHintT: 0,
 
   init(scene){
     const built = NH.Cat.build();
@@ -232,11 +234,148 @@ NH.Hero = {
 
   get speed(){
     /* 9-5차: 주인공 체급(SCALE 2.5)에 맞춰 기준 이동 속도 4.6 → 6.9로 상향 */
-    return 6.9 * NH.Progress.moveSpeedMul();
+    /* 9-9차: 가속 패드를 밟은 직후엔 1.55배 */
+    const pad = this.padBoostT > 0 ? 1.55 : 1;
+    return 6.9 * NH.Progress.moveSpeedMul() * pad;
   },
+
+  /* ============================================================
+   * 9-9차: 자동 모달 재진입 방지
+   *  - 같은 발판/건물에서 UI를 열었으면, 그 반경을 벗어나기 전에는 다시 열지 않는다
+   * ============================================================ */
+  _autoOpenOk(key, x, z, r){
+    const h = this.uiHold;
+    if (!h || h.key !== key) return true;
+    if (Math.hypot(this.pos.x - h.x, this.pos.z - h.z) > (r || 2.2) + 1.15){
+      this.uiHold = null;
+      return true;
+    }
+    return false;
+  },
+  _markAutoOpen(key, x, z){ this.uiHold = { key, x, z }; },
+
+  /* 가속 · 회복 패드: 밟으면 즉시 발동, 짧은 재충전 */
+  updatePads(dt){
+    const W = NH.World;
+    if (!W || !W.pads || !W.pads.length) return;
+    if (this.dead) return;
+    const inDungeon = !!(NH.Dungeon && NH.Dungeon.active);
+    const t = NH.Game ? NH.Game.elapsed : 0;
+    for (let i = 0; i < W.pads.length; i++){
+      const p = W.pads[i];
+      if (!!p.dungeon !== inDungeon) continue;
+      if (p.cd > 0) p.cd = Math.max(0, p.cd - dt);
+      const ready = p.cd <= 0;
+      const k = ready ? 1 : Math.max(0, 1 - p.cd / p.cdMax);
+      const u = p.group.userData;
+      if (u.gauge){
+        u.gauge.material.opacity = ready ? 0 : 0.62;
+        const sc = ready ? 0.95 : 0.55 + 0.4 * k;
+        u.gauge.scale.set(sc, sc, 1);
+      }
+      if (u.disc) u.disc.material.opacity = (ready ? 0.3 : 0.12) + Math.abs(Math.sin(t * 2.4 + p.x)) * 0.1;
+      if (u.rim) u.rim.material.opacity = ready ? 0.72 + Math.abs(Math.sin(t * 2.8)) * 0.22 : 0.2;
+      if (u.marks){
+        u.marks.position.y = ready ? 0.14 + Math.sin(t * 3.2 + p.z) * 0.02 : 0.14;
+        if (p.kind === 'speed' && ready) u.marks.position.z = Math.sin(t * 4.4 + p.z) * 0.08;
+      }
+      if (u.glow) u.glow.material.opacity = ready ? 0.2 + Math.abs(Math.sin(t * 2.2)) * 0.12 : 0.05;
+      if (!ready || !NH.Game || !NH.Game.started) continue;
+      const d = Math.hypot(this.pos.x - p.x, this.pos.z - p.z);
+      if (d < p.r) this.triggerPad(p);
+    }
+  },
+
+  /* 9-9차: 5대 거점·상호작용 건물 발판 — 올라서면 0.42초 뒤 모달/시트 */
+  updateHubPads(dt){
+    const W = NH.World;
+    if (!W || !W.hubPads || !W.hubPads.length) return;
+    if (this.dead || !NH.Game || !NH.Game.started) return;
+    if (NH.Dungeon && NH.Dungeon.active) return;
+    const busy = NH.Input.locked || NH.UI.modalOpen || NH.UI.sheetOpen || (NH.InvUI && NH.InvUI.open);
+    for (let i = 0; i < W.hubPads.length; i++){
+      const hp = W.hubPads[i];
+      const d = Math.hypot(this.pos.x - hp.x, this.pos.z - hp.z);
+      if (d > hp.r + 0.55){ hp.dwell = 0; continue; }
+      if (busy){ hp.dwell = 0; continue; }
+      if (!this._autoOpenOk('hub_' + hp.id, hp.x, hp.z, hp.r + 0.55)){ hp.dwell = 0; continue; }
+      if (NH.Game.elapsed < (NH.UI.sheetCooldown || 0)){ hp.dwell = 0; continue; }
+      hp.dwell += dt;
+      if (hp.dwell > 0.42){
+        hp.dwell = 0;
+        this._markAutoOpen('hub_' + hp.id, hp.x, hp.z);
+        NH.UI.hint('');
+        NH.UI.openHub(hp.action);
+      }
+    }
+  },
+
+  triggerPad(p){
+    p.cd = p.cdMax;
+    const y = p.y || 0;
+    if (p.kind === 'speed'){
+      this.padBoostT = Math.max(this.padBoostT || 0, 2.6);
+      if (NH.FX){
+        NH.FX.ring(new THREE.Vector3(p.x, y + 0.12, p.z), p.color, { to: 3.8, life: 0.5, from: 0.35 });
+        NH.FX.spawnSparks(new THREE.Vector3(p.x, y + 0.4, p.z), p.color, 14, { speed: 3.2, up: 2.4, life: 0.45 });
+        NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 0.4, 0)), '#FFFFFF', 6, { speed: 1.8, up: 2.6, life: 0.35 });
+      }
+      if (NH.Audio && NH.Audio.pad) NH.Audio.pad('speed');
+      if (NH.UI && NH.UI.floatText) NH.UI.floatText(this.pos.clone().add(new THREE.Vector3(0, 2.0, 0)), '가속!', 'buff', { color: p.color, life: 0.6 });
+    } else {
+      const heal = Math.max(8, this.maxHp * 0.22);
+      const before = this.hp;
+      this.hp = Math.min(this.maxHp, this.hp + heal);
+      const gained = Math.round(this.hp - before);
+      if (NH.FX){
+        NH.FX.ring(new THREE.Vector3(p.x, y + 0.12, p.z), p.color, { to: 3.6, life: 0.6, from: 0.3 });
+        NH.FX.spawnSparks(new THREE.Vector3(p.x, y + 0.5, p.z), '#BFF7D8', 18, { speed: 1.6, up: 3.4, life: 0.7, gravity: -1.2 });
+        NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 0.6, 0)), p.color, 10, { speed: 1.2, up: 3.0, life: 0.6, gravity: -1.4 });
+      }
+      if (NH.Audio && NH.Audio.pad) NH.Audio.pad('heal');
+      if (gained > 0 && NH.UI && NH.UI.floatText) NH.UI.floatText(this.pos.clone().add(new THREE.Vector3(0, 2.0, 0)), '+' + gained + ' HP', 'heal', { color: p.color, life: 0.7 });
+      if (NH.UI) NH.UI.updateBars && NH.UI.updateBars();
+    }
+  },
+
+  /* 버프 신단: 가까이 서면 0.35초 뒤 자동 발동 */
+  updateShrines(dt){
+    const W = NH.World;
+    if (!W || !W.shrines || !W.shrines.length) return;
+    if (!NH.Game || !NH.Game.started || (NH.Dungeon && NH.Dungeon.active) || this.dead) return;
+    if (this.shrineHintT > 0) this.shrineHintT -= dt;
+    const s = W.nearShrine(3.6);
+    if (!s){
+      this.shrineDwell = 0;
+      this.shrineNear = null;
+      return;
+    }
+    this.shrineNear = s;
+    if (s.cd > 0){
+      this.shrineDwell = 0;
+      if (this.shrineHintT <= 0){
+        this.shrineHintT = 1.2;
+        NH.UI.hint(s.def.name + ' · 재사용까지 ' + Math.ceil(s.cd) + '초', 1100);
+      }
+      return;
+    }
+    if (this.moving){ this.shrineDwell = 0; return; }
+    this.shrineDwell += dt;
+    if (this.shrineHintT <= 0){
+      this.shrineHintT = 1.2;
+      NH.UI.hint(s.def.name + ' · 잠시만 서면 ' + s.def.text + ' (' + s.def.dur + '초)', 1100);
+    }
+    if (this.shrineDwell > 0.35){
+      this.shrineDwell = 0;
+      if (W.activateShrine(s)) this.shrineHintT = 2.0;
+    }
+  },
+
 
   update(dt, elapsed){
     const st = NH.Progress.state;
+    /* 9-9차: 신단 버프 잔여시간 · 신단 쿨타임은 던전 안에서도 흐른다 */
+    if (NH.World && NH.World.tickBuffs) NH.World.tickBuffs(dt);
     /* 상태이상 */
     if (this.slowT > 0) this.slowT -= dt;
     if (this.stunT > 0) this.stunT -= dt;
@@ -259,6 +398,8 @@ NH.Hero = {
     }
     if (this.invuln > 0) this.invuln -= dt;
     if (this.buffT > 0) this.buffT -= dt;
+    /* 9-9차: 가속 패드 부스트 잔여 */
+    if (this.padBoostT > 0) this.padBoostT -= dt;
     if (this.hitFlash > 0){
       this.hitFlash -= dt;
       if (this.hitFlash <= 0) NH.Parts.unflash(this.mats);
@@ -370,11 +511,11 @@ NH.Hero = {
       this.wakeT = (this.wakeT || 0) - dt;
       if (this.wakeT <= 0){
         this.wakeT = this.moving ? 0.12 : 0.4;
-        NH.FX.ring(new THREE.Vector3(this.pos.x, waterY + 0.02, this.pos.z), '#e8fbff', { to: this.moving ? 2.2 : 1.5, life: 0.55, from: 0.25, fade: 0.7 });
+        NH.FX.ring(new THREE.Vector3(this.pos.x, waterY + 0.02, this.pos.z), '#E0F2FE', { to: this.moving ? 2.2 : 1.5, life: 0.55, from: 0.25, fade: 0.7 });
         if (this.moving){
           NH.FX.spawnSparks(new THREE.Vector3(this.pos.x, waterY + 0.05, this.pos.z), '#ffffff', 3, { speed: 1.6, up: 2.2, life: 0.4 });
           /* 수면 파장 리플 */
-          NH.FX.ring(new THREE.Vector3(this.pos.x - this.vel.x * 0.06, waterY + 0.015, this.pos.z - this.vel.z * 0.06), '#bfe9ff', { to: 1.6, life: 0.7, from: 0.2, fade: 0.5 });
+          NH.FX.ring(new THREE.Vector3(this.pos.x - this.vel.x * 0.06, waterY + 0.015, this.pos.z - this.vel.z * 0.06), '#67E8F9', { to: 1.6, life: 0.7, from: 0.2, fade: 0.5 });
           if (Math.random() < 0.5) NH.FX.spawnSparks(new THREE.Vector3(this.pos.x + (Math.random() - 0.5) * 0.4, waterY + 0.08, this.pos.z + (Math.random() - 0.5) * 0.4), '#ffffff', 1, { speed: 0.8, up: 2.4, life: 0.45 });
         }
       }
@@ -385,7 +526,7 @@ NH.Hero = {
         this.wakeT = (this.wakeT || 0) - dt;
         if (this.wakeT <= 0){
           this.wakeT = this.moving ? 0.28 : 0.6;
-          NH.FX.ring(new THREE.Vector3(this.pos.x, waterY + 0.02, this.pos.z), '#e8fbff', { to: 1.3, life: 0.45, from: 0.18, fade: 0.6 });
+          NH.FX.ring(new THREE.Vector3(this.pos.x, waterY + 0.02, this.pos.z), '#E0F2FE', { to: 1.3, life: 0.45, from: 0.18, fade: 0.6 });
           NH.FX.spawnSparks(new THREE.Vector3(this.pos.x, waterY + 0.04, this.pos.z), '#ffffff', 2, { speed: 1.1, up: 1.8, life: 0.35 });
         }
       }
@@ -528,16 +669,22 @@ NH.Hero = {
 
     /* ---------- 건물 앞에서 0.5초 머무르면 상호작용 ---------- */
     this.buildDwell = this.buildDwell || {};
+    /* 9-9차: 거점 발판 · 버프 신단 · 가속/회복 패드 */
+    this.updatePads(dt);
+    this.updateHubPads(dt);
+    this.updateShrines(dt);
     if (!NH.Input.locked && NH.Game.elapsed > (NH.UI.sheetCooldown || 0)){
       for (const id in NH.World.buildings){
         const b = NH.World.buildings[id];
         if (!b || !b.mesh) continue;
         const d = Math.hypot(b.x - this.pos.x, b.z - this.pos.z);
         const reach = 2.6 + (b.scale || 1) * 1.15;
-        if (d < reach && !this.moving){
+        /* 9-9차: 발판으로 한 번 연 곳은 반경을 벗어나야 다시 열린다 */
+        if (d < reach && !this.moving && this._autoOpenOk('b_' + id, b.x, b.z, reach)){
           this.buildDwell[id] = (this.buildDwell[id] || 0) + dt;
           if (this.buildDwell[id] > 0.5){
             this.buildDwell[id] = 0;
+            this._markAutoOpen('b_' + id, b.x, b.z);
             if (id === 'forge') NH.UI.showForge();
             else if (id === 'warehouse') NH.UI.showMerchant('sell');
             else NH.UI.openSheet('build');
@@ -549,10 +696,11 @@ NH.Hero = {
       if (NH.World.town && NH.World.town.converter){
         const cv = NH.World.town.converter;
         const dc = Math.hypot(cv.x - this.pos.x, cv.z - this.pos.z);
-        if (dc < 2.55 && !this.moving){
+        if (dc < 2.55 && !this.moving && this._autoOpenOk('converter', cv.x, cv.z, 2.55)){
           this.convDwell = (this.convDwell || 0) + dt;
           if (this.convDwell > 0.5){
             this.convDwell = 0;
+            this._markAutoOpen('converter', cv.x, cv.z);
             NH.UI.showConverter();
             NH.UI.hint('');
           }
@@ -561,10 +709,11 @@ NH.Hero = {
       /* 수거 창고: 다가가면 적재품 수거 + 창고 관리 모달 */
       if (NH.Workers && NH.Workers.barn){
         const b = NH.Workers.barn;
-        if (Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < 3.9 && !this.moving){
+        if (Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < 3.9 && !this.moving && this._autoOpenOk('barn', b.x, b.z, 3.9)){
           this.barnDwell = (this.barnDwell || 0) + dt;
           if (this.barnDwell > 0.9){
             this.barnDwell = 0;
+            this._markAutoOpen('barn', b.x, b.z);
             NH.UI.showBarn();
             NH.UI.hint('');
           }
@@ -574,10 +723,11 @@ NH.Hero = {
       if (NH.Factory && NH.Factory.list){
         for (const b of NH.Factory.list){
           const key = 'fic_' + b.kind;
-          if (Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < 3.1 && !this.moving){
+          if (Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < 3.1 && !this.moving && this._autoOpenOk(key, b.x, b.z, 3.1)){
             this.buildDwell[key] = (this.buildDwell[key] || 0) + dt;
             if (this.buildDwell[key] > 0.9){
               this.buildDwell[key] = 0;
+              this._markAutoOpen(key, b.x, b.z);
               NH.UI.showFactory(b.kind);
               NH.UI.hint('');
             }
@@ -588,10 +738,11 @@ NH.Hero = {
       const merch = (NH.World.npcs || []).find(n => n.kind === 'merchant');
       if (merch && merch.pos){
         const dm = Math.hypot(merch.pos.x - this.pos.x, merch.pos.z - this.pos.z);
-        if (dm < 1.45 && !this.moving){
+        if (dm < 1.45 && !this.moving && this._autoOpenOk('merchant', merch.pos.x, merch.pos.z, 1.45)){
           this.merchDwell = (this.merchDwell || 0) + dt;
           if (this.merchDwell > 1.0){
             this.merchDwell = 0;
+            this._markAutoOpen('merchant', merch.pos.x, merch.pos.z);
             NH.UI.showMerchant('sell');
             NH.UI.hint('');
           }
@@ -1034,10 +1185,11 @@ NH.Gather = {
       if (node.hitScale == null) node.hitScale = 1;
       node.hitScale += (node.hitScaleTarget - node.hitScale) * 0.6;
       NH.World.applyHitScale(node);
-      const pAt = new THREE.Vector3(node.x, baseY + (NH.World.isTreeKind(node.kind) ? 3.2 : 1.5), node.z);
+      /* 9-9차: 수관 위쪽에 띄워 나무·그림자에 묻히지 않게 */
+      const pAt = new THREE.Vector3(node.x + (Math.random() - 0.5) * 0.5, baseY + (NH.World.isTreeKind(node.kind) ? 4.6 : 2.0), node.z);
       NH.FX.floatText(pAt, left + '/' + mx, 'gatherhits', {
-        color: stage === 3 ? '#FFF3C4' : stage === 2 ? '#FFD98A' : '#FF9C87',
-        life: 0.55, size: stage === 1 ? 15 : 13
+        color: stage === 3 ? '#FFFBE8' : stage === 2 ? '#FFD98A' : '#FF9C87',
+        life: 0.6, size: stage === 1 ? 16 : 14, vy: 1.5
       });
       if (stage < 3){
         /* 역성장 단계 진입 — 바스라지는 가루 */

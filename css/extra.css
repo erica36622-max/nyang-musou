@@ -877,3 +877,214 @@ body.title-mode #atkBtn{opacity:0;pointer-events:none;transition:opacity .3s}
 .sheet-body .syn-card .syn-ico{background:color-mix(in srgb,var(--sc,#A78BFA) 18%,#fff)}
 .modal-card .dye-row .dye-name{flex-basis:100%;margin-top:2px}
 .modal-card .dye-row{gap:5px}
+
+/* ============================================================
+ * 9-9차: 구역 버프 신단 배지 · 훈련장 · 현상수배 · 물약 공방
+ * ============================================================ */
+.buff-bar{
+  position:absolute;left:10px;top:calc(var(--safe-t) + 196px);z-index:24;
+  display:flex;flex-direction:column;gap:4px;pointer-events:none;
+}
+.buff-bar.hidden{display:none}
+.buff-badge{
+  display:flex;align-items:center;gap:6px;height:26px;padding:0 9px 0 6px;border-radius:13px;
+  border:1px solid color-mix(in srgb,var(--bc,#FFD166) 55%,transparent);
+  background:linear-gradient(100deg,rgba(12,14,32,.86),rgba(24,18,40,.8));
+  box-shadow:0 3px 10px rgba(0,0,0,.45),inset 0 0 12px color-mix(in srgb,var(--bc,#FFD166) 16%,transparent);
+  animation:buffIn .28s ease-out;
+}
+@keyframes buffIn{from{transform:translateX(-10px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+.buff-badge .bb-ico{
+  width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:11px;
+  background:color-mix(in srgb,var(--bc,#FFD166) 26%,#0d1020);
+  box-shadow:0 0 8px color-mix(in srgb,var(--bc,#FFD166) 55%,transparent);
+}
+.buff-badge .bb-body{display:flex;flex-direction:column;gap:2px;min-width:44px}
+.buff-badge .bb-t{font-size:9.5px;font-weight:900;color:var(--bc,#FFD166);line-height:1;letter-spacing:.2px}
+.buff-badge .bb-track{display:block;width:100%;height:4px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden}
+.buff-badge .bb-fill{display:block;height:100%;width:100%;border-radius:3px;
+  background:linear-gradient(90deg,var(--bc,#FFD166),#ffffff);transition:width .18s linear}
+
+/* 훈련장 */
+.modal-card .tr-card{
+  background:linear-gradient(150deg,#fff9ea,#f6ecd9);border:1px solid #e4d3b3;border-radius:14px;
+  padding:8px 10px;margin-bottom:8px;display:flex;flex-direction:column;gap:5px;
+}
+.modal-card .tr-row{display:flex;align-items:center;gap:7px;font-size:11px;color:#4a3f5e}
+.modal-card .tr-row .tr-ico{width:18px;text-align:center;font-size:12px}
+.modal-card .tr-row b{font-weight:800;color:#5b4f70}
+.modal-card .tr-row em{margin-left:auto;font-style:normal;font-weight:900;color:#2b2140}
+.modal-card .tr-links{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.modal-card .tr-link{
+  display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 9px;border-radius:12px;
+  border:1px solid #e4d3b3;background:linear-gradient(160deg,#fffdf6,#f4e7cf);text-align:left;
+}
+.modal-card .tr-link span{font-size:15px;line-height:1.1}
+.modal-card .tr-link b{font-size:11px;color:#2b2140;font-weight:900}
+.modal-card .tr-link small{font-size:8.5px;color:#8a7f9c}
+
+/* 현상수배 */
+.modal-card .bounty-row{
+  display:flex;align-items:center;gap:8px;padding:7px 9px;margin-bottom:6px;border-radius:12px;
+  background:linear-gradient(100deg,#fffdf6,#f7efdf);border:1px solid #e6d7bb;
+  border-left:4px solid var(--c,#FFB703);
+}
+.modal-card .bounty-row .bt-lv{
+  font-size:9px;font-weight:900;color:#fff;background:color-mix(in srgb,var(--c,#FFB703) 78%,#2b2140);
+  padding:2px 6px;border-radius:8px;white-space:nowrap;
+}
+.modal-card .bounty-row .bt-mid{display:flex;flex-direction:column;min-width:0}
+.modal-card .bounty-row .bt-mid b{font-size:11px;color:#2b2140;font-weight:900}
+.modal-card .bounty-row .bt-mid small{font-size:8.5px;color:#8a7f9c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modal-card .bounty-row .bt-state{margin-left:auto;font-style:normal;font-size:9.5px;font-weight:900;white-space:nowrap}
+
+/* 물약 공방 */
+.modal-card .potion-row{
+  display:flex;align-items:center;gap:8px;padding:8px 9px;margin-bottom:6px;border-radius:12px;
+  background:linear-gradient(100deg,#fffdf6,#f4f7ec);border:1px solid #dfe6cf;
+  border-left:4px solid var(--pc,#7CFFB2);
+}
+.modal-card .potion-row .pt-ico{
+  width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:15px;
+  background:color-mix(in srgb,var(--pc,#7CFFB2) 24%,#fff);border:1px solid color-mix(in srgb,var(--pc,#7CFFB2) 50%,#fff);
+}
+.modal-card .potion-row .pt-mid{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.modal-card .potion-row .pt-mid b{font-size:11px;color:#2b2140;font-weight:900}
+.modal-card .potion-row .pt-mid small{font-size:8.5px;color:#8a7f9c}
+.modal-card .pt-cost{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.modal-card .pt-cost span{font-size:8px;font-weight:800;padding:1px 5px;border-radius:6px;
+  border:1px solid #d9cbb3;background:#f7efdf;color:#8a7f9c}
+.modal-card .pt-cost span.ok{color:#1d6b3f;border-color:#9fd6b4;background:#e8f8ee}
+.modal-card .pt-cost span.no{color:#9b2c2c;border-color:#e8b4b4;background:#fdecec}
+
+@media (max-height:700px){
+  .buff-bar{top:calc(var(--safe-t) + 164px)}
+}
+
+/* ============================================================
+ * 9-9차: HUD 정리 — 겹침 제거 · 안전 여백 · 가독성
+ * (앞선 규칙보다 뒤에 오므로 이 블록이 최종 적용된다)
+ * ============================================================ */
+/* ---- 상단 좌측(레벨·HP·EXP·구역) / 우측(재화·설정·가방·지도) ---- */
+.hud-top{top:calc(var(--safe-t) + 6px);align-items:center}
+.lv-badge{width:40px;height:40px;border-radius:13px}
+.hero-status{gap:6px}
+.hero-status .bars{gap:4px}
+.hud-sub{top:calc(var(--safe-t) + 62px);gap:8px;align-items:center}
+.hud-sub .chip.zone{max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wallet{gap:4px}
+.wallet .icon-btn{width:32px;height:32px}
+.chip.bag{height:26px}
+
+/* ---- 좌측 세로 열: 보스 타이머 → 퀘스트 → 랠리 → 버프 ---- */
+.chip.boss-timer{top:calc(var(--safe-t) + 96px);left:10px}
+.quest-pill{left:10px;right:auto;transform:none;top:calc(var(--safe-t) + 126px);
+  max-width:min(58%,238px);height:26px;padding:0 9px 0 8px}
+.chip.rally{top:calc(var(--safe-t) + 160px)}
+.buff-bar{top:calc(var(--safe-t) + 194px)}
+
+/* ---- 구역 배너: 슬림 · 우측 상단(왼쪽 퀘스트와 완전 분리) ---- */
+.zone-banner{left:auto;right:10px;top:calc(var(--safe-t) + 126px);transform:translate(0,-8px);
+  min-width:0;max-width:min(40%,168px);padding:5px 9px 6px;border-radius:12px;text-align:right}
+.zone-banner.show{transform:translate(0,0)}
+.zone-banner .zb-top{gap:4px;justify-content:flex-end;flex-wrap:wrap}
+.zone-banner .zb-top b{font-size:10px}
+.zone-banner .zb-top span{font-size:9.5px}
+.zone-banner .zb-band{margin-top:2px;font-size:8.5px}
+.zone-banner .zb-tag{margin-top:2px;font-size:8.5px;line-height:1.25}
+.zone-banner .zb-top em{display:none}
+
+/* ---- 상호작용/안내 힌트: 좌측 상단 고정(방향 배지·버튼과 분리) ---- */
+.hint{left:10px!important;right:auto!important;transform:none!important;
+  top:calc(var(--safe-t) + 246px)!important;bottom:auto!important;
+  max-width:calc(100% - 132px)!important;text-align:left;font-size:10px!important;padding:5px 10px!important;
+  background:rgba(10,12,30,.86);border-color:rgba(95,240,198,.3)}
+
+/* ---- 방향 배지: 우측 버튼 열/힌트/배너와 겹치지 않는 안전 밴드 ---- */
+#arrows{z-index:19}
+.oarrow{height:26px;width:auto;max-width:108px;padding:0 8px}
+.oarrow span{font-size:9.5px}
+.oarrow .oa-dir{width:11px;height:11px}
+
+/* ---- AUTO ON: 왼쪽 하단(궁극기 위)로 이동 — 중앙 플로팅 텍스트와 분리 ---- */
+.auto-btn{left:14px!important;right:auto!important;bottom:calc(var(--nav-h) + var(--safe-b) + 152px)!important;
+  height:28px;padding:0 10px;border-radius:8px}
+.auto-btn .auto-label{font-size:9px;letter-spacing:1px}
+
+/* ---- 플로팅 텍스트: 버튼·AUTO 영역을 침범하지 않게 ---- */
+#floaters{z-index:21}
+#floaters .dmg{text-shadow:0 2px 0 rgba(9,13,22,.75),0 0 6px rgba(9,13,22,.55);font-weight:900}
+
+/* ---- 토스트: 상단 HUD 바로 아래, 폭 제한 ---- */
+#toastWrap{top:calc(var(--safe-t) + 96px);bottom:auto;left:50%;transform:translateX(-50%);
+  align-items:center;max-width:calc(100% - 40px);z-index:33}
+.toast{max-width:100%;white-space:normal;text-align:center;line-height:1.35;word-break:keep-all}
+
+/* ---- 하단 탭: 안전영역·터치 영역 ---- */
+#nav{left:0;right:0;bottom:0;height:calc(var(--nav-h) + var(--safe-b));
+  padding:4px 6px calc(6px + var(--safe-b));border-radius:16px 16px 0 0}
+.nav-btn{padding:4px 2px}
+.nav-btn em{font-size:9.5px;margin-top:1px}
+
+/* ---- 몬스터 피격 하이라이트(아이보리) ---- */
+.hpb.hurt i{background:linear-gradient(90deg,#FFFBEB,#FFE9A8)}
+
+@media (max-height:720px){
+  .hud-sub{top:calc(var(--safe-t) + 56px)}
+  .quest-pill{top:calc(var(--safe-t) + 114px)}
+  .chip.boss-timer{top:calc(var(--safe-t) + 86px)}
+  .chip.rally{top:calc(var(--safe-t) + 146px)}
+  .buff-bar{top:calc(var(--safe-t) + 178px)}
+  .zone-banner{top:calc(var(--safe-t) + 114px)}
+  .hint{top:calc(var(--safe-t) + 222px)!important}
+  .auto-btn{bottom:calc(var(--nav-h) + var(--safe-b) + 138px)!important}
+  #toastWrap{top:calc(var(--safe-t) + 86px)}
+}
+
+/* ============================================================
+ * 9-9차: 버튼·탭 톤 통일 & 알림 점 정리
+ * ============================================================ */
+/* 공격 버튼 — 코랄/로즈 레드로 차분하게 */
+.atk-btn{
+  width:78px;height:78px;opacity:.9;
+  background:radial-gradient(circle at 34% 26%,#FFD3D8,#F45B69 52%,#C94054);
+  border:2px solid rgba(17,24,39,.85);
+  box-shadow:0 7px 18px rgba(180,50,70,.4), inset 0 2px 0 rgba(255,255,255,.35);
+}
+.atk-btn .btn-svg{width:38px;height:38px}
+
+/* 궁극기·대시·귀환 — 같은 명도/채도 대역으로 정리 */
+.ult-btn{background:radial-gradient(circle at 34% 28%,#5566C8,#3A3180 62%,#241F52);
+  border-color:rgba(17,24,39,.85);box-shadow:0 7px 18px rgba(40,30,110,.42), inset 0 2px 0 rgba(255,255,255,.24)}
+.dash-btn{background:radial-gradient(circle at 34% 28%,#BFE4FF,#5FA8E8 52%,#3A6FA8);
+  border-color:rgba(17,24,39,.85);box-shadow:0 7px 18px rgba(40,90,150,.4), inset 0 2px 0 rgba(255,255,255,.35)}
+.portal-btn{box-shadow:0 6px 16px rgba(200,150,40,.35), inset 0 2px 0 rgba(255,255,255,.4)}
+.auto-btn{background:linear-gradient(180deg,#243043,#151d2c);border-color:rgba(16,185,129,.55)}
+
+/* 우측 버튼 여백 */
+.atk-btn{right:16px}
+.dash-btn{right:16px}
+.portal-btn{right:16px}
+.ult-btn{right:16px}
+
+/* 하단 탭 알림 점이 글자를 침범하지 않게 */
+.nav-btn .reddot{top:3px;right:14px;width:6px;height:6px}
+
+/* 원형 버튼 내부 SVG 중앙 정렬 */
+.ult-btn .btn-svg,.dash-btn .btn-svg,.atk-btn .btn-svg{display:block;margin:0 auto}
+.portal-btn .btn-svg{width:26px;height:26px}
+
+/* 모달 여백 시선 유도 — 카드 하단 발자국 패턴 */
+.modal-card::after{
+  content:'';display:block;height:14px;margin-top:6px;opacity:.5;
+  background:
+    radial-gradient(circle at 10% 60%,#C9A98B 2.4px,transparent 3px),
+    radial-gradient(circle at 16% 34%,#C9A98B 1.6px,transparent 2px),
+    radial-gradient(circle at 22% 62%,#C9A98B 1.6px,transparent 2px),
+    radial-gradient(circle at 28% 36%,#C9A98B 1.6px,transparent 2px),
+    radial-gradient(circle at 70% 58%,#C9A98B 2.4px,transparent 3px),
+    radial-gradient(circle at 76% 32%,#C9A98B 1.6px,transparent 2px),
+    radial-gradient(circle at 82% 60%,#C9A98B 1.6px,transparent 2px),
+    radial-gradient(circle at 88% 34%,#C9A98B 1.6px,transparent 2px);
+  background-repeat:no-repeat;
+}

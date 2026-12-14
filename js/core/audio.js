@@ -197,5 +197,28 @@ NH.Audio = {
   teleport(){
     if (!this._gate('tp')) return;
     for (let i = 0; i < 5; i++) this.tone(400 * Math.pow(1.25, i), 0.18, 'triangle', 0.05, i * 0.04);
+  },
+  /* 9-9차: 버프 신단 발동 — 낮게 올라타는 종소리 + 룬 웅음 */
+  shrine(kind){
+    if (!this._gate('shrine')) return;
+    const base = kind === 'atk' ? 392 : kind === 'move' ? 523 : kind === 'crit' ? 659 : 440;
+    this.tone(base * 0.5, 0.6, 'sine', 0.06, 0);
+    const notes = [1, 1.5, 2, 3];
+    notes.forEach((m, i) => this.tone(base * m, 0.42, 'triangle', 0.055 - i * 0.008, i * 0.07));
+    this.noise(0.5, 900, 0.05, 'bandpass', 0.02, 2.2);
+    this.tone(base * 4, 0.5, 'sine', 0.02, 0.16);
+  },
+  /* 9-9차: 가속(speed) / 회복(heal) 패드 */
+  pad(kind){
+    if (kind === 'heal'){
+      if (!this._gate('padheal')) return;
+      this.tone(620, 0.16, 'sine', 0.06, 0, 940);
+      this.tone(940, 0.2, 'sine', 0.04, 0.05, 1240);
+    } else {
+      if (!this._gate('padspeed')) return;
+      this.noise(0.16, 1400, 0.07, 'bandpass', 0, 0.9);
+      this.tone(300, 0.14, 'sine', 0.05, 0, 720);
+      this.tone(720, 0.1, 'triangle', 0.03, 0.06, 980);
+    }
   }
 };
