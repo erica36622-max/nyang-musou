@@ -2612,7 +2612,7 @@ NH.World = {
           g.position.set(x, G(x, z), z);
           g.rotation.y = rand() * 6;
           /* 11차 C: 잔디 장식은 주인공(1.57) 대비 큼직하게, 바위만 충돌 유지 */
-          if (kind === 'shrub') g.scale.setScalar(1.45 + rand() * 0.35);
+          if (kind === 'shrub') g.scale.setScalar(1.24 + rand() * 0.22);
           else if (kind === 'rock') g.scale.setScalar(1.5 + rand() * 0.4);
           else g.scale.setScalar(1.22 + rand() * 0.3);
           this.scene.add(g);

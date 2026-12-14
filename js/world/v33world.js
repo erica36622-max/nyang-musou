@@ -392,7 +392,9 @@
       { colors: ['#b5793c', '#B5793C'], kind: 'chest', rx: 1, ry: 1, bumpScale: 0.14 },
       { colors: ['#6b7490', '#6B7490', '#565f7c', '#565F7C'], kind: 'ore', rx: 1.2, ry: 1.2, bumpScale: 0.15 },
       { colors: ['#f3e6ce', '#F3E6CE'], kind: 'stucco', rx: 1.6, ry: 1.2, bumpScale: 0.12 },
-      { colors: ['#8f8b82', '#8F8B82', '#b9b2a5', '#B9B2A5'], kind: 'stone', rx: 1.4, ry: 1.2, bumpScale: 0.15 }
+      { colors: ['#8f8b82', '#8F8B82', '#b9b2a5', '#B9B2A5'], kind: 'stone', rx: 1.4, ry: 1.2, bumpScale: 0.15 },
+      /* 11차 C: 계단·다리 밝은 회색 → 돌/나무결 텍스처로 톤다운 */
+      { colors: ['#c9c4b6', '#C9C4B6', '#b7ae9c', '#B7AE9C', '#d8d2c2', '#D8D2C2', '#cfc0a4', '#E4D6BC', '#F2E8D2'], kind: 'stone', rx: 1.6, ry: 1.0, bumpScale: 0.16, tint: '#CFC8B8' }
     ];
     const seen = new Set();
     let n = 0;
@@ -404,6 +406,8 @@
       if (m.map) { seen.add(m.uuid); return; }
       seen.add(m.uuid);
       const hex = m.color ? '#' + m.color.getHexString() : '';
+      const rule = rules.find(r => r.colors.some(c => c.toLowerCase() === hex.toLowerCase()));
+      if (rule && rule.tint) m.color = new THREE.Color(rule.tint);
       for (const r of rules){
         if (r.colors.indexOf(hex) >= 0 || r.colors.indexOf(hex.toUpperCase()) >= 0){
           TT.apply(m, r.kind, { rx: r.rx, ry: r.ry, bumpScale: r.bumpScale });
