@@ -77,7 +77,10 @@ NH.Parts = {
   },
   /* 인버티드 헐 외곽선: 큰 메쉬에만 덧씌워 카툰 실루엣 (9-3차: #111827 고정) */
   outlineMat(){
-    if (!this._outlineMat) this._outlineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#111827'), side: THREE.BackSide });
+    if (!this._outlineMat){
+      this._outlineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#111827'), side: THREE.BackSide });
+      this._outlineMat.userData.sharedMat = true;
+    }
     return this._outlineMat;
   },
   addOutline(root, minRadius, scale){
@@ -338,6 +341,18 @@ NH.Parts = {
     const g = new THREE.ExtrudeGeometry(s, { depth: k * 0.35, bevelEnabled: true, bevelSize: k * 0.05, bevelThickness: k * 0.05, bevelSegments: 1 });
     g.center();
     return new THREE.Mesh(g, mat);
+  },
+
+  /* 9-8차: 교체·염색으로 버려지는 무기 메쉬의 GPU 자원 정리 (재질/지오메트리 누수 방지) */
+  disposeTree(root){
+    if (!root) return;
+    root.traverse(o => {
+      if (o.geometry && !o.userData.sharedGeo) { try { o.geometry.dispose(); } catch (e){} }
+      if (o.material){
+        const arr = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of arr){ if (m && !m.userData.sharedMat){ try { m.dispose(); } catch (e){} } }
+      }
+    });
   },
 
   /* 재질 배열 헬퍼 — 피격 플래시용 */

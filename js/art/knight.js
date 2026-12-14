@@ -583,7 +583,7 @@ NH.Knight = {
       },
       setVisible(v){ root.visible = v; },
       setWeapon(famId, gradeId, level, animate, dye){
-        if (rig.weaponMesh){ rig.socket.remove(rig.weaponMesh); rig.weaponMesh = null; }
+        if (rig.weaponMesh){ rig.socket.remove(rig.weaponMesh); NH.Parts.disposeTree(rig.weaponMesh); rig.weaponMesh = null; }
         const setVis = (node, v) => {
           if (!node) return;
           node.visible = v;
@@ -604,7 +604,7 @@ NH.Knight = {
         return w;
       },
       setSubWeapons(list){
-        for (const s of rig.subWeapons) if (s.mesh.parent) s.mesh.parent.remove(s.mesh);
+        for (const s of rig.subWeapons){ if (s.mesh.parent) s.mesh.parent.remove(s.mesh); NH.Parts.disposeTree(s.mesh); }
         rig.subWeapons = [];
         if (!list || !list.length) return;
         /* 등 뒤 반원 궤도 (8차: 몸에 겹치지 않게 뒤쪽으로) */

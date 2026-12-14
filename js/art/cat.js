@@ -847,7 +847,7 @@ NH.Cat = {
         return w;
       },
       setSubWeapons(list){
-        for (const s of rig.subWeapons) orbit.remove(s.mesh);
+        for (const s of rig.subWeapons){ orbit.remove(s.mesh); NH.Parts.disposeTree(s.mesh); }
         rig.subWeapons = [];
         list.forEach((inst, i) => {
           if (!inst) return;
