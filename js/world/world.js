@@ -793,9 +793,10 @@ NH.World = {
         body.position.y = 3.0; post.add(body);
         const cap = NH.Parts.box(1.9, 0.5, 1.9, stoneDk);
         cap.position.y = 6.2; post.add(cap);
-        const cry = NH.Parts.ico(0.5, NH.Parts.clay(zi.color, { emissive: zi.color, emissiveIntensity: 1.1, roughness: 0.3 }), 0);
+        const gc = zi.gateColor || zi.color;
+        const cry = NH.Parts.ico(0.5, NH.Parts.clay(gc, { emissive: gc, emissiveIntensity: 1.2, roughness: 0.3 }), 0);
         cry.position.y = 6.9; cry.scale.set(0.8, 1.4, 0.8); post.add(cry);
-        const glow = NH.Parts.glowSprite(zi.color, 2.6, 0.5);
+        const glow = NH.Parts.glowSprite(gc, 2.6, 0.5);
         glow.position.y = 6.9; post.add(glow);
         post.position.set(px, gy - 0.2, pz);
         post.rotation.y = Math.atan2(b.ux, b.uz);
@@ -1466,7 +1467,7 @@ NH.World = {
     for (const zi of NH_DATA.ZONES){
       if (zi.id === 1) continue;                    /* 1구역은 처음부터 열려 있다 */
       const prev = NH_DATA.ZONES[zi.id - 2];
-      defs.push({ zi, color: zi.color, text: zi.short + ' · ' + prev.name.replace(' 보스', '') + ' 보스를 처치하면 열려요' });
+      defs.push({ zi, color: zi.gateColor || zi.color, text: zi.short + ' · ' + prev.name.replace(' 보스', '') + ' 보스 처치 시 개방' });
     }
     for (const d of defs){
       const zi = d.zi;
@@ -1478,8 +1479,8 @@ NH.World = {
       if (mesh.userData && mesh.userData.mat) mesh.userData.mat.opacity = 0;
       this.scene.add(mesh);
       const label = this.makeLabel(d.text, d.color);
-      label.scale.set(9, 1.4, 1);
-      label.position.set(zi.gate.x, this.getGroundHeight(zi.gate.x, zi.gate.z) + 5.9, zi.gate.z);
+      label.scale.set(9.6, 1.5, 1);
+      label.position.set(zi.gate.x + b.ux * 1.2, this.getGroundHeight(zi.gate.x, zi.gate.z) + 5.5, zi.gate.z + b.uz * 1.2);
       this.scene.add(label);
       this.barriers.push({
         zone: zi.id, x: zi.gate.x, z: zi.gate.z, rot,
