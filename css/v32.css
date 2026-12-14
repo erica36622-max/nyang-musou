@@ -861,3 +861,23 @@
 }
 #portalBtn.portal-btn .btn-svg{ width:32px !important; height:32px !important; color:#9C6B3E !important; }
 #portalBtn.portal-btn .p-label{ color:#8A5A34 !important; font-size:9.5px !important; bottom:8px !important; }
+
+/* 구역 배너 — 텍스트가 카드 밖으로 삐져나가지 않게 폭·줄바꿈 확정 */
+#zoneBanner.zone-banner{
+  max-width:min(64%, 240px) !important;
+  padding:7px 12px !important;
+  overflow:hidden !important;
+  white-space:normal !important;
+  word-break:keep-all !important;
+  text-align:center !important;
+  border-radius:16px !important;
+}
+#zoneBanner.zone-banner .zb-top,
+#zoneBanner.zone-banner .zb-band,
+#zoneBanner.zone-banner .zb-tag{
+  flex-wrap:wrap !important;
+  white-space:normal !important;
+  justify-content:center !important;
+  line-height:1.3 !important;
+}
+#zoneBanner.zone-banner .zb-tag{ font-size:10px !important; }
