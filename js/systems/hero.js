@@ -1047,10 +1047,11 @@ NH.Hero = {
     /* 9-12차: 시선 따라가기·튜토리얼 카메라와 쫀돌하지 않게 정리 */
     if (NH.Gaze && NH.Gaze.active) NH.Gaze.cancel();
     NH.Audio.levelUp();
-    /* SD 고양이 얼굴·실루엣을 가리지 않게 바닥 링은 캐릭터 발밑·작게 */
-    NH.FX.ring(this.pos.clone(), '#ff5d78', { to: 9.5, life: 0.7, from: 0.5, y: 0.05 });
-    NH.FX.ring(this.pos.clone(), '#ffd166', { to: 6.5, life: 0.55, from: 0.35, y: 0.07 });
-    NH.FX.beam(this.pos.clone().add(new THREE.Vector3(0, 0, 2.6)), '#ff8fa8', { height: 11, life: 0.8, r0: 0.5, r1: 1.9 });
+    /* SD 고양이 얼굴·실루엣을 가리지 않게: 바닥 링은 발밑에 얇게, 빛기둥은 등 뒤로 */
+    NH.FX.ring(this.pos.clone(), '#ff5d78', { to: 9.5, life: 0.7, from: 0.5, y: 0.04 });
+    NH.FX.ring(this.pos.clone(), '#ffd166', { to: 6.5, life: 0.55, from: 0.35, y: 0.06 });
+    const back = new THREE.Vector3(-Math.sin(this.facing) * 3.4, 0, -Math.cos(this.facing) * 3.4);
+    NH.FX.beam(this.pos.clone().add(back), '#ff8fa8', { height: 9.5, life: 0.8, r0: 0.32, r1: 1.15, opacity: 0.34 });
     NH.World.shake(0.3);
     NH.Util.vibrate([30, 40, 60]);
     const dmg = NH.Progress.baseAtk() * 5;
