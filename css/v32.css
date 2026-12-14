@@ -792,3 +792,72 @@
 #invModal .inv-btn.on .btn-sub{ color:#2F6B52 !important; }
 #invModal .inv-slot{ border:1.5px solid #F0E1CA !important; box-shadow:none !important; }
 #invModal .inv-tab{ border:1.5px solid #EFE0C8 !important; box-shadow:none !important; }
+
+/* ============================================================
+ * 11. 액션 버튼 최종 — id 선택자로 v27 규칙(#atkBtn.atk-btn)까지 덮는다
+ * ============================================================ */
+#atkBtn.atk-btn{
+  width:104px !important; height:104px !important;
+  right:102px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 66px) !important;
+  opacity:1 !important;
+  border:1.5px solid rgba(150,80,95,.34) !important;
+  background:
+    radial-gradient(60% 34% at 50% 16%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 72%),
+    radial-gradient(circle at 50% 44%, #FF9DB0 0%, #F87590 48%, #E85C7B 100%) !important;
+  box-shadow:
+    inset 0 3px 6px rgba(255,255,255,.5),
+    inset 0 -9px 16px rgba(198,66,96,.35),
+    0 9px 18px rgba(170,66,92,.30) !important;
+}
+#atkBtn.atk-btn .btn-svg{ width:46px !important; height:46px !important; color:#FFFFFF !important; filter:drop-shadow(0 2px 2px rgba(150,50,80,.3)) !important; margin-top:-4px !important; }
+#atkBtn.atk-btn .atk-label{ color:#FFFFFF !important; font-size:12px !important; bottom:14px !important; text-shadow:0 1px 2px rgba(150,50,80,.4) !important; }
+#atkBtn.atk-btn:active{ transform:translateY(4px) scale(.97) !important; box-shadow:inset 0 4px 10px rgba(198,66,96,.4) !important; }
+
+#dashBtn.dash-btn{
+  width:84px !important; height:84px !important;
+  right:6px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 62px) !important;
+  opacity:1 !important;
+  border:1.5px solid rgba(120,150,170,.34) !important;
+  background:
+    radial-gradient(60% 32% at 50% 16%, rgba(255,255,255,.75) 0%, rgba(255,255,255,0) 72%),
+    radial-gradient(circle at 50% 44%, #C6EDFF 0%, #97D6F3 48%, #7CC1E6 100%) !important;
+  box-shadow:
+    inset 0 3px 6px rgba(255,255,255,.7),
+    inset 0 -8px 14px rgba(78,150,190,.3),
+    0 8px 16px rgba(90,150,190,.22) !important;
+}
+#dashBtn.dash-btn .btn-svg{ width:34px !important; height:34px !important; color:#2E6D8E !important; margin-top:-3px !important; }
+#dashBtn.dash-btn .dash-label{ color:#2E6D8E !important; font-size:10px !important; bottom:11px !important; }
+#dashBtn.dash-btn .cd-num{ color:#1F5A79 !important; }
+
+#ultBtn.ult-btn{
+  width:84px !important; height:84px !important;
+  right:12px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 154px) !important;
+  opacity:1 !important;
+  border:1.5px solid rgba(170,130,60,.34) !important;
+  background:
+    radial-gradient(60% 32% at 50% 16%, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 72%),
+    radial-gradient(circle at 50% 44%, #FFF1C4 0%, #FFE099 44%, #F9C863 100%) !important;
+  box-shadow:
+    inset 0 3px 6px rgba(255,255,255,.7),
+    inset 0 -8px 14px rgba(200,140,50,.3),
+    0 8px 16px rgba(200,150,60,.24) !important;
+}
+#ultBtn.ult-btn .btn-svg{ width:32px !important; height:32px !important; color:#C77E1E !important; margin-top:-4px !important; }
+#ultBtn.ult-btn .ult-label{ color:#8A530F !important; font-size:10px !important; bottom:11px !important; }
+
+#portalBtn.portal-btn{
+  width:78px !important; height:78px !important;
+  right:12px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 246px) !important;
+  opacity:1 !important;
+  border:1.5px solid rgba(150,110,70,.3) !important;
+  background:
+    radial-gradient(60% 32% at 50% 16%, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 72%),
+    radial-gradient(circle at 50% 44%, #FFFDF7 0%, #FFF2D9 46%, #F7E2C0 100%) !important;
+  box-shadow:
+    inset 0 3px 6px rgba(255,255,255,.85),
+    inset 0 -7px 13px rgba(180,140,90,.24),
+    0 7px 14px rgba(160,120,70,.2) !important;
+}
+#portalBtn.portal-btn .btn-svg{ width:32px !important; height:32px !important; color:#9C6B3E !important; }
+#portalBtn.portal-btn .p-label{ color:#8A5A34 !important; font-size:9.5px !important; bottom:8px !important; }

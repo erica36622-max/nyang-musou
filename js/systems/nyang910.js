@@ -735,6 +735,9 @@ NH.Nyang910 = {
   },
 
   tonePass(){
+    /* 11차 배치 A (?v=32): ACES + 웜 3점 조명·파스텔 카툰 레이어가 톤을 전담한다.
+       구 9-10차 '어둡게 조이기' 패스는 끄고 재질 손상(투명도 0.5 강제)도 막는다. */
+    if (NH.V32) return this._toneDim || 0;
     const W = NH.World;
     const root = W.overworldGroup || W.scene;
     let dim = 0;
