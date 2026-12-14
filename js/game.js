@@ -194,6 +194,7 @@ NH.Game = {
       NH.Projectiles.update(dt);
       NH.Loot.update(dt, this.elapsed);
       if (NH.Pets) NH.Pets.update(dt, this.elapsed);
+      if (NH.Portal) NH.Portal.update(dt);
       if (NH.Land) NH.Land.update(dt, this.elapsed);
       if (NH.Destruct) NH.Destruct.update(dt, this.elapsed);
       this.bossLogic(dt);

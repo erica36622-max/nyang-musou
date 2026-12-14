@@ -69,7 +69,7 @@ NH.Gear = {
     else if (r > 0.85) tier = 2;
     else if (r > 0.55) tier = 1;
     const def = NH_DATA.GEAR.byTier(slot, tier);
-    return { uid: NH.Util.uuid() + 'g', baseId: def.id, lv: 1 };
+    return { uid: NH.Util.uuid() + 'g', baseId: def.id, lv: 1, dye: 'base' };
   },
 
   grant(zone, opts){
@@ -249,6 +249,22 @@ NH.Gear = {
     this.refresh();
     NH.Progress.save();
     return plan;
+  },
+
+  /* ---------- 9-8차: 장비 염색 ---------- */
+  setDye(uid, dyeId){
+    const inst = this.byUid(uid);
+    if (!inst) return false;
+    const dye = NH_DATA.WEAPON.dyeById(dyeId);
+    if (inst.dye === dye.id) return false;
+    inst.dye = dye.id;
+    this.refresh();
+    NH.Audio.buy();
+    const def = NH_DATA.GEAR.item(inst.baseId);
+    NH.UI.toast('🎨 ' + (def ? def.name : '장비') + ' · ' + dye.name + ' 염색', 'good');
+    NH.UI.updateAll();
+    NH.Progress.save();
+    return true;
   },
 
   /* ---------- 3D 반영 ---------- */

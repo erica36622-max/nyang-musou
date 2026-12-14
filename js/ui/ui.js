@@ -17,6 +17,15 @@ NH.UI = {
   itemIcon(t){
     const K = 'stroke="#090d16" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
     const wrap = (inner) => '<svg viewBox="0 0 24 24">' + inner + '</svg>';
+    /* 9-8차: 펫 알 10종 — 껍질/문양/포인트 색감 그대로 */
+    const EG = NH_DATA.PET_EGG_BY_ID && NH_DATA.PET_EGG_BY_ID[t];
+    if (EG){
+      return wrap('<path d="M12 2.6c3.6 0 6.4 5.6 6.4 10.2 0 4-2.8 7-6.4 7s-6.4-3-6.4-7C5.6 8.2 8.4 2.6 12 2.6z" fill="' + EG.shell + '" ' + K + '/>' +
+        '<path d="M6.6 12.4c3.2 1.8 7.6 1.8 10.8 0" fill="none" stroke="' + EG.pattern + '" stroke-width="1.8"/>' +
+        '<path d="M7.6 9.2c2.4 1.2 6.4 1.2 8.8 0" fill="none" stroke="' + EG.pattern + '" stroke-width="1.4" opacity=".8"/>' +
+        '<circle cx="10" cy="14.8" r="1.1" fill="' + EG.accent + '"/><circle cx="14.2" cy="15.6" r=".9" fill="' + EG.accent + '"/><circle cx="12" cy="17.4" r=".8" fill="' + EG.accent + '"/>' +
+        '<path d="M8.6 4.4c1.2-1 2.4-1.4 3.4-1.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>');
+    }
     switch (t){
       case 'apple': return wrap('<path d="M12 7.4c-3.6-1.4-6 1.2-6 4.4 0 3.4 3 7.6 6 7.6s6-4.2 6-7.6c0-3.2-2.4-5.8-6-4.4z" fill="#EF4444" '+K+'/><path d="M12 7.4c0-2 1-3.2 2.6-3.8" fill="none" '+K+'/><path d="M12.6 4.4c2-.9 3.2-.4 3.2-.4s-.2 1.9-2.2 2.4z" fill="#4ADE80" '+K+'/>');
       case 'wood': return wrap('<rect x="2.6" y="8.2" width="18.8" height="7.6" rx="3.8" fill="#8B5A2B" '+K+'/><ellipse cx="6.4" cy="12" rx="2.6" ry="3.1" fill="#D7B899" '+K+'/><ellipse cx="6.4" cy="12" rx="1.1" ry="1.4" fill="#A1887F" '+K+'/><path d="M14 8.2v7.6" stroke="#5D4037" stroke-width="1.6"/>');
@@ -109,6 +118,7 @@ NH.UI = {
       log_flame:'화염 원목', log_frost:'서리 원목', log_star:'별빛 원목',
       ghost_moss:'유령 이끼', soul_shard:'영혼 파편', obsidian:'흑요석', sulfur:'유황',
       frost_crystal:'만년빙 서리 결정', abyss_crystal:'심연 결정' };
+    if (NH_DATA.PET_EGG_BY_ID && NH_DATA.PET_EGG_BY_ID[t]) return NH_DATA.PET_EGG_BY_ID[t].name;
     return m[t] || t;
   },
 
@@ -276,6 +286,16 @@ NH.UI = {
     }
     const wmClose = $('worldMapClose');
     if (wmClose) wmClose.addEventListener('click', () => this.closeWorldMap());
+    /* 9-8차: 빠른 귀환 포탈 (탭 = 마을 광장, 1.5초 시전) */
+    const pb = $('portalBtn');
+    if (pb){
+      pb.style.pointerEvents = 'auto';
+      pb.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        NH.Audio.resume();
+        if (NH.Portal) NH.Portal.start('village');
+      });
+    }
 
     /* 레벨 배지: 1탭=스탯, 5연속=치트 */
     this.el.lvBadge.addEventListener('click', () => {
@@ -800,7 +820,10 @@ NH.UI = {
       '<canvas id="worldMapCanvas" width="640" height="640"></canvas>' +
       '<div class="wm-legend"><span class="wm-chip"><i style="background:#74C69D;border-color:#2F855A"></i>마을</span>' +
       '<span class="wm-chip"><i style="background:#F4D35E;border-color:#B45309"></i>무인도</span>' + chips + '</div>' +
-      '<div class="wm-foot">해금 관문은 초록 · 잠긴 관문은 회색 · 붉은 해골은 보스 제단</div></div>';
+      '<div class="wm-foot">해금 관문은 초록 · 잠긴 관문은 회색 · 붉은 해골은 보스 제단</div>' +
+      '<div class="wm-return" id="wmReturn"><b>🐾 빠른 귀환</b><div class="wmr-row">' +
+      (NH.Portal ? NH.Portal.targets().map(t => '<button class="wmr-btn" data-portal="' + t.id + '">' + t.name + '</button>').join('') : '') +
+      '</div></div></div>';
     document.getElementById('app').appendChild(wrap);
     const cv = wrap.querySelector('#worldMapCanvas');
     const S = Math.min(window.innerWidth - 56, 400);
@@ -814,6 +837,15 @@ NH.UI = {
       if (e.target === wrap) this.closeWorldMap();
     });
     wrap.querySelector('#worldMapClose').addEventListener('click', () => this.closeWorldMap());
+    const ret = wrap.querySelector('#wmReturn');
+    if (ret){
+      ret.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-portal]');
+        if (!b) return;
+        this.closeWorldMap();
+        if (NH.Portal) NH.Portal.start(b.dataset.portal);
+      });
+    }
   },
   closeWorldMap(){
     const w = document.getElementById('worldMap');
@@ -1090,9 +1122,16 @@ NH.UI = {
     const WP = NH_DATA.WEAPON;
     const IC = NH.Icons || { weapon: () => '', action: () => '' };
     let html = '';
+    const dx = NH.Codex ? NH.Codex.bonus() : { atkPct:0, hpPct:0, goldPct:0 };
     html += '<div class="row" style="background:linear-gradient(100deg,rgba(94,74,190,.4),rgba(255,255,255,.03))">' +
       '<div class="ico">' + IC.action('cp') + '</div><div class="mid"><b>전투력 CP <span class="now">' + NH.Util.fmt(NH.Progress.cp()) + '</span></b>' +
-      '<small>장착 ' + s.equipped.filter(Boolean).length + '/6 · 보유 ' + s.weapons.length + '개 · 도감 ' + s.codex.length + '/' + WP.FAMILIES.length + '</small></div></div>';
+      '<small>장착 ' + s.equipped.filter(Boolean).length + '/6 · 보유 ' + s.weapons.length + '개 · 무기도감 ' + s.codex.filter(id => WP.FAMILIES.some(f => f.id === id)).length + '/' + WP.FAMILIES.length +
+      ' · 도감 보너스 공격 +' + (dx.atkPct * 100).toFixed(1) + '% · 체력 +' + (dx.hpPct * 100).toFixed(1) + '%</small></div></div>';
+    /* 도감 · 부화기 바로가기 */
+    html += '<div class="btn-row">' +
+      '<button class="mini-btn violet" data-act="codex">' + this._dexIcon('mats') + '<span>수집 도감</span></button>' +
+      '<button class="mini-btn emerald" data-act="hatchOpen">' + NH.UI.itemIcon('egg_meadow') + '<span>펫 부화기</span></button>' +
+      '</div>';
     /* 장착 6슬롯 (컴팩트 3×2) */
     html += '<div class="sec-title">장착 슬롯 (최대 6개 동시 공격)</div><div class="slot-grid">';
     for (let i = 0; i < 6; i++){
@@ -1110,15 +1149,30 @@ NH.UI = {
       '<button class="mini-btn violet' + (NH.Progress.mergeCandidates().length ? ' glow' : '') + '" data-act="merge">' + IC.action('merge', 15) + '<span>일괄 합성</span></button>' +
       '<button class="mini-btn gray' + (s.autoDisenchant ? ' orange' : '') + '" data-act="autodis">' + IC.action('trash', 15) + '<span>자동 분해 ' + (s.autoDisenchant ? 'ON' : 'OFF') + '</span></button>' +
       '</div>';
+    /* 9-8차: 무기·펫·특성 시너지 */
+    const syn = NH.Synergy ? NH.Synergy.active() : [];
+    html += '<div class="sec-title">시너지 패시브 (' + syn.length + ')</div>';
+    html += '<div class="syn-list">';
+    if (syn.length){
+      for (const sc of syn){
+        html += '<div class="syn-card" style="--sc:' + sc.color + '">' +
+          '<span class="syn-ico">' + IC.weapon(sc.icon, sc.color, 'RARE', 20) + '</span>' +
+          '<div><b>' + sc.name + '</b><small>' + sc.desc + '</small></div><span class="syn-on">발동</span></div>';
+      }
+    } else {
+      html += '<div class="syn-empty">무기 · 동행 펫 · 특성 조합으로 시너지가 발동합니다. 예: 츄르/생선 무기 + 고양이 펫 → 공속·치명타.</div>';
+    }
+    html += '</div>';
+
     /* 인벤토리 */
-    html += '<div class="sec-title">보유 무기 (' + s.weapons.length + ') · 탭해서 강화/분해</div><div class="inv-grid">';
+    html += '<div class="sec-title">보유 무기 (' + s.weapons.length + ') · 탭해서 강화/분해/염색</div><div class="inv-grid">';
     const sorted = s.weapons.slice().sort((a, b) => WP.dps(b) - WP.dps(a));
     for (const w of sorted){
       const g = WP.gradeById(w.grade);
       const fam = WP.familyById(w.baseId);
       const eq = s.equipped.indexOf(w.uid) >= 0;
       html += '<button class="inv" data-act="wd" data-uid="' + w.uid + '" style="--gc:' + g.color + '" title="' + fam.name + ' · ' + g.name + '">' +
-        '<span class="invic">' + IC.weapon(w.baseId, fam.tint, w.grade, 24) + '</span>' +
+        '<span class="invic">' + IC.weapon(w.baseId, WP.colorsOf(w).c1, w.grade, 24) + '</span>' +
         '<span class="invg" style="background:' + g.color + '"></span>' +
         '<em>Lv.' + w.level + '</em>' + (eq ? '<i class="eqbadge">E</i>' : '') + '</button>';
     }
@@ -1134,8 +1188,31 @@ NH.UI = {
     html += '<div class="hero-card"><div class="hc-emoji">🐱</div><div class="hc-info"><b>냥이 기사 Lv.' + s.level + '</b>' +
       '<span>CP ' + NH.Util.fmt(NH.Progress.cp()) + ' · DPS ' + NH.Util.fmt(NH.Progress.equippedWeapons().reduce((a, w) => a + NH.Progress.weaponDps(w), 0)) + '</span>' +
       '<small>치명타 ' + (NH.Progress.critChance() * 100).toFixed(0) + '% · 더블 ' + (NH.Progress.doubleChance() * 100).toFixed(0) + '% · 트리플 ' + (NH.Progress.tripleChance() * 100).toFixed(0) + '% · 흡혈 ' + (NH.Progress.lifesteal() * 100).toFixed(1) + '%</small></div></div>';
+    /* 9-8차: 부화기 · 도감 */
+    html += '<div class="btn-row">' +
+      '<button class="mini-btn emerald" data-act="hatchOpen"><span>펫 부화기 · 동행</span></button>' +
+      '<button class="mini-btn violet" data-act="codex"><span>수집 도감</span></button></div>';
+    const syn = NH.Synergy ? NH.Synergy.active() : [];
+    if (syn.length){
+      html += '<div class="sec-title">발동 중인 시너지 (' + syn.length + ')</div><div class="syn-list">';
+      for (const sc of syn) html += '<div class="syn-card" style="--sc:' + sc.color + '"><span class="syn-ico">' + NH.Icons.weapon(sc.icon, sc.color, 'RARE', 20) + '</span><div><b>' + sc.name + '</b><small>' + sc.desc + '</small></div><span class="syn-on">발동</span></div>';
+      html += '</div>';
+    }
+    /* 연계 펫 10종 */
+    if (NH.Pets){
+      const ownedCat = NH.Pets.allDefs().filter(d => NH.Pets.isOwned(d.id) && !d.legacy);
+      html += '<div class="sec-title">연계 펫 (' + ownedCat.length + '/' + NH_DATA.CAT_PETS.length + ')</div>';
+      for (const d of NH_DATA.CAT_PETS){
+        const on = NH.Pets.isActive(d.id);
+        const own = NH.Pets.isOwned(d.id);
+        const g = NH_DATA.petGrade(d.grade);
+        html += '<div class="row pet-row" style="--g:' + g.color + '"><div class="ico" style="background:' + g.color + '22">' + NH.Pets.petIcon(d.id) + '</div>' +
+          '<div class="mid"><b>' + d.name + ' ' + NH.Pets.gradeBadge(d.grade) + (on ? ' <span class="now">동행중</span>' : '') + '</b><small>' + (own ? d.effect : '미보유 · ' + d.desc) + '</small></div>' +
+          (own ? '<button class="buy ' + (on ? 'can' : '') + '" data-act="petToggle" data-id="' + d.id + '">' + (on ? '해제' : '동행') + '</button>' : '<button class="buy cant" disabled>미보유</button>') + '</div>';
+      }
+    }
     /* 펫 */
-    html += '<div class="sec-title">동료 (소환 제단으로 해금)</div>';
+    html += '<div class="sec-title">기존 동료 (소환 제단으로 해금)</div>';
     NH_DATA.PETS.forEach((p, i) => {
       const on = NH.Progress.petActive(i);
       html += '<div class="row"><div class="ico">' + p.icon + '</div><div class="mid"><b>' + p.name + (on ? ' <span class="now">활성</span>' : ' <small>제단 Lv.' + (i + 1) + '</small>') + '</b><small>' + p.desc + '</small></div></div>';
@@ -1250,6 +1327,9 @@ NH.UI = {
     const s = NH.Progress.state;
     const act = b.dataset.act;
     NH.Audio.resume();
+    /* 9-8차: 도감 · 부화기 진입 */
+    if (act === 'codex'){ if (this.sheetOpen) this.closeSheet(); this.showCodex(); return; }
+    if (act === 'hatchOpen'){ if (this.sheetOpen) this.closeSheet(); NH.Pets.openHatch(true); return; }
     if (act === 'stat'){
       const n = s.statBulk === 'MAX' ? 500 : (s.statBulk || 1);
       NH.Progress.buyStat(b.dataset.id, n, s.statBulk === 'MAX');
@@ -1412,7 +1492,7 @@ NH.UI = {
     }
     const html = '' +
       '<div class="wd-head" style="--gc:' + g.color + '">' +
-      '<div class="wd-ico">' + fam.icon + '</div>' +
+      '<div class="wd-ico">' + NH.Icons.weapon(w.baseId, WP.colorsOf(w).c1, w.grade, 40) + '</div>' +
       '<div><h2 style="text-align:left;margin:0">' + WP.displayName(w) + '</h2>' +
       '<div class="wd-sub" style="color:' + g.color + '">' + g.name + ' · ' + type.name + ' · Lv.' + w.level + '</div></div></div>' +
       cmp +
@@ -1423,6 +1503,20 @@ NH.UI = {
       '<div><small>DPS</small><b>' + NH.Util.fmt(WP.dps(w)) + '</b></div>' +
       '</div>' +
       '<div class="note">' + type.desc + ' · 무기 한 자루당 독립 쿨타임으로 동시 공격합니다.</div>' +
+      /* 9-8차: 컬러 스와치 염색 */
+      (function(){
+        const D = WP.DYES;
+        let h = '<div class="dye-row"><span class="dye-label">염색</span>';
+        for (const d of D){
+          const on = (w.dye || 'base') === d.id;
+          h += '<button class="dye-btn' + (on ? ' on' : '') + '" data-act="wdye" data-uid="' + uid + '" data-dye="' + d.id + '" title="' + d.name + '" style="background:' + d.swatch[0] + '">' +
+            '<i></i><i class="half" style="background:' + d.swatch[1] + '"></i></button>';
+        }
+        const cur = WP.dyeById(w.dye);
+        h += '<span class="dye-name">' + cur.name + '</span></div>';
+        h += '<div class="note" style="margin-top:0">스와치를 누르면 3D 무기 색이 즉시 바뀌고 저장됩니다.</div>';
+        return h;
+      })() +
       '<div class="cost"><span>투자 골드 🪙' + NH.Util.fmt(w.investedGold) + '</span><span>투자 강화석 🔷' + NH.Util.fmt(w.investedBlueStones) + '</span></div>' +
       '<button class="big-btn" data-act="wup" data-uid="' + uid + '">⬆ 강화 Lv.' + (w.level + 1) + ' <small>🪙' + NH.Util.fmt(cost.gold) + ' 🔷' + cost.blue + '</small></button>' +
       (eqSlot >= 0
@@ -1440,7 +1534,7 @@ NH.UI = {
     let cards = '';
     results.forEach((w, i) => {
       const g = WP.gradeById(w.grade);
-      cards += '<div class="g" data-i="' + i + '" style="opacity:0;border-color:' + g.color + '"><span>' + WP.familyById(w.baseId).icon + '</span><i style="background:' + g.color + '"></i></div>';
+      cards += '<div class="g" data-i="' + i + '" style="opacity:0;border-color:' + g.color + '"><span>' + NH.Icons.weapon(w.baseId, WP.colorsOf(w).c1, w.grade, 42) + '</span><i style="background:' + g.color + '"></i></div>';
     });
     const html = '<h2>🎁 소환 결과</h2><p>' + results.length + '회 소환 완료 · 탭하면 바로 장착/강화</p>' +
       '<div class="gres" id="gres">' + cards + '</div>' +
@@ -1470,6 +1564,76 @@ NH.UI = {
       cards += '<button class="relic" data-act="relic" data-id="' + r.id + '"><span class="ri">' + r.icon + '</span><div><b>' + r.name + '</b><small>' + r.desc + '</small></div></button>';
     });
     this.openModal('<h2>💠 유물 선택</h2><p>' + zone + '구역 보스 첫 처치 보상 · 하나를 고르세요</p><div class="relic-list">' + cards + '</div>');
+  },
+
+
+  /* ============================================================
+   * 9-8차: 연속 처치 랠리 게이지
+   * ============================================================ */
+  updateRally(count, need, R){
+    const chip = this.q('rallyChip');
+    if (!chip) return;
+    const n = Math.max(0, count || 0), N = need || 8;
+    if (n <= 0){ chip.classList.add('hidden'); chip.classList.remove('hot'); }
+    else {
+      chip.classList.remove('hidden');
+      chip.classList.toggle('hot', n >= N - 1);
+    }
+    const num = this.q('rallyNum'); if (num) num.textContent = n + '/' + N;
+    const fill = this.q('rallyFill'); if (fill) fill.style.width = Math.round(Math.min(1, n / N) * 100) + '%';
+  },
+
+  /* ============================================================
+   * 9-8차: 수집 도감 모달
+   * ============================================================ */
+  _dexIcon(kind){
+    const S = 'stroke="#111827" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+    const W = (inner) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + inner + '</svg>';
+    if (kind === 'weapons') return W('<path d="M13.4 2.6h7.8v7.8l-8.6 8.6-7.8-7.8z" fill="#BFDBFE" ' + S + '/><path d="M4.2 19.8l4.4-4.4" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/>');
+    if (kind === 'pets') return W('<path d="M12 12.6c2.6 0 4.8 2 4.8 4.2 0 1.5-1.2 2.4-2.7 2.4-.9 0-1.4-.3-2.1-.3s-1.2.3-2.1.3c-1.5 0-2.7-.9-2.7-2.4 0-2.2 2.2-4.2 4.8-4.2z" fill="#FBCFE8" ' + S + '/><circle cx="6.9" cy="8.4" r="1.6" fill="#FBCFE8" ' + S + '/><circle cx="10.6" cy="5.9" r="1.6" fill="#FBCFE8" ' + S + '/><circle cx="14.2" cy="5.9" r="1.6" fill="#FBCFE8" ' + S + '/><circle cx="17.6" cy="8.6" r="1.6" fill="#FBCFE8" ' + S + '/>');
+    if (kind === 'monsters') return W('<path d="M5.4 10.2c0-3.4 2.8-6 6.6-6s6.6 2.6 6.6 6v7.2l-2.6-1.6-2 1.6-2-1.6-2 1.6-2-1.6-2.4 1.6z" fill="#DDD6FE" ' + S + '/><circle cx="9.6" cy="10.4" r="1.5" fill="#4C1D95"/><circle cx="14.4" cy="10.4" r="1.5" fill="#4C1D95"/>');
+    return W('<path d="M5 18.6c0-3.6 3.2-6.4 7-6.4s7 2.8 7 6.4c0 1.4-1 2.2-2.4 2.2H7.4C6 20.8 5 20 5 18.6z" fill="#BBF7D0" ' + S + '/><path d="M12 12.2V4.2" stroke="#16A34A" stroke-width="2.2" stroke-linecap="round"/><path d="M12 8.4c-2.8 0-4-1.8-4-3.8 2.6 0 4 1.8 4 3.8zM12 6.4c2.8 0 4-1.8 4-3.8-2.6 0-4 1.8-4 3.8z" fill="#86EFAC" ' + S + '/>');
+  },
+
+  showCodex(){
+    const C = NH.Codex;
+    if (!C) return;
+    const cats = C.cats();
+    const b = C.bonus();
+    let totalO = 0, totalT = 0;
+    for (const c of cats){ totalO += c.owned; totalT += c.total; }
+    const pct = totalT ? Math.round(totalO / totalT * 100) : 0;
+    let html = '<h2>수집 도감</h2>' +
+      '<div class="dex-head"><span class="dx-ico">' + this._dexIcon('mats') + '</span>' +
+      '<div><b>냥이 대도감</b><small>공격력 +' + (b.atkPct * 100).toFixed(1) + '% · 체력 +' + (b.hpPct * 100).toFixed(1) + '% · 골드 +' + (b.goldPct * 100).toFixed(1) + '% (영구)</small></div>' +
+      '<span class="dx-pct">' + pct + '%</span></div>';
+    for (const c of cats){
+      const p = c.total ? c.owned / c.total : 0;
+      const ms = C.milestonesOf(c.owned, c.total);
+      html += '<div class="dex-cat" style="--dc:' + c.color + '">' +
+        '<div class="dc-top"><span class="dc-ico">' + this._dexIcon(c.key) + '</span>' + c.name +
+        '<em>' + c.owned + '/' + c.total + '</em></div>' +
+        '<div class="dc-bar"><i style="width:' + Math.round(p * 100) + '%"></i></div>' +
+        '<div class="dc-ms">' +
+        C.MILESTONES.map((m, i) => '<span class="' + (i < ms ? 'on' : '') + '">' + Math.round(m * 100) + '%<small>' + (c.key === 'mats' ? '+골드' : (c.key === 'pets' ? '+체력' : '+공격')) + '</small></span>').join('') +
+        '</div>';
+      /* 항목 목록 */
+      let items = [];
+      if (c.key === 'weapons'){
+        items = C.weaponList().map(f => ({ id: f.id, name: f.name, on: NH.Progress.state.codex.indexOf(f.id) >= 0 }));
+      } else if (c.key === 'pets'){
+        items = C.petList().map(p => ({ id: p.id, name: p.name, on: NH.Pets.isOwned(p.id) }));
+      } else if (c.key === 'monsters'){
+        items = C.monsterList().map(m => ({ id: m.id, name: m.name, on: !!C.ensure().monsters[m.id] }));
+      } else {
+        items = C.matList().map(m => ({ id: m.id, name: m.name, on: !!C.ensure().mats[m.id] }));
+      }
+      html += '<div class="dex-items">' + items.map(it => '<span class="dex-chip' + (it.on ? ' on' : '') + '">' + (it.on ? '✓ ' : '· ') + it.name + '</span>').join('') + '</div>';
+      html += '</div>';
+    }
+    html += '<div class="note">몬스터·재료는 처치·획득 시 자동 등록됩니다. 25/50/75/100%마다 영구 보너스가 추가됩니다.</div>';
+    html += '<button class="big-btn alt" data-act="closeModal">닫기</button>';
+    NH.UI.openModal(html, '수집 도감');
   },
 
   /* ---------- 프로필/설정/사망/치트 ---------- */
@@ -1570,6 +1734,8 @@ NH.UI = {
   closeModal(){
     this.el.modal.classList.add('hidden');
     this.modalOpen = false;
+    if (this._hatchModal && NH.Pets) NH.Pets._hintT = Math.min(NH.Pets._hintT || 0, -4);
+    this._hatchModal = false;
     clearTimeout(this._revealT);
     NH.Input.locked = this.sheetOpen;
     /* 닫은 직후 같은 건물이 바로 다시 열지 않게 쿨타임 */
@@ -1586,6 +1752,26 @@ NH.UI = {
       return;
     }
     const act = b.dataset.act;
+    /* 9-8차: 염색 · 도감 · 부화기 */
+    if (act === 'wdye'){
+      const uid = b.dataset.uid;
+      NH.Progress.setWeaponDye(uid, b.dataset.dye);
+      if (this.modalOpen) this.showWeapon(uid);
+      if (NH.InvUI && NH.InvUI.open){ NH.InvUI.render(); NH.InvUI.refreshPreview(); }
+      return;
+    }
+    if (act === 'codex'){ this.showCodex(); return; }
+    if (act === 'hatchOpen'){ NH.Pets.openHatch(true); return; }
+    if (act === 'hatchEgg'){
+      const eggId = b.dataset.id;
+      NH.Pets.hatchEgg(eggId);
+      this.closeModal();
+      return;
+    }
+    if (act === 'petToggle'){
+      NH.Pets.toggleActive(b.dataset.id);
+      return;
+    }
     /* 모달에서도 쓰는 시트 액션은 시트 핸들러로 위임 */
     if (act === 'convert' || act === 'openConverter' || act === 'toolup' || act === 'sell' || act === 'merchTab' || act === 'exchange' || act === 'bagTab' || act === 'barnup'
         || act === 'craft' || act === 'buy' || act === 'barnTake'){
@@ -1722,7 +1908,7 @@ NH.UI = {
       const cls = 'hpb' + (e.isElite ? ' elite' : '') + (e.isSig ? ' sig' : '') + (e.isBoss ? ' boss' : '') +
         (e.hp < e.maxHp - 0.01 ? ' hurt' : '') + ' st-' + bal.state;
       if (rec.cls !== cls){ rec.el.className = cls; rec.cls = cls; }
-      const lab = 'Lv.' + e.lv + ' ' + e.def.name;
+      const lab = 'Lv.' + e.lv + ' ' + (e.name || e.def.name);
       if (rec.nm.textContent !== lab) rec.nm.textContent = lab;
       const ratio = Math.max(0, e.hp / e.maxHp);
       rec.i.style.width = (ratio * 100).toFixed(1) + '%';

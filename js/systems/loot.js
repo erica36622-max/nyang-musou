@@ -119,6 +119,37 @@ NH.Loot = {
       fish: { free: false, bag: 'fish', val: 3, beam: '#38BDF8', size: 1.8, build: () => NH.Props.fishMesh('fish') },
       golden_fish: { free: false, bag: 'fish', val: 12, beam: '#FACC15', size: 1.9, build: () => NH.Props.fishMesh('golden') }
     };
+    /* 9-8차: 펫 알 10종 드롭 (구역 테마별 껍질/문양/포인트 색감) */
+    if (NH_DATA.PET_EGGS){
+      for (const e of NH_DATA.PET_EGGS){
+        this.defs[e.id] = { free: false, mat: e.id, val: 1, beam: e.accent, size: 2.0, build: () => this._petEggColored(e) };
+      }
+    }
+  },
+
+  /* 9-8차: 색감 있는 펫 알 메쉬 */
+  _petEggColored(e){
+    const g = new THREE.Group();
+    const egg = new THREE.Mesh(this._geo('eggBody', () => new THREE.SphereGeometry(0.15, 14, 12)),
+      this._mat(e.shell, { rough: 0.42 }));
+    egg.position.y = 0.18; egg.scale.set(1, 1.32, 1); egg.castShadow = true; g.add(egg);
+    const patMat = this._mat(e.pattern, { rough: 0.45 });
+    for (let i = 0; i < 2; i++){
+      const band = new THREE.Mesh(this._geo('eggBand', () => new THREE.TorusGeometry(0.135, 0.016, 5, 16)), patMat);
+      band.position.y = 0.24 - i * 0.12; band.rotation.x = Math.PI / 2; band.scale.set(1, 0.9, 1); g.add(band);
+    }
+    const accMat = this._mat(e.accent, { rough: 0.35, emissive: e.accent, ei: 0.3 });
+    for (let i = 0; i < 4; i++){
+      const a = (i / 4) * Math.PI * 2 + 0.4;
+      const dot = new THREE.Mesh(this._geo('eggDot', () => new THREE.SphereGeometry(0.022, 6, 5)), accMat);
+      dot.position.set(Math.cos(a) * 0.12, 0.16 + (i % 2) * 0.1, Math.sin(a) * 0.12); g.add(dot);
+    }
+    const grade = NH_DATA.petGrade(e.grade);
+    const ring = new THREE.Mesh(this._geo('eggRing', () => new THREE.RingGeometry(0.14, 0.2, 18)),
+      new THREE.MeshBasicMaterial({ color: grade.color, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
+    const glow = NH.Parts.glowSprite(grade.glow, 0.7, 0.4); glow.position.y = 0.24; g.add(glow);
+    return g;
   },
 
   /* ---------- 24종 메쉬 ---------- */

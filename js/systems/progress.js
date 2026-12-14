@@ -9,7 +9,7 @@ NH.Progress = {
 
   defaults(){
     const WP = NH_DATA.WEAPON;
-    const starter = { uid: NH.Util.uuid(), baseId: 'wood_sword', grade: 'NORMAL', level: 1, investedGold: 0, investedBlueStones: 0 };
+    const starter = { uid: NH.Util.uuid(), baseId: 'churu_sword', grade: 'NORMAL', level: 1, dye: 'base', investedGold: 0, investedBlueStones: 0 };
     const traits = [];
     for (let i = 0; i < NH_DATA.TRAITS.SLOTS; i++){
       const t = NH_DATA.TRAITS.roll(Math.random);
@@ -35,7 +35,8 @@ NH.Progress = {
       mats: {}, tools: { axe: 1, pickaxe: 1, scythe: 1 }, barn: { lv: 1, stored: {} }, trade: { order: 0, done: 0, cooldown: 0 },
       /* 8차: 장비(투구·갑옷·방패·망토·부적) + 펫 */
       gear: { owned: [], eq: { helmet: null, armor: null, shield: null, cape: null, charm: null } },
-      pets: { owned: [], active: [] },
+      pets: { owned: [], active: [], eggs: {} },
+      dex: { pets: {}, monsters: {}, mats: {} },
       /* 9-4차: 땅 확장 4곳 · 고급 재료 소비처 */
       land: { unlocked: {}, spent: {}, alchemy: 0, armor: 0, rune: 0, bread: 0 }
     };
@@ -77,13 +78,17 @@ NH.Progress = {
     }
     /* 무기 검증 */
     const validGrades = NH_DATA.WEAPON.GRADES.map(g => g.id);
-    s.weapons = Array.isArray(raw.weapons) ? raw.weapons.filter(w => w && w.uid && NH_DATA.WEAPON.familyById(w.baseId)).map(w => ({
-      uid: String(w.uid), baseId: w.baseId,
-      grade: validGrades.indexOf(w.grade) >= 0 ? w.grade : 'NORMAL',
-      level: NH.Util.safeInt(w.level, 1, 1, 999),
-      investedGold: NH.Util.safeNum(w.investedGold, 0),
-      investedBlueStones: NH.Util.safeNum(w.investedBlueStones, 0)
-    })) : [];
+    s.weapons = Array.isArray(raw.weapons) ? raw.weapons.filter(w => w && w.uid).map(w => {
+      const baseId = NH_DATA.WEAPON.migrateId(w.baseId);
+      return {
+        uid: String(w.uid), baseId,
+        grade: validGrades.indexOf(w.grade) >= 0 ? w.grade : 'NORMAL',
+        level: NH.Util.safeInt(w.level, 1, 1, 999),
+        dye: NH_DATA.WEAPON.dyeById(w.dye).id,
+        investedGold: NH.Util.safeNum(w.investedGold, 0),
+        investedBlueStones: NH.Util.safeNum(w.investedBlueStones, 0)
+      };
+    }) : [];
     if (!s.weapons.length) s.weapons = d.weapons;
     s.equipped = Array.isArray(raw.equipped) ? raw.equipped.slice(0, 6).map(uid => {
       return s.weapons.some(w => w.uid === uid) ? uid : null;
@@ -112,6 +117,8 @@ NH.Progress = {
     s.dailies = Object.assign({}, d.dailies, raw.dailies || {});
     s.relics = Array.isArray(raw.relics) ? raw.relics.filter(x => typeof x === 'string') : [];
     s.codex = Array.isArray(raw.codex) ? raw.codex.filter(x => typeof x === 'string') : [];
+    /* 9-8차: 옛 무기 도감 id → 고양이 무기 id 로 매핑 (중복 제거) */
+    s.codex = s.codex.map(id => NH_DATA.WEAPON.migrateId(id)).filter((id, i, arr) => arr.indexOf(id) === i);
     s.pads = (raw.pads && typeof raw.pads === 'object') ? raw.pads : {};
     s.landmarks = (raw.landmarks && typeof raw.landmarks === 'object') ? raw.landmarks : {};
     s.mats = (raw.mats && typeof raw.mats === 'object') ? raw.mats : {};
@@ -129,7 +136,7 @@ NH.Progress = {
       if (Array.isArray(raw.gear.owned)){
         s.gear.owned = raw.gear.owned
           .filter(g => g && g.uid && NH_DATA.GEAR && NH_DATA.GEAR.item(g.baseId))
-          .map(g => ({ uid: String(g.uid), baseId: g.baseId, lv: NH.Util.safeInt(g.lv, 1, 1, 99) }));
+          .map(g => ({ uid: String(g.uid), baseId: g.baseId, lv: NH.Util.safeInt(g.lv, 1, 1, 99), dye: (NH_DATA.WEAPON && NH_DATA.WEAPON.dyeById) ? NH_DATA.WEAPON.dyeById(g.dye).id : 'base' }));
       }
       const src = raw.gear.eq && typeof raw.gear.eq === 'object' ? raw.gear.eq : {};
       for (const slot in s.gear.eq){
@@ -154,13 +161,32 @@ NH.Progress = {
       s.land.rune = NH.Util.safeInt(L.rune, 0, 0, 8);
       s.land.bread = NH.Util.safeInt(L.bread, 0, 0, 5);
     }
-    /* 8차: 펫 검증 */
-    s.pets = { owned: [], active: [] };
+    /* 8차: 펫 검증 + 9-8차 알 10종 */
+    s.pets = { owned: [], active: [], eggs: {} };
+    const validPets = ['dragon', 'chick', 'slime'].concat((NH_DATA.CAT_PETS || []).map(p => p.id));
     if (raw.pets && typeof raw.pets === 'object'){
-      const valid = ['dragon', 'chick', 'slime'];
-      if (Array.isArray(raw.pets.owned)) s.pets.owned = raw.pets.owned.filter(x => valid.indexOf(x) >= 0);
+      if (Array.isArray(raw.pets.owned)) s.pets.owned = raw.pets.owned.filter(x => validPets.indexOf(x) >= 0);
       if (Array.isArray(raw.pets.active)) s.pets.active = raw.pets.active.filter(x => s.pets.owned.indexOf(x) >= 0).slice(0, 2);
+      if (raw.pets.eggs && typeof raw.pets.eggs === 'object'){
+        for (const k in raw.pets.eggs){
+          if (!NH_DATA.PET_EGG_BY_ID || !NH_DATA.PET_EGG_BY_ID[k]) continue;
+          const n = NH.Util.safeInt(raw.pets.eggs[k], 0, 0, 9999);
+          if (n > 0) s.pets.eggs[k] = n;
+        }
+      }
     }
+    /* 9-8차: 수집 도감 */
+    s.dex = { pets: {}, monsters: {}, mats: {} };
+    if (raw.dex && typeof raw.dex === 'object'){
+      for (const cat of ['pets', 'monsters', 'mats']){
+        if (raw.dex[cat] && typeof raw.dex[cat] === 'object'){
+          for (const k in raw.dex[cat]) if (raw.dex[cat][k]) s.dex[cat][k] = 1;
+        }
+      }
+    }
+    /* 이전 세이브의 도감 항목(무기)은 이미 s.codex 로 복원된다 */
+    /* 9-8차: 보유 펫·무기는 도감에도 자동 등록 */
+    for (const id of s.pets.owned) if (!s.dex.pets[id]) s.dex.pets[id] = 1;
     return s;
   },
 
@@ -214,6 +240,9 @@ NH.Progress = {
     return v;
   },
   codexBonus(){ return this.state.codex.length * 0.01; },
+  /* 9-8차: 수집 도감 영구 보너스 */
+  dexBonus(){ return (NH.Codex && NH.Codex.bonus) ? NH.Codex.bonus() : { atkPct:0, hpPct:0, goldPct:0 }; },
+  synergyBonus(){ return (NH.Synergy && NH.Synergy.bonus) ? NH.Synergy.bonus() : { aspd:0, crit:0, lifesteal:0, moveSpeed:0, atkPct:0 }; },
   baseAtk(){ return 10 + 4 * (this.state.level - 1); },
   /* 7차: 던전 버프 배율 (던전 안에서만 적용) */
   dungeonBuff(kind){
@@ -230,7 +259,9 @@ NH.Progress = {
     const global = 0.06 * this.state.buildings.forge + 0.05 * this.state.buildings.altar + this.codexBonus() + this.relicEffect('dmg') + statue + landAtk + breadBuff;
     const gearAtk = (NH.Gear && NH.Gear.atkPct) ? NH.Gear.atkPct() : 0;
     const petAtk = (NH.Pets && NH.Pets.bonus) ? (NH.Pets.bonus().atkMul - 1) : 0;
-    return base * (1 + mastery + traitAtk + global + gearAtk + petAtk) * this.dungeonBuff('atk');
+    const dexAtk = this.dexBonus().atkPct || 0;
+    const synAtk = this.synergyBonus().atkPct || 0;
+    return base * (1 + mastery + traitAtk + global + gearAtk + petAtk + dexAtk + synAtk) * this.dungeonBuff('atk');
   },
   maxHp(){
     const s = this.state.stats.hp;
@@ -238,28 +269,36 @@ NH.Progress = {
     const gearHp = (NH.Gear && NH.Gear.hpFlat) ? NH.Gear.hpFlat() : 0;
     const petHp = (NH.Pets && NH.Pets.bonus) ? NH.Pets.bonus().hpMul : 1;
     const armorUp = this.state.land ? 1 + (this.state.land.armor || 0) * 0.025 : 1;
-    return Math.round((base * (1 + this.traitSum('hp') * 0 + this.relicEffect('hpPct') + this.traitSum('hp')) + gearHp) * petHp * armorUp);
+    const dexHp = 1 + (this.dexBonus().hpPct || 0);
+    return Math.round((base * (1 + this.traitSum('hp') * 0 + this.relicEffect('hpPct') + this.traitSum('hp')) + gearHp) * petHp * armorUp * dexHp);
   },
   aspdMul(){
     const runeSpd = this.state.land ? (this.state.land.rune || 0) * 0.02 : 0;
-    const v = 1 + 0.04 * (this.state.stats.aspd - 1) + this.traitSum('aspd') + this.relicEffect('aspd') + this.petSum('atk') * 0.8 + runeSpd;
+    const petAspd = (NH.Pets && NH.Pets.bonus) ? (NH.Pets.bonus().aspd || 0) : 0;
+    const syn = this.synergyBonus().aspd || 0;
+    const v = 1 + 0.04 * (this.state.stats.aspd - 1) + this.traitSum('aspd') + this.relicEffect('aspd') + this.petSum('atk') * 0.8 + runeSpd + petAspd + syn;
     return Math.min(3.2, v) * this.dungeonBuff('aspd');
   },
   critChance(){
     const dg = (NH.Dungeon && NH.Dungeon.active) ? NH.Dungeon.critBonus() : 0;
     const runeCrit = this.state.land ? (this.state.land.rune || 0) * 0.006 : 0;
-    return Math.min(1, 0.05 + 0.02 * (this.state.stats.crit - 1) + this.traitSum('crit') + dg + runeCrit);
+    const petCrit = (NH.Pets && NH.Pets.bonus) ? (NH.Pets.bonus().crit || 0) : 0;
+    const synCrit = this.synergyBonus().crit || 0;
+    return Math.min(1, 0.05 + 0.02 * (this.state.stats.crit - 1) + this.traitSum('crit') + dg + runeCrit + petCrit + synCrit);
   },
   critMult(){
     return 1.6 + 0.08 * (this.state.stats.critDmg - 1) + this.traitSum('critDmg');
   },
   lifesteal(){
-    return Math.min(0.3, 0.01 * (this.state.stats.lifesteal - 1) + this.traitSum('lifesteal') + this.relicEffect('lifesteal'));
+    const petLs = (NH.Pets && NH.Pets.bonus) ? (NH.Pets.bonus().lifesteal || 0) : 0;
+    const synLs = this.synergyBonus().lifesteal || 0;
+    return Math.min(0.35, 0.01 * (this.state.stats.lifesteal - 1) + this.traitSum('lifesteal') + this.relicEffect('lifesteal') + petLs + synLs);
   },
   moveSpeedMul(){
     const v = 1 + 0.03 * (this.state.stats.speed - 1) + this.traitSum('moveSpeed') + this.relicEffect('moveSpeed');
     const pet = (NH.Pets && NH.Pets.bonus) ? NH.Pets.bonus().moveMul : 1;
-    return Math.min(2.5, v) * this.dungeonBuff('move') * pet;
+    const synMove = 1 + (this.synergyBonus().moveSpeed || 0);
+    return Math.min(2.5, v) * this.dungeonBuff('move') * pet * synMove;
   },
   bagCap(){
     return Math.round(20 + 2 * (this.state.stats.bag - 1) + 4 * this.state.buildings.warehouse + this.traitSum('bag') + this.relicEffect('bag') + this.petSum('bag'));
@@ -267,7 +306,10 @@ NH.Progress = {
   magnetRange(){
     return 3.2 + 0.4 * (this.state.stats.magnet - 1) + 0.6 * this.state.buildings.warehouse + this.traitSum('magnet') + this.relicEffect('magnet') + this.petSum('magnet');
   },
-  goldMul(){ return 1 + 0.04 * (this.state.stats.gold - 1) + this.traitSum('gold'); },
+  goldMul(){
+    const petGold = (NH.Pets && NH.Pets.bonus) ? NH.Pets.bonus().goldMul : 1;
+    return (1 + 0.04 * (this.state.stats.gold - 1) + this.traitSum('gold') + (this.dexBonus().goldPct || 0)) * petGold;
+  },
   xpMul(){
     const buff = this.state.buffUntil && Date.now() / 1000 < this.state.buffUntil ? 2 : 1;
     return (1 + this.traitSum('xp')) * buff;
@@ -354,6 +396,7 @@ NH.Progress = {
     const s = this.state;
     s.mats = s.mats || {};
     s.mats[type] = (s.mats[type] || 0) + v;
+    if (NH.Codex) NH.Codex.registerMat(type);
     NH.UI.updateWallet();
     return s.mats[type];
   },
@@ -445,7 +488,8 @@ NH.Progress = {
   ownedFamilies(){ return this.state.weapons.map(w => w.baseId); },
 
   addWeapon(baseId, grade, silent){
-    const w = { uid: NH.Util.uuid(), baseId, grade, level: 1, investedGold: 0, investedBlueStones: 0 };
+    baseId = this.WP.migrateId(baseId);
+    const w = { uid: NH.Util.uuid(), baseId, grade, level: 1, dye: 'base', investedGold: 0, investedBlueStones: 0 };
     this.state.weapons.push(w);
     /* 신규 도감 보너스 */
     if (this.state.codex.indexOf(baseId) < 0){
@@ -528,6 +572,21 @@ NH.Progress = {
     NH.UI.updateAll();
     this.save();
   },
+  /* 9-8차: 무기 염색 (5색 컬러 스와치) — 즉시 3D 반영 + 저장 */
+  setWeaponDye(uid, dyeId){
+    const w = this.weaponByUid(uid);
+    if (!w) return false;
+    const dye = this.WP.dyeById(dyeId);
+    if (w.dye === dye.id) return false;
+    w.dye = dye.id;
+    try { NH.Hero.refreshWeapons(false); } catch (e){}
+    NH.Audio.buy();
+    NH.UI.toast('🎨 ' + this.WP.displayName(w) + ' · ' + dye.name + ' 염색', 'good');
+    NH.UI.updateAll();
+    this.save();
+    return true;
+  },
+
   /* 무손실 분해: Lv.1 + 100% 재화 환급 */
   downgradeWeapon(uid){
     const w = this.weaponByUid(uid);

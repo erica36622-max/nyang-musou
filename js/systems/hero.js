@@ -172,7 +172,7 @@ NH.Hero = {
     const equipped = st.equipped.map(uid => NH.Progress.weaponByUid(uid)).filter(Boolean);
     const main = equipped[0];
     if (main){
-      this.model.setWeapon(main.baseId, main.grade, main.level, pop);
+      this.model.setWeapon(main.baseId, main.grade, main.level, pop, main.dye);
       const w = this.rig.weaponMesh;
       if (w) w.userData.scaleBase = w.scale.x;
     } else if (this.rig.weaponMesh){
@@ -890,6 +890,7 @@ NH.Hero = {
     dmg = Math.max(1, Math.round(dmg * (1 - NH.Progress.damageReduction())));
     this.hp -= dmg;
     this.totalDamage += dmg;
+    if (NH.Portal && NH.Portal.casting) NH.Portal.cancel('피격');
     NH.Parts.flash(this.mats, 0xff5d78, 1.1);
     this.hitFlash = 0.08;
     this.invuln = Math.max(this.invuln, 0.45);   /* 피격 직후 보호 프레임 */

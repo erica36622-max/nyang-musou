@@ -12,6 +12,7 @@ NH.Enemy = class {
     this.def = def; this.zone = zone; this.isBoss = !!opts.isBoss; this.isElite = !!opts.isElite && !opts.isBoss;
     /* 9-5차: 시그니처 상위 개체(전조 장판 사용) · 개체 레벨 */
     this.isSig = !this.isBoss && (!!opts.isSig || !!def.signature);
+    this.ambush = !this.isBoss && !!opts.ambush;
     this.lv = Math.max(1, opts.lv || def.lv || (NH_DATA.ZONES[zone - 1] ? NH_DATA.ZONES[zone - 1].lv[0] : 1));
     this.camp = opts.camp || null;
     this.pos = new THREE.Vector3(x, 0, z);
@@ -20,11 +21,11 @@ NH.Enemy = class {
     /* 9-4차: 주인공 2.5배 체급에 맞춰 몬스터 몸집·충돌 반경을 함께 키운다 */
     this.radius = def.radius * (this.isElite ? 1.25 : 1) * (this.isSig ? 1.15 : 1) * BODY.monRadius;
     const scale = NH_DATA.CURVE.enemyScale(NH.Progress.state.level);
-    const eliteHp = this.isElite ? 2.3 : 1;
+    const eliteHp = this.isElite ? (this.ambush ? 3.4 : 2.3) : 1;
     this.maxHp = Math.round(def.hp * scale * eliteHp * (opts.hpMul || 1));
     this.hp = this.maxHp;
     this.dmg = def.dmg * (this.isElite ? 1.25 : 1) * (opts.dmgMul || 1);
-    this.name = (this.isElite ? '엘리트 ' : '') + def.name;
+    this.name = (this.ambush ? '현상수배 ' : (this.isElite ? '엘리트 ' : '')) + def.name;
     this.speed = def.speed * (this.isElite ? 0.92 : 1);
     this.alive = true;
     this.state = 'idle';
@@ -654,6 +655,38 @@ NH.Enemy = class {
       if (Math.random() < 0.75) NH.Loot._add('scroll_wpn', this.pos.clone());
       if (Math.random() < 0.4) NH.Loot._add('blueprint', this.pos.clone());
     }
+    /* 9-8차: 구역 테마별 펫 알 드롭 + 기습 엘리트 보상 */
+    try {
+      const zi = NH.World.zoneAt(this.pos.x, this.pos.z);
+      const zone = zi > 0 ? zi : 1;
+      const eggs = (NH_DATA.PET_EGGS || []).filter(e => (e.zones || []).indexOf(zone) >= 0);
+      const dropEgg = (forceRare) => {
+        if (!eggs.length) return;
+        let pool = eggs;
+        if (forceRare){
+          pool = eggs.filter(e => NH_DATA.petGrade(e.grade).ring >= 1);
+          if (!pool.length) pool = eggs;
+        }
+        const w = e => [10, 4, 1.6, 0.5][NH_DATA.petGrade(e.grade).ring] || 1;
+        const pick = NH.Util.weighted(pool.map(e => ({ e, w: w(e) }))).e;
+        drop(pick.id);
+      };
+      if (this.isBoss){ dropEgg(true); dropEgg(true); }
+      else {
+        const chance = this.ambush ? 1 : this.isSig ? 0.16 : this.isElite ? 0.45 : 0.014;
+        if (Math.random() < chance) dropEgg(this.ambush || this.isElite);
+      }
+      if (this.ambush){
+        const gems = 6 + Math.round((this.lv || 1) * 0.9) + Math.floor(Math.random() * 5);
+        NH.Progress.addGems(gems);
+        drop('gold', 30 + (this.lv || 1) * 4);
+        drop('gem_pink');
+        if (Math.random() < 0.55) drop('rune_tablet');
+        drop('blueprint');
+        NH.UI.toast('🩸 현상수배 엘리트 처치! 💎' + gems + ' · 희귀 알 · 고급 재료', 'gold');
+        NH.FX.ring(this.pos.clone(), '#FFD166', { to: 7.5, life: 0.8, from: 0.4 });
+      }
+    } catch (err){}
     if (this.isBoss) NH.Enemies.onBossKilled(this);
     else NH.Enemies.onKilled(this);
     /* 9-4차: 보스·엘리트 처치 시 거대 보물상자 등장 */
@@ -671,6 +704,9 @@ NH.Enemies = {
   spawnTimer: 1.2,
   MAX: 46,
   lastZone: 1,
+  /* 9-8차: 연속 처치 랠리 → 구역 엘리트 기습 */
+  RALLY: { count: 0, need: 8, last: -99, window: 4.5, cdUntil: 0, ambush: 0 },
+  _ambushMark: null,
   /* 9-5차: 몬스터가 공유하는 기본 재질 (그림자·발밑 링) — 개체 해제와 무관하게 1개만 유지 */
   _sharedMats: {},
   sharedMat(key, color, opts){
@@ -791,6 +827,12 @@ NH.Enemies = {
   update(dt, elapsed){
     const hero = NH.Hero;
     if (!this.campsReady) this.initCamps();
+    /* 랠리 게이지 감쇠 */
+    const R = this.RALLY;
+    if (R.count > 0 && elapsed - R.last > R.window){
+      R.count = 0;
+      if (NH.UI && NH.UI.updateRally) NH.UI.updateRally(0, R.need, R);
+    }
     const inDungeon = !!(NH.Dungeon && NH.Dungeon.active);
     if (!inDungeon) this.campTick(dt, elapsed);
     for (const e of this.list){
@@ -862,6 +904,8 @@ NH.Enemies = {
 
   onKilled(e){
     const st = NH.Progress.state;
+    /* 9-8차: 몬스터 도감 등록 */
+    try { if (NH.Codex && e.def) NH.Codex.registerMonster(e.def.id || e.def.name); } catch (err){}
     st.counters.kill++;
     st.counters.zoneKill = (st.counters.zoneKill || 0) + 1;
     /* 9-5차: 개체 레벨 기준 점증 XP — 레벨 차이·시그니처/정예 배율 반영 */
@@ -878,7 +922,72 @@ NH.Enemies = {
     NH.Progress.dailyEvent('kill', 1);
     NH.Hero.addUltCharge(e.isSig ? 12 : (e.isElite ? 8 : 5));
     NH.UI.updateQuest();
+    /* 9-8차: 랠리 게이지 (보스·기습 개체 제외) */
+    if (!e.isBoss && !e.ambush) this.rallyKill(e);
   },
+
+  /* ---------- 연속 처치 랠리 ---------- */
+  rallyKill(e){
+    const R = this.RALLY;
+    const now = NH.Game ? NH.Game.elapsed : 0;
+    if (now - R.last <= R.window) R.count++;
+    else R.count = 1;
+    R.last = now;
+    if (NH.UI && NH.UI.updateRally) NH.UI.updateRally(R.count, R.need, R);
+    if (R.count >= R.need && now >= R.cdUntil && !(NH.Dungeon && NH.Dungeon.active)){
+      R.count = 0;
+      R.cdUntil = now + 24;
+      this.spawnAmbush(e ? e.zone : 1, e ? e.lv : 1);
+    }
+  },
+
+  /* 붉은 전조와 함께 구역 엘리트(현상수배)가 기습 등장 */
+  spawnAmbush(zone, lv){
+    const hero = NH.Hero;
+    const zid = zone || (NH.World.zoneAt(hero.pos.x, hero.pos.z) > 0 ? NH.World.zoneAt(hero.pos.x, hero.pos.z) : 1);
+    const defs = (NH_DATA.CAMPS[zid] || []).flatMap(c => c.mobs.map(m => NH_DATA.ENEMIES[m.id])).filter(Boolean);
+    const sig = defs.find(d => d.signature) || defs.slice().sort((a, b) => (b.hp || 0) - (a.hp || 0))[0];
+    const def = sig || NH_DATA.ENEMIES[Object.keys(NH_DATA.ENEMIES)[0]];
+    if (!def) return null;
+    let spot = null;
+    for (let i = 0; i < 14; i++){
+      const a = Math.random() * Math.PI * 2;
+      const r = 6.5 + Math.random() * 2.5;
+      const x = hero.pos.x + Math.cos(a) * r;
+      const z = hero.pos.z + Math.sin(a) * r;
+      if (NH.World.blockedAt(x, z, 1.6)) continue;
+      if (NH.World.waterDepth(x, z) > 0.3) continue;
+      spot = { x, z };
+      break;
+    }
+    if (!spot) spot = { x: hero.pos.x + 6, z: hero.pos.z };
+    const at = new THREE.Vector3(spot.x, NH.World.getGroundHeight(spot.x, spot.z) + 0.08, spot.z);
+    /* 붉은 전조 장판 + 경고 */
+    NH.FX.ring(at, '#FF2F4E', { to: 5.2, life: 0.9, from: 0.3 });
+    NH.FX.ring(at, '#FF7A5C', { to: 3.4, life: 0.8, from: 0.2 });
+    NH.FX.spawnSparks(at.clone().add(new THREE.Vector3(0, 0.7, 0)), '#FF2F4E', 22, { speed: 4.2, up: 4.6, life: 0.8 });
+    NH.World.shake(0.2);
+    NH.Audio.bossRoar ? NH.Audio.bossRoar() : NH.Audio.hit();
+    NH.UI.toast('🩸 붉은 전조 · 연속 처치 ' + this.RALLY.need + '킬! 현상수배 엘리트 기습!', 'warn');
+    if (NH.UI.updateRally) NH.UI.updateRally(0, this.RALLY.need, this.RALLY);
+    R_AMBUSH(this);
+    function R_AMBUSH(self){
+      NH.Game.schedule(0.9, () => {
+        if (!NH.Game.started || (NH.Dungeon && NH.Dungeon.active)) return;
+        const e = new NH.Enemy(def, zid, spot.x, spot.z, {
+          isElite: true, ambush: true, lv: Math.max(1, (lv || 1) + 2), hpMul: 1.35, dmgMul: 1.15
+        });
+        self.list.push(e);
+        self.RALLY.ambush++;
+        e.aggro = true;
+        e.state = 'chase';
+        NH.FX.ring(new THREE.Vector3(spot.x, NH.World.getGroundHeight(spot.x, spot.z) + 0.1, spot.z), '#FF2F4E', { to: 4.2, life: 0.6, from: 0.3 });
+        NH.UI.hint('현상수배 엘리트를 처치하면 보석·희귀 알·고급 재료를 드롭합니다', 3200);
+        NH.UI.updateRally(0, self.RALLY.need, self.RALLY);
+      });
+    }
+  },
+  forceAmbush(zone){ this.spawnAmbush(zone || 1, NH.Progress.state.level || 1); },
 
   onBossKilled(boss){
     const st = NH.Progress.state;
@@ -923,6 +1032,8 @@ NH.Enemies = {
     }
     opts = opts || {};
     e.damage(dmg, opts);
+    /* 9-8차: 무기·펫·특성 시너지 적중 패시브 */
+    if (NH.Synergy && e.alive) { try { NH.Synergy.onHit(e, dmg, opts); } catch (err){} }
     const ls = NH.Progress.lifesteal();
     if (ls > 0 && NH.Hero.hp < NH.Hero.maxHp){
       NH.Hero.hp = Math.min(NH.Hero.maxHp, NH.Hero.hp + dmg * ls);

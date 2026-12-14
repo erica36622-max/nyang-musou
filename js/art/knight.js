@@ -582,7 +582,7 @@ NH.Knight = {
         if (rig.rangeDark) rig.rangeDark.scale.setScalar(k * 1.035);
       },
       setVisible(v){ root.visible = v; },
-      setWeapon(famId, gradeId, level, animate){
+      setWeapon(famId, gradeId, level, animate, dye){
         if (rig.weaponMesh){ rig.socket.remove(rig.weaponMesh); rig.weaponMesh = null; }
         const setVis = (node, v) => {
           if (!node) return;
@@ -594,7 +594,7 @@ NH.Knight = {
           return null;
         }
         setVis(rig.glbSword, false);
-        const w = NH.Cat.buildWeapon(famId, gradeId, level, 1.22, 0.94);
+        const w = NH.Cat.buildWeapon(famId, gradeId, level, 1.22, 0.94, dye);
         NH.Parts.addOutline(w, 0.09, 1.05);
         w.rotation.set(0, 0, 0);
         w.position.set(0.02, 0.02, 0);
@@ -612,7 +612,7 @@ NH.Knight = {
         if (!orbit.parent){ orbit.position.set(0, 1.35, -0.42); root.add(orbit); }
         list.forEach((inst, i) => {
           if (!inst) return;
-          const mesh = NH.Cat.buildWeapon(inst.baseId, inst.grade, inst.level, 0.92, 0.86);
+          const mesh = NH.Cat.buildWeapon(inst.baseId, inst.grade, inst.level, 0.92, 0.86, inst.dye);
           const halo = NH.Parts.glowSprite(NH_DATA.WEAPON.gradeById(inst.grade).color, 1.2, 0.34);
           halo.position.y = 0.3;
           mesh.add(halo);
@@ -822,7 +822,12 @@ NH.Knight = {
       if (!G) return null;
       const inst = eq[slot];
       if (!inst) return null;
-      return NH_DATA.GEAR.item(inst.baseId) || null;
+      const def = NH_DATA.GEAR.item(inst.baseId);
+      if (!def) return null;
+      /* 9-8차: 염색 스와치가 있으면 갑주·투구·방패·망토 색을 덮어쓴다 */
+      const dye = NH_DATA.WEAPON && NH_DATA.WEAPON.dyeById ? NH_DATA.WEAPON.dyeById(inst.dye) : null;
+      if (dye && dye.id !== 'base') return Object.assign({}, def, { color: dye.c1, tint: dye.c1 });
+      return def;
     };
     /* ---- 투구 ---- */
     if (rig.helmMesh){ if (rig.helmMesh.parent) rig.helmMesh.parent.remove(rig.helmMesh); rig.helmMesh = null; }

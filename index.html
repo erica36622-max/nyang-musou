@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Fredoka:wght@600;700&family=Black+Han+Sans&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/game.css?v=19">
-<link rel="stylesheet" href="css/extra.css?v=19">
-<link rel="stylesheet" href="css/dungeon.css?v=19">
-<link rel="stylesheet" href="css/inventory.css?v=19">
+<link rel="stylesheet" href="css/game.css?v=20">
+<link rel="stylesheet" href="css/extra.css?v=20">
+<link rel="stylesheet" href="css/dungeon.css?v=20">
+<link rel="stylesheet" href="css/inventory.css?v=20">
 </head>
 <body>
 <div id="app">
@@ -64,6 +64,14 @@
       <span class="q-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#FDE047" stroke="#090d16" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="12" cy="12" r="5.4" fill="#F97316" stroke="#090d16" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="#fff" stroke="#090d16" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
       <span class="q-text" id="questText">슬라임 15마리 처치</span>
       <span class="q-num" id="questNum">0/15</span>
+    </div>
+
+    <!-- 9-8차: 연속 처치 랠리 → 엘리트 기습 -->
+    <div class="chip rally hidden" id="rallyChip">
+      <span class="rl-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 12.4c0-3.4 2.6-6 5.6-6s5.6 2.6 5.6 6c0 2.2-1.6 4-3.6 4.6v2.6l-2-1.4-2 1.4V17C8 16.4 6.4 14.6 6.4 12.4z" fill="#FF5D78" stroke="#090d16" stroke-width="2" stroke-linejoin="round"/><circle cx="9.6" cy="12" r="1.2" fill="#FFF3B0"/><circle cx="14.4" cy="12" r="1.2" fill="#FFF3B0"/><path d="M8 17.6l-2.4 2M16 17.6l2.4 2" stroke="#090d16" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <span class="rl-label">연속 처치</span>
+      <span class="rl-num" id="rallyNum">0/8</span>
+      <i class="rl-track"><i class="rl-fill" id="rallyFill"></i></i>
     </div>
 
     <div class="boss-bar hidden" id="bossBar">
@@ -135,6 +143,19 @@
     <span class="cd-num" id="dashCd"></span>
     <span class="dash-label">대시</span>
   </button>
+
+  <!-- 9-8차: 고양이 발바닥 빠른 귀환 포탈 -->
+  <button id="portalBtn" class="portal-btn" aria-label="빠른 귀환">
+    <span class="paw-ring"></span>
+    <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.6c2.6 0 4.8 2 4.8 4.2 0 1.5-1.2 2.4-2.7 2.4-.9 0-1.4-.3-2.1-.3s-1.2.3-2.1.3c-1.5 0-2.7-.9-2.7-2.4 0-2.2 2.2-4.2 4.8-4.2z" fill="#FFF6D8" stroke="#090d16" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.9" cy="8.4" r="1.6" fill="#FFF6D8" stroke="#090d16" stroke-width="1.6"/><circle cx="10.6" cy="5.9" r="1.6" fill="#FFF6D8" stroke="#090d16" stroke-width="1.6"/><circle cx="14.2" cy="5.9" r="1.6" fill="#FFF6D8" stroke="#090d16" stroke-width="1.6"/><circle cx="17.6" cy="8.6" r="1.6" fill="#FFF6D8" stroke="#090d16" stroke-width="1.6"/></svg>
+    <span class="p-label">귀환</span>
+  </button>
+
+  <div id="portalCast" class="portal-cast hidden">
+    <span class="pc-name">귀환 · 마을 광장</span>
+    <span class="pc-track"><i class="pc-fill"></i></span>
+    <em class="pc-pct">0%</em>
+  </div>
 
   <button id="autoBtn" class="auto-btn on" aria-label="자동 사냥">
     <span class="led"></span><span class="auto-label">AUTO</span>
@@ -252,42 +273,46 @@
 </div>
 
 <script src="assets/js/three.min.js"></script>
-<script src="js/GLTFLoader.js?v=19"></script>
-<script src="js/data/weapons.js?v=19"></script>
-<script src="js/data/enemies.js?v=19"></script>
-<script src="js/data/content.js?v=19"></script>
-<script src="js/data/gear.js?v=19"></script>
-<script src="js/core/util.js?v=19"></script>
-<script src="js/core/audio.js?v=19"></script>
-<script src="js/core/fx.js?v=19"></script>
-<script src="js/core/fly.js?v=19"></script>
-<script src="js/art/parts.js?v=19"></script>
-<script src="js/art/cat.js?v=19"></script>
-<script src="js/art/knight.js?v=19"></script>
-<script src="js/art/pets.js?v=19"></script>
-<script src="js/art/monsters.js?v=19"></script>
-<script src="js/art/props.js?v=19"></script>
-<script src="js/art/npc.js?v=19"></script>
-<script src="js/world/world.js?v=19"></script>
-<script src="js/systems/hero.js?v=19"></script>
-<script src="js/systems/enemies.js?v=19"></script>
-<script src="js/systems/loot.js?v=19"></script>
-<script src="js/systems/progress.js?v=19"></script>
-<script src="js/systems/gear.js?v=19"></script>
-<script src="js/systems/pets.js?v=19"></script>
-<script src="js/systems/town.js?v=19"></script>
-<script src="js/systems/construction.js?v=19"></script>
-<script src="js/systems/land.js?v=19"></script>
-<script src="js/systems/destruct.js?v=19"></script>
-<script src="js/systems/farm.js?v=19"></script>
-<script src="js/systems/factory.js?v=19"></script>
-<script src="js/systems/workers.js?v=19"></script>
-<script src="js/systems/trade.js?v=19"></script>
-<script src="js/systems/dungeon.js?v=19"></script>
-<script src="js/ui/labels.js?v=19"></script>
-<script src="js/ui/icons.js?v=19"></script>
-<script src="js/ui/ui.js?v=19"></script>
-<script src="js/ui/inventory.js?v=19"></script>
-<script src="js/game.js?v=19"></script>
+<script src="js/GLTFLoader.js?v=20"></script>
+<script src="js/data/weapons.js?v=20"></script>
+<script src="js/data/pets.js?v=20"></script>
+<script src="js/data/enemies.js?v=20"></script>
+<script src="js/data/content.js?v=20"></script>
+<script src="js/data/gear.js?v=20"></script>
+<script src="js/core/util.js?v=20"></script>
+<script src="js/core/audio.js?v=20"></script>
+<script src="js/core/fx.js?v=20"></script>
+<script src="js/core/fly.js?v=20"></script>
+<script src="js/art/parts.js?v=20"></script>
+<script src="js/art/cat.js?v=20"></script>
+<script src="js/art/knight.js?v=20"></script>
+<script src="js/art/pets.js?v=20"></script>
+<script src="js/art/monsters.js?v=20"></script>
+<script src="js/art/props.js?v=20"></script>
+<script src="js/art/npc.js?v=20"></script>
+<script src="js/world/world.js?v=20"></script>
+<script src="js/systems/hero.js?v=20"></script>
+<script src="js/systems/enemies.js?v=20"></script>
+<script src="js/systems/loot.js?v=20"></script>
+<script src="js/systems/progress.js?v=20"></script>
+<script src="js/systems/gear.js?v=20"></script>
+<script src="js/systems/pets.js?v=20"></script>
+<script src="js/systems/codex.js?v=20"></script>
+<script src="js/systems/synergy.js?v=20"></script>
+<script src="js/systems/portal.js?v=20"></script>
+<script src="js/systems/town.js?v=20"></script>
+<script src="js/systems/construction.js?v=20"></script>
+<script src="js/systems/land.js?v=20"></script>
+<script src="js/systems/destruct.js?v=20"></script>
+<script src="js/systems/farm.js?v=20"></script>
+<script src="js/systems/factory.js?v=20"></script>
+<script src="js/systems/workers.js?v=20"></script>
+<script src="js/systems/trade.js?v=20"></script>
+<script src="js/systems/dungeon.js?v=20"></script>
+<script src="js/ui/labels.js?v=20"></script>
+<script src="js/ui/icons.js?v=20"></script>
+<script src="js/ui/ui.js?v=20"></script>
+<script src="js/ui/inventory.js?v=20"></script>
+<script src="js/game.js?v=20"></script>
 </body>
 </html>

@@ -42,6 +42,98 @@ NH.Icons = {
     const c = tint || '#c8a06a';
     const dk = '#090d16';
     let inner = '';
+    /* ---------- 9-8차: 고양이 무기 10종 ---------- */
+    const CI = {
+      churu_sword:       ['#FF758F', '#FF9E6D', '#FFF8F0'],
+      claw_sword:        ['#E2E8F0', '#94A3B8', '#FF8FAB'],
+      catnip_greatsword: ['#52B788', '#A7C957', '#7C4D25'],
+      fishbone_spear:    ['#48CAE4', '#F7EFE2', '#FFB703'],
+      starbell_wand:     ['#9B5DE5', '#FFD166', '#4CC9F0'],
+      scratcher_saw:     ['#D4A373', '#A97142', '#E63946'],
+      paw_hammer:        ['#FF8FAB', '#FFF8F0', '#7C4D25'],
+      mackerel_katana:   ['#4EA8DE', '#64DFDF', '#334155'],
+      moon_fishing_whip: ['#90E0EF', '#FFD166', '#5E60CE'],
+      abyss_cat_blade:   ['#3A2E5C', '#C77DFF', '#FF5400']
+    };
+    if (CI[famId]){
+      const q = CI[famId];
+      if (famId === 'churu_sword'){
+        inner = '<g transform="rotate(38 12 12)">' +
+          '<rect x="9.4" y="3.2" width="5.2" height="11.4" rx="2.6" fill="' + q[0] + '" ' + S + '/>' +
+          '<path d="M9.4 6.4h5.2M9.4 9.4h5.2" stroke="' + q[2] + '" stroke-width="1.1"/>' +
+          '<circle cx="9.6" cy="2.8" r="1.5" fill="' + q[0] + '" ' + S + '/><circle cx="12" cy="2.2" r="1.5" fill="' + q[1] + '" ' + S + '/><circle cx="14.4" cy="2.8" r="1.5" fill="' + q[2] + '" ' + S + '/>' +
+          '<rect x="8.6" y="14.2" width="6.8" height="1.8" rx=".9" fill="' + q[1] + '" ' + S + '/>' +
+          '<rect x="11" y="15.6" width="2" height="5" rx="1" fill="#8B5A2B" ' + S + '/></g>' +
+          '<path d="M11 6.6l1-.6-.8 2.2" stroke="#fff" stroke-width=".9" opacity=".8"/>';
+      } else if (famId === 'claw_sword'){
+        inner = '<g transform="rotate(28 12 12)">' +
+          '<path d="M8.2 3.4l1.8 10-2.6-.4zM11.6 2.4l1.8 11-2.6-.4zM15 3.4l1.8 10-2.6-.4z" fill="' + q[0] + '" ' + S + '/>' +
+          '<path d="M11.4 3.4l1 8" stroke="#fff" stroke-width=".9" opacity=".7"/>' +
+          '<path d="M6.6 15.2c0-2 2.4-3.6 5.4-3.6s5.4 1.6 5.4 3.6c0 1.8-2.4 3-5.4 3s-5.4-1.2-5.4-3z" fill="' + q[2] + '" ' + S + '/>' +
+          '<circle cx="9.4" cy="14.6" r="1.2" fill="#FFC2D1"/><circle cx="12" cy="14.2" r="1.2" fill="#FFC2D1"/><circle cx="14.6" cy="14.6" r="1.2" fill="#FFC2D1"/>' +
+          '<rect x="10.6" y="17.6" width="2.8" height="3.4" rx="1.2" fill="#8B5A2B" ' + S + '/></g>';
+      } else if (famId === 'catnip_greatsword'){
+        inner = '<g transform="rotate(34 12 12)">' +
+          '<path d="M12 2.2c3.6 2.4 5.2 6 4.6 9.8-.4 2.6-2.4 4.6-4.6 5.4-2.2-.8-4.2-2.8-4.6-5.4C6.8 8.2 8.4 4.6 12 2.2z" fill="' + q[0] + '" ' + S + '/>' +
+          '<path d="M12 4v13" stroke="' + q[1] + '" stroke-width="1.5"/>' +
+          '<path d="M12 8.2l2.8-1.6M12 11.4l-3-1.6" stroke="' + q[1] + '" stroke-width="1.2"/>' +
+          '<rect x="10.8" y="17" width="2.4" height="4.4" rx="1.1" fill="' + q[2] + '" ' + S + '/>' +
+          '<path d="M8.6 19.6c-1.8-.6-2.6-1.8-2.6-1.8s1.8-.8 3.4 0z" fill="' + q[1] + '" ' + S + '/></g>';
+      } else if (famId === 'fishbone_spear'){
+        const bone = '#7FD8EC';
+        inner = '<g transform="rotate(38 12 12)">' +
+          '<path d="M12 2.4v17.2" stroke="' + bone + '" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<path d="M12 6.4l-4 1.6M12 9.4l4 1.6M12 12.4l-4 1.6M12 15.4l4 1.6" stroke="' + bone + '" stroke-width="1.9" stroke-linecap="round"/>' +
+          '<circle cx="12" cy="3.6" r="2.5" fill="#EAF9FB" ' + S + '/>' +
+          '<circle cx="13" cy="3.4" r=".7" fill="#2B2140"/>' +
+          '<path d="M12 19.6l-2.6 2-1.2-2.4zM12 19.6l2.6 2 1.2-2.4z" fill="' + q[2] + '" ' + S + '/></g>';
+      } else if (famId === 'starbell_wand'){
+        inner = '<g transform="rotate(30 12 12)">' +
+          '<path d="M10.6 12.4h2.8v8.2h-2.8z" fill="#5B4A7A" ' + S + '/>' +
+          '<path d="M6.4 10.2c0-3.4 2.6-5.8 5.6-5.8s5.6 2.4 5.6 5.8c0 2.2-1.2 3.6-2.8 4H9.2c-1.6-.4-2.8-1.8-2.8-4z" fill="' + q[0] + '" ' + S + '/>' +
+          '<path d="M8.2 12.6h7.6" stroke="' + q[1] + '" stroke-width="1.4"/>' +
+          '<path d="M12 1.8l1.2 2.8 2.8 1.2-2.8 1.2L12 9.8l-1.2-2.8L8 5.8l2.8-1.2z" fill="' + q[1] + '" ' + S + '/>' +
+          '<circle cx="12" cy="13.6" r="1.4" fill="' + q[2] + '" ' + S + '/></g>';
+      } else if (famId === 'scratcher_saw'){
+        inner = '<g transform="rotate(30 12 12)">' +
+          '<rect x="8.6" y="2.6" width="6.8" height="12.4" rx="1" fill="' + q[0] + '" ' + S + '/>' +
+          '<path d="M8.6 5.8h6.8M8.6 8.8h6.8M8.6 11.8h6.8" stroke="' + q[1] + '" stroke-width="1.2"/>' +
+          '<path d="M15.4 4l1.8 1.4-1.8 1.4zM15.4 8l1.8 1.4-1.8 1.4zM15.4 12l1.8 1.4-1.8 1.4z" fill="#FFF8F0" ' + S + '/>' +
+          '<rect x="7.4" y="14.2" width="9.2" height="1.8" rx=".9" fill="' + q[2] + '" ' + S + '/>' +
+          '<rect x="10.8" y="15.6" width="2.4" height="5.4" rx="1.2" fill="#8B5A2B" ' + S + '/></g>';
+      } else if (famId === 'paw_hammer'){
+        inner = '<g transform="rotate(30 12 12)">' +
+          '<rect x="10.8" y="10.6" width="2.4" height="10" rx="1.2" fill="' + q[2] + '" ' + S + '/>' +
+          '<path d="M5.6 5.2c0-1.8 2.8-3.2 6.4-3.2s6.4 1.4 6.4 3.2v3.2c0 1.8-2.8 3.4-6.4 3.4s-6.4-1.6-6.4-3.4z" fill="' + q[0] + '" ' + S + '/>' +
+          '<ellipse cx="12" cy="6.4" rx="2.6" ry="2" fill="' + q[1] + '" ' + S + '/>' +
+          '<circle cx="9.4" cy="4.2" r=".8" fill="' + q[1] + '"/><circle cx="12" cy="3.6" r=".8" fill="' + q[1] + '"/><circle cx="14.6" cy="4.2" r=".8" fill="' + q[1] + '"/>' +
+          '<path d="M7.4 9.8h9.2" stroke="#FFF8F0" stroke-width="1.2" stroke-dasharray="1.4 1.2"/></g>';
+      } else if (famId === 'mackerel_katana'){
+        inner = '<g transform="rotate(36 12 12)">' +
+          '<path d="M13.6 2.2c2.6 3 3.2 8.2 1.4 13.4l-2.2.6C11 10.4 11.2 5.4 13.6 2.2z" fill="' + q[0] + '" ' + S + '/>' +
+          '<path d="M12.8 5.4l2.2-.6M12.6 8.4l2.4-.6M12.6 11.4l2.2-.6" stroke="' + q[2] + '" stroke-width="1.2"/>' +
+          '<path d="M14.8 4.2l1.8-1.4.4 2.4zM14.6 9.2l1.8-1.2.2 2.2z" fill="' + q[1] + '" ' + S + '/>' +
+          '<rect x="9" y="15" width="6.4" height="1.8" rx=".9" fill="#334155" ' + S + '/>' +
+          '<rect x="11" y="16.4" width="2.4" height="4.8" rx="1.2" fill="#5B4A7A" ' + S + '/>' +
+          '<path d="M11 19.8l-2 2 2-0.2z" fill="' + q[0] + '" ' + S + '/></g>';
+      } else if (famId === 'moon_fishing_whip'){
+        inner = '<g transform="rotate(28 12 12)">' +
+          '<path d="M9.6 20.4c0-5.4 1.4-9.4 4-12.6C15.2 5.6 17 4 19 3" fill="none" stroke="' + q[0] + '" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<path d="M19 3c.6 3-1 4.6-2.6 5.4" fill="none" stroke="' + q[2] + '" stroke-width="1.2" stroke-linecap="round"/>' +
+          '<path d="M16.4 8.4l-1.6 4.6" stroke="#E2E8F0" stroke-width=".9"/>' +
+          '<path d="M13.4 13.6l1 2 2.2.4-1.6 1.6.4 2.2-2-1-2 1 .4-2.2-1.6-1.6 2.2-.4z" fill="' + q[1] + '" ' + S + '/>' +
+          '<circle cx="10.8" cy="18.6" r="1.6" fill="' + q[1] + '" ' + S + '/></g>';
+      } else {
+        inner = '<g transform="rotate(34 12 12)">' +
+          '<path d="M13.4 2.2l2.6 6.4-1.6 9.2-3.4 1-1.6-9.4z" fill="' + q[0] + '" ' + S + '/>' +
+          '<path d="M15.6 3.2l1.4 4-1 6-1.8.4" fill="none" stroke="' + q[1] + '" stroke-width="1.4"/>' +
+          '<path d="M12.4 6.4l1.8 6.4" stroke="' + q[2] + '" stroke-width="1.4"/>' +
+          '<path d="M8.4 15.4h8.4" stroke="' + q[1] + '" stroke-width="1.6"/>' +
+          '<circle cx="9.8" cy="15.4" r=".8" fill="' + q[1] + '"/><circle cx="15.4" cy="15.4" r=".8" fill="' + q[1] + '"/>' +
+          '<rect x="10.8" y="16" width="2.4" height="5.2" rx="1.2" fill="#1B1633" ' + S + '/></g>';
+      }
+      return this.wrap(inner, size || 26);
+    }
     if (famId === 'tuna_dagger' || famId === 'salmon_great'){
       /* 생선 검 */
       const col = famId === 'tuna_dagger' ? '#8FD3FF' : '#FF8F6B';

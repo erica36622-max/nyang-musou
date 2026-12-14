@@ -325,7 +325,8 @@ NH.InvUI = {
       items.push({
         kind: 'weapon', uid: w.uid, lv: w.level, name: WP.displayName(w), slot: 'weapon',
         color: g.color, border: WP.GRADES.indexOf(g),
-        eq: s.equipped.indexOf(w.uid) >= 0, icon: this.icon('weapon', 30), fam: fam
+        eq: s.equipped.indexOf(w.uid) >= 0,
+        icon: NH.Icons.weapon(w.baseId, WP.colorsOf(w).c1, w.grade, 30), fam: fam
       });
     }
     /* 등급 높은 순, 장착 먼저 */
@@ -503,7 +504,18 @@ NH.InvUI = {
       '<div class="gd-sub" style="color:' + c + '">' + slotName + ' · ' + NH_DATA.GEAR.TIER_NAME[def.tier] + ' · Lv.' + inst.lv + '</div></div></div>' +
       '<div class="gd-stats"><div><small>공격력</small><b>+' + st.atk + '</b></div><div><small>체력</small><b>+' + st.hp + '</b></div></div>' +
       this.gearCmpBlock(inst) +
-      '<div class="note">' + def.desc + '</div>';
+      '<div class="note">' + def.desc + '</div>' +
+      (function(){
+        const D = NH_DATA.WEAPON.DYES;
+        let h = '<div class="dye-row"><span class="dye-label">염색</span>';
+        for (const d of D){
+          const on = (inst.dye || 'base') === d.id;
+          h += '<button class="dye-btn' + (on ? ' on' : '') + '" data-act="gdye" data-uid="' + uid + '" data-dye="' + d.id + '" title="' + d.name + '" style="background:' + d.swatch[0] + '">' +
+            '<i></i><i class="half" style="background:' + d.swatch[1] + '"></i></button>';
+        }
+        h += '<span class="dye-name">' + NH_DATA.WEAPON.dyeById(inst.dye).name + '</span></div>';
+        return h;
+      })();
     html += '<button class="big-btn' + (canUp ? '' : ' dim') + '" data-act="gup" data-uid="' + uid + '"' + (canUp ? '' : ' data-why="골드가 ' + NH.Util.fmt(cost.gold - NH.Progress.state.gold) + ' 부족합니다"') + '>강화 Lv.' + (inst.lv + 1) +
       ' <small>' + (canUp ? '골드 ' + NH.Util.fmt(cost.gold) : '골드 부족 · ' + NH.Util.fmt(cost.gold) + ' 필요') + '</small></button>';
     html += on
@@ -521,6 +533,12 @@ NH.InvUI = {
   NH.UI.onModalClick = function(e){
     const b = e.target.closest('[data-act]');
     const act = b ? b.dataset.act : null;
+    if (act === 'gdye'){
+      NH.Gear.setDye(b.dataset.uid, b.dataset.dye);
+      if (NH.InvUI.open){ NH.InvUI.render(); NH.InvUI.refreshPreview(); }
+      NH.InvUI.showGear(b.dataset.uid);
+      return;
+    }
     if (act === 'geq'){
       NH.Gear.equip(b.dataset.uid);
       NH.UI.closeModal();

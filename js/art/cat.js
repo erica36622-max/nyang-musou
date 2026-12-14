@@ -61,100 +61,379 @@ NH.Cat = {
     return geo;
   },
 
-  /* 단일 무기 3D 메시 — length 는 완성품의 전체 길이(월드 단위) */
-  buildWeapon(famId, gradeId, level, length, thick){
-    const fam = NH_DATA.WEAPON.familyById(famId);
-    const grade = NH_DATA.WEAPON.gradeById(gradeId);
-    const type = NH_DATA.WEAPON.TYPES[fam.type];
+  /* 단일 무기 3D 메시 — length 는 완성품의 전체 길이(월드 단위)
+     dye 를 넘기면 이 무기에만 5색 컬러 스와치가 입혀진다. */
+  buildWeapon(famId, gradeId, level, length, thick, dye){
+    const WP = NH_DATA.WEAPON;
+    const fam = WP.familyById(famId);
+    const grade = WP.gradeById(gradeId);
+    const type = WP.TYPES[fam.type] || WP.TYPES.SWORD;
+    const C = WP.colorsOf({ baseId: fam.id, dye });
     const g = new THREE.Group();
-    const tint = new THREE.Color(fam.tint);
-    const gradeCol = new THREE.Color(grade.color);
-    const metal = NH.Parts.clay(tint, { roughness: 0.42, metalness: 0.35 });
-    const dark = NH.Parts.clay('#3a3355', { roughness: 0.7, metalness: 0.15 });
-    const gold = NH.Parts.clay('#ffcf5c', { roughness: 0.45, metalness: 0.4 });
-    const glow = NH.Parts.clay(grade.color, { roughness: 0.3, metalness: 0.1, emissive: grade.color, emissiveIntensity: 0.55 });
+    const c1 = C.c1, c2 = C.c2, c3 = C.c3;
+    const clay = (c, o) => NH.Parts.clay(c, o || { roughness: 0.42, metalness: 0.22 });
+    const body = clay(c1);
+    const trim = clay(c2);
+    const point = clay(c3, { roughness: 0.3, metalness: 0.15, emissive: c3, emissiveIntensity: 0.35 });
+    const wood = NH.Parts.clay('#7C4D25', { roughness: 0.82 });
+    const woodDark = NH.Parts.clay('#4A3320', { roughness: 0.9 });
+    const cream = NH.Parts.clay('#FFF8F0', { roughness: 0.55 });
+    const ink = new THREE.MeshBasicMaterial({ color: '#111827' });
+    const shape = fam.shape;
+    const arcShape = (pts, depth) => {
+      const s = new THREE.Shape();
+      s.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+      s.closePath();
+      const geo = new THREE.ExtrudeGeometry(s, { depth: depth, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 1 });
+      return new THREE.Mesh(geo, body);
+    };
 
-    if (fam.type === 'SWORD' || fam.type === 'DAGGER'){
-      /* 9-7차: 각진 상자 검신(레고/벽돌) → 위로 좁아지는 테이퍼 날 + 뾰족한 날 끝 */
-      const dag = fam.type === 'DAGGER';
-      const len = dag ? 0.34 : 0.62;
-      const bw = dag ? 0.084 : 0.108;
-      const blade = NH.Parts.cone(bw, len, metal, 4);
-      blade.rotation.y = Math.PI / 4;
-      blade.scale.set(1, 1, 0.44);
-      blade.position.y = 0.2 + len / 2;
-      g.add(blade);
-      /* 중앙 능선 — 납작한 판이 아니라 날이 선 칼로 읽히게 */
-      const ridge = NH.Parts.box(bw * 0.22, len * 0.9, 0.014, glow);
-      ridge.position.set(0, 0.2 + len * 0.46, 0);
-      g.add(ridge);
-      /* 코등이(가드): 얇은 가로대 + 좌우 날개 */
-      const guard = NH.Parts.box(bw * 2.7, 0.042, 0.072, gold);
-      guard.position.y = 0.188; g.add(guard);
-      for (const s of [-1, 1]){
-        const wing = NH.Parts.sph(bw * 0.3, gold, 8);
-        wing.position.set(s * bw * 1.42, 0.198, 0);
-        wing.scale.set(1, 1.25, 0.8);
-        g.add(wing);
+    /* ---------------- 기본 손잡이 (모든 무기 공통 뼈대) ---------------- */
+    const addGrip = (len, r, mat, wrapCol) => {
+      const grip = NH.Parts.cyl(r * 0.86, r, len, mat || woodDark, 8);
+      grip.position.y = len / 2 - 0.02;
+      g.add(grip);
+      const pom = NH.Parts.sph(r * 1.5, point, 10);
+      pom.position.y = -0.03; pom.scale.set(1, 0.8, 1);
+      g.add(pom);
+      if (wrapCol){
+        for (let i = 0; i < 3; i++){
+          const wr = NH.Parts.torus(r * 1.03, r * 0.22, clay(wrapCol), 8);
+          wr.rotation.x = Math.PI / 2; wr.position.y = 0.02 + i * (len * 0.26);
+          g.add(wr);
+        }
       }
-      /* 손잡이 + 감은 줄 + 폼멜 */
-      const grip = NH.Parts.cyl(0.03, 0.036, 0.19, dark, 8);
-      grip.position.y = 0.088; g.add(grip);
-      for (let i = 0; i < 3; i++){
-        const wrap = NH.Parts.torus(0.034, 0.0075, i === 1 ? gold : dark, 8);
-        wrap.rotation.x = Math.PI / 2; wrap.position.y = 0.032 + i * 0.054;
-        g.add(wrap);
-      }
-      const pom = NH.Parts.sph(0.046, gold, 10);
-      pom.position.y = -0.018; pom.scale.set(1, 0.85, 1); g.add(pom);
-      if (fam.id === 'fish_blade' || fam.id === 'salmon_great'){
-        const tailFin = NH.Parts.cone(0.1, 0.15, metal, 4);
-        tailFin.position.set(0.02, 0.32, 0); tailFin.rotation.z = Math.PI / 2; tailFin.scale.set(1, 1, 0.45);
-        g.add(tailFin);
-      }
-    } else if (fam.type === 'MACE'){
-      const handle = NH.Parts.cyl(0.032, 0.042, 0.56, dark, 8);
-      handle.position.y = 0.24; g.add(handle);
-      const head = NH.Parts.sph(0.145, metal, 14); head.position.y = 0.56; head.scale.set(1, 0.93, 1); g.add(head);
+      return len;
+    };
+
+    if (shape === 'churu'){
+      /* 츄르검: 통통한 츄르 파우치 검신 + 딸기/연어/크림 팁 */
+      const pouch = NH.Parts.capsule(0.12, 0.32, body, 16);
+      pouch.position.y = 0.36; pouch.scale.set(1.08, 1, 0.8);
+      g.add(pouch);
+      /* 파우치 지퍼(톱니) */
       for (let i = 0; i < 6; i++){
-        const sp = NH.Parts.cone(0.045, 0.12, gold, 6);
-        const a = (i / 6) * Math.PI * 2;
-        sp.position.set(Math.cos(a) * 0.145, 0.56 + (i % 3 === 0 ? 0.13 : 0), Math.sin(a) * 0.145);
-        sp.rotation.z = -Math.cos(a) * 0.95; sp.rotation.x = Math.sin(a) * 0.95;
-        g.add(sp);
+        const tooth = NH.Parts.box(0.042, 0.02, 0.03, cream);
+        tooth.position.set(0, 0.2 + i * 0.068, 0.09);
+        g.add(tooth);
       }
-      const ring = NH.Parts.torus(0.15, 0.018, glow, 16);
-      ring.position.y = 0.56; ring.rotation.x = Math.PI / 2; g.add(ring);
-      const pom = NH.Parts.sph(0.04, gold, 8); pom.position.y = -0.04; g.add(pom);
-    } else if (fam.type === 'CROSSBOW'){
-      const body = NH.Parts.box(0.06, 0.1, 0.42, dark); body.position.y = 0.26; g.add(body);
-      const stock = NH.Parts.box(0.05, 0.075, 0.2, metal); stock.position.set(0, 0.2, -0.26); g.add(stock);
+      /* 파우치 하이라이트 */
+      const shine = NH.Parts.box(0.035, 0.3, 0.02, clay('#FFFFFF', { transparent: true, opacity: 0.55, roughness: 0.3 }));
+      shine.position.set(-0.075, 0.4, 0.085); shine.rotation.z = 0.04; g.add(shine);
+      /* 세 가지 맛 팁 */
+      const tips = [c1, c2, c3];
+      for (let i = 0; i < 3; i++){
+        const tip = NH.Parts.sph(0.058, clay(tips[i]), 10);
+        tip.position.set((i - 1) * 0.072, 0.67, 0.01);
+        tip.scale.set(1, 1.3, 0.85);
+        g.add(tip);
+        const tipCap = NH.Parts.cyl(0.03, 0.036, 0.03, cream, 8);
+        tipCap.position.set((i - 1) * 0.072, 0.74, 0.01);
+        g.add(tipCap);
+      }
+      /* 봉인 캡 + 손잡이 스틱 */
+      const cap = NH.Parts.cyl(0.085, 0.1, 0.09, trim, 12);
+      cap.position.y = 0.17; g.add(cap);
+      const stick = NH.Parts.cyl(0.028, 0.032, 0.2, cream, 8);
+      stick.position.y = 0.07; g.add(stick);
+      const ring = NH.Parts.torus(0.045, 0.012, point, 10);
+      ring.rotation.x = Math.PI / 2; ring.position.y = 0.15; g.add(ring);
+      const label = NH.Parts.box(0.095, 0.1, 0.012, clay('#FFF3E0', { roughness: 0.7 }));
+      label.position.set(0, 0.33, 0.1); g.add(label);
+      const labelBand = NH.Parts.box(0.095, 0.022, 0.014, clay('#E8597A', { roughness: 0.6 }));
+      labelBand.position.set(0, 0.365, 0.104); g.add(labelBand);
+      for (let i = 0; i < 2; i++){
+        const line = NH.Parts.box(0.06, 0.008, 0.004, clay('#E8597A'));
+        line.position.set(0, 0.352 - i * 0.026, 0.069); g.add(line);
+      }
+    } else if (shape === 'claw'){
+      /* 발톱검: 3단 발톱 칼날 + 꾹꾹이 젤리 가드 */
+      addGrip(0.12, 0.028, woodDark, c3);
+      for (let i = 0; i < 3; i++){
+        const cl = NH.Parts.cone(0.036, 0.5 - i * 0.06, i === 1 ? point : body, 7);
+        cl.position.set((i - 1) * 0.055, 0.36 + (i === 1 ? 0.05 : 0), 0);
+        cl.rotation.z = (i - 1) * 0.2;
+        cl.rotation.x = -0.06;
+        cl.scale.set(1, 1, 0.62);
+        g.add(cl);
+      }
+      /* 꾹꾹이 젤리 가드 (발바닥 + 젤리 4개) */
+      const pad = NH.Parts.sph(0.075, clay('#FF8FAB', { roughness: 0.5 }), 12);
+      pad.position.y = 0.2; pad.scale.set(1.15, 0.6, 0.9); g.add(pad);
+      for (let i = 0; i < 3; i++){
+        const toe = NH.Parts.sph(0.032, clay('#FFC2D1', { roughness: 0.45 }), 8);
+        toe.position.set((i - 1) * 0.045, 0.235, 0.035);
+        g.add(toe);
+      }
+      const cuff = NH.Parts.torus(0.05, 0.014, trim, 12);
+      cuff.rotation.x = Math.PI / 2; cuff.position.y = 0.135; g.add(cuff);
+    } else if (shape === 'catnip'){
+      /* 캣닢 대검: 잎사귀 광폭 검신 + 줄기 + 잎 장식 */
+      addGrip(0.26, 0.038, wood, c2);
+      const leaf = arcShape([
+        [0, 0.24], [0.15, 0.38], [0.2, 0.62], [0.13, 0.86],
+        [0.03, 1.0], [-0.06, 0.86], [-0.11, 0.6], [-0.08, 0.38], [-0.02, 0.26]
+      ], 0.045);
+      leaf.position.z = -0.022;
+      g.add(leaf);
+      /* 잎맥 */
+      const vein = NH.Parts.cyl(0.008, 0.02, 0.72, trim, 5);
+      vein.position.set(0, 0.62, 0.035); g.add(vein);
+      for (let i = 0; i < 4; i++){
+        const rib = NH.Parts.cyl(0.006, 0.009, 0.16, trim, 4);
+        rib.position.set((i % 2 ? -1 : 1) * 0.055, 0.5 + i * 0.14, 0.03);
+        rib.rotation.z = (i % 2 ? 1 : -1) * 1.05;
+        g.add(rib);
+      }
+      /* 줄기에서 돋은 작은 캣닢 잎 */
       for (const s of [-1, 1]){
-        const arm = NH.Parts.box(0.035, 0.045, 0.3, metal);
-        arm.position.set(s * 0.12, 0.32, 0.12); arm.rotation.y = s * 0.46; g.add(arm);
+        const lf = NH.Parts.sph(0.055, clay('#A7C957', { roughness: 0.6 }), 8);
+        lf.position.set(s * 0.075, 0.24, 0.02);
+        lf.scale.set(1.2, 0.35, 0.6); lf.rotation.z = s * 0.5;
+        g.add(lf);
       }
-      const str = NH.Parts.box(0.4, 0.012, 0.012, glow); str.position.set(0, 0.32, 0.2); g.add(str);
-      const bolt = NH.Parts.cyl(0.012, 0.012, 0.29, glow); bolt.position.set(0, 0.32, 0.16); bolt.rotation.x = Math.PI / 2; g.add(bolt);
-    } else if (fam.type === 'GUN'){
-      const barrel = NH.Parts.box(0.06, 0.07, 0.34, metal); barrel.position.set(0, 0.3, 0.13); g.add(barrel);
-      const body = NH.Parts.box(0.085, 0.12, 0.18, dark); body.position.set(0, 0.26, -0.06); g.add(body);
-      const grip = NH.Parts.box(0.055, 0.16, 0.06, dark); grip.position.set(0, 0.12, -0.1); grip.rotation.x = 0.3; g.add(grip);
-      const muzzle = NH.Parts.cyl(0.038, 0.044, 0.07, glow, 8); muzzle.position.set(0, 0.3, 0.31); muzzle.rotation.x = Math.PI / 2; g.add(muzzle);
-      const sight = NH.Parts.box(0.022, 0.022, 0.075, gold); sight.position.set(0, 0.37, 0.02); g.add(sight);
-    } else { /* WAND */
-      const stick = NH.Parts.cyl(0.022, 0.03, 0.6, dark, 8); stick.position.y = 0.3; g.add(stick);
-      const star = NH.Parts.star(0.12, glow, 0.05); star.position.y = 0.7; g.add(star);
-      const halo = NH.Parts.torus(0.145, 0.012, glow, 16); halo.position.y = 0.7; halo.rotation.x = Math.PI / 2.4; g.add(halo);
-      const gem = NH.Parts.sph(0.042, gold, 8); gem.position.y = 0.5; g.add(gem);
+      const guard = NH.Parts.cyl(0.085, 0.075, 0.05, point, 10);
+      guard.position.y = 0.23; g.add(guard);
+    } else if (shape === 'fishbone'){
+      /* 생선가시 창: 뼈마디 척추 + 갈비뼈 + 꼬리 장식 */
+      addGrip(0.22, 0.03, wood, c2);
+      const spine = NH.Parts.cyl(0.016, 0.022, 0.9, cream, 8);
+      spine.position.y = 0.66; g.add(spine);
+      /* 머리뼈 */
+      const skull = NH.Parts.sph(0.09, cream, 12);
+      skull.position.y = 1.13; skull.scale.set(0.9, 1.15, 0.7); g.add(skull);
+      const eye = NH.Parts.sph(0.028, clay('#2B2140', { roughness: 0.3 }), 8);
+      eye.position.set(0.045, 1.15, 0.06); g.add(eye);
+      const snout = NH.Parts.cone(0.045, 0.16, point, 6);
+      snout.position.y = 1.25; g.add(snout);
+      /* 갈비뼈 7쌍 */
+      for (let i = 0; i < 7; i++){
+        const y = 0.42 + i * 0.095;
+        const len = 0.24 - i * 0.022;
+        for (const s of [-1, 1]){
+          const rib = NH.Parts.cyl(0.006, 0.012, len, cream, 5);
+          rib.position.set(s * (0.02 + len * 0.45), y, 0);
+          rib.rotation.z = s * 1.15;
+          g.add(rib);
+        }
+      }
+      /* 꼬리 지느러미 (창자루 아래 장식) */
+      for (const s of [-1, 1]){
+        const fin = NH.Parts.cone(0.07, 0.2, point, 5);
+        fin.position.set(s * 0.06, 0.2, 0);
+        fin.rotation.z = s * 0.9;
+        fin.scale.set(1, 1, 0.4);
+        g.add(fin);
+      }
+      const band = NH.Parts.torus(0.045, 0.013, trim, 12);
+      band.rotation.x = Math.PI / 2; band.position.y = 0.26; g.add(band);
+    } else if (shape === 'starbell'){
+      /* 별빛 방울봉: 별 코어 + 방울 + 고리 */
+      const rod = NH.Parts.cyl(0.022, 0.032, 0.56, woodDark, 8);
+      rod.position.y = 0.29; g.add(rod);
+      const rodTrim = NH.Parts.torus(0.032, 0.01, point, 10);
+      rodTrim.rotation.x = Math.PI / 2; rodTrim.position.y = 0.16; g.add(rodTrim);
+      /* 방울 */
+      const bell = NH.Parts.sph(0.13, body, 16);
+      bell.position.y = 0.71; bell.scale.set(1, 1.08, 1); g.add(bell);
+      const brim = NH.Parts.torus(0.105, 0.018, trim, 16);
+      brim.rotation.x = Math.PI / 2; brim.position.y = 0.62; g.add(brim);
+      const slit = NH.Parts.box(0.02, 0.06, 0.02, ink);
+      slit.position.set(0, 0.66, 0.125); g.add(slit);
+      const clapper = NH.Parts.sph(0.032, point, 8);
+      clapper.position.y = 0.60; g.add(clapper);
+      /* 별 코어 + 꼭지 */
+      const star = NH.Parts.star(0.11, point, 0.045);
+      star.position.y = 0.87; g.add(star);
+      const ring = NH.Parts.torus(0.04, 0.012, trim, 10);
+      ring.position.y = 0.98; ring.rotation.x = Math.PI / 2.4; g.add(ring);
+      const halo = NH.Parts.torus(0.155, 0.01, point, 18);
+      halo.position.y = 0.71; halo.rotation.x = Math.PI / 2.6; g.add(halo);
+      /* 작은 방울 2개 */
+      for (const s of [-1, 1]){
+        const mini = NH.Parts.sph(0.035, trim, 8);
+        mini.position.set(s * 0.14, 0.62, 0); g.add(mini);
+      }
+    } else if (shape === 'scratcher'){
+      /* 스크래처 톱검: 긁기 판자 톱니 칼날 + 붉은 감김 손잡이 */
+      addGrip(0.16, 0.032, wood, '#E63946');
+      const plank = NH.Parts.box(0.16, 0.62, 0.05, body);
+      plank.position.y = 0.48; g.add(plank);
+      /* 골판지 결 */
+      for (let i = 0; i < 4; i++){
+        const line = NH.Parts.box(0.15, 0.012, 0.056, trim);
+        line.position.set(0, 0.28 + i * 0.13, 0); g.add(line);
+      }
+      /* 톱니 */
+      for (let i = 0; i < 8; i++){
+        const tooth = NH.Parts.cone(0.024, 0.08, cream, 4);
+        tooth.position.set(0.095, 0.24 + i * 0.08, 0);
+        tooth.rotation.z = -Math.PI / 2;
+        g.add(tooth);
+      }
+      const cross = NH.Parts.box(0.22, 0.045, 0.055, point);
+      cross.position.y = 0.18; g.add(cross);
+      const clawMark = NH.Parts.box(0.012, 0.2, 0.06, point);
+      clawMark.position.set(-0.03, 0.5, 0); clawMark.rotation.z = 0.2; g.add(clawMark);
+    } else if (shape === 'pawhammer'){
+      /* 솜방망이 망치: 분홍 젤리 펀치 헤드 + 목재 손잡이 */
+      const handle = NH.Parts.cyl(0.04, 0.05, 0.66, wood, 8);
+      handle.position.y = 0.35; g.add(handle);
+      const wrap = NH.Parts.cyl(0.052, 0.052, 0.1, woodDark, 8);
+      wrap.position.y = 0.09; g.add(wrap);
+      const head = NH.Parts.sph(0.22, body, 20);
+      head.position.y = 0.76; head.scale.set(1.08, 0.95, 1.02); g.add(head);
+      /* 솜 스티치 */
+      const seam = NH.Parts.torus(0.21, 0.014, cream, 20);
+      seam.rotation.x = Math.PI / 2; seam.position.y = 0.76; g.add(seam);
+      const seam2 = NH.Parts.torus(0.19, 0.01, trim, 18);
+      seam2.rotation.y = Math.PI / 2; seam2.position.y = 0.76; g.add(seam2);
+      /* 발바닥 젤리 */
+      const pad = NH.Parts.sph(0.09, cream, 12);
+      pad.position.set(0, 0.76, 0.2); pad.scale.set(1, 0.9, 0.35); g.add(pad);
+      for (let i = 0; i < 3; i++){
+        const toe = NH.Parts.sph(0.038, trim, 8);
+        toe.position.set((i - 1) * 0.07, 0.85, 0.19);
+        g.add(toe);
+      }
+      const collar = NH.Parts.torus(0.09, 0.022, point, 12);
+      collar.rotation.x = Math.PI / 2; collar.position.y = 0.58; g.add(collar);
+    } else if (shape === 'mackerel'){
+      /* 고등어 태도: 등지느러미 + 줄무늬 곡선 검신 */
+      addGrip(0.2, 0.03, woodDark, c2);
+      const blade = arcShape([
+        [0.03, 0.22], [0.14, 0.44], [0.13, 0.68], [0.06, 0.88],
+        [0.0, 1.0], [-0.05, 0.9], [-0.07, 0.62], [-0.03, 0.34]
+      ], 0.038);
+      blade.position.z = -0.019;
+      g.add(blade);
+      /* 등지느러미 */
+      for (let i = 0; i < 3; i++){
+        const fin = NH.Parts.cone(0.038, 0.13, trim, 4);
+        fin.position.set(-0.075, 0.56 + i * 0.13, 0);
+        fin.rotation.z = 1.15; fin.scale.set(1, 1, 0.4);
+        g.add(fin);
+      }
+      /* 고등어 줄무늬 */
+      for (let i = 0; i < 4; i++){
+        const stripe = NH.Parts.box(0.11, 0.03, 0.042, clay(c3, { roughness: 0.6 }));
+        stripe.position.set(0.02 + i * 0.008, 0.36 + i * 0.13, 0);
+        stripe.rotation.z = -0.22;
+        g.add(stripe);
+      }
+      /* 꼬리지느러미 (폼멜) */
+      for (const s of [-1, 1]){
+        const fin = NH.Parts.cone(0.06, 0.17, body, 4);
+        fin.position.set(s * 0.045, 0.04, 0);
+        fin.rotation.z = s * 1.0; fin.scale.set(1, 1, 0.45);
+        g.add(fin);
+      }
+      const eye = NH.Parts.sph(0.022, point, 6);
+      eye.position.set(0.04, 0.24, 0.03); g.add(eye);
+      const tsuba = NH.Parts.cyl(0.075, 0.068, 0.028, point, 12);
+      tsuba.position.y = 0.225; g.add(tsuba);
+    } else if (shape === 'moonwhip'){
+      /* 달빛 낚싯대 채찍: 구부러지는 낚싯대 + 미끼 추 + 릴 */
+      const rod = NH.Parts.cyl(0.024, 0.042, 0.62, wood, 8);
+      rod.position.y = 0.34; g.add(rod);
+      /* 3마디로 휘어지는 끝 */
+      let px = 0, py = 0.64, ang = 0;
+      for (let i = 0; i < 4; i++){
+        const seg = NH.Parts.cyl(0.016 - i * 0.002, 0.022 - i * 0.002, 0.16, body, 6);
+        ang += 0.22;
+        seg.position.set(px + Math.sin(ang) * 0.075, py + Math.cos(ang) * 0.075, 0);
+        seg.rotation.z = -ang;
+        g.add(seg);
+        px += Math.sin(ang) * 0.15; py += Math.cos(ang) * 0.15;
+      }
+      /* 낚싯줄 */
+      const line = NH.Parts.cyl(0.004, 0.004, 0.34, NH.Parts.clay('#E2E8F0', { roughness: 0.3 }), 4);
+      line.position.set(px + 0.29, py - 0.11, 0);
+      line.rotation.z = 0.24; g.add(line);
+      /* 미끼 별 추 */
+      const lure = NH.Parts.star(0.085, point, 0.035);
+      lure.position.set(px + 0.33, py - 0.3, 0); g.add(lure);
+      const bell = NH.Parts.sph(0.04, trim, 8);
+      bell.position.set(px + 0.33, py - 0.38, 0); g.add(bell);
+      /* 릴 + 손잡이 */
+      const reel = NH.Parts.cyl(0.055, 0.055, 0.035, trim, 12);
+      reel.rotation.z = Math.PI / 2; reel.position.set(0.06, 0.3, 0); g.add(reel);
+      const crank = NH.Parts.cyl(0.014, 0.014, 0.09, point, 5);
+      crank.position.set(0.1, 0.3, 0.05); crank.rotation.z = 0.5; g.add(crank);
+      const crescent = NH.Parts.torus(0.06, 0.014, point, 12);
+      crescent.position.set(0, 0.16, 0); crescent.rotation.x = Math.PI / 2.2; g.add(crescent);
+    } else if (shape === 'abyssblade'){
+      /* 심연의 흑묘검: 자정 검신 + 보라 엣지 + 붉은 룬 */
+      addGrip(0.28, 0.038, clay('#1B1633', { roughness: 0.6 }), c2);
+      const blade = arcShape([
+        [0.05, 0.26], [0.15, 0.5], [0.14, 0.74], [0.05, 0.98],
+        [0.0, 1.06], [-0.06, 0.94], [-0.09, 0.66], [-0.05, 0.38]
+      ], 0.05);
+      blade.position.z = -0.025;
+      g.add(blade);
+      /* 보라 엣지 (한쪽 날) */
+      const edge = NH.Parts.box(0.022, 0.66, 0.058, point);
+      edge.position.set(-0.095, 0.66, 0); edge.rotation.z = 0.1; g.add(edge);
+      /* 붉은 룬 줄기 */
+      for (let i = 0; i < 3; i++){
+        const rune = NH.Parts.box(0.05, 0.02, 0.058, clay('#FF5400', { emissive: '#FF5400', emissiveIntensity: 0.9, roughness: 0.3 }));
+        rune.position.set(0.02, 0.42 + i * 0.17, 0); rune.rotation.z = -0.14; g.add(rune);
+      }
+      /* 고양이 눈 코등이 */
+      for (const s of [-1, 1]){
+        const eye = NH.Parts.sph(0.042, clay('#C77DFF', { emissive: '#C77DFF', emissiveIntensity: 1.1, roughness: 0.25 }), 8);
+        eye.position.set(s * 0.07, 0.2, 0.05); eye.scale.set(1.2, 0.7, 0.5); g.add(eye);
+      }
+      const guard = NH.Parts.sph(0.1, clay('#2A2340', { roughness: 0.5 }), 12);
+      guard.position.y = 0.2; guard.scale.set(1.5, 0.4, 0.8); g.add(guard);
+      /* 뿔 폼멜 */
+      for (const s of [-1, 1]){
+        const horn = NH.Parts.cone(0.03, 0.14, point, 5);
+        horn.position.set(s * 0.05, -0.02, 0);
+        horn.rotation.z = s * 2.2; g.add(horn);
+      }
+      const veilGlow = NH.Parts.glowSprite('#C77DFF', 0.9, 0.42);
+      veilGlow.position.y = 0.62; g.add(veilGlow);
+    } else {
+      /* ---------------- 구세이브 호환 기본 실루엣 ---------------- */
+      if (fam.type === 'SWORD' || fam.type === 'DAGGER' || fam.type === 'SPEAR'){
+        const dag = fam.type === 'DAGGER';
+        const len = dag ? 0.34 : 0.62;
+        const bw = dag ? 0.084 : 0.108;
+        const blade = NH.Parts.cone(bw, len, body, 4);
+        blade.rotation.y = Math.PI / 4;
+        blade.scale.set(1, 1, 0.44);
+        blade.position.y = 0.2 + len / 2;
+        g.add(blade);
+        const guard = NH.Parts.box(bw * 2.7, 0.042, 0.072, point);
+        guard.position.y = 0.188; g.add(guard);
+        addGrip(0.19, 0.03, woodDark, c3);
+      } else if (fam.type === 'MACE'){
+        addGrip(0.56, 0.036, woodDark, c3);
+        const head = NH.Parts.sph(0.145, body, 14); head.position.y = 0.56; g.add(head);
+        for (let i = 0; i < 6; i++){
+          const sp = NH.Parts.cone(0.045, 0.12, point, 6);
+          const a = (i / 6) * Math.PI * 2;
+          sp.position.set(Math.cos(a) * 0.145, 0.56, Math.sin(a) * 0.145);
+          sp.rotation.z = -Math.cos(a) * 0.95; sp.rotation.x = Math.sin(a) * 0.95;
+          g.add(sp);
+        }
+      } else {
+        const stick = NH.Parts.cyl(0.022, 0.03, 0.6, woodDark, 8); stick.position.y = 0.3; g.add(stick);
+        const star = NH.Parts.star(0.12, point, 0.05); star.position.y = 0.7; g.add(star);
+        const halo = NH.Parts.torus(0.145, 0.012, trim, 16); halo.position.y = 0.7; halo.rotation.x = Math.PI / 2.4; g.add(halo);
+      }
     }
+
     /* 등급 광휘 */
-    const gi = NH_DATA.WEAPON.GRADES.indexOf(grade);
+    const gi = WP.GRADES.indexOf(grade);
     if (gi >= 2){
       const sp = NH.Parts.glowSprite(grade.color, 1.2 + gi * 0.16, 0.42 + gi * 0.05);
-      sp.position.y = 0.46;
+      sp.position.y = 0.5;
       g.add(sp);
     }
-    /* 전체 길이 정규화 + 두께 보강 (고양이 키의 1.3배) */
+    /* 전체 길이 정규화 + 두께 보강 */
     const box = this.meshBounds(g);
     const size = new THREE.Vector3(); box.getSize(size);
     const maxDim = Math.max(size.x, size.y, size.z) || 1;
@@ -167,6 +446,8 @@ NH.Cat = {
     g.userData.gradeColor = grade.color;
     g.userData.family = fam;
     g.userData.type = type;
+    g.userData.dye = dye || 'base';
+    g.userData.colors = C;
     g.userData.scaleVec = g.scale.clone();
     return g;
   },
@@ -549,9 +830,9 @@ NH.Cat = {
 
     return {
       rig, mats,
-      setWeapon(famId, gradeId, level, animate){
+      setWeapon(famId, gradeId, level, animate, dye){
         if (rig.weaponMesh){ socket.remove(rig.weaponMesh); }
-        const w = NH.Cat.buildWeapon(famId, gradeId, level, rig.catHeight * 1.24, 0.98);
+        const w = NH.Cat.buildWeapon(famId, gradeId, level, rig.catHeight * 1.24, 0.98, dye);
         NH.Parts.addOutline(w, 0.09, 1.05);
         w.rotation.set(0.16, 0.14, 0.04);
         w.position.set(0, 0.02, 0);
@@ -570,7 +851,7 @@ NH.Cat = {
         rig.subWeapons = [];
         list.forEach((inst, i) => {
           if (!inst) return;
-          const mesh = NH.Cat.buildWeapon(inst.baseId, inst.grade, inst.level, Math.max(0.82, rig.catHeight * 0.46), 0.88);
+          const mesh = NH.Cat.buildWeapon(inst.baseId, inst.grade, inst.level, Math.max(0.82, rig.catHeight * 0.46), 0.88, inst.dye);
           const col = NH_DATA.WEAPON.gradeById(inst.grade).color;
           const halo = NH.Parts.glowSprite(col, 1.25, 0.34);
           halo.position.y = 0.3;

@@ -1,18 +1,22 @@
 /* ============================================================
  * 냥냥 히어로 · 무기 데이터
- * 6종 무기 타입 / 8단계 등급 / 10개 무기 패밀리
- * 등급·패밀리 조합으로 무기 인스턴스가 생성된다.
+ * 9-8차: 고양이 콘셉트 무기 10종 / 5색 컬러 스와치 염색
+ *  - 기존 세이브의 무기 baseId는 LEGACY 표로 새 고양이 무기로 자동 매핑된다
+ *  - 등급(8단계)·패밀리 조합으로 무기 인스턴스가 생성된다
  * ============================================================ */
 window.NH_DATA = window.NH_DATA || {};
 
 NH_DATA.WEAPON = {
   TYPES: {
-    DAGGER:   { id:'DAGGER',   name:'단검',   interval:0.42, range:2.45, motion:'slash', arc:110, icon:'🗡️', desc:'빠른 연속 베기' },
-    SWORD:    { id:'SWORD',    name:'한손검', interval:0.68, range:3.28, motion:'slash', arc:100, icon:'⚔️', desc:'부채꼴 검기' },
-    MACE:     { id:'MACE',     name:'둔기',   interval:1.05, range:3.0,  motion:'smash', arc:70,  icon:'🔨', desc:'강력한 내려치기' },
-    CROSSBOW: { id:'CROSSBOW', name:'석궁',   interval:0.9,  range:8.6,  motion:'shot',  arc:0,   icon:'🏹', desc:'관통 화살', proj:{ speed:22, count:1, pierce:2 } },
-    GUN:      { id:'GUN',      name:'마법총', interval:0.55, range:9.6,  motion:'shot',  arc:0,   icon:'🔫', desc:'속사 마탄', proj:{ speed:28, count:1, pierce:1 } },
-    WAND:     { id:'WAND',     name:'마법봉', interval:0.8,  range:7.5,  motion:'cast',  arc:0,   icon:'🪄', desc:'유도 별빛 2발', proj:{ speed:15, count:2, pierce:1, spread:0.3, homing:1 } }
+    DAGGER:   { id:'DAGGER',   name:'단검',   interval:0.42, range:2.45, motion:'slash', arc:110, desc:'빠른 연속 베기' },
+    SWORD:    { id:'SWORD',    name:'한손검', interval:0.68, range:3.28, motion:'slash', arc:100, desc:'부채꼴 검기' },
+    MACE:     { id:'MACE',     name:'둔기',   interval:1.05, range:3.0,  motion:'smash', arc:70,  desc:'강력한 내려치기' },
+    SPEAR:    { id:'SPEAR',    name:'창',     interval:0.78, range:4.55, motion:'slash', arc:52,  desc:'길게 찌르는 관통 창' },
+    WHIP:     { id:'WHIP',     name:'채찍',   interval:0.72, range:4.15, motion:'slash', arc:168, desc:'넓게 휘두르는 채찍' },
+    WAND:     { id:'WAND',     name:'마법봉', interval:0.8,  range:7.5,  motion:'cast',  arc:0,   desc:'유도 별빛 2발', proj:{ speed:15, count:2, pierce:1, spread:0.3, homing:1 } },
+    /* 구세이브 호환용(더 이상 가챠에 등장하지 않음) */
+    CROSSBOW: { id:'CROSSBOW', name:'석궁',   interval:0.9,  range:8.6,  motion:'shot',  arc:0,   desc:'관통 화살', proj:{ speed:22, count:1, pierce:2 } },
+    GUN:      { id:'GUN',      name:'마법총', interval:0.55, range:9.6,  motion:'shot',  arc:0,   desc:'속사 마탄', proj:{ speed:28, count:1, pierce:1 } }
   },
 
   /* 8단계 등급 — weight 는 가챠 확률 가중치(%) */
@@ -27,39 +31,104 @@ NH_DATA.WEAPON = {
     { id:'EXOTIC',    name:'초월', mult:7.20, color:'#7df9ff', weight:0.05,  refund:1.0 }
   ],
 
+  /* ============================================================
+   * 고양이 콘셉트 무기 10종
+   *  c1 = 주 색(날/몸통) · c2 = 보조(가드/장식) · c3 = 포인트(광택/코어)
+   *  shape = 3D 실루엣 키 (js/art/cat.js buildWeapon)
+   * ============================================================ */
   FAMILIES: [
-    { id:'wood_sword',    name:'나무 검',        type:'SWORD',    dmg:11, icon:'🗡️', tint:'#c8a06a', starter:true },
-    { id:'tuna_dagger',   name:'참치 단검',      type:'DAGGER',   dmg:8,  icon:'🐟', tint:'#8fd3ff' },
-    { id:'fish_blade',    name:'생선 대검',      type:'SWORD',    dmg:15, icon:'🐠', tint:'#ffd166' },
-    { id:'moon_sword',    name:'달빛 검',        type:'SWORD',    dmg:17, icon:'⚔️', tint:'#a9c8ff' },
-    { id:'claw_hammer',   name:'발톱 망치',      type:'MACE',     dmg:23, icon:'🔨', tint:'#ffb27a' },
-    { id:'star_wand',     name:'별빛 지팡이',    type:'WAND',     dmg:12, icon:'🪄', tint:'#c8a2ff' },
-    { id:'rainbow_bow',   name:'무지개 석궁',    type:'CROSSBOW', dmg:16, icon:'🏹', tint:'#7df9c8' },
-    { id:'nyan_gun',      name:'냥냥 매직건',    type:'GUN',      dmg:10, icon:'🔫', tint:'#ff9ad5' },
-    { id:'galaxy_scythe', name:'은하 낫',        type:'MACE',     dmg:27, icon:'🌙', tint:'#9c7bff' },
-    { id:'salmon_great',  name:'성검 연어대검',  type:'SWORD',    dmg:31, icon:'🐟', tint:'#ff8f6b' },
-    { id:'star_pistol',   name:'별똥 권총',      type:'GUN',      dmg:12, icon:'✨', tint:'#ffe066' }
+    { id:'churu_sword',       name:'츄르검',        type:'SWORD',  dmg:12, shape:'churu',      cat:true, starter:true,
+      c1:'#FF758F', c2:'#FF9E6D', c3:'#FFF8F0', tint:'#FF758F', icon:'churu',
+      desc:'통통한 츄르 파우치 검신. 딸기·연어·크림 팁이 달린 기본 무기.' },
+    { id:'claw_sword',        name:'발톱검',        type:'DAGGER', dmg:9,  shape:'claw',       cat:true,
+      c1:'#E2E8F0', c2:'#94A3B8', c3:'#FF8FAB', tint:'#E2E8F0', icon:'claw',
+      desc:'3단 발톱 칼날 · 꾹꾹이 젤리 가드의 초고속 단검.' },
+    { id:'catnip_greatsword', name:'캣닢 대검',     type:'SWORD',  dmg:27, shape:'catnip',     cat:true, intervalMul:1.16, rangeMul:1.12,
+      c1:'#52B788', c2:'#A7C957', c3:'#7C4D25', tint:'#52B788', icon:'catnip',
+      desc:'묵직한 캣닢 잎·줄기 광폭 검신. 느리지만 한 방이 강하다.' },
+    { id:'fishbone_spear',    name:'생선가시 창',   type:'SPEAR',  dmg:16, shape:'fishbone',   cat:true, intervalMul:0.95,
+      c1:'#48CAE4', c2:'#F7EFE2', c3:'#FFB703', tint:'#48CAE4', icon:'fishbone',
+      desc:'생선 뼈마디 창날 + 꼬리 장식. 길게 찌르는 관통 창.' },
+    { id:'starbell_wand',     name:'별빛 방울봉',   type:'WAND',   dmg:13, shape:'starbell',   cat:true,
+      c1:'#9B5DE5', c2:'#FFD166', c3:'#4CC9F0', tint:'#9B5DE5', icon:'starbell',
+      desc:'둥근 방울·별 코어가 달린 무쌍 마법봉. 별빛이 적을 쫓는다.' },
+    { id:'scratcher_saw',     name:'스크래처 톱검', type:'SWORD',  dmg:14, shape:'scratcher',  cat:true, intervalMul:0.9,
+      c1:'#D4A373', c2:'#A97142', c3:'#E63946', tint:'#D4A373', icon:'scratcher',
+      desc:'긁기 판자 톱니 결이 살아있는 거친 칼날.' },
+    { id:'paw_hammer',        name:'솜방망이 망치', type:'MACE',   dmg:24, shape:'pawhammer',  cat:true,
+      c1:'#FF8FAB', c2:'#FFF8F0', c3:'#7C4D25', tint:'#FF8FAB', icon:'pawhammer',
+      desc:'커다란 분홍 젤리 펀치 헤드 + 목재 손잡이. 내려치면 퐁.' },
+    { id:'mackerel_katana',   name:'고등어 태도',   type:'SWORD',  dmg:18, shape:'mackerel',   cat:true, intervalMul:0.84,
+      c1:'#4EA8DE', c2:'#64DFDF', c3:'#334155', tint:'#4EA8DE', icon:'mackerel',
+      desc:'길고 날렵한 등지느러미·줄무늬 검신. 빠른 연격.' },
+    { id:'moon_fishing_whip', name:'달빛 낚싯대 채찍', type:'WHIP', dmg:17, shape:'moonwhip',   cat:true,
+      c1:'#90E0EF', c2:'#FFD166', c3:'#5E60CE', tint:'#90E0EF', icon:'moonwhip',
+      desc:'구부러지는 낚싯대와 반짝이는 미끼 추. 넓게 휘두른다.' },
+    { id:'abyss_cat_blade',   name:'심연의 흑묘검', type:'SWORD',  dmg:34, shape:'abyssblade', cat:true, intervalMul:1.1, rangeMul:1.06,
+      c1:'#3A2E5C', c2:'#C77DFF', c3:'#FF5400', tint:'#3A2E5C', icon:'abyssblade',
+      desc:'짙은 자정·보라 코어에 붉은 엣지가 빛나는 최상위 무쌍 검.' }
   ],
+
+  /* 구세이브(9-7 이전) 무기 → 고양이 무기 자동 매핑 */
+  LEGACY: {
+    wood_sword: 'churu_sword', tuna_dagger: 'claw_sword', fish_blade: 'fishbone_spear',
+    moon_sword: 'mackerel_katana', claw_hammer: 'paw_hammer', star_wand: 'starbell_wand',
+    rainbow_bow: 'moon_fishing_whip', nyan_gun: 'scratcher_saw', galaxy_scythe: 'abyss_cat_blade',
+    salmon_great: 'catnip_greatsword', star_pistol: 'starbell_wand'
+  },
+  migrateId(id){
+    if (this.FAMILIES.some(f => f.id === id)) return id;
+    return this.LEGACY[id] || 'churu_sword';
+  },
+
+  /* ============================================================
+   * 컬러 스와치 5종 + 기본(원래 색)
+   * ============================================================ */
+  DYES: [
+    { id:'base',       name:'기본',           c1:null,      c2:null,      c3:null,      swatch:['#FF758F', '#FFD166'] },
+    { id:'strawberry', name:'딸기크림 핑크',  c1:'#FF758F', c2:'#FFC2D1', c3:'#FFF8F0', swatch:['#FF758F', '#FFC2D1'] },
+    { id:'cheese',     name:'치즈태비 골드',  c1:'#FFB703', c2:'#FB8500', c3:'#FFF3B0', swatch:['#FFB703', '#FB8500'] },
+    { id:'mint',       name:'러시안블루·박하', c1:'#48CAE4', c2:'#52B788', c3:'#CAF0F8', swatch:['#48CAE4', '#52B788'] },
+    { id:'violet',     name:'심연 바이올렛',  c1:'#9B5DE5', c2:'#3A2E5C', c3:'#C77DFF', swatch:['#9B5DE5', '#3A2E5C'] },
+    { id:'snow',       name:'눈송이 화이트',  c1:'#F8F9FA', c2:'#334155', c3:'#90E0EF', swatch:['#F8F9FA', '#334155'] }
+  ],
+  dyeById(id){ return this.DYES.find(d => d.id === id) || this.DYES[0]; },
+  /* 무기 인스턴스의 실제 3색 (염색 반영) */
+  colorsOf(inst){
+    const fam = this.familyById(inst && inst.baseId);
+    const dye = this.dyeById(inst && inst.dye);
+    return {
+      c1: dye.c1 || fam.c1 || fam.tint || '#c8a06a',
+      c2: dye.c2 || fam.c2 || fam.tint || '#c8a06a',
+      c3: dye.c3 || fam.c3 || '#FFD166'
+    };
+  },
 
   /* 무기 레벨당 피해 증가 */
   LV_STEP: 0.085,
-  /* 무기 레벨업 비용: floor(base * growth^(lv-1)) · 등급 계수 */
   LV_COST_BASE: 45,
   LV_COST_GROWTH: 1.15,
-  /* 같은 패밀리·등급 3개 → 다음 등급 1개 */
   MERGE_COUNT: 3,
 
   gradeById(id){ return this.GRADES.find(g => g.id === id) || this.GRADES[0]; },
-  familyById(id){ return this.FAMILIES.find(f => f.id === id) || this.FAMILIES[0]; },
-  typeOf(inst){ return this.TYPES[this.familyById(inst.baseId).type]; },
-  /* 무기 인스턴스의 최종 공격력 */
+  familyById(id){
+    const mid = this.migrateId(id);
+    return this.FAMILIES.find(f => f.id === mid) || this.FAMILIES[0];
+  },
+  typeOf(inst){ return this.TYPES[this.familyById(inst.baseId).type] || this.TYPES.SWORD; },
   damage(inst){
     const fam = this.familyById(inst.baseId);
     const grade = this.gradeById(inst.grade);
     return fam.dmg * grade.mult * (1 + this.LV_STEP * (inst.level - 1));
   },
-  interval(inst){ return this.typeOf(inst).interval; },
-  range(inst){ return this.typeOf(inst).range; },
+  interval(inst){
+    const fam = this.familyById(inst.baseId);
+    return this.typeOf(inst).interval * (fam.intervalMul || 1);
+  },
+  range(inst){
+    const fam = this.familyById(inst.baseId);
+    return this.typeOf(inst).range * (fam.rangeMul || 1);
+  },
   dps(inst){ return this.damage(inst) / this.interval(inst); },
   upgradeCost(inst){
     const grade = this.gradeById(inst.grade);
