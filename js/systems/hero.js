@@ -93,13 +93,14 @@ NH.Projectiles = {
 /* ---------------- 주인공 ---------------- */
 NH.Hero = {
   model: null, rig: null, mats: [],
-  /* 9-1차: 주인공(고양이 기사) 본체 스케일 — 기존 대비 약 2배 */
+  /* 9-1차: 주인공(고양이 기사) 본체 스케일 — 기존 대비 약 2배
+     9-4차: 이 체급에 맞춰 충돌 반경·사거리를 함께 보정 */
   SCALE: 2.5,
   pos: new THREE.Vector3(0, 0, 3.4),
   vel: new THREE.Vector3(),
   facing: Math.PI,
   targetFacing: Math.PI,
-  radius: 0.7,
+  radius: 0.95,
   hp: 100, maxHp: 100,
   dead: false, deadAt: 0,
   invuln: 0, hitFlash: 0, blink: 0,
@@ -110,7 +111,7 @@ NH.Hero = {
   harvestGlow: null,
   weaponTimers: [],
   ultCharge: 0, ultActive: 0,
-  slowT: 0, stunT: 0, burnT: 0, burnTick: 0,
+  slowT: 0, stunT: 0, burnT: 0, burnTick: 0, buffT: 0,
   returning: false,
   campT: 0, settlePending: 0,
   aura: null, auraLight: null,
@@ -206,7 +207,7 @@ NH.Hero = {
   syncRangeRing(){
     const equipped = this.weaponList || [];
     const maxR = equipped.length ? Math.max.apply(null, equipped.map(w => NH_DATA.WEAPON.range(w))) : 2.6;
-    this.model.setRangeRadius(Math.min(3.4, maxR));
+    this.model.setRangeRadius(Math.min(4.3, maxR));
   },
 
   get speed(){
@@ -238,6 +239,7 @@ NH.Hero = {
       return;
     }
     if (this.invuln > 0) this.invuln -= dt;
+    if (this.buffT > 0) this.buffT -= dt;
     if (this.hitFlash > 0){
       this.hitFlash -= dt;
       if (this.hitFlash <= 0) NH.Parts.unflash(this.mats);
@@ -268,6 +270,8 @@ NH.Hero = {
       }
     }
     if (this.slowT > 0) target.multiplyScalar(0.55);
+    /* 9-4차: 거대 보물상자를 머리에 이고 있으면 무겁다 */
+    if (NH.Destruct && NH.Destruct.giant && NH.Destruct.giant.state === 'carry') target.multiplyScalar(0.68);
     /* 물속 이동 속도 (기본의 80%) */
     if (this.swimming) target.multiplyScalar(0.8);
     else if (this.wading) target.multiplyScalar(0.85);
@@ -427,12 +431,12 @@ NH.Hero = {
        - 마을 경계 바로 옆 나무도 벨 수 있게 inCamp 여부와 무관하게 동작한다 */
     this.gatherCd -= dt;
     if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt){
-      const near = this.nearestHarvest(3.4);
+      const near = this.nearestHarvest(3.95);
       let enemyNear = null;
       if (near){
         const dn = Math.hypot(near.x - this.pos.x, near.z - this.pos.z);
         /* 나무·광석에 바짝 붙었으면(2.3m) 아주 가까운 적(1.8m)만 방해 */
-        enemyNear = NH.Enemies.nearest(this.pos, dn < 2.3 ? 1.8 : 3.2);
+        enemyNear = NH.Enemies.nearest(this.pos, dn < 2.7 ? 2.1 : 3.5);
       }
       if (near && !enemyNear){
         const toolKind = this.toolForNode(near.kind);
@@ -448,8 +452,8 @@ NH.Hero = {
     }
     /* 상자/항아리 부수기 */
     if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt){
-      const c = this.nearestChest(2.6);
-      const enemyNear = NH.Enemies.nearest(this.pos, 3.2);
+      const c = this.nearestChest(3.05);
+      const enemyNear = NH.Enemies.nearest(this.pos, 3.5);
       if (c && !enemyNear){
         this.gatherCd = 0.52;
         this.targetFacing = Math.atan2(c.x - this.pos.x, c.z - this.pos.z);
@@ -458,6 +462,21 @@ NH.Hero = {
         this.model.attack('smash');
         NH.FX.slashArc(this.pos.clone(), this.facing, '#ffcf5c', { arc: 70, y: 0.7, size: 1.0, tilt: 0.2 });
         NH.Gather.hitChest(c);
+      }
+    }
+    /* 9-4차: 꽃·관목(CUTTABLE) / 항아리·통(SMASHABLE) 베어 부수기 */
+    if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt && NH.Destruct){
+      const dc = NH.Destruct.nearest(this.pos, 3.5);
+      const enemyNear2 = NH.Enemies.nearest(this.pos, 3.2);
+      if (dc && !enemyNear2){
+        this.gatherCd = Math.max(0.22, 0.5 / Math.max(0.6, NH.Progress.aspdMul()));
+        this.targetFacing = Math.atan2(dc.x - this.pos.x, dc.z - this.pos.z);
+        this.facing = this.targetFacing;
+        this.rig.root.rotation.y = this.facing;
+        this.restoreWeapon();
+        this.model.attack('smash');
+        NH.FX.slashArc(this.pos.clone(), this.facing, dc.kind === 'cut' ? '#8CE6A8' : '#FFCF5C', { arc: 76, y: 0.72, size: 1.02, tilt: 0.22 });
+        NH.Destruct.hit(dc);
       }
     }
     /* 밀밭: 밭 안에 서 있으면 칼을 휘둘러 밀을 벨다 */
@@ -483,7 +502,7 @@ NH.Hero = {
         const b = NH.World.buildings[id];
         if (!b || !b.mesh) continue;
         const d = Math.hypot(b.x - this.pos.x, b.z - this.pos.z);
-        const reach = 2.2 + (b.scale || 1);
+        const reach = 2.6 + (b.scale || 1) * 1.15;
         if (d < reach && !this.moving){
           this.buildDwell[id] = (this.buildDwell[id] || 0) + dt;
           if (this.buildDwell[id] > 0.5){
@@ -499,7 +518,7 @@ NH.Hero = {
       if (NH.World.town && NH.World.town.converter){
         const cv = NH.World.town.converter;
         const dc = Math.hypot(cv.x - this.pos.x, cv.z - this.pos.z);
-        if (dc < 2.1 && !this.moving){
+        if (dc < 2.55 && !this.moving){
           this.convDwell = (this.convDwell || 0) + dt;
           if (this.convDwell > 0.5){
             this.convDwell = 0;
@@ -511,7 +530,7 @@ NH.Hero = {
       /* 수거 창고: 다가가면 적재품 수거 + 창고 관리 모달 */
       if (NH.Workers && NH.Workers.barn){
         const b = NH.Workers.barn;
-        if (Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < 3.4 && !this.moving){
+        if (Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < 3.9 && !this.moving){
           this.barnDwell = (this.barnDwell || 0) + dt;
           if (this.barnDwell > 0.9){
             this.barnDwell = 0;
@@ -673,19 +692,23 @@ NH.Hero = {
     const w = (this.weaponList || [])[0];
     const type = w ? NH_DATA.WEAPON.typeOf(w) : { motion: 'slash', range: 2.7, arc: 100, interval: 0.5 };
     const col = w ? NH_DATA.WEAPON.gradeById(w.grade).color : '#ffe066';
-    const reach = Math.max(3.4, Math.min(3.6, type.range));
+    const reach = Math.max(3.95, Math.min(4.3, type.range));
     const enemy = NH.Enemies.nearest(this.pos, reach);
     let node = this.nearestHarvest(reach);
     let chest = null;
     /* 바로 앞 노드(2.3m) + 아주 가까운 적(1.8m) 없음 → 채집 우선 */
     const dNode = node ? Math.hypot(node.x - this.pos.x, node.z - this.pos.z) : 99;
-    const enemyVeryNear = NH.Enemies.nearest(this.pos, 1.8);
-    if (!(node && dNode < 2.3 && !enemyVeryNear)) node = null;
+    const enemyVeryNear = NH.Enemies.nearest(this.pos, 2.1);
+    if (!(node && dNode < 2.7 && !enemyVeryNear)) node = null;
     if (!enemy && !node) chest = this.nearestChest(reach);
     let ang = this.facing, kind = 'air';
-    if (node && (!enemy || dNode < 2.3)){ ang = Math.atan2(node.x - this.pos.x, node.z - this.pos.z); kind = 'node'; }
+    if (node && (!enemy || dNode < 2.7)){ ang = Math.atan2(node.x - this.pos.x, node.z - this.pos.z); kind = 'node'; }
     else if (enemy){ ang = Math.atan2(enemy.pos.x - this.pos.x, enemy.pos.z - this.pos.z); kind = 'enemy'; }
     else if (chest){ ang = Math.atan2(chest.x - this.pos.x, chest.z - this.pos.z); kind = 'chest'; }
+    else if (NH.Destruct){
+      const dc = NH.Destruct.nearest(this.pos, reach);
+      if (dc){ ang = Math.atan2(dc.x - this.pos.x, dc.z - this.pos.z); kind = 'destruct'; this._swingDestruct = dc; }
+    }
     /* 즉시 그 방향으로 회전 */
     this.targetFacing = ang; this.facing = ang;
     this.rig.root.rotation.y = ang;
@@ -708,6 +731,9 @@ NH.Hero = {
       NH.Gather.hit(node, { manual: true });
     } else if (kind === 'chest'){
       NH.Gather.hitChest(chest);
+    } else if (kind === 'destruct' && this._swingDestruct){
+      NH.Destruct.hit(this._swingDestruct);
+      this._swingDestruct = null;
     } else {
       NH.Audio.swing(0.92);
     }

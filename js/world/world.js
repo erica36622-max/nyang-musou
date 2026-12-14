@@ -28,6 +28,7 @@ NH.World = {
   plazaR: 6.9,
   /* 5차: 마을 절대 안전구역 (마을 반경 + 1.5m) */
   SAFE_R: 16.7,
+  /* 9-4차: 커진 체급(주인공 2.5 · 몬스터 1.62)에 맞춘 관문 폭 */
   /* 9-1차: 마을 5대 거점 좌표 (원점 광장 기준) */
   hubs: {
     shop:    { x: -11, z: -9 },   /* 상점/교환소 */
@@ -42,7 +43,7 @@ NH.World = {
   tiers: [],
   /* 구역 경계 곡선 절벽·관문 충돌 세그먼트 (원-캡슐 충돌) */
   segs: [],
-  gateW: 9.6,
+  gateW: 11.6,
   /* 5차: 곡선 해안선 · 바다 · 무인도 */
   beach: { baseX: -43, waterY: -0.35, sandEnd: 5.0, shelfEnd: 7.0, minX: -61.5, curveAmp: 5.5, curveAmp2: 2.5 },
   island: { x: -57.5, z: -9.5, r: 5.0, y: 0.5 },
@@ -276,6 +277,9 @@ NH.World = {
     if (NH.Workers && NH.Workers.init) NH.Workers.init();
     if (NH.Trade && NH.Trade.init) NH.Trade.init();
     if (NH.Construction && NH.Construction.init) NH.Construction.init();
+    /* 9-4차: 땅 확장 4곳 + 파괴 소품/거대 상자 */
+    if (NH.Land && NH.Land.init) NH.Land.init();
+    if (NH.Destruct && NH.Destruct.init) NH.Destruct.init();
 
     /* 7차: 오버월드 그룹 — 던전 진입 시 통째로 visible=false (씬 전환으로 갱신·렌더 절약) */
     this.overworldGroup = new THREE.Group();
@@ -512,7 +516,7 @@ NH.World = {
       for (let i = 0; i <= N; i++){ const pp = c.getPointAt(i / N); pts.push([pp.x, pp.z]); }
       this.roadLines.push(pts);
     }
-    const path = NH.Props.pathRibbon(curves, 2.6, { yFn: (x, z) => this.getGroundHeight(x, z) + 0.09 });
+    const path = NH.Props.pathRibbon(curves, 3.6, { yFn: (x, z) => this.getGroundHeight(x, z) + 0.09 });
     path.renderOrder = 3;
     this.scene.add(path);
     this.pathMesh = path;
@@ -1340,7 +1344,7 @@ NH.World = {
       if (this.zoneAt(x, z) > 0) return;
       const n = this.addNode(kind, x, z, Math.floor(rand() * 3));
       if (n){
-        n.group.scale.setScalar(1.4 + rand() * 0.6); n.scaleK = n.group.scale.x;
+        n.group.scale.setScalar(1.55 + rand() * 0.65); n.scaleK = n.group.scale.x;
         n.group.traverse(o => { if (o.isMesh && !o.userData.isOutline) o.castShadow = false; });
       }
     };
@@ -1369,12 +1373,13 @@ NH.World = {
 
     const fire = NH.Props.campfire();
     fire.position.set(0, 0, 0.7);
+    fire.scale.setScalar((NH_DATA.BODY && NH_DATA.BODY.campfire) || 1.16);
     this.scene.add(fire);
     this.campItems.fire = fire;
     this.obstacles.push({ type: 'circle', x: 0, z: 0.7, r: 1.32 });
 
     const totem = NH.Props.totem();
-    totem.position.set(-5.95, 0, 3.15); totem.scale.setScalar(0.9);
+    totem.position.set(-5.95, 0, 3.15); totem.scale.setScalar(1.16);
     this.scene.add(totem);
     this.campItems.totem = totem;
     this.obstacles.push({ type: 'circle', x: -5.95, z: 3.15, r: 0.45 });
@@ -1385,6 +1390,7 @@ NH.World = {
       const a = lanternA[i];
       const l = NH.Props.lantern();
       l.position.set(Math.sin(a) * 6.15, 0, Math.cos(a) * 6.15);
+      l.scale.setScalar(1.22);
       l.rotation.y = -a - Math.PI / 2;
       this.scene.add(l);
       if (i === 0) this.campItems.lantern = l;
@@ -1428,17 +1434,18 @@ NH.World = {
     /* 마당 소품 */
     const woodpile = NH.Props.woodpile();
     woodpile.position.set(5.9, 0, -2.1); woodpile.rotation.y = -0.6;
+    woodpile.scale.setScalar(1.4);
     this.scene.add(woodpile);
     this.obstacles.push({ type: 'circle', x: 5.9, z: -2.1, r: 0.5 });
 
-    const cr = NH.Props.crate(0.42); cr.position.set(6.1, 0, -0.9); cr.rotation.y = 0.4; this.scene.add(cr);
-    const cr2 = NH.Props.crate(0.32); cr2.position.set(5.8, 0.42, -1.0); cr2.rotation.y = -0.2; this.scene.add(cr2);
-    const br = NH.Props.barrel(); br.position.set(6.4, 0, 0.1); this.scene.add(br);
-    this.obstacles.push({ type: 'circle', x: 6.1, z: -0.9, r: 0.55 });
+    const cr = NH.Props.crate(0.56); cr.position.set(6.1, 0, -0.9); cr.rotation.y = 0.4; this.scene.add(cr);
+    const cr2 = NH.Props.crate(0.42); cr2.position.set(5.8, 0.56, -1.0); cr2.rotation.y = -0.2; this.scene.add(cr2);
+    const br = NH.Props.barrel(); br.position.set(6.4, 0, 0.1); br.scale.setScalar(1.4); this.scene.add(br);
+    this.obstacles.push({ type: 'circle', x: 6.1, z: -0.9, r: 0.72 });
 
     for (let i = 0; i < 5; i++){
       const a = [2.95, 3.3, -2.85, -2.55, 0.45][i];
-      const rk = NH.Props.rock(0.18 + Math.random() * 0.12);
+      const rk = NH.Props.rock(0.24 + Math.random() * 0.16);
       rk.position.set(Math.sin(a) * 7.9, 0, Math.cos(a) * 7.9);
       rk.rotation.y = Math.random() * 6;
       this.scene.add(rk);
@@ -1523,11 +1530,12 @@ NH.World = {
     const put = (kind, x, z, variant) => {
       const n = this.addNode(kind, x, z, variant);
       if (n && (kind === 'tree' || kind === 'pine' || kind === 'apple' || kind === 'palm')){
-        n.group.scale.setScalar(0.95 + rand() * 0.35);
+        n.group.scale.setScalar(1.08 + rand() * 0.4);
         n.scaleK = n.group.scale.x;
       } else if (n && NH_DATA.TREE_LOG && NH_DATA.TREE_LOG[kind]){
-        /* 9-3차 특색 나무: 주인공(2.5배)보다 큰 수형으로 우뚝 서게 */
-        n.group.scale.setScalar(1.4 + rand() * 0.4);
+        /* 9-3차 특색 나무: 주인공(2.5배)보다 큰 수형으로 우뚝 서게
+           9-4차: 커진 몬스터 체급에 맞춰 수형도 한 단계 더 */
+        n.group.scale.setScalar(1.56 + rand() * 0.46);
         n.scaleK = n.group.scale.x;
       }
       return n;
@@ -1644,11 +1652,14 @@ NH.World = {
       }
     }
     for (const s of spots){
-      const g = s[2] === 'chest' ? NH.Props.chest() : NH.Props.pot();
+      /* 9-4차: 필드 보물상자는 경첩 달린 신형 — 가까이 가면 뚜껑이 열린다 */
+      const isChest = s[2] === 'chest';
+      const g = isChest ? NH.Props.treasureChest({ scale: (NH_DATA.BODY && NH_DATA.BODY.chest) || 1.55 }) : NH.Props.pot();
       g.position.set(s[0], this.getGroundHeight(s[0], s[1]), s[1]);
       g.rotation.y = Math.random() * 6;
+      if (!isChest) g.scale.setScalar(1.3);
       this.scene.add(g);
-      this.chests.push({ x: s[0], z: s[1], group: g, hitsLeft: 3, maxHits: 3, alive: true, respawnAt: 0, kind: s[2], wobble: 0 });
+      this.chests.push({ x: s[0], z: s[1], group: g, hitsLeft: 3, maxHits: 3, alive: true, respawnAt: 0, kind: s[2], wobble: 0, looted: false });
     }
   },
 
@@ -1700,7 +1711,7 @@ NH.World = {
   _buildings(){
     /* 9-1차: 5대 거점 배치 — 상점(-11,-9) · 대장간(+11,-9) · 포털 북쪽 */
     const spots = { forge: [11, -9], warehouse: [-11, -9], altar: [0, -7.6] };
-    const SCALE = { forge: 1.78, warehouse: 1.78, altar: 1.12 };
+    const SCALE = { forge: 1.78, warehouse: 1.78, altar: 1.2 };
     for (const id in spots){
       const b = NH.Props.building(id, (NH.Progress && NH.Progress.state && NH.Progress.state.buildings[id]) || 0);
       b.position.set(spots[id][0], this.getGroundHeight(spots[id][0], spots[id][1]), spots[id][1]);
@@ -1714,7 +1725,7 @@ NH.World = {
           this.obstacles.push({ type: 'circle', x: spots[id][0] + Math.cos(a) * s * 1.1, z: spots[id][1] - Math.sin(a) * s * 1.1, r: 0.45 });
         }
       } else {
-        this.obstacles.push({ type: 'circle', x: spots[id][0], z: spots[id][1], r: 2.3 });
+        this.obstacles.push({ type: 'circle', x: spots[id][0], z: spots[id][1], r: 2.75 });
       }
     }
   },
@@ -1773,6 +1784,8 @@ NH.World = {
       const faceTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
       const addNpc = (npc, pos, lookAt) => {
         npc.group.position.set(pos.x, gy(pos.x, pos.z), pos.z);
+        /* 9-4차: 주인공(2.5배) 대비 0.65~0.85 정도의 주민 체급 */
+        npc.group.scale.setScalar((NH_DATA.BODY && NH_DATA.BODY.npc) || 1.42);
         npc.group.rotation.y = faceTo(pos, lookAt || { x: 0, z: 0 });
         npc.pos = pos;
         this.scene.add(npc.group);
@@ -1967,7 +1980,7 @@ NH.World = {
       NH.FX.ring(new THREE.Vector3(pos.x, 0.1, pos.z), '#5ff0c6', { to: 5, life: 0.7 });
       /* 건물 충돌체 추가 (건설 부지였을 때는 없었음) */
       if (!this.obstacles.some(o => Math.abs(o.x - b.x) < 0.01 && Math.abs(o.z - b.z) < 0.01)){
-        this.obstacles.push({ type: 'circle', x: b.x, z: b.z, r: 2.3 });
+        this.obstacles.push({ type: 'circle', x: b.x, z: b.z, r: 2.75 });
       }
     }
   },
@@ -1984,6 +1997,7 @@ NH.World = {
     const anvil = { x: b.x + Math.sin(b.rot) * 1.5 * k, z: b.z + Math.cos(b.rot) * 1.5 * k };
     const smith = NH.Npc.make('smith');
     smith.group.position.set(smithPos.x, this.getGroundHeight(smithPos.x, smithPos.z), smithPos.z);
+    smith.group.scale.setScalar((NH_DATA.BODY && NH_DATA.BODY.npc) || 1.42);
     smith.group.rotation.y = Math.atan2(anvil.x - smithPos.x, anvil.z - smithPos.z);
     smith.pos = smithPos; smith.anvil = anvil;
     this.scene.add(smith.group);
@@ -2279,6 +2293,19 @@ NH.World = {
       fire.userData.glow.material.opacity = 0.45 + 0.12 * flick;
       fire.userData.fire2.rotation.y += dt * 1.5;
       if (fire.userData.fire3) fire.userData.fire3.scale.set(1 + Math.sin(t * 11) * 0.08, 1 + Math.sin(t * 7.3) * 0.1, 1);
+      /* 9-4차: 불티가 이글이글 피어오른다 */
+      if (fire.userData.embers){
+        for (let i = 0; i < fire.userData.embers.length; i++){
+          const e = fire.userData.embers[i];
+          const ph = (t * 0.55 + e.userData.seed * 0.12) % 1;
+          e.position.y = 0.5 + ph * 2.2;
+          e.position.x = e.userData.base.x + Math.sin(t * 2.2 + e.userData.seed) * 0.22 * ph;
+          e.position.z = e.userData.base.z + Math.cos(t * 1.9 + e.userData.seed) * 0.22 * ph;
+          const s = (1 - ph) * 0.95 + 0.18;
+          e.scale.setScalar(s);
+          e.visible = ph < 0.94;
+        }
+      }
     }
     if (this.campItems.totem){
       this.campItems.totem.userData.crystal.rotation.y += dt * 1.1;
@@ -2446,6 +2473,7 @@ NH.World = {
     for (const c of this.chests){
       if (!c.alive && c.respawnAt > 0 && t >= c.respawnAt){
         c.alive = true; c.hitsLeft = c.maxHits; c.group.visible = true; c.respawnAt = 0;
+        if (NH.Destruct && NH.Destruct.onChestRespawn) NH.Destruct.onChestRespawn(c);
         NH.FX.spawnSparks(new THREE.Vector3(c.x, this.getGroundHeight(c.x, c.z) + 0.4, c.z), '#ffd166', 10, { speed: 2, up: 3 });
       }
       if (c.wobble > 0){

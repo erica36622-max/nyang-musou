@@ -1309,7 +1309,7 @@ NH.Loot = {
         if (it.t >= it.pickAt && this.canPick(it)){
           const d = Math.hypot(it.pos.x - hero.pos.x, it.pos.z - hero.pos.z);
           /* 9-3차: 2.5배 주인공 크기에 맞춰 흡수 반경을 넓힌다 */
-          const mag = magnet + 1.2 * ((hero.SCALE || 1) / 2.5);
+          const mag = magnet + 1.7 * ((hero.SCALE || 1) / 2.5);
           if (d < mag){ it.state = 'fly'; it.petSlot = this._nearPet(it.pos); }
           else if (d < 2.2 && !it.free && this.isFull()) this._fullWarn();
         }
@@ -1321,6 +1321,7 @@ NH.Loot = {
         if (pet){
           tx = pet.x; tz = pet.z; ty = G(pet.x, pet.z) + 0.5; reach = 0.55;
         } else {
+          reach = 1.25;
           tx = hero.pos.x; tz = hero.pos.z; ty = (hero.pos.y || 0) + 1.15 * S;
         }
         const dx = tx - it.pos.x, dy = ty - it.pos.y, dz = tz - it.pos.z;

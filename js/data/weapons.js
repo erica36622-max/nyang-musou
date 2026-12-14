@@ -7,12 +7,12 @@ window.NH_DATA = window.NH_DATA || {};
 
 NH_DATA.WEAPON = {
   TYPES: {
-    DAGGER:   { id:'DAGGER',   name:'단검',   interval:0.42, range:2.05, motion:'slash', arc:110, icon:'🗡️', desc:'빠른 연속 베기' },
-    SWORD:    { id:'SWORD',    name:'한손검', interval:0.68, range:2.75, motion:'slash', arc:100, icon:'⚔️', desc:'부채꼴 검기' },
-    MACE:     { id:'MACE',     name:'둔기',   interval:1.05, range:2.5,  motion:'smash', arc:70,  icon:'🔨', desc:'강력한 내려치기' },
-    CROSSBOW: { id:'CROSSBOW', name:'석궁',   interval:0.9,  range:7.5,  motion:'shot',  arc:0,   icon:'🏹', desc:'관통 화살', proj:{ speed:22, count:1, pierce:2 } },
-    GUN:      { id:'GUN',      name:'마법총', interval:0.55, range:8.5,  motion:'shot',  arc:0,   icon:'🔫', desc:'속사 마탄', proj:{ speed:28, count:1, pierce:1 } },
-    WAND:     { id:'WAND',     name:'마법봉', interval:0.8,  range:6.5,  motion:'cast',  arc:0,   icon:'🪄', desc:'유도 별빛 2발', proj:{ speed:15, count:2, pierce:1, spread:0.3, homing:1 } }
+    DAGGER:   { id:'DAGGER',   name:'단검',   interval:0.42, range:2.45, motion:'slash', arc:110, icon:'🗡️', desc:'빠른 연속 베기' },
+    SWORD:    { id:'SWORD',    name:'한손검', interval:0.68, range:3.28, motion:'slash', arc:100, icon:'⚔️', desc:'부채꼴 검기' },
+    MACE:     { id:'MACE',     name:'둔기',   interval:1.05, range:3.0,  motion:'smash', arc:70,  icon:'🔨', desc:'강력한 내려치기' },
+    CROSSBOW: { id:'CROSSBOW', name:'석궁',   interval:0.9,  range:8.6,  motion:'shot',  arc:0,   icon:'🏹', desc:'관통 화살', proj:{ speed:22, count:1, pierce:2 } },
+    GUN:      { id:'GUN',      name:'마법총', interval:0.55, range:9.6,  motion:'shot',  arc:0,   icon:'🔫', desc:'속사 마탄', proj:{ speed:28, count:1, pierce:1 } },
+    WAND:     { id:'WAND',     name:'마법봉', interval:0.8,  range:7.5,  motion:'cast',  arc:0,   icon:'🪄', desc:'유도 별빛 2발', proj:{ speed:15, count:2, pierce:1, spread:0.3, homing:1 } }
   },
 
   /* 8단계 등급 — weight 는 가챠 확률 가중치(%) */

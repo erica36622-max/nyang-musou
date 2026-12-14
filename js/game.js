@@ -192,6 +192,8 @@ NH.Game = {
       NH.Projectiles.update(dt);
       NH.Loot.update(dt, this.elapsed);
       if (NH.Pets) NH.Pets.update(dt, this.elapsed);
+      if (NH.Land) NH.Land.update(dt, this.elapsed);
+      if (NH.Destruct) NH.Destruct.update(dt, this.elapsed);
       this.bossLogic(dt);
       if (NH.Dungeon) NH.Dungeon.update(dt, this.elapsed);
       NH.UI.tick(dt);
@@ -251,6 +253,19 @@ NH.Game = {
     spawnItem(t, x, z){ return NH.Loot._add(t, new THREE.Vector3(x, NH.World.getGroundHeight(x, z) + 0.6, z)); },
     ground(x, z){ return NH.World.getGroundHeight(x, z); },
     bossNow(){ const z = NH.World.zoneAt(NH.Hero.pos.x, NH.Hero.pos.z); return NH.Enemies.spawnBoss(z > 0 ? z : 1); },
+    /* 9-4차 검증 훅 */
+    giantChest(){ return NH.Destruct && NH.Destruct.spawnGiant(NH.Hero.pos.x + 3.6, NH.Hero.pos.z + 1.2); },
+    landInfo(){ return (NH.Land ? NH.Land.sites : []).map(s => ({ id: s.def.id, x: +s.x.toFixed(1), z: +s.z.toFixed(1), done: s.done, delivered: NH.Land.delivered(s), total: NH.Land.total(s) })); },
+    goLand(id, off){
+      const site = (NH.Land ? NH.Land.sites : []).find(s => s.def.id === id);
+      if (!site) return null;
+      const f = NH.Land.front(site);
+      const d = off == null ? 0 : off;
+      this.teleport(f.x + Math.sin(site.rot) * d, f.z + Math.cos(site.rot) * d);
+      return { x: site.x, z: site.z, front: f };
+    },
+    destructInfo(){ return { cut: NH.Destruct.cut.length, smash: NH.Destruct.smash.length, giant: !!NH.Destruct.giant }; },
+    openNearChest(){ const h = NH.Hero; const c = NH.World.chests.find(c => c.alive && Math.hypot(c.x - h.pos.x, c.z - h.pos.z) < 30); if (!c) return null; this.teleport(c.x, c.z + 2.4); return { x: c.x, z: c.z }; },
     teleport(x, z){ NH.Hero.pos.set(x, NH.World.getGroundHeight(x, z), z); NH.Hero.rig.root.position.set(x, NH.Hero.pos.y, z); },
     fillBag(){ const cap = NH.Progress.bagCap(); while (NH.Loot.bag.length < cap) NH.Loot.bag.push({ type: 'stone', value: 5, bag: 'stone' }); NH.UI.updateBag(); },
     state(){ return NH.Progress.state; },
@@ -292,13 +307,16 @@ NH.Game = {
       const d = dt == null ? 0.05 : dt;
       const steps = n == null ? 40 : n;
       for (let i = 0; i < steps; i++){
-        this.elapsed += d;
+        NH.Game.elapsed += d;
+        const el = NH.Game.elapsed;
         try {
-          NH.Hero.update(d, this.elapsed);
-          NH.Enemies.update(d, this.elapsed);
-          NH.Loot.update(d, this.elapsed);
+          NH.Hero.update(d, el);
+          NH.Enemies.update(d, el);
+          NH.Loot.update(d, el);
+          if (NH.Land) NH.Land.update(d, el);
+          if (NH.Destruct) NH.Destruct.update(d, el);
           NH.FX.update(d);
-          NH.World.update(d, this.elapsed);
+          NH.World.update(d, el);
           NH.UI.tick(d);
         } catch (e){ console.warn(e); }
       }

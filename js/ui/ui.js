@@ -913,6 +913,45 @@ NH.UI = {
   },
 
   /* ================= 시트(패널) ================= */
+  /* ============================================================
+   * 9-4차: 땅 확장 시설 — 고급 재료 소비처 (허니브레드 · 연금 · 방어구 · 룬)
+   * ============================================================ */
+  showLand(id){
+    if (!NH.Land) return;
+    const d = NH.Land.def(id);
+    if (!d) return;
+    const L = NH.Land.state();
+    const rec = d.recipe;
+    const lv = L[rec.key] || 0;
+    const maxed = lv >= rec.max;
+    const ico = this.itemIcon(id === 'honey' ? 'honey' : id === 'mine' ? 'ore' : id === 'ranch' ? 'wool' : 'rune_tablet');
+    let html = '<h2>' + d.facility + '</h2>' +
+      '<p>' + d.desc + '</p>' +
+      '<div class="forge-row"><div class="forge-ico">' + ico + '</div>' +
+      '<div class="forge-info"><b>' + rec.label + ' <span class="now">' + lv + ' / ' + rec.max + '</span></b>' +
+      '<small>' + rec.desc + '</small></div>' +
+      '<button class="big-btn ' + (!maxed ? 'alt' : '') + '" data-act="landMake" data-v="' + d.id + '" ' + (maxed ? 'disabled' : '') +
+      ' style="width:96px;margin:0;height:38px;font-size:11px">' + (maxed ? 'MAX' : (rec.kind === 'craft' ? '굽기' : '강화')) + '</button></div>';
+    /* 필요한 재료 */
+    html += '<div class="sec-title">필요한 재료</div>';
+    for (const c of rec.cost){
+      const have = NH.Progress.matCount(c[0]);
+      const ok = have >= c[1];
+      html += '<div class="row"><div class="ico">' + this.itemIcon(c[0]) + '</div>' +
+        '<div class="mid"><b>' + this.itemName(c[0]) + '</b><small>보유 ' + NH.Util.fmt(have) + ' / ' + c[1] + '</small></div>' +
+        '<div class="val" style="color:' + (ok ? '#34D399' : '#F87171') + '">' + (ok ? '준비됨' : '부족') + '</div></div>';
+    }
+    /* 지금까지 쌓인 효과 */
+    let now = '';
+    if (id === 'honey') now = '보유 허니브레드 ' + (L.bread || 0) + '개 · HP 40% 이하에서 자동 회복';
+    else if (id === 'mine') now = '공격력 +' + ((L.alchemy || 0) * 1.5).toFixed(1) + '%';
+    else if (id === 'ranch') now = '최대 체력 +' + ((L.armor || 0) * 2.5).toFixed(1) + '%';
+    else now = '공격 속도 +' + ((L.rune || 0) * 2) + '% · 치명타 +' + ((L.rune || 0) * 0.6).toFixed(1) + '%';
+    html += '<div class="note" style="margin-top:8px">현재 효과 · ' + now + '</div>';
+    html += '<div class="note">재료는 1~6구역 채집·벌목·광맥과 상자에서 모입니다.</div>';
+    this.openModal(html, d.facility);
+  },
+
   openSheet(panel){
     this.panel = panel;
     this.sheetOpen = true;
@@ -1248,6 +1287,9 @@ NH.UI = {
       this.showBarn();
     } else if (act === 'openConverter'){
       this.showConverter();
+    } else if (act === 'landMake'){
+      const r = NH.Land && NH.Land.make(b.dataset.v);
+      if (r != null) this.showLand(b.dataset.v);
     } else if (act === 'worldMapClose'){
       this.closeWorldMap();
     }
@@ -1539,6 +1581,9 @@ NH.UI = {
     } else if (act === 'gotoCamp'){
       NH.Game.debug.teleport(0, 2.6);
       NH.UI.toast('🏕 마을로 귀환', 'good');
+    } else if (act === 'landMake'){
+      const r = NH.Land && NH.Land.make(b.dataset.v);
+      if (r != null) this.showLand(b.dataset.v);
     }
     NH.UI.updateAll();
   },

@@ -35,7 +35,9 @@ NH.Progress = {
       mats: {}, tools: { axe: 1, pickaxe: 1, scythe: 1 }, barn: { lv: 1, stored: {} }, trade: { order: 0, done: 0, cooldown: 0 },
       /* 8차: 장비(투구·갑옷·방패·망토·부적) + 펫 */
       gear: { owned: [], eq: { helmet: null, armor: null, shield: null, cape: null, charm: null } },
-      pets: { owned: [], active: [] }
+      pets: { owned: [], active: [] },
+      /* 9-4차: 땅 확장 4곳 · 고급 재료 소비처 */
+      land: { unlocked: {}, spent: {}, alchemy: 0, armor: 0, rune: 0, bread: 0 }
     };
   },
 
@@ -135,6 +137,23 @@ NH.Progress = {
         if (uid && s.gear.owned.some(g => g.uid === uid)) s.gear.eq[slot] = uid;
       }
     }
+    /* 9-4차: 땅 확장 상태 검증 */
+    s.land = { unlocked: {}, spent: {}, alchemy: 0, armor: 0, rune: 0, bread: 0 };
+    if (raw.land && typeof raw.land === 'object'){
+      const L = raw.land;
+      if (L.unlocked && typeof L.unlocked === 'object') for (const k in L.unlocked) if (L.unlocked[k]) s.land.unlocked[k] = 1;
+      if (L.spent && typeof L.spent === 'object'){
+        for (const k in L.spent){
+          if (!L.spent[k] || typeof L.spent[k] !== 'object') continue;
+          s.land.spent[k] = {};
+          for (const m in L.spent[k]) s.land.spent[k][m] = NH.Util.safeInt(L.spent[k][m], 0, 0, 9999);
+        }
+      }
+      s.land.alchemy = NH.Util.safeInt(L.alchemy, 0, 0, 10);
+      s.land.armor = NH.Util.safeInt(L.armor, 0, 0, 10);
+      s.land.rune = NH.Util.safeInt(L.rune, 0, 0, 8);
+      s.land.bread = NH.Util.safeInt(L.bread, 0, 0, 5);
+    }
     /* 8차: 펫 검증 */
     s.pets = { owned: [], active: [] };
     if (raw.pets && typeof raw.pets === 'object'){
@@ -206,7 +225,9 @@ NH.Progress = {
     const mastery = 0.08 * (this.state.stats.atk - 1);
     const traitAtk = this.traitSum('atk');
     const statue = (this.state.landmarks && this.state.landmarks.statue) ? 0.08 : 0;
-    const global = 0.06 * this.state.buildings.forge + 0.05 * this.state.buildings.altar + this.codexBonus() + this.relicEffect('dmg') + statue;
+    const landAtk = this.state.land ? (this.state.land.alchemy || 0) * 0.015 : 0;
+    const breadBuff = (NH.Hero && NH.Hero.buffT > 0) ? 0.10 : 0;
+    const global = 0.06 * this.state.buildings.forge + 0.05 * this.state.buildings.altar + this.codexBonus() + this.relicEffect('dmg') + statue + landAtk + breadBuff;
     const gearAtk = (NH.Gear && NH.Gear.atkPct) ? NH.Gear.atkPct() : 0;
     const petAtk = (NH.Pets && NH.Pets.bonus) ? (NH.Pets.bonus().atkMul - 1) : 0;
     return base * (1 + mastery + traitAtk + global + gearAtk + petAtk) * this.dungeonBuff('atk');
@@ -216,15 +237,18 @@ NH.Progress = {
     const base = (100 + 22 * (s - 1)) * (1 + 0.06 * (s - 1));
     const gearHp = (NH.Gear && NH.Gear.hpFlat) ? NH.Gear.hpFlat() : 0;
     const petHp = (NH.Pets && NH.Pets.bonus) ? NH.Pets.bonus().hpMul : 1;
-    return Math.round((base * (1 + this.traitSum('hp') * 0 + this.relicEffect('hpPct') + this.traitSum('hp')) + gearHp) * petHp);
+    const armorUp = this.state.land ? 1 + (this.state.land.armor || 0) * 0.025 : 1;
+    return Math.round((base * (1 + this.traitSum('hp') * 0 + this.relicEffect('hpPct') + this.traitSum('hp')) + gearHp) * petHp * armorUp);
   },
   aspdMul(){
-    const v = 1 + 0.04 * (this.state.stats.aspd - 1) + this.traitSum('aspd') + this.relicEffect('aspd') + this.petSum('atk') * 0.8;
+    const runeSpd = this.state.land ? (this.state.land.rune || 0) * 0.02 : 0;
+    const v = 1 + 0.04 * (this.state.stats.aspd - 1) + this.traitSum('aspd') + this.relicEffect('aspd') + this.petSum('atk') * 0.8 + runeSpd;
     return Math.min(3.2, v) * this.dungeonBuff('aspd');
   },
   critChance(){
     const dg = (NH.Dungeon && NH.Dungeon.active) ? NH.Dungeon.critBonus() : 0;
-    return Math.min(1, 0.05 + 0.02 * (this.state.stats.crit - 1) + this.traitSum('crit') + dg);
+    const runeCrit = this.state.land ? (this.state.land.rune || 0) * 0.006 : 0;
+    return Math.min(1, 0.05 + 0.02 * (this.state.stats.crit - 1) + this.traitSum('crit') + dg + runeCrit);
   },
   critMult(){
     return 1.6 + 0.08 * (this.state.stats.critDmg - 1) + this.traitSum('critDmg');

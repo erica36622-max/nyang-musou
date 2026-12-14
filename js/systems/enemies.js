@@ -13,7 +13,9 @@ NH.Enemy = class {
     this.camp = opts.camp || null;
     this.pos = new THREE.Vector3(x, 0, z);
     this.home = this.pos.clone();
-    this.radius = def.radius * (this.isElite ? 1.25 : 1);
+    const BODY = NH_DATA.BODY || { monster: 1.62, monRadius: 1.34 };
+    /* 9-4차: 주인공 2.5배 체급에 맞춰 몬스터 몸집·충돌 반경을 함께 키운다 */
+    this.radius = def.radius * (this.isElite ? 1.25 : 1) * BODY.monRadius;
     const scale = NH_DATA.CURVE.enemyScale(NH.Progress.state.level);
     const eliteHp = this.isElite ? 2.3 : 1;
     this.maxHp = Math.round(def.hp * scale * eliteHp * (opts.hpMul || 1));
@@ -39,9 +41,11 @@ NH.Enemy = class {
     this.pattern = def.pattern || 'circle';
     this.patternIdx = 0;
     this.enraged = false;
-    /* 크기 차별화: 일반 1.0 · 엘리트 1.4 · 보스 1.3(보스 모델 자체가 큼) */
-    const sizeMul = this.isBoss ? 1.3 : (this.isElite ? 1.4 : 1);
-    const built = NH.Monsters.build(def.kind, def.color, def.scale * sizeMul, { elite: this.isElite, boss: this.isBoss });
+    /* 크기 차별화: 일반 1.0 · 엘리트 1.46 · 보스 1.5 (모델 자체가 큼) — 9-4차 주인공 대비 1.62배 동기화 */
+    const sizeMul = this.isBoss ? BODY.boss : (this.isElite ? BODY.elite : 1);
+    this.sizeMul = sizeMul;
+    this.bodyScale = (def.scale || 1) * sizeMul * BODY.monster;
+    const built = NH.Monsters.build(def.kind, def.color, this.bodyScale, { elite: this.isElite, boss: this.isBoss });
     this.model = built;
     this.group = built.group;
     this.mats = built.mats;
@@ -147,7 +151,8 @@ NH.Enemy = class {
 
     const speedMul = (this.slowT > 0 ? 0.5 : 1) * (this.enraged ? 1.25 : 1);
     let moving = false;
-    const reach = this.isBoss ? 4.2 : (this.def.reach || 1.6);
+    const BODYR = NH_DATA.BODY || { monReach: 1.45 };
+    const reach = this.isBoss ? 4.2 * 1.28 : (this.def.reach || 1.6) * BODYR.monReach;
 
     /* 무리 리쉬 거리: 거점에서 9m 이상 벌어지면 즉시 복귀 */
     const leash = this.camp ? this.camp.def : null;
@@ -419,7 +424,7 @@ NH.Enemy = class {
         NH.Audio.shot();
       }
     } else {
-      if (dist < this.def.radius + 1.5) hero.hit(this.dmg, this.pos.clone());
+      if (dist < this.radius + (hero.radius || 0.95) + 0.45) hero.hit(this.dmg, this.pos.clone());
       NH.FX.slashArc(this.pos.clone(), this.facing, '#ff7d9e', { arc: 70, y: 0.6, size: 0.7, life: 0.2 });
     }
   }
@@ -541,6 +546,8 @@ NH.Enemy = class {
     }
     if (this.isBoss) NH.Enemies.onBossKilled(this);
     else NH.Enemies.onKilled(this);
+    /* 9-4차: 보스·엘리트 처치 시 거대 보물상자 등장 */
+    if (NH.Destruct && NH.Destruct.onKill) NH.Destruct.onKill(this);
   }
 };
 
