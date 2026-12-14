@@ -1478,14 +1478,13 @@ NH.World = {
       mesh.rotation.y = rot;
       if (mesh.userData && mesh.userData.mat) mesh.userData.mat.opacity = 0;
       this.scene.add(mesh);
-      const label = this.makeLabel(d.text, d.color);
-      label.scale.set(8.4, 1.3, 1);
-      label.position.set(zi.gate.x + b.ux * 1.4, this.getGroundHeight(zi.gate.x, zi.gate.z) + 7.4, zi.gate.z + b.uz * 1.4);
-      this.scene.add(label);
+      /* 잠금 안내는 화면을 가리는 라벨 대신, 관문에 가까이 가면 토스트로 알린다 */
+      const label = null;
       this.barriers.push({
         zone: zi.id, x: zi.gate.x, z: zi.gate.z, rot,
         nx: b.ux, nz: b.uz, tx: b.vx, tz: b.vz,
-        halfW: this.gateW / 2, mesh, locked: true, label
+        halfW: this.gateW / 2, mesh, locked: true, label,
+        text: d.text, warned: false
       });
     }
     /* 1구역 관문은 해금 상태 */
@@ -2160,6 +2159,7 @@ NH.World = {
     b.mesh.userData.mat.opacity = open ? 0.0 : 0.42;
     if (b.mesh.userData.plane) b.mesh.userData.plane.visible = !open;
     if (b.label) b.label.visible = !open;
+    if (open) b.warned = false;
     if (open && was){
       const gy = this.getGroundHeight(b.x, b.z);
       NH.FX.ring(new THREE.Vector3(b.x, gy + 0.12, b.z), '#ffe066', { to: 10, life: 0.8 });
@@ -2335,6 +2335,14 @@ NH.World = {
       if (!b.locked) continue;
       b.mesh.userData.tex.offset.y -= dt * 0.35;
       b.mesh.userData.mat.opacity = 0.34 + Math.sin(t * 3) * 0.07;
+      /* 가까이 오면 한 번만 안내 */
+      const bd = Math.hypot(h.pos.x - b.x, h.pos.z - b.z);
+      if (bd < 9 && !b.warned){
+        b.warned = true;
+        if (NH.UI && NH.UI.toast) NH.UI.toast(b.text, 'warn');
+      } else if (bd > 15 && b.warned){
+        b.warned = false;
+      }
     }
     if (this.runeRings){
       for (let i = 0; i < this.runeRings.length; i++){
