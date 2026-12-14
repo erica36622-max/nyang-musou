@@ -767,9 +767,9 @@ NH.Props = {
     const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;
     const ctx = canvas.getContext('2d');
     const grd = ctx.createLinearGradient(0, 0, 0, 128);
-    grd.addColorStop(0, 'rgba(255,255,255,0.05)');
-    grd.addColorStop(0.5, 'rgba(255,255,255,0.42)');
-    grd.addColorStop(1, 'rgba(255,255,255,0.05)');
+    grd.addColorStop(0, 'rgba(255,255,255,0.12)');
+    grd.addColorStop(0.5, 'rgba(255,255,255,0.62)');
+    grd.addColorStop(1, 'rgba(255,255,255,0.12)');
     ctx.fillStyle = grd; ctx.fillRect(0, 0, 128, 128);
     ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2;
     for (let i = 0; i < 8; i++){ ctx.beginPath(); ctx.moveTo(0, i * 16); ctx.lineTo(128, i * 16 + 8); ctx.stroke(); }
@@ -777,8 +777,8 @@ NH.Props = {
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(width / 3, 2);
     const mat = new THREE.MeshBasicMaterial({
-      map: tex, color: new THREE.Color(color || '#a794ff'), transparent: true, opacity: 0.42,
-      side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+      map: tex, color: new THREE.Color(color || '#a794ff'), transparent: true, opacity: 0.62,
+      side: THREE.DoubleSide, depthWrite: false
     });
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(width, 5, 1, 1), mat);
     plane.position.y = 2.5;

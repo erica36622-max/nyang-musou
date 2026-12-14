@@ -2156,7 +2156,7 @@ NH.World = {
     if (!b) return;
     const was = b.locked;
     b.locked = !open;
-    b.mesh.userData.mat.opacity = open ? 0.0 : 0.42;
+    b.mesh.userData.mat.opacity = open ? 0.0 : 0.62;
     if (b.mesh.userData.plane) b.mesh.userData.plane.visible = !open;
     if (b.label) b.label.visible = !open;
     if (open) b.warned = false;
@@ -2334,7 +2334,7 @@ NH.World = {
     for (const b of this.barriers){
       if (!b.locked) continue;
       b.mesh.userData.tex.offset.y -= dt * 0.35;
-      b.mesh.userData.mat.opacity = 0.34 + Math.sin(t * 3) * 0.07;
+      b.mesh.userData.mat.opacity = 0.55 + Math.sin(t * 3) * 0.09;
       /* 가까이 오면 한 번만 안내 */
       const bd = Math.hypot(h.pos.x - b.x, h.pos.z - b.z);
       if (bd < 9 && !b.warned){
