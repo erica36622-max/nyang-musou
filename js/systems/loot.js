@@ -1391,7 +1391,10 @@ NH.Loot = {
       label = '+' + it.value + ' ' + (icon || '');
     }
     const cls = it.type === 'gold' ? 'wood' : it.type === 'xp_gem' ? 'gain' : 'ore';
-    if (def.res){
+    if (def.mat){
+      /* 9-3차: 같은 재료가 연달아 들어오면 하나의 숫자로 합쳐 화면이 뭉개지지 않게 */
+      NH.FX.floatCount('mat_' + def.mat, it.pos.clone().add(new THREE.Vector3(0, 0.25, 0)), it.value, icon, cls, { life: 0.75 });
+    } else if (def.res){
       /* 밀·열매 같은 자원 획득은 하나의 숫자로 합쳐 텍스트가 겹치지 않게 한다 */
       NH.FX.floatCount('res_' + def.res, it.pos.clone().add(new THREE.Vector3(0, 0.25, 0)), it.value, icon, cls, { life: 0.7 });
     } else {
