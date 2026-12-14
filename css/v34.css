@@ -461,7 +461,7 @@
 
 /* ---------------- 14. 보스 HP바 위치 — 던전 헤더 아래 / 필드는 퀵슬롯 위 ---------------- */
 body.dungeon-on .boss-bar{
-  top:calc(var(--safe-t) + 152px) !important;
+  top:calc(var(--safe-t) + 172px) !important;
   bottom:auto !important;
   z-index:36 !important;
   width:min(92%, 360px) !important;
