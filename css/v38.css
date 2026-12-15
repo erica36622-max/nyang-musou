@@ -269,14 +269,17 @@ body .modal-card .sec-title + *, body .sheet-body .sec-title + *{ color:#5B4030;
   padding:24px 12px 12px;
   overflow:hidden;
 }
-.v38m-frame .v38m-x{
+#worldMap .v38m-x, .v38m-frame .v38m-x{
   position:absolute !important; top:6px !important; right:6px !important; left:auto !important;
+  width:32px !important; height:32px !important; border-radius:50% !important;
   background:linear-gradient(180deg,#FFFDF7,#FFEFD8) !important;
   color:#4A3428 !important; border:1.5px solid #8C6D5A !important;
   box-shadow:0 3px 0 rgba(140,109,90,.28) !important;
+  font-size:14px !important; font-weight:800 !important; display:grid !important; place-items:center !important;
+  z-index:5 !important;
 }
 .v38m-ribbon{
-  position:absolute; top:-12px; left:50%; transform:translateX(-50%);
+  position:absolute; top:6px; left:50%; transform:translateX(-50%);
   background:linear-gradient(180deg,#FFE7C2,#FFD79A);
   border:1.5px solid var(--v38-line); border-radius:999px;
   padding:3px 20px; font-family:Jua, sans-serif; font-size:13px; font-weight:800;
@@ -294,7 +297,7 @@ body .modal-card .sec-title + *, body .sheet-body .sec-title + *{ color:#5B4030;
 .v38m-chip i{ width:9px; height:9px; border-radius:50%; border:1px solid; display:inline-block; }
 .v38m-grid{
   display:grid; grid-template-columns:1fr 1fr; gap:6px;
-  overflow-y:auto; padding:2px; max-height:30vh;
+  overflow-y:auto; padding:2px; max-height:27vh; flex:1 1 auto;
 }
 .v38m-grid::-webkit-scrollbar{ width:6px; }
 .v38m-grid::-webkit-scrollbar-thumb{ background:rgba(181,149,128,.7); border-radius:3px; }
@@ -319,7 +322,7 @@ body .modal-card .sec-title + *, body .sheet-body .sec-title + *{ color:#5B4030;
 }
 .v38m-btn.locked b{ color:#8C8478; }
 .v38m-btn:active{ transform:translateY(2px) !important; box-shadow:0 1px 0 rgba(140,109,90,.22) !important; }
-.v38m-foot{ text-align:center; font-size:9.5px; color:#8B7360; font-weight:700; padding-bottom:2px; flex:0 0 auto; }
+.v38m-foot{ text-align:center; font-size:9.5px; color:#8B7360; font-weight:700; padding:3px 0 1px; flex:0 0 auto; position:relative; z-index:2; background:linear-gradient(180deg,rgba(255,249,238,0),rgba(255,249,238,.9) 40%); }
 
 /* 지도 열렸을 때 미니맵·지도 버튼 숨김 */
 body.map-open #minimapWrap, body.map-open #mapBtn{ visibility:hidden !important; }
