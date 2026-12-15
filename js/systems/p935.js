@@ -202,7 +202,7 @@ NH.P935 = {
         const a = ang + i * (Math.PI * 2 / 3);
         NH.Game.schedule(i * 0.16, () => {
           NH.FX.slashArc(hero.pos.clone(), a, '#FFD166', { arc: 320, y: 0.9, size: 1.7, tilt: 0.4, life: 0.24 });
-          NH.FX.ring(hero.pos.clone(), '#FFE9A8', { to: 4.2, life: 0.34, from: 0.5 });
+          if (i === 0) NH.FX.ring(hero.pos.clone(), '#FFE9A8', { to: 4.2, life: 0.34, from: 0.5 });
           const hits = NH.Enemies.inRadius(hero.pos, 3.8);
           for (const e of hits){
             this.hit(e, 0.8, { elem, sound: 'slash', knock: 1.2 });
@@ -215,11 +215,11 @@ NH.P935 = {
       /* 전방 4.5m 순간 돌진 + 가장 가까운 적 3연타 */
       const from = hero.pos.clone();
       const dest = new THREE.Vector3(hero.pos.x + Math.sin(ang) * 4.5, hero.pos.y, hero.pos.z + Math.cos(ang) * 4.5);
-      NH.FX.spawnSparks(from.clone().add(new THREE.Vector3(0, 0.8, 0)), '#7C3AED', 16, { speed: 3, up: 2, life: 0.4 });
+      NH.FX.spawnSparks(from.clone().add(new THREE.Vector3(0, 0.8, 0)), '#7C3AED', 9, { speed: 3, up: 2, life: 0.4 });
       NH.Hero.pos.x = dest.x; NH.Hero.pos.z = dest.z;
       try { NH.World.resolve(NH.Hero.pos, NH.Hero.radius, 0, 0); } catch (e){}
       NH.Hero.invuln = Math.max(NH.Hero.invuln, 0.35);
-      NH.FX.spawnSparks(dest.clone().add(new THREE.Vector3(0, 0.8, 0)), '#C4B5FD', 18, { speed: 3.4, up: 2.4, life: 0.45 });
+      NH.FX.spawnSparks(dest.clone().add(new THREE.Vector3(0, 0.8, 0)), '#C4B5FD', 10, { speed: 3.4, up: 2.4, life: 0.45 });
       NH.World.shake(0.08);
       for (let i = 0; i < 3; i++){
         NH.Game.schedule(0.08 + i * 0.11, () => {
@@ -235,7 +235,7 @@ NH.P935 = {
         const c = new THREE.Vector3(hero.pos.x + Math.sin(ang) * 2.0, hero.pos.y, hero.pos.z + Math.cos(ang) * 2.0);
         NH.FX.ring(c.clone(), '#FFCF5C', { to: 4.6, life: 0.5, from: 0.4 });
         NH.FX.ring(hero.pos.clone(), '#FFE9A8', { to: 3.0, life: 0.35, from: 0.3 });
-        NH.FX.spawnDebris(c.clone().add(new THREE.Vector3(0, 0.2, 0)), '#8A6A45', 10, { size: 1.4 });
+        NH.FX.spawnDebris(c.clone().add(new THREE.Vector3(0, 0.2, 0)), '#8A6A45', 6, { size: 1.4 });
         NH.World.shake(0.34); NH.World.shakeHit && NH.World.shakeHit('heavy', 1.3);
         const hits = NH.Enemies.inCone(hero.pos, 3.9, ang, 1.15);
         for (const e of hits){
@@ -255,7 +255,7 @@ NH.P935 = {
         NH.Game.schedule(0.45 + i * 0.12, () => {
           if (tg) NH.FX.killTelegraph(tg);
           NH.FX.ring(spot.clone(), '#9B5DE5', { to: 4.4, life: 0.5, from: 0.3 });
-          NH.FX.spawnSparks(spot.clone().add(new THREE.Vector3(0, 1.0, 0)), '#C4B5FD', 22, { speed: 4.5, up: 6, life: 0.6 });
+          NH.FX.spawnSparks(spot.clone().add(new THREE.Vector3(0, 1.0, 0)), '#C4B5FD', 12, { speed: 4.5, up: 6, life: 0.6 });
           NH.FX.beam(spot.clone(), '#B388FF', { height: 8, life: 0.4, r0: 0.25, r1: 0.9, opacity: 0.35 });
           NH.World.shake(0.16);
           for (const e of NH.Enemies.inRadius(spot, 4.0)){
@@ -614,7 +614,7 @@ NH.P935 = {
     } else if (pair === 'fire+nature'){
       name = '연쇄 폭발'; color = '#FF9A3C'; detail = '광역 화염 200% · 방어력 -20%';
       NH.FX.ring(new THREE.Vector3(sp.x, gy + 0.06, sp.z), color, { to: 4.6, life: 0.5, from: 0.35 });
-      NH.FX.spawnSparks(sp.clone().add(new THREE.Vector3(0, 0.8, 0)), color, 26, { speed: 5.2, up: 4.5, life: 0.6 });
+      NH.FX.spawnSparks(sp.clone().add(new THREE.Vector3(0, 0.8, 0)), color, 14, { speed: 5.2, up: 4.5, life: 0.6 });
       NH.FX.spawnDebris(sp.clone().add(new THREE.Vector3(0, 0.3, 0)), '#6B4620', 8, { size: 1.2 });
       for (const t of NH.Enemies.inRadius(sp, 3.5)){
         this.hit(t, 0.75 * bonus, { elem: 'fire', sound: 'blunt', noChain: true });
@@ -624,7 +624,7 @@ NH.P935 = {
     } else if (pair === 'fire+water'){
       name = '뜨거운 수증기'; color = '#D8F6FF'; detail = '적 명중·공속 -25% · HP 3% 회복';
       NH.FX.ring(new THREE.Vector3(sp.x, gy + 0.06, sp.z), '#FFFFFF', { to: 4.8, life: 0.6, from: 0.3 });
-      NH.FX.spawnSparks(sp.clone().add(new THREE.Vector3(0, 0.9, 0)), '#E8FBFF', 22, { speed: 2.4, up: 4.2, life: 0.8 });
+      NH.FX.spawnSparks(sp.clone().add(new THREE.Vector3(0, 0.9, 0)), '#E8FBFF', 12, { speed: 2.4, up: 4.2, life: 0.8 });
       for (const t of NH.Enemies.inRadius(sp, 4.0)){
         t.slowT = Math.max(t.slowT || 0, 4);
         t.aspdDownT = Math.max(t.aspdDownT || 0, 4);
@@ -635,7 +635,7 @@ NH.P935 = {
     } else if (pair.indexOf('star+') === 0){
       name = '별빛 공명'; color = '#C4B5FD'; detail = '속성 지속 초기화 · 확정 치명타 130%';
       NH.FX.ring(new THREE.Vector3(sp.x, gy + 0.06, sp.z), color, { to: 3.8, life: 0.5, from: 0.3 });
-      NH.FX.spawnSparks(sp.clone().add(new THREE.Vector3(0, 1.0, 0)), color, 20, { speed: 3.4, up: 5, life: 0.55 });
+      NH.FX.spawnSparks(sp.clone().add(new THREE.Vector3(0, 1.0, 0)), color, 12, { speed: 3.4, up: 5, life: 0.55 });
       this.hit(e, 0.55 * bonus, { elem: 'star', crit: true, sound: 'crit', noChain: true });
       if (e.b35) e.b35.t = 3.5;
     } else {
@@ -721,7 +721,7 @@ NH.P935 = {
     const p = h.pos.clone().add(new THREE.Vector3(0, 1.0, 0));
     NH.FX.ring(h.pos.clone(), '#FFF3B0', { to: 5.4, life: 0.6, from: 0.3 });
     NH.FX.ring(h.pos.clone(), '#8FE9FF', { to: 3.4, life: 0.4, from: 0.2 });
-    NH.FX.spawnSparks(p, '#FFF3B0', 26, { speed: 5.2, up: 3.4, life: 0.6 });
+    NH.FX.spawnSparks(p, '#FFF3B0', 14, { speed: 5.2, up: 3.4, life: 0.6 });
     NH.FX.floatText(p.clone().add(new THREE.Vector3(0, 1.1, 0)), 'JUST DODGE!', 'crit', { color: '#FFF3B0', size: 19, life: 1.1, scale: 1.3 });
     NH.UI.toast('✨ 저스트 회피! 무적 1.1초 · 반격 공격력 +50% (4초)', 'gold');
     if (NH.Audio && NH.Audio.impact) NH.Audio.impact('crit', { heavy: true });
