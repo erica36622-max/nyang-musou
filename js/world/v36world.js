@@ -578,7 +578,7 @@
     const step = 3.3;
     const pts = [];
     for (let z = z0; z <= z1; z += step){
-      const x = W.getCoastlineX(z) - 13.2;
+      const x = W.getCoastlineX(z) - 11.9;   /* 수영 경계선 바로 앞 (월드 경계 -62 안쪽) */
       pts.push({ x, z, y: B.waterY });
     }
     const group = new THREE.Group();
