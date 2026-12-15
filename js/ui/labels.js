@@ -158,7 +158,10 @@ NH.Labels = {
         const el = n.el;
         requestAnimationFrame(() => { el.style.opacity = '1'; });
       }
-      n.el.style.transform = 'translate(-50%,-100%) translate(' + best.sx.toFixed(0) + 'px,' + best.sy.toFixed(0) + 'px)';
+      /* ?v=40: 화면 왼쪽 끝에서 칩이 잘리지 않도록 좌우 최소 여백만 확보 */
+      const halfW = (n.el.offsetWidth || 120) / 2 + 6;
+      const cx = Math.max(halfW, Math.min(W - halfW, best.sx));
+      n.el.style.transform = 'translate(-50%,-100%) translate(' + cx.toFixed(0) + 'px,' + best.sy.toFixed(0) + 'px)';
       n.el.style.setProperty('--lc', best.item.color);
       if (n.txt.textContent !== best.item.text) n.txt.textContent = best.item.text;
       if (best.item.sub){

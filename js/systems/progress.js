@@ -47,7 +47,7 @@ NH.Progress = {
       b35: {
         acc: { owned: [], eq: { ring: null, necklace: null, cloak: null, charm: null } },
         shopBought: {},
-        salon: { owned: { fur: [], eyes: [], hat: [], cape: [] }, sel: { fur: 'cream', eyes: 'round', hat: 'none', cape: 'none' } },
+        salon: { owned: { fur: [], eyes: [], hat: [], cape: [] }, sel: { fur: 'cream', eyes: 'round', hat: 'none', cape: 'red' } },
         chain: { count: 0, last: '' },
         jd: { count: 0 }
       },
@@ -200,7 +200,7 @@ NH.Progress = {
     }
     /* 11차 배치 D: 장신구 · 미용실 스킨 검증 */
     const A35 = NH_DATA.ACC;
-    s.b35 = { acc: { owned: [], eq: { ring: null, necklace: null, cloak: null, charm: null } }, shopBought: {}, salon: { owned: { fur: [], eyes: [], hat: [], cape: [] }, sel: { fur: 'cream', eyes: 'round', hat: 'none', cape: 'none' } }, chain: { count: 0, last: '' }, jd: { count: 0 } };
+    s.b35 = { acc: { owned: [], eq: { ring: null, necklace: null, cloak: null, charm: null } }, shopBought: {}, salon: { owned: { fur: [], eyes: [], hat: [], cape: [] }, sel: { fur: 'cream', eyes: 'round', hat: 'none', cape: 'red' } }, chain: { count: 0, last: '' }, jd: { count: 0 } };
     if (raw.b35 && typeof raw.b35 === 'object'){
       const R = raw.b35;
       if (R.acc && Array.isArray(R.acc.owned)){

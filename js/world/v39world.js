@@ -660,85 +660,106 @@
   }
 
   /* ============================================================
-   * 10) 광장 45° 다이아 타일 + 발바닥 문양 + 노멀 굴곡
+   * 10) 광장 바닥 — 따뜻한 살구·테라코타 정사각 발바닥 타일
+   *   ?v=40 사용자 지시: 45° 다이아 타일 취소 → 원래의 따뜻한 정사각 격자 +
+   *   발바닥 문양으로 복귀. 하얗게 날아가지 않도록 채도 높은 살구·테라코타
+   *   톤에 줄눈·발바닥을 진하게 굽고, 광장 원형 경계는 알파로 부드럽게 턴다.
    * ============================================================ */
-  function plazaDiamond(){
+  function plazaPawTile(){
     try {
       const R = (W.plazaR || 15.2);
-      const S0 = 512;
+      const S0 = 1024;
       const cv = document.createElement('canvas'); cv.width = cv.height = S0;
       const g = cv.getContext('2d');
-      g.fillStyle = '#e9d3ae'; g.fillRect(0, 0, S0, S0);
-      const tile = S0 / 9;
-      g.save();
-      g.translate(S0 / 2, S0 / 2); g.rotate(Math.PI / 4); g.translate(-S0 / 2, -S0 / 2);
-      for (let y = -2; y < 12; y++){
-        for (let x = -2; x < 12; x++){
-          const off = (y % 2) ? tile / 2 : 0;
-          const px = x * tile + off, py = y * tile;
-          g.fillStyle = ((x + y) % 2) ? '#f7e6c6' : '#eed7ae';
-          g.beginPath();
-          g.moveTo(px, py + 3); g.lineTo(px + tile - 3, py + 3);
-          g.lineTo(px + tile - 3, py + tile - 3); g.lineTo(px, py + tile - 3);
-          g.closePath(); g.fill();
-          g.strokeStyle = 'rgba(150,112,74,.55)'; g.lineWidth = 3.4; g.stroke();
+      /* 1) 살구-테라코타 바탕 */
+      g.fillStyle = '#e8bd90'; g.fillRect(0, 0, S0, S0);
+      /* 2) 정사각 타일 격자 (45° 회전 없음) — 타일 한 칸 ≈ 1.1m */
+      const N = S0 / (512 / 15.6);              /* 광장 지름 대비 타일 수 */
+      const tile = S0 / Math.round(N);
+      const cols = ['#f2d2a8', '#eec79a', '#e9be8c', '#f5dab2', '#e2b17f', '#edd0a6'];
+      let ti = 0;
+      for (let y = 0; y < S0 + tile; y += tile){
+        for (let x = 0; x < S0 + tile; x += tile){
+          ti++;
+          g.fillStyle = cols[(ti * 7 + (ti % 5)) % cols.length];
+          g.fillRect(x + 1.5, y + 1.5, tile - 3, tile - 3);
+          /* 타일 안쪽 살짝 밝은 하이라이트 (윗면 빛 받는 느낌) */
+          g.fillStyle = 'rgba(255,246,228,.30)';
+          g.fillRect(x + 3, y + 3, tile - 6, Math.max(2, tile * 0.16));
+          /* 줄눈 — 검정 금지: 진한 캐러멜 */
+          g.strokeStyle = 'rgba(150,101,62,.55)'; g.lineWidth = 2.6;
+          g.strokeRect(x + 1.5, y + 1.5, tile - 3, tile - 3);
         }
       }
-      g.restore();
-      /* 발바닥 문양 */
-      g.fillStyle = 'rgba(255,255,255,.42)';
-      g.strokeStyle = 'rgba(190,150,110,.35)'; g.lineWidth = 4;
-      for (let i = 0; i < 5; i++){
-        const a = i / 5 * Math.PI * 2 + 0.4;
-        const px = S0 / 2 + Math.cos(a) * S0 * 0.28, py = S0 / 2 + Math.sin(a) * S0 * 0.28;
-        g.save(); g.translate(px, py); g.rotate(a + Math.PI / 2);
-        g.beginPath(); g.ellipse(0, 12, 26, 20, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-        for (let k = 0; k < 3; k++){
-          g.beginPath(); g.ellipse((k - 1) * 19, -18, 8, 10, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      /* 3) 타일마다 발바닥 문양 (음각 느낌 — 진한 코코아 + 밝은 테두리) */
+      const paw = (px, py, s, rot) => {
+        g.save(); g.translate(px, py); g.rotate(rot);
+        /* 발바닥 살 */
+        g.fillStyle = 'rgba(178,116,70,.52)';
+        g.beginPath(); g.ellipse(0, s * 0.26, s * 0.44, s * 0.36, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(255,238,214,.60)'; g.lineWidth = s * 0.075; g.stroke();
+        /* 발가락 4개 */
+        for (let k = 0; k < 4; k++){
+          const a = (-0.72 + k * 0.48) - Math.PI / 2;
+          const rx = Math.cos(a) * s * 0.46, ry = Math.sin(a) * s * 0.46 + s * 0.02;
+          g.beginPath(); g.ellipse(rx, ry, s * 0.15, s * 0.19, a + Math.PI / 2, 0, Math.PI * 2);
+          g.fillStyle = 'rgba(178,116,70,.52)'; g.fill();
+          g.strokeStyle = 'rgba(255,238,214,.60)'; g.lineWidth = s * 0.06; g.stroke();
         }
         g.restore();
+      };
+      const rnd = (function(){ const f = W._rng ? W._rng(40450) : Math.random; return f; })();
+      const n = Math.round(S0 / tile);
+      for (let y = 0; y < n; y++){
+        for (let x = 0; x < n; x++){
+          /* 두 칸마다 엇갈리게 — 규칙적이되 기계적이지 않게 */
+          if ((x + y) % 2 !== 0) continue;
+          const cx = x * tile + tile / 2 + (rnd() - 0.5) * 6;
+          const cy = y * tile + tile / 2 + (rnd() - 0.5) * 6;
+          paw(cx, cy, tile * 0.62, (rnd() - 0.5) * 0.3);
+        }
       }
+      /* 4) 흙·모래 알갱이로 광장 경계 번짐 (초원과 자연스럽게) */
+      for (let i = 0; i < 420; i++){
+        const a = rnd() * Math.PI * 2;
+        const r = 190 + Math.pow(rnd(), 0.7) * 78;
+        const x = S0 / 2 + Math.cos(a) * r, y = S0 / 2 + Math.sin(a) * r;
+        g.fillStyle = 'rgba(206,164,120,' + (0.10 + rnd() * 0.16) + ')';
+        g.beginPath(); g.arc(x, y, 3 + rnd() * 12, 0, Math.PI * 2); g.fill();
+      }
+      /* 5) 원형 알파 — 광장 밖은 투명하게 (칼로 자른 원 금지: 물결 경계) */
+      const blobR = (a) => (S0 / 2) * (0.755 + Math.sin(a * 3.1) * 0.028 + Math.sin(a * 7.7 + 1.4) * 0.019 + (rnd() - 0.5) * 0.03);
+      g.globalCompositeOperation = 'destination-in';
+      g.fillStyle = '#ffffff';            /* 마스크 알파 = 1 (fillStyle 알파가 곱해진다) */
+      g.beginPath();
+      for (let i = 0; i <= 128; i++){
+        const a = (i / 128) * Math.PI * 2;
+        const r = blobR(a);
+        const x = S0 / 2 + Math.cos(a) * r, y = S0 / 2 + Math.sin(a) * r;
+        g.lineTo(x, y);
+      }
+      g.closePath(); g.fill();
+      g.globalCompositeOperation = 'source-over';
       const t = new THREE.CanvasTexture(cv);
       t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
       if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
-      /* 노멀 굴곡 (기와급) — 휘도 Sobel */
-      const nc = document.createElement('canvas'); nc.width = nc.height = S0;
-      const ng = nc.getContext('2d');
-      ng.drawImage(cv, 0, 0);
-      const src = ng.getImageData(0, 0, S0, S0).data;
-      const out = ng.createImageData(S0, S0);
-      const lum = (x, y) => {
-        const i = ((y + S0) % S0 * S0 + ((x + S0) % S0)) * 4;
-        return (src[i] * 0.3 + src[i + 1] * 0.59 + src[i + 2] * 0.11) / 255;
-      };
-      for (let y = 0; y < S0; y++){
-        for (let x = 0; x < S0; x++){
-          const dx = (lum(x + 1, y) - lum(x - 1, y)) * 2.4;
-          const dy = (lum(x, y + 1) - lum(x, y - 1)) * 2.4;
-          const l = Math.hypot(dx, dy, 1);
-          const i = (y * S0 + x) * 4;
-          out.data[i] = ((-dx / l) * 0.5 + 0.5) * 255;
-          out.data[i + 1] = ((-dy / l) * 0.5 + 0.5) * 255;
-          out.data[i + 2] = ((1 / l) * 0.5 + 0.5) * 255;
-          out.data[i + 3] = 255;
-        }
-      }
-      ng.putImageData(out, 0, 0);
-      const nt = new THREE.CanvasTexture(nc);
+      else if ('encoding' in t) t.encoding = THREE.sRGBEncoding;
+      try { if (W.renderer && W.renderer.capabilities) t.anisotropy = Math.min(8, W.renderer.capabilities.getMaxAnisotropy()); } catch (e){}
       const floor = (W.campItems && W.campItems.floor) || (NH.V32World && NH.V32World.plaza) || null;
       const mat = (floor && floor.material) || (NH.V32World && NH.V32World.plazaMat) || null;
       if (floor){ floor.visible = true; }
       if (mat){
-        mat.transparent = false;
+        if (mat.normalMap){ try { mat.normalMap.dispose(); } catch (e){} mat.normalMap = null; }
+        mat.transparent = true;
         mat.opacity = 1;
-        mat.depthWrite = true;
+        mat.depthWrite = false;
+        mat.depthTest = true;
         mat.color = new THREE.Color('#ffffff');
         mat.map = t;
-        mat.normalMap = nt;
-        mat.normalScale = new THREE.Vector2(0.55, 0.55);
-        mat.roughness = 0.95;
+        mat.roughness = 0.96;
+        mat.metalness = 0.0;
         mat.needsUpdate = true;
-        S.counts.plazaTex = 'diamond-paw';
+        S.counts.plazaTex = 'warm-square-paw';
       }
     } catch (e){ S.errors.push('plaza:' + e.message); }
   }
@@ -868,7 +889,7 @@
     S.applied = true;
     const step = (name, fn) => { try { fn(); } catch (e){ S.errors.push(name + ':' + (e && e.message)); } };
     step('cameraFix', cameraFix);
-    step('plazaDiamond', plazaDiamond);
+    step('plazaPawTile', plazaPawTile);
     step('rebuildGateStairs', rebuildGateStairs);
     step('sweepPropSpots', sweepPropSpots);
     step('sweepLooseGroups', sweepLooseGroups);

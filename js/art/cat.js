@@ -960,22 +960,32 @@ NH.Cat = {
       bodyG.add(claspIn);
 
       capePivot = new THREE.Group();
-      capePivot.position.set(0, 0.42, -0.26);
+      capePivot.position.set(0, 0.42, -0.22);
       bodyG.add(capePivot);
-      /* 11차 H(?v=39): 망토 = 7주름 열린 원통 셸 (CAT_CHARACTER_SPEC)
-         · 등 전체를 덮는 빨간 천 #e23e57 · 위 0.23 / 아래 0.50 반경 · 높이 0.74 */
-      const CAPE_H = 0.74, CAPE_TOP = 0.235, CAPE_BOT = 0.5, FOLDS = 7, SPAN = 2.35;
-      const capeGeo = new THREE.CylinderGeometry(CAPE_TOP, CAPE_BOT, CAPE_H, 40, 8, true, Math.PI - SPAN / 2, SPAN);
+      /* 11차 ?v=40: 망토 = 등 중앙에서 좌우 대칭으로 퍼지는 7주름 열린 원통 셸
+         · 등 전체를 덮는 빨간 천 #e23e57 · 위 0.24 / 아래 0.47 반경 · 높이 0.74
+         · 기존 sin(atan2(x,z)*7) 변위는 중심(θ=π)에 대해 홀함수라 한쪽만 파여
+           왼쪽 아래로 쏠려 보였다 → 스팬 좌표 u∈[-1,1] 정규화 후 cos(u·7π)로
+           중심에 마루, 양옆으로 주름이 대칭으로 퍼지게 바꿨다 */
+      const CAPE_H = 0.74, CAPE_TOP = 0.24, CAPE_BOT = 0.47, FOLDS = 7, SPAN = 2.5;
+      const capeGeo = new THREE.CylinderGeometry(CAPE_TOP, CAPE_BOT, CAPE_H, 96, 8, true, Math.PI - SPAN / 2, SPAN);
       capeGeo.translate(0, -CAPE_H / 2, 0);
       {
         const cp = capeGeo.attributes.position;
         for (let i = 0; i < cp.count; i++){
           const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i);
           const hang = Math.max(0, -y) / CAPE_H;
-          const a = Math.atan2(x, z);
-          const fold = 1 + Math.sin(a * FOLDS) * 0.085 * hang;
-          cp.setX(i, x * fold);
-          cp.setZ(i, z * fold - hang * 0.03);
+          /* atan2 는 뒤쪽(θ>π) 정점을 음수로 돌려주므로 0~2π 로 펼친다 */
+          let a = Math.atan2(x, z);
+          if (a < 0) a += Math.PI * 2;
+          /* 등 중앙(θ=π)을 0으로 두는 대칭 주름 좌표 */
+          const u = (a - Math.PI) / (SPAN / 2);
+          /* 주름: 중심 마루 → 좌우 대칭, 가장자리로 갈수록 얕게 */
+          const fold = 1 + Math.cos(u * Math.PI * FOLDS) * 0.095 * hang * (1 - 0.12 * Math.abs(u));
+          /* 옆 가장자리는 밑단으로 갈수록 몸쪽으로 감긴다 (판자처럼 튀어나오지 않게) */
+          const edge = 1 - 0.30 * hang * u * u * u * u;
+          cp.setX(i, x * fold * edge);
+          cp.setZ(i, z * fold * edge - hang * hang * 0.06);
         }
         cp.needsUpdate = true;
         capeGeo.computeVertexNormals();
@@ -989,7 +999,7 @@ NH.Cat = {
       cape.userData.noOutline = true;
       capePivot.add(cape);
       capeOutline = null;
-      capePivot.rotation.x = 0.18;
+      capePivot.rotation.x = 0.14;
       capeBase = capeGeo.attributes.position.array.slice(0);
       /* 어깨 망토(스카프 뒤판) */
       mantle = NH.Parts.sph(0.24, M.coral, 14);
@@ -1178,8 +1188,8 @@ NH.Cat = {
         tailRoot.rotation.x = 0.04 + Math.sin(rig.t * 1.35) * 0.06;
         /* 망토 천 물결 */
         if (capePivot && cape){
-          const tilt = 0.26 + Math.sin(rig.t * 1.6) * 0.04 + sp * 0.05;
-          rig.capeTilt = Math.min(0.42, Math.max(0.18, tilt));
+          const tilt = 0.16 + Math.sin(rig.t * 1.6) * 0.03 + sp * 0.04;
+          rig.capeTilt = Math.min(0.32, Math.max(0.12, tilt));
           capePivot.rotation.x = rig.capeTilt;
           const pos = cape.geometry.attributes.position;
           const arr = pos.array;

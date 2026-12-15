@@ -937,6 +937,12 @@ NH.Enemies = {
     const zi0 = NH.World.zoneAt(x == null ? NH.Hero.pos.x : x, z == null ? NH.Hero.pos.z : z);
     const zone = zi0 > 0 ? zi0 : 1;
     const def = NH_DATA.ENEMIES[defId] || defId;
+    /* ?v=40: 잘못된 def(radius 없음)로 스폰하면 블롭 그림자 CircleGeometry 반경이 NaN이 되어
+       콘솔에 "computeBoundingSphere(): Computed radius is NaN" 이 뜬다 → 스폰 거부 */
+    if (!def || typeof def !== 'object' || !isFinite(def.radius) || !isFinite(def.hp)){
+      if (window.console && console.warn) console.warn('[spawnAt] 알 수 없는 몬스터 정의:', defId);
+      return null;
+    }
     const e = new NH.Enemy(def, zone, x, z, { isBoss: !!isBoss, isElite: !!isElite });
     this.list.push(e);
     return e;

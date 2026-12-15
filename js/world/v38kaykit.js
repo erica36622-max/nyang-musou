@@ -216,7 +216,7 @@
     /* --- Quaternius RPG·장비·다리 10종 --- */
     const qi = put('qChestIngots', 'qChest', 13.4, -6.0, -0.8, { height: 0.9, outlineWidth: 0.02 });
     if (qi) catEars(qi, 0.98, 0.15, '#ffd9a8');
-    put('qCrystal', 'qCrystal', 3.4, -10.4, 0.3, { height: 1.6, outlineWidth: 0.024 });
+    /* 11차 ?v=40: 포탈 오른쪽 보물상자 옆 무늬 없는 흰/회색 다각형 덩어리 제거 (사용자 지시) */
     const crown = put('qCrown', 'qCrown', boss6.x - 0.4, boss6.z + 1.0, 0.2, { height: 0.42, outlineWidth: 0.014 });
     if (crown) catPaw(crown, 0, 0.02, 0.14, 0.05, '#ffd166');
     put('qBackpack', 'qBackpack', 51.4, -32.6, 0.9, { height: 0.7 });

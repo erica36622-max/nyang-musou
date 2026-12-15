@@ -1,0 +1,104 @@
+/* ============================================================
+ * 냥이 무쌍 · 11차 ?v=40 CSS
+ *  - 회오리 베기(스킬) 버튼 위치 정상화 (position:absolute 누락 → 화면 전체 흰 타원)
+ *  - 스킬/궁극기/대시/귀환 쿨타임 숫자를 아이콘 위가 아닌 우상단 모서리 배지로 분리
+ *  - 좌측 HUD·월드 라벨 여백
+ *  - 새 검은 그림자/!important 추가 없음 (지우기만 한다)
+ * ============================================================ */
+
+/* ---------- 1) 회오리 베기 버튼 — position:absolute 누락 수정 ----------
+   ?v=39 실측: #skillBtn 이 static 이라 right/bottom 이 무시돼 (0,0) 에 붙었고,
+   ::before 하이라이트가 position:absolute 로 #app 전체(26%×20%) 기준이 되어
+   화면 한가운데 112×172 흰 타원으로 떠 있었다. 두 문제의 원인이 하나다. */
+#skillBtn.skill-btn{
+  position:absolute;
+  left:auto;
+  display:grid;
+  place-items:center;
+  z-index:6;
+}
+/* 아이콘은 살짝 위로, 라벨은 원 안쪽 아래에 (atk/dash와 같은 문법) */
+#skillBtn.skill-btn .sk-ico{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-top:-12px;
+}
+#skillBtn.skill-btn .sk-ico svg{
+  width:18px;
+  height:18px;
+}
+#skillBtn.skill-btn .sk-label{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:3px;
+  text-align:center;
+  font-size:6.5px;
+  line-height:1;
+  letter-spacing:-.2px;
+  white-space:normal;
+  max-width:40px;
+  margin:0 auto;
+}
+/* 스킬 쿨타임 링: SVG circle 기본 fill(검정)이 원판으로 채워져 아이콘을 가리던 문제 */
+#skillBtn .sk-sweep{
+  fill:none;
+  pointer-events:none;
+}
+#skillBtn .sk-sweep circle{
+  fill:none;
+}
+/* ---------- 2) 쿨타임 숫자 — 아이콘을 가리지 않게 우상단 모서리 배지 ---------- */
+.atk-btn .cd-num,
+.dash-btn .cd-num,
+.ult-btn .cd-num,
+.portal-btn .cd-num,
+#skillBtn .cd-num{
+  left:auto;
+  right:-5px;
+  top:-5px;
+  bottom:auto;
+  transform:none;
+  min-width:15px;
+  height:15px;
+  padding:0 3px;
+  border-radius:999px;
+  background:#8a5a3b;
+  color:#fff6dd;
+  font-family:var(--num-font, inherit);
+  font-size:9px;
+  font-weight:900;
+  line-height:15px;
+  text-align:center;
+  letter-spacing:0;
+  text-shadow:none;
+  box-shadow:0 1px 0 rgba(138,90,59,.35);
+  pointer-events:none;
+  z-index:4;
+}
+.ult-btn .cd-num:empty,
+.dash-btn .cd-num:empty,
+.portal-btn .cd-num:empty,
+#skillBtn .cd-num:empty{
+  display:none;
+}
+
+/* ---------- 3) 퀘스트/구역 칩 좌측 여백 ---------- */
+#hudLeft{
+  left:9px;
+}
+#hudLeft > .quest-pill,
+#hudLeft > .chip{
+  margin-left:0;
+}
+
+/* ---------- 4) 월드 라벨(별빛 석상 건설 등) — 화면 왼쪽 끝 잘림 방지 ---------- */
+.wlabel{
+  max-width:calc(100vw - 28px);
+}
+.wlabel .wl-txt{
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}

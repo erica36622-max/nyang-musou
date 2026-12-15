@@ -801,6 +801,10 @@ NH.P935 = {
       { id: 'crown',  name: '황금 왕관', gems: 90 }
     ],
     cape: [
+      /* ?v=40: 기본 망토 = 빨간 망토(#e23e57, CAT_CHARACTER_SPEC §6 기본값).
+         기존에는 '없음'이 첫 항목이라 기본값이 망토 미착용이었고, 7주름 정렬이
+         화면에 보이지 않았다. '없음'은 그대로 선택지로 남긴다. */
+      { id: 'red',    name: '빨강',    free: true, c: '#e23e57' },
       { id: 'none',   name: '없음',    free: true },
       { id: 'travel', name: '여행',    free: true, c: '#92400E' },
       { id: 'pink',   name: '분홍',    gold: 1100, c: '#FF8FAB' },
