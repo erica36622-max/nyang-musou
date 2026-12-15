@@ -31,11 +31,11 @@
    *    baseY 는 로드 시점의 원래 지형 높이로 고정한다.
    * ============================================================ */
   NH.V36.PLATEAUS = [
-    { id: 'out_west',  x: -24, z: -20, zone: 0, tier: [1.25, 2.55], r: [6.0, 4.0], kind: 'grass' },
-    { id: 'out_north', x: 30,  z: -36, zone: 0, tier: [1.20, 2.45], r: [5.6, 3.6], kind: 'grass' },
-    { id: 'out_east',  x: 52,  z: 20,  zone: 0, tier: [1.05, 2.15, 3.30], r: [6.4, 4.4, 2.6], kind: 'rock' },
-    { id: 'out_south', x: 24,  z: 44,  zone: 0, tier: [1.10, 2.20, 3.35], r: [6.2, 4.2, 2.5], kind: 'grass' },
-    { id: 'out_coast', x: -28, z: 10,  zone: 0, tier: [1.25, 2.50], r: [5.4, 3.5], kind: 'grass' },
+    { id: 'out_west',  x: -30, z: -30, zone: 0, tier: [1.25, 2.55], r: [6.0, 4.0], kind: 'grass' },
+    { id: 'out_north', x: 30,  z: -42, zone: 0, tier: [1.20, 2.45], r: [5.6, 3.6], kind: 'grass' },
+    { id: 'out_east',  x: 46,  z: 26,  zone: 0, tier: [1.05, 2.15, 3.30], r: [6.4, 4.4, 2.6], kind: 'rock' },
+    { id: 'out_south', x: 24,  z: 48,  zone: 0, tier: [1.10, 2.20, 3.35], r: [6.2, 4.2, 2.5], kind: 'grass' },
+    { id: 'out_coast', x: -32, z: 12,  zone: 0, tier: [1.25, 2.50], r: [5.4, 3.5], kind: 'grass' },
     { id: 'z1_hill',   x: -14, z: -58, zone: 1, tier: [1.20, 2.40], r: [5.0, 3.2], kind: 'grass' },
     { id: 'z2_ridge',  x: 44,  z: -50, zone: 2, tier: [1.25, 2.55], r: [5.2, 3.3], kind: 'moss' },
     { id: 'z3_mesa',   x: 94,  z: 20,  zone: 3, tier: [1.10, 2.10, 3.20], r: [5.6, 3.8, 2.3], kind: 'rock' }
@@ -109,7 +109,7 @@
    * 2) 절벽 테라스 메시 + 사다리
    * ============================================================ */
   const STONE = {
-    grass: { rock: '#8D8A7E', rock2: '#767467', top: '#8FD49A' },
+    grass: { rock: '#B59A78', rock2: '#9C8264', top: '#8FD49A' },
     moss:  { rock: '#6C7A66', rock2: '#55604F', top: '#5E9A6B' },
     rock:  { rock: '#8A8F9C', rock2: '#6E7480', top: '#9AA2B0' },
     snow:  { rock: '#B9C6D2', rock2: '#93A2B0', top: '#F4FAFF' }
@@ -158,6 +158,7 @@
     const topMat = clay(S.top, { roughness: 0.9 });
     const tiers = [];
     let prevY = p.baseY - 0.4;
+    const nearVillage = Math.hypot(p.x, p.z) < 36;
     for (let t = 0; t < p.r.length; t++){
       const r = p.r[t], top = p.baseY + p.tier[t];
       const h = top - prevY;
@@ -185,12 +186,14 @@
       cap.receiveShadow = true;
       cap.userData.noOutline = true;
       g.add(cap);
-      /* 4) 테두리 — 돌 난간 테 + 위로 솟은 바위 */
-      const edge = NH.Parts.torus(r + 0.22, 0.16, rockMat2, 26);
-      edge.rotation.x = Math.PI / 2;
-      edge.position.set(p.x, top + 0.06, p.z);
-      edge.userData.noOutline = true;
-      g.add(edge);
+      /* 4) 테두리 — 돌 난간 테 + 위로 솟은 바위 (마을 가까이는 낮게) */
+      if (!nearVillage || t > 0){
+        const edge = NH.Parts.torus(r + 0.22, nearVillage ? 0.11 : 0.16, rockMat2, 26);
+        edge.rotation.x = Math.PI / 2;
+        edge.position.set(p.x, top + 0.06, p.z);
+        edge.userData.noOutline = true;
+        g.add(edge);
+      }
       const edgeN = Math.max(9, Math.round(r * 2.4));
       for (let i = 0; i < edgeN; i++){
         const a = (i / edgeN) * Math.PI * 2 + rnd() * 0.26;
