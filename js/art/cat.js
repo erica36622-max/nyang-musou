@@ -649,6 +649,111 @@ NH.Cat = {
    *  - 발바닥 벨트 + 금 버클 · 줄무늬 꼬리(흰 끝)
    *  - 마을 NPC도 같은 베이스 비율/표정 사용
    * ============================================================ */
+  /* ============================================================
+   * 11차 배치 F (#102): 매끈 모찌 얼굴 텍스처 —
+   *  SphereGeometry UV 기준: 정면(+z) = u 0.25, 위쪽 극 = 캔버스 아래쪽(flipY)
+   * ============================================================ */
+  faceTexture(fur, furD, stripe, withStripes){
+    const key = [fur, furD, stripe, !!withStripes].join('|');
+    this._faceTexCache = this._faceTexCache || {};
+    if (this._faceTexCache[key]) return this._faceTexCache[key];
+    const W = 1024, H = 512;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    /* 기본 바탕은 투명 — 머리 본체 색이 비친다 */
+    const CX = 256;                    /* 정면 중심 (u=0.25) */
+    const px = (du) => CX + du;        /* 좌우 오프셋 */
+    const py = (elevRad) => (1 - (Math.PI / 2 - elevRad) / Math.PI) * H;
+    /* 이마 줄무늬 (곡면에 밀착) */
+    if (withStripes){
+      g.fillStyle = stripe;
+      g.strokeStyle = stripe;
+      g.lineCap = 'round';
+      /* 중앙 3줄 */
+      for (let i = -1; i <= 1; i++){
+        g.lineWidth = 10 - Math.abs(i) * 2;
+        g.beginPath();
+        g.moveTo(px(i * 16), py(0.62));
+        g.quadraticCurveTo(px(i * 22), py(0.40), px(i * 10), py(0.24));
+        g.stroke();
+      }
+      /* 옆줄무늬 */
+      for (const s of [-1, 1]){
+        for (let i = 0; i < 2; i++){
+          g.lineWidth = 7 - i * 2;
+          g.beginPath();
+          g.moveTo(px(s * (58 + i * 16)), py(0.56 - i * 0.08));
+          g.quadraticCurveTo(px(s * (66 + i * 18)), py(0.38 - i * 0.1), px(s * (52 + i * 18)), py(0.24 - i * 0.06));
+          g.stroke();
+        }
+        /* 눈 위 짧은 점 */
+        g.beginPath(); g.arc(px(s * 48), py(0.20), 4, 0, Math.PI * 2); g.fill();
+        /* 뒤통수 줄무늬 (u=0.75 쪽) */
+        const BX = 768;
+        g.lineWidth = 12;
+        for (let i = -1; i <= 1; i++){
+          g.beginPath();
+          g.moveTo(BX + i * 26, py(0.42));
+          g.quadraticCurveTo(BX + i * 34, py(0.22), BX + i * 16, py(0.06));
+          g.stroke();
+        }
+      }
+    }
+    /* 볼터치 (부드러운 분홍 타원) */
+    for (const s of [-1, 1]){
+      g.save();
+      g.translate(px(s * 111), py(-0.166));
+      g.scale(1, 0.72);
+      const bl = g.createRadialGradient(0, 0, 2, 0, 0, 26);
+      bl.addColorStop(0, 'rgba(255,178,184,.85)');
+      bl.addColorStop(1, 'rgba(255,178,184,0)');
+      g.fillStyle = bl;
+      g.beginPath(); g.arc(0, 0, 26, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+    /* 주둥이 (크림 타원) */
+    g.fillStyle = '#FFFAF1';
+    g.strokeStyle = 'rgba(140,105,75,.25)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.ellipse(CX, py(-0.358), 34, 26, 0, 0, Math.PI * 2);
+    g.fill(); g.stroke();
+    /* 코 */
+    g.fillStyle = '#EF9A93';
+    g.beginPath();
+    g.ellipse(CX, py(-0.0868), 13, 9, 0, 0, Math.PI * 2);
+    g.fill();
+    /* ω 입 (두 개의 ∪ 아치) */
+    g.strokeStyle = '#43301F';
+    g.lineWidth = 4.5;
+    for (const s of [-1, 1]){
+      g.beginPath();
+      g.arc(px(s * 12), py(-0.211) + 4, 9, Math.PI * 0.1, Math.PI * 0.9);
+      g.stroke();
+    }
+    /* 눈 — 큰 젖빛 검은 눈 + 호박 테두리 + 하이라이트 */
+    for (const s of [-1, 1]){
+      const ex = px(s * 75), ey = py(0.1016);
+      /* 호박 테두리 */
+      g.fillStyle = '#B4763F';
+      g.beginPath(); g.ellipse(ex, ey, 52, 55, 0, 0, Math.PI * 2); g.fill();
+      /* 눈동자 */
+      g.fillStyle = '#2E2117';
+      g.beginPath(); g.ellipse(ex, ey + 2, 45, 49, 0, 0, Math.PI * 2); g.fill();
+      /* 하이라이트 */
+      g.fillStyle = '#FFFFFF';
+      g.beginPath(); g.ellipse(ex - s * 14, ey - 18, 13, 15, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(ex + s * 17, ey + 14, 6, 7, 0, 0, Math.PI * 2); g.fill();
+      /* 눈 윗점 광택 */
+      g.fillStyle = 'rgba(255,255,255,.35)';
+      g.beginPath(); g.ellipse(ex + s * 10, ey - 30, 9, 5, -0.4, 0, Math.PI * 2); g.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    if ('encoding' in tex) tex.encoding = THREE.sRGBEncoding;
+    this._faceTexCache[key] = tex;
+    return tex;
+  },
+
   build(opts){
     const o = opts || {};
     const NPC = !!o.npc;
@@ -786,15 +891,23 @@ NH.Cat = {
     head.scale.set(1.14, 0.96, 1.06);
     head.userData.noOutline = true;
     headG.add(head);
-    /* 볼살 */
-    const cheekL = NH.Parts.sph(0.125, M.furD, 12);
-    cheekL.position.set(-0.245, -0.095, 0.225); cheekL.scale.set(1, 0.85, 0.75);
-    headG.add(cheekL);
-    const cheekR = cheekL.clone(); cheekR.position.x = 0.245; headG.add(cheekR);
-    /* 주둥이 */
-    const muzzle = NH.Parts.sph(0.165, M.muzzle, 16);
-    muzzle.position.set(0, -0.115, 0.300); muzzle.scale.set(1.12, 0.78, 0.72);
-    headG.add(muzzle);
+    /* ============================================================
+     * 11차 배치 F (#102): 매끈 모찌 카툼 얼굴 —
+     *  튀어나온 이마/볼/눈 3D 구슬을 전부 제거하고,
+     *  눈·볼터치·주둥이·입·이마 무늬를 캔버스 텍스처로 얼굴 곡면에 밀착 (울퉁불퉁함 0%)
+     * ============================================================ */
+    const faceTex = this.faceTexture(FUR, FUR_D, STRIPE, !NPC || o.stripe);
+    const shell = new THREE.Mesh(
+      new THREE.SphereGeometry(0.378, 24, 20),
+      new THREE.MeshStandardMaterial({
+        map: faceTex, transparent: true, roughness: 0.7, metalness: 0.0,
+        depthWrite: false, alphaTest: 0.02
+      })
+    );
+    shell.scale.set(1.14, 0.96, 1.06);
+    shell.renderOrder = 2;
+    shell.userData.noOutline = true;
+    headG.add(shell);
 
     /* 털 줄무늬 데칼 (구 표면에 붙는 납작 타원) */
     const decal = (angY, elevDeg, w, h, mat, thin) => {
@@ -834,38 +947,14 @@ NH.Cat = {
       decal(Math.PI, 56, 0.10, 0.13, M.stripe);
     }
 
-    /* 눈 — 큰 젖빛 검은 눈 + 호박 테두리 + 하이라이트 */
+    /* 눈 — 3D 구슬 대신 얼굴 텍스처에 그려짐. applySkin 호환용 투명 프록시만 유지 */
     for (const s of [-1, 1]){
-      const ring = NH.Parts.sph(0.112, M.amber, 16);
-      ring.position.set(s * 0.152, 0.022, 0.336); ring.scale.set(0.94, 1.04, 0.62);
-      headG.add(ring);
       const eye = NH.Parts.sph(0.104, M.eye, 16);
       eye.position.set(s * 0.152, 0.038, 0.356); eye.scale.set(0.93, 1.02, 0.62);
+      eye.visible = false;
+      eye.userData.noOutline = true;
       headG.add(eye);
       eyeMeshes.push(eye);
-      const hi = NH.Parts.sph(0.038, M.white, 10);
-      hi.position.set(s * 0.118, 0.090, 0.404); hi.scale.set(1, 1, 0.55);
-      headG.add(hi);
-      const hi2 = NH.Parts.sph(0.017, M.white, 8);
-      hi2.position.set(s * 0.188, -0.012, 0.398); hi2.scale.set(1, 1, 0.5);
-      headG.add(hi2);
-      /* 볼터치 */
-      const bl = NH.Parts.sph(0.082, M.blush, 12);
-      bl.position.set(s * 0.258, -0.072, 0.330); bl.scale.set(1, 0.68, 0.28);
-      bl.userData.noOutline = true;
-      headG.add(bl);
-    }
-    /* 코 (둥근 분홍) */
-    const nose = NH.Parts.sph(0.046, M.nose, 12);
-    nose.position.set(0, -0.038, 0.436); nose.scale.set(1.05, 0.86, 0.6);
-    headG.add(nose);
-    /* ω 입 */
-    for (const s of [-1, 1]){
-      const arc = new THREE.Mesh(new THREE.TorusGeometry(0.033, 0.008, 6, 12, Math.PI), M.ink);
-      arc.position.set(s * 0.033, -0.094, 0.430);
-      arc.rotation.z = Math.PI;
-      arc.userData.noOutline = true;
-      headG.add(arc);
     }
     /* 수염 3쌍 */
     const whiskerMat = std('#FFFDF8', { roughness: 0.5, transparent: true, opacity: 0.9 });
@@ -918,7 +1007,10 @@ NH.Cat = {
     const studL = NH.Parts.sph(0.020, M.gold, 8);
     studL.position.set(0, -0.29, 0.098); studL.rotation.z = Math.PI / 4; studL.scale.set(1, 1, 0.5); armL.add(studL);
     /* 11차 C: 왼팔도 몸 바깥으로 살짝 벌려 옷·망토 관통 방지 */
-    armL.rotation.z = -0.16;
+    /* 11차 F (#102): 별 방패를 쥔 왼팔 — 몸 바깥·앞쪽으로 각도 고정 */
+    armL.rotation.z = -0.30;
+    armL.rotation.x = 0.34;
+    armL.position.x = -0.268;
     bodyG.add(armL);
 
     const armR = new THREE.Group(); armR.position.set(0.245, 0.30, 0.015);
@@ -961,6 +1053,29 @@ NH.Cat = {
     socket.position.set(0.055, -0.288, 0.078);
     socket.rotation.set(0.05, 0.20, 0.16);
     armR.add(socket);
+
+    /* ============================================================
+     * 11차 배치 F (#102): 왼손 별 방패 —
+     *  크림 방패 + 금별 + 코코아 외곽선, 손에 안정적으로 쥔 각도
+     * ============================================================ */
+    if (!NPC){
+      const shieldG = new THREE.Group();
+      const shieldBase = NH.Parts.cyl(0.155, 0.175, 0.05, std('#FFF3DC', { roughness: 0.72 }), 20);
+      shieldBase.rotation.x = Math.PI / 2;
+      shieldG.add(shieldBase);
+      const shieldRim = NH.Parts.torus(0.163, 0.022, M.goldD, 20);
+      shieldG.add(shieldRim);
+      const star = NH.Parts.star ? NH.Parts.star(0.085, M.gold, 0.024) : null;
+      if (star){ star.position.z = 0.035; shieldG.add(star); }
+      const boss = NH.Parts.sph(0.028, std('#FFE9B0', { roughness: 0.35, emissive: '#FFD166', emissiveIntensity: 0.3 }), 8);
+      boss.position.z = 0.04; shieldG.add(boss);
+      /* 손바닥 앞쪽에 고정 — 팔을 세워 든 각도 */
+      shieldG.position.set(-0.02, -0.30, 0.14);
+      shieldG.rotation.set(1.25, 0, -0.25);
+      armL.add(shieldG);
+      /* 칼을 쥔 오른손도 앞쪽으로 고정 (칼이 몸에 닿지 않게) */
+      armR.rotation.x = 0.30;
+    }
 
     /* ---------------- 다리 · 가죽 부츠 ---------------- */
     const legL = new THREE.Group(); legL.position.set(-0.128, 0.33, 0);
