@@ -254,6 +254,8 @@
       /* 광장 바닥·길 리본 자체는 보호 */
       if (o === W.ground) return;
       if (o.name && /(plazaFloor|roadRibbon|brooks|floor|disc|ground)/i.test(o.name)) return;
+      const flatStone = (mat.map && /rock|stone|pebble/i.test((mat.map.name || '') + '')) || o.geometry.type === 'DodecahedronGeometry' || o.geometry.type === 'CylinderGeometry';
+      if (flatStone) { victims.push(o); return; }
       if (mat.transparent || mat.type === 'MeshBasicMaterial' || o.geometry.type === 'PlaneGeometry' || o.geometry.type === 'CircleGeometry'){
         victims.push(o);
       }
@@ -723,8 +725,8 @@
       }
       ng.putImageData(out, 0, 0);
       const nt = new THREE.CanvasTexture(nc);
-      const mat = (NH.V32World && NH.V32World.plazaMat) || null;
-      const floor = NH.V32World && NH.V32World.plaza;
+      const floor = (W.campItems && W.campItems.floor) || (NH.V32World && NH.V32World.plaza) || null;
+      const mat = (floor && floor.material) || (NH.V32World && NH.V32World.plazaMat) || null;
       if (floor){ floor.visible = true; }
       if (mat){
         mat.transparent = false;
