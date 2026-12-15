@@ -265,6 +265,25 @@
     } catch (e){ console.warn('p937 salon wrap', e); }
 
     /* ============================================================
+     * 5.5) 회오리 베기 아이콘 — 이모지 대신 SVG 소용들이 (이모지 폰트 깨짐 대비)
+     * ============================================================ */
+    try {
+      const S937 = NH.P935;
+      if (S937 && S937.updateSkillUI && !S937._b37ico){
+        S937._b37ico = true;
+        const origU = S937.updateSkillUI.bind(S937);
+        const SWIRL = '<svg viewBox="0 0 24 24" style="width:17px;height:17px;display:block;margin:-6px auto 0"><path d="M12 3.4c4.6 0 7.6 2.8 7.6 6.2 0 2.8-2.2 4.6-4.8 4.6-2.2 0-3.8-1.4-3.8-3.2 0-1.5 1.1-2.6 2.6-2.6 1.1 0 1.9.7 1.9 1.7 0 .8-.6 1.4-1.4 1.4" fill="none" stroke="#6B4390" stroke-width="2.1" stroke-linecap="round"/><path d="M5.4 20.6l2.2-4.2M9.8 20.8l1.6-3.4M14.4 20.4l1.4-3.2" stroke="#6B4390" stroke-width="1.8" stroke-linecap="round"/></svg>';
+        S937.updateSkillUI = function(dt){
+          origU(dt);
+          try {
+            const ico = document.getElementById('skillIco');
+            if (ico && ico.dataset.b37 !== '1'){ ico.innerHTML = SWIRL; ico.dataset.b37 = '1'; }
+          } catch (e){}
+        };
+      }
+    } catch (e){}
+
+    /* ============================================================
      * 6) 캐릭터 파묻힘 방지 — 매 프레임 실제 바닥 위로 고정
      * ============================================================ */
     try {

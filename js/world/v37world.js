@@ -36,6 +36,13 @@
         NH.V37.BIG_TIERS.push({ zone: zi.id, x, z, r: 15.5, r2: 9.5, baseY: 0, kind: zi.id === 5 ? 'snow' : (zi.id === 3 || zi.id === 4 ? 'rock' : 'grass') });
         break;
       }
+      /* 후보가 모두 탈락한 구역 — 중심에서 가장 먼 관문 반대편에 강제 배치 */
+      if (!NH.V37.BIG_TIERS.some(t => t.zone === zi.id)){
+        const ang = Math.atan2(zi.cz - zi.gate.z, zi.cx - zi.gate.x);
+        const x = zi.cx + Math.cos(ang) * (zi.r * 0.55);
+        const z = zi.cz + Math.sin(ang) * (zi.r * 0.55);
+        NH.V37.BIG_TIERS.push({ zone: zi.id, x, z, r: 13.5, r2: 8.5, baseY: 0, kind: zi.id === 5 ? 'snow' : (zi.id === 3 || zi.id === 4 ? 'rock' : 'grass') });
+      }
     }
   }
 
