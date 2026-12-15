@@ -23,9 +23,12 @@
     const g = c.getContext('2d');
     g.clearRect(0, 0, W, H);
     const CX = 320;
-    /* 주둥이 워시 */
+    /* 주둥이 워시 — ?v=42: 어두운 털(밤하늘 등)에서는 흰 판처럼 보이지 않게 알파를 낮춘다 */
+    let furL = 0.9;
+    try { const c0 = new THREE.Color(furHex || '#fff6ec'); furL = c0.getHSL({ h: 0, s: 0, l: 0 }).l; } catch (e){}
+    const washA = furL < 0.45 ? 0.34 : 0.85;
     const mz = g.createRadialGradient(CX, 356, 8, CX, 356, 130);
-    mz.addColorStop(0, 'rgba(255,250,240,.85)');
+    mz.addColorStop(0, 'rgba(255,250,240,' + washA + ')');
     mz.addColorStop(1, 'rgba(255,250,240,0)');
     g.fillStyle = mz;
     g.beginPath(); g.arc(CX, 356, 130, 0, Math.PI * 2); g.fill();

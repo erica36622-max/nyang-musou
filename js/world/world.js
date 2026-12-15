@@ -51,12 +51,13 @@ NH.World = {
   SAFE_R: 16.7,
   /* 9-4차: 커진 체급(주인공 2.5 · 몬스터 1.62)에 맞춘 관문 폭 */
   /* 9-1차: 마을 5대 거점 좌표 (원점 광장 기준) */
+  /* ?v=42: 5대 거점을 광장(반경 15.2) 바깥 고리(r≈19)로 정렬 — 광장 타일 위에 서지 않게 */
   hubs: {
-    shop:    { x: -11, z: -9 },   /* 상점/교환소 */
-    forge:   { x:  11, z: -9 },   /* 대장간 */
-    barn:    { x: -13, z:  3 },   /* 수거 창고 */
-    factory: { x:  13, z:  3 },   /* 가공 공장 */
-    wheat:   { x:   0, z: 13 }    /* 밀밭 */
+    shop:    { x: -18.8, z: -5.0 },   /* 상점/교환소 */
+    forge:   { x:  18.8, z: -5.0 },   /* 대장간 */
+    barn:    { x: -12.2, z: 14.6 },   /* 수거 창고 */
+    factory: { x:  13.0, z: 13.9 },   /* 가공 공장 */
+    wheat:   { x:   0, z: 17.6 }      /* 밀밭 */
   },
   /* ---------- 지형 ----------
      9-2차: z축 절벽 단차(tiers) 제거 — 6구역은 구역별 완만한 고도(h)로 솟는다.
@@ -70,22 +71,23 @@ NH.World = {
   island: { x: -57.5, z: -9.5, r: 5.0, y: 0.5 },
   /* 6-1차: 마을 외곽 평지 — 밀밭 부지 / 빵집 부지 (9-1차: 남쪽 거점으로 이동) */
   farm: {
-    wheat: { x: 0, z: 13, w: 6.8, d: 7.6, r: 4.0 },
-    bakery: { x: -8.8, z: 11.4, r: 2.7 }
+    wheat: { x: 0, z: 17.6, w: 6.8, d: 7.6, r: 4.0 },
+    bakery: { x: -8.0, z: 16.6, r: 2.7 }
   },
   /* 6-2차: 2차 가공 공장 3종 · 일꾼 오두막 3종 · 수거 창고 · 무역선
      9-1차: 가공 공장 거점(+13,+3) 안쪽 클러스터로 재배치 */
+  /* ?v=42: 부지·오두막도 광장 고리(r≈19)에 균등 간격으로 정렬 (광장 타일 위 금지) */
   factoryPos: {
-    sawmill: { x: 17.8, z: 0.8, r: 2.2 },
-    brickkiln: { x: 18.3, z: 6.5, r: 2.2 },
-    smelter: { x: 12.2, z: 8.9, r: 2.2 }
+    sawmill: { x: 16.4, z: 9.5, r: 2.2 },
+    brickkiln: { x: 11.0, z: 15.6, r: 2.2 },
+    smelter: { x: 3.3, z: 18.7, r: 2.2 }
   },
   hutPos: {
-    lumber: { x: -20.6, z: -2.2, r: 2.0 },
-    miner: { x: 20.8, z: -4.8, r: 2.0 },
-    farmer: { x: 7.4, z: 18.2, r: 2.0 }
+    lumber: { x: -18.4, z: 4.9, r: 2.0 },
+    miner: { x: 18.7, z: 3.3, r: 2.0 },
+    farmer: { x: -4.9, z: 18.4, r: 2.0 }
   },
-  barnPos: { x: -13, z: 3, r: 2.3 },
+  barnPos: { x: -12.2, z: 14.6, r: 2.3 },
   shipPos: { x: -49.2, z: 16.0, rot: Math.PI / 2, deck: { x: -45.8, z: 16.0, r: 2.1 } },
   water: null, foam: null, foamMesh: null, pathMesh: null, fishZones: [],
 
@@ -1996,8 +1998,10 @@ NH.World = {
 
   _buildings(){
     /* 9-1차: 5대 거점 배치 — 상점(-11,-9) · 대장간(+11,-9) · 포털 북쪽 */
-    const spots = { forge: [11, -9], warehouse: [-11, -9], altar: [0, -7.6] };
+    /* ?v=42: 대장간·상점을 광장 고리(r≈19.4)로 옮겨 광장 중앙을 바라보게 정렬 */
+    const spots = { forge: [18.8, -5.0], warehouse: [-18.8, -5.0], altar: [0, -7.6] };
     const SCALE = { forge: 1.78, warehouse: 1.78, altar: 1.2 };
+    const OBSR = { forge: 3.6, warehouse: 3.6, altar: 2.6 };
     for (const id in spots){
       const b = NH.Props.building(id, (NH.Progress && NH.Progress.state && NH.Progress.state.buildings[id]) || 0);
       b.position.set(spots[id][0], this.getGroundHeight(spots[id][0], spots[id][1]), spots[id][1]);
@@ -2011,7 +2015,7 @@ NH.World = {
           this.obstacles.push({ type: 'circle', x: spots[id][0] + Math.cos(a) * s * 1.1, z: spots[id][1] - Math.sin(a) * s * 1.1, r: 0.45 });
         }
       } else {
-        this.obstacles.push({ type: 'circle', x: spots[id][0], z: spots[id][1], r: 2.75 });
+        this.obstacles.push({ type: 'circle', x: spots[id][0], z: spots[id][1], r: OBSR[id] || 2.75 });
       }
     }
   },

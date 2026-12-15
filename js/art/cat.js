@@ -1042,10 +1042,16 @@ NH.Cat = {
         col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
       }
       tailGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      /* ?v=42: 미용실 털색 변경 시 꼬리 밴드까지 동기화하려고 u 값을 보관 (Y-33) */
+      var v42u = new Float32Array(cnt);
+      for (var vi = 0; vi < cnt; vi++) v42u[vi] = (Math.floor(vi / ring)) / TAIL_SEG;
+      tailGeo.userData = tailGeo.userData || {};
+      tailGeo.userData.v42u = v42u;
     }
     const tailMesh = new THREE.Mesh(tailGeo, std('#FFFFFF', { roughness: 0.7, vertexColors: true }));
     tailMesh.castShadow = true;
     tailMesh.userData.noOutline = true;
+    tailMesh.userData.v42tail = (tailGeo.userData && tailGeo.userData.v42u) || new Float32Array(0);
     tailRoot.add(tailMesh);
     const tailOutGeo = this.taperTube(tailCurve, TAIL_SEG, TAIL_RAD, 0.140, 0.66);
     const tailOutline = new THREE.Mesh(tailOutGeo, NH.Parts.outlineMat());
@@ -1055,6 +1061,7 @@ NH.Cat = {
     const tailTip = NH.Parts.sph(0.10, std('#FFFAF0', { roughness: 0.7 }), 12);
     tailTip.position.copy(tipPos);
     tailTip.userData.noOutline = true;
+    tailTip.userData.v42tailTip = true;
     tailRoot.add(tailTip);
 
     /* ---------------- 서브 무기 궤도 ---------------- */

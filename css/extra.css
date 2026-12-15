@@ -527,16 +527,17 @@ body.title-mode #atkBtn{opacity:0;pointer-events:none;transition:opacity .3s}
 
 /* --- 3D 건물 2D 오버레이 라벨 (HUD보다 낮은 레이어 · 슬림 캡슐) --- */
 #worldLabels{position:absolute;inset:0;pointer-events:none;z-index:12;overflow:hidden}
+/* ?v=42: 어두운 남색 칩(IMG_0890 '금광·버섯 동굴 21%') → 밝은 크림 톤 (검은 그림자 제거) */
 .wlabel{position:absolute;left:0;top:0;display:flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;
-  background:rgba(9,13,22,.66);border:1.5px solid var(--lc,#FFD166);color:#fff;
+  background:#fffbeb;border:1.5px solid #8a5a3b;color:#7a4e33;
   font-family:var(--game-font);font-size:11px;line-height:1.15;white-space:nowrap;
-  box-shadow:0 1px 0 rgba(9,13,22,.8);will-change:transform,opacity;opacity:0;
+  box-shadow:0 1px 0 rgba(138,90,59,.32);will-change:transform,opacity;opacity:0;
   transition:opacity .2s ease-out}
 .wlabel .wl-ico{display:flex;align-items:center}
 .wlabel .wl-ico svg{width:12px;height:12px;display:block}
 .wlabel .wl-sub{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;font-style:normal;
-  font-size:8px;font-weight:800;color:#FFE9B0;background:rgba(9,13,22,.7);border-radius:999px;padding:0 5px;
-  border:1px solid rgba(255,209,102,.4);white-space:nowrap}
+  font-size:8px;font-weight:800;color:#7a4e33;background:#fffbeb;border-radius:999px;padding:0 5px;
+  border:1px solid rgba(138,90,59,.45);white-space:nowrap}
 
 /* --- 전체 지도 팝업 --- */
 #worldMap{position:absolute;inset:0;z-index:88;display:grid;place-items:center;padding:20px;

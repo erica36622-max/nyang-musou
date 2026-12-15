@@ -1,7 +1,8 @@
 /* ============================================================
  * 냥이 무쌍 · 11차 배치 G (?v=38) · 월드 레이어 5 — GLB · 동화풍 재질
- *  - Zsky/EmaceArt GLB 마을 건물 (베이커리·풍차·대장간·마법상점·모루·가마솥)
- *  - Kenney 성문/성벽/탑/넓은 돌다리/철창문/깃발/큰 바위
+ *  - ?v=42: Zsky(CC BY 4.0)·출처 미상 모델 전부 제거 → 100% CC0(Kenney/KayKit/Quaternius)만 사용
+ *  - 마을 건물(대장간·상점·빵집·우체국·잡화점)은 js/world/v42.js 의 CC0 팩 모델이 담당
+ *  - Kenney 성문/성벽/탑/넓은 돌다리/철창문/깃발/큰 바위 (CC0)
  *  - 7단계 툰 램프 + 트라이플래너 석조 UV + 지붕 파스텔 틴트 분리
  *  - BackSide 셸 외곽선 셰이더 #8a5a3b (뷰 공간 일정 두께 · 42~62 페이드)
  *  - 파스텔 수정(반투명 0.78 + 정점 그라데이션 + PointLight)
@@ -179,11 +180,9 @@
   /* ============================================================
    * 3) GLB 로드 + 재질 변환
    * ============================================================ */
+  /* ?v=42: 100% CC0(Kenney) 성문·성벽·탑·깃발·바위만 남긴다 (Zsky 12종 삭제) */
   const MODELS = {
-    Bakery: 'Bakery.glb', Windmill: 'Windmill.glb', BlackSmithShop: 'BlackSmithShop.glb',
-    WizardShop: 'WizardShop.glb', Anvil: 'Anvil.glb', Cauldron: 'Cauldron.glb',
-    Cake: 'Cake.glb', Donut: 'Donut.glb', Cupcake: 'Cupcake.glb', Bread: 'Bread.glb', Pie: 'Pie.glb',
-    Fence: 'Fence_01.glb', rocksLarge: 'rocks-large.glb',
+    rocksLarge: 'rocks-large.glb',
     gate: 'gate.glb', wall: 'wall.glb', wallCorner: 'wall-corner.glb', wallDoorway: 'wall-doorway.glb',
     metalGate: 'metal-gate.glb', tower: 'tower-square.glb', towerRoof: 'tower-square-top-roof.glb',
     bridge: 'bridge-straight.glb', flag: 'flag.glb', treeLarge: 'tree-large.glb'
@@ -204,13 +203,8 @@
   }
   NH.V38.pastel = pastel;
 
-  /* 건물별 규격 (지붕 색 분리 · 회벽 · 목재 · 유리) */
-  const BUILD_CFG = {
-    Bakery:         { height: 7.4, roof: '#e8a294', wall: '#ffe9c9', wood: '#e9c9a0', glass: '#bfe9f7', brick: '#eec2a0', hide: ['Material', 'Material.002'] },
-    Windmill:       { height: 13.5, roof: '#9ecfb8', wall: '#fbeeda', wood: '#e3c49a', glass: '#cfeafa', brick: '#e6bb95', wings: '#fff6e0' },
-    BlackSmithShop: { height: 6.0, roof: '#a3a6c2', wall: '#f7e9d6', wood: '#dcb98c', glass: '#cfe3f2', brick: '#d8b492' },
-    WizardShop:     { height: 7.2, roof: '#c4ace6', wall: '#efe6f8', wood: '#e0bd93', glass: '#cfe6fa', brick: '#e6d8f4' }
-  };
+  /* 건물별 규격 — ?v=42: Zsky 건물 삭제, 마을 건물은 v42.js 파츠 표가 담당 */
+  const BUILD_CFG = {};
   NH.V38.BUILD_CFG = BUILD_CFG;
 
   function metalMat(color, metalness, roughness){
@@ -230,7 +224,9 @@
       const nm = (src[0] && (src[0].name || '')) || '';
       if (hide.has(nm)){ o.visible = false; return; }
       let m = null;
-      if (cfg.tri){                                   /* 통짜 석조/바위 모델 */
+      if (cfg.cloth){                                 /* ?v=42: 깃발·천막 = 천 질감 (돌벽돌 무늬 금지) */
+        m = (NH.V42 && NH.V42.fabric) ? NH.V42.fabric(cfg.cloth) : toon(cfg.cloth || '#fdf2de');
+      } else if (cfg.tri){                            /* 통짜 석조/바위 모델 */
         m = triplanar(cfg.tri.file, { tint: cfg.tri.tint, scale: cfg.tri.scale, bump: cfg.tri.bump });
       } else if (metals[nm] || /Anvil|Steel|Iron|Bronze|Silver|Metal|BlacksmithForge/i.test(nm)){
         const mc = metals[nm] || {};
@@ -553,99 +549,14 @@
   NH.V38.placed = placed;
 
   function placeVillage(){
-    swapBuilding('forge', 'BlackSmithShop', Object.assign({ outlineWidth: 0.03 }, BUILD_CFG.BlackSmithShop));
-    swapBuilding('warehouse', 'WizardShop', Object.assign({ outlineWidth: 0.03 }, BUILD_CFG.WizardShop));
-
-    /* 대장간 앞 모루·가마솥 */
-    const f = W.buildings.forge;
-    if (f){
-      const a = makeModel('Anvil', { height: 1.15, outlineWidth: 0.025, metals: { Anvil: { color: '#a9b4c6', metalness: 0.52, roughness: 0.42 }, Anvil_Screen: { color: '#cfd8e6', metalness: 0.35, roughness: 0.5 } } });
-      if (a){
-        const fx = f.x + Math.sin(f.rot) * 3.4 + 1.6, fz = f.z + Math.cos(f.rot) * 3.4 - 0.6;
-        a.position.set(fx, ground(fx, fz), fz);
-        a.rotation.y = f.rot + 0.5;
-        group().add(a);
-      }
-      const c1 = makeModel('Cauldron', { height: 0.95, outlineWidth: 0.024, metals: { Black_Cauldron: { color: '#8e8aa0', metalness: 0.4, roughness: 0.5 } } });
-      if (c1){
-        const cx = f.x + Math.sin(f.rot) * 3.0 - 2.0, cz = f.z + Math.cos(f.rot) * 3.0 + 0.9;
-        c1.position.set(cx, ground(cx, cz), cz);
-        c1.rotation.y = f.rot - 0.4;
-        group().add(c1);
-        placed.cauldron = c1;
-      }
-    }
-    /* 풍차 — 마을 북쪽 들판 */
-    const cands = [[-21, -20], [-25, -13], [-19, 21], [24, 6], [21, 18], [-24, 12], [-28, -8], [-30, 4], [26, -6], [-20, 26], [12, 24], [-12, -26]];
-    NH.V38.windmillTries = [];
-    let wSpot = null;
-    for (const [x, z] of cands){
-      const why = [];
-      if (W.zoneAt(x, z) > 0) why.push('zone');
-      if (W.waterDepth && W.waterDepth(x, z) > 0.05) why.push('water');
-      if (W.blockedAt && W.blockedAt(x, z, 2.6)) why.push('blocked');
-      if (W.nearRoad && W.nearRoad(x, z, 2.4)) why.push('road');
-      for (const n of (W.nodes || [])) if (Math.hypot(n.x - x, n.z - z) < 3.6){ why.push('node'); break; }
-      NH.V38.windmillTries.push(x + ',' + z + ':' + (why.join('|') || 'ok'));
-      if (!why.length && !wSpot) wSpot = { x, z };
-    }
-    if (!wSpot) wSpot = { x: -27, z: -16 };
-    if (wSpot){
-      const w = makeModel('Windmill', Object.assign({}, BUILD_CFG.Windmill));
-      if (w){
-        w.position.set(wSpot.x, ground(wSpot.x, wSpot.z), wSpot.z);
-        w.rotation.y = Math.atan2(-wSpot.x, -wSpot.z);
-        group().add(w);
-        placed.windmill = w;
-        W.obstacles.push({ type: 'circle', x: wSpot.x, z: wSpot.z, r: 3.4 });
-        /* 날개 회전 대상 */
-        w.traverse(o => { if (o.isMesh && /Wings/i.test((o.material && o.material.name) || '')) spinners.push(o); });
-      }
-    }
+    /* ?v=42: 대장간·상점·빵집·우체국·잡화점은 js/world/v42.js 의 100% CC0 모델이 배치한다.
+       (Zsky 모델·모루·가마솥·풍차 생성 코드는 여기서 완전히 제거) */
   }
 
-  /* 6-3) 마을 거리 베이커리 — 문 연 뒤 GLB 빵집 + 진열 빵 */
-  NH.V38.dressBakeryStreet = function(){
-    try { return dressBakeryStreet(); } catch (e){ NH.V38.errors.push('bakery:' + e.message); return null; }
-  };
-  function dressBakeryStreet(){
-    const n11 = NH.Nyang911;
-    if (!n11 || !n11.builds) return null;
-    const rec = n11.builds.bakery;
-    if (!rec || !rec.group){ return null; }
-    if (rec.glb) return rec.glb;
-    const host = rec.group;
-    const holder = new THREE.Group();
-    holder.scale.setScalar(1 / (host.scale.x || 1));
-    const cfg = Object.assign({ outlineWidth: 0.03 }, BUILD_CFG.Bakery);
-    /* GLB 천막(종잇장) 숨기고 구불구불 천막으로 */
-    const m = makeModel('Bakery', cfg);
-    if (!m) return null;
-    const bb = visibleBox(m);
-    const size = bb.getSize(new THREE.Vector3());
-    const awn = wavyAwning(size.x * 0.92, Math.min(size.z * 0.5, 2.6));
-    awn.position.set(0, size.y * 0.52, size.z * 0.5 - 0.35);
-    m.add(awn);
-    holder.add(m);
-    for (const c of host.children.slice()){ if (c !== holder && !(c.userData && c.userData.v38keep)) c.visible = false; }
-    host.add(holder);
-    rec.glb = m;
-    /* 빵 진열 (케이크·도넛·컵케이크·빵·파이) */
-    const front = (d) => ({ x: rec.x + Math.sin(rec.rot) * d, z: rec.z + Math.cos(rec.rot) * d });
-    const items = [['Cake', 0.62], ['Donut', 0.22], ['Cupcake', 0.30], ['Bread', 0.34], ['Pie', 0.40]];
-    const g = new THREE.Group();
-    items.forEach(([n, h], i) => {
-      const it = makeModel(n, { height: h, tone: 'food', outlineWidth: 0.012 });
-      if (!it) return;
-      const p = front(2.35 + (i % 2) * 0.42);
-      const side = (i - 2) * 0.46;
-      it.position.set(p.x + Math.cos(rec.rot) * side, ground(p.x, p.z) + 0.72 + (i % 2) * 0.16, p.z - Math.sin(rec.rot) * side);
-      it.rotation.y = rec.rot + (i * 0.4);
-      g.add(it);
-    });
-    group().add(g);
-    placed.bakeryGoods = g;
-  }
+  /* 6-3) 빵집 연출 — ?v=42: Zsky 빵집 GLB·진열 빵 생성 삭제.
+     빵집 외형과 진열(테이블·상자·병·팬)은 js/world/v42.js 의 CC0 모델이 맡는다. */
+  NH.V38.dressBakeryStreet = function(){ return null; };
+  function dressBakeryStreet(){ return null; }
 
   /* 6-4) 구역 관문 성문 (성벽 + 탑 + 깃발) */
   const GATE_ROOF = ['#a6dfd0', '#a6cef0', '#f0b3a0', '#cdb3e6', '#e5c687', '#b6b3dc'];
@@ -681,7 +592,8 @@
           g.add(rf);
         }
         /* 깃발 */
-        const fg = makeModel('flag', { height: 1.9, outlineWidth: 0.02, tri: { file: 'tex_roof_clean.png', tint: roofC, scale: 1.6, bump: 0.08 } });
+        /* ?v=42 (#54564): 깃발은 성벽 돌/기와가 아니라 천(패브릭) 질감·색으로 분리 */
+        const fg = makeModel('flag', { height: 1.9, outlineWidth: 0.02, cloth: roofC });
         if (fg){
           fg.position.set(bx + tx * 0.8 * side, by + 7.4, bz + tz * 0.8 * side);
           fg.rotation.y = rot + (side > 0 ? 0.4 : -0.4);
@@ -750,7 +662,8 @@
     for (const [x, z, ry] of fenceSpots){
       if (W.zoneAt(x, z) > 0) continue;
       if (ground(x, z) < W.beach.waterY + 0.5) continue;
-      const f = makeModel('Fence', { height: 2.35, outlineWidth: 0.024, tri: { file: 'tex_wood_planks.png', tint: '#ffe8cc', scale: 0.9, bump: 0.14 } });
+      /* ?v=42: Fence_01(Zsky) 삭제 → CC0 Kenney 낮은 돌담으로 대체 */
+      const f = makeModel('wall', { height: 1.05, outlineWidth: 0.022, tri: { file: 'tex_stone_clean.png', tint: '#f0e7d6', scale: 0.34, bump: 0.14 } });
       if (!f) break;
       f.position.set(x, ground(x, z), z);
       f.rotation.y = ry;
@@ -868,7 +781,6 @@
     if (W.camera){ W.camera.fov = 42; W.camera.updateProjectionMatrix(); }
   }
 
-  NH.V38.dressBakeryStreet = dressBakeryStreet;
 
   /* ============================================================
    * 8) 적용 & 상태
