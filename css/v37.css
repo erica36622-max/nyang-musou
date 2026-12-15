@@ -215,6 +215,8 @@
 /* ---------------- 힌트 말풍선 — 얇은 1줄, 캐릭터 위쪽 ---------------- */
 .hint{
   bottom:calc(var(--nav-h) + var(--safe-b) + 258px) !important;
+  top:auto !important;
+  height:max-content !important;
   padding:5px 11px !important;
   font-size:10.5px !important;
   border-radius:11px !important;

@@ -115,10 +115,11 @@
       for (let k = 0; k < edgeN; k++){
         const a = (k / edgeN) * Math.PI * 2 + rnd() * 0.2;
         const rr = lv.r + 0.1 + rnd() * 0.5;
-        const rad = 0.5 + rnd() * 0.55;
+        const rad = 0.3 + rnd() * 0.3;
         const m = P.sph(rad, rnd() < 0.5 ? rockMat : rockMat2, 8);
-        m.position.set(t.x + Math.cos(a) * rr, lv.top - 0.05 + rnd() * 0.2, t.z + Math.sin(a) * rr);
-        m.scale.y = rad * (0.7 + rnd() * 0.4);
+        m.position.set(t.x + Math.cos(a) * rr, lv.top + rad * 0.45, t.z + Math.sin(a) * rr);
+        m.scale.y = rad * (1.1 + rnd() * 0.5) / rad;
+        m.scale.set(1, 1.1 + rnd() * 0.5, 1);
         g.add(m);
       }
       prevY = lv.top;
