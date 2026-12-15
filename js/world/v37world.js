@@ -23,24 +23,23 @@
     const ZS = NH_DATA.ZONES;
     for (const zi of ZS){
       const b = W.zoneBasis(zi);
-      /* 길·관문·보스를 피한 옆구리 위치 */
+      /* 길·관문·보스를 피한 옆구리 위치 — u(관문 방향)·v(옆) 기준으로 옆구리에 배치 */
       const cands = [
-        [ 0.62, 0.38], [-0.62, 0.30], [ 0.30, -0.66], [-0.30, 0.66], [ 0.66, -0.20], [-0.55, -0.45]
+        [ 0.10,  0.95], [ 0.10, -0.95], [-0.35,  0.90], [-0.35, -0.90], [ 0.45,  0.85], [ 0.45, -0.85]
       ];
-      for (const [su, sv] of cands){
-        const x = zi.cx + b.ux * su * (zi.r + 2);
-        const z = zi.cz + b.uz * su * (zi.r + 2) + b.vz * sv * (zi.r * 0.55);
-        if (Math.hypot(x - zi.gate.x, z - zi.gate.z) < 12) continue;
+      for (const [fu, fv] of cands){
+        const x = zi.cx + b.ux * fu * zi.r + b.vx * fv * (zi.r + 3);
+        const z = zi.cz + b.uz * fu * zi.r + b.vz * fv * (zi.r + 3);
+        if (Math.hypot(x - zi.gate.x, z - zi.gate.z) < 14) continue;
         if (Math.hypot(x - zi.boss.x, z - zi.boss.z) < 14) continue;
         if (W.inGate(x, z, 4) > 0) continue;
         NH.V37.BIG_TIERS.push({ zone: zi.id, x, z, r: 15.5, r2: 9.5, baseY: 0, kind: zi.id === 5 ? 'snow' : (zi.id === 3 || zi.id === 4 ? 'rock' : 'grass') });
         break;
       }
-      /* 후보가 모두 탈락한 구역 — 중심에서 가장 먼 관문 반대편에 강제 배치 */
+      /* 후보가 모두 탈락한 구역 — 관문 반대편 옆구리에 강제 배치 */
       if (!NH.V37.BIG_TIERS.some(t => t.zone === zi.id)){
-        const ang = Math.atan2(zi.cz - zi.gate.z, zi.cx - zi.gate.x);
-        const x = zi.cx + Math.cos(ang) * (zi.r * 0.55);
-        const z = zi.cz + Math.sin(ang) * (zi.r * 0.55);
+        const x = zi.cx + b.vx * (zi.r + 3) * 0.95;
+        const z = zi.cz + b.vz * (zi.r + 3) * 0.95;
         NH.V37.BIG_TIERS.push({ zone: zi.id, x, z, r: 13.5, r2: 8.5, baseY: 0, kind: zi.id === 5 ? 'snow' : (zi.id === 3 || zi.id === 4 ? 'rock' : 'grass') });
       }
     }
@@ -67,7 +66,7 @@
   }
 
   const STONE = {
-    grass: { rock: '#B8A98F', rock2: '#A08F74', top: '#7CC66B' },
+    grass: { rock: '#B99F7E', rock2: '#A58760', top: '#7CC66B' },
     rock:  { rock: '#9AA3B0', rock2: '#7E8794', top: '#B9C2CC' },
     moss:  { rock: '#8FA07C', rock2: '#76865F', top: '#6FBF73' },
     snow:  { rock: '#C9D6E2', rock2: '#AEBCCA', top: '#F4FAFF' }
@@ -88,10 +87,10 @@
     for (let i = 0; i < levels.length; i++){
       const lv = levels[i];
       const h = lv.top - prevY;
-      /* 절벽면 칼라 */
+      /* 절벽면 칼라 — 대형 그림자 방지 */
       const collar = P.cyl(lv.r + 0.15, lv.r + 2.0, h, i % 2 ? rockMat2 : rockMat, 34);
       collar.position.set(t.x, prevY + h / 2, t.z);
-      collar.castShadow = true; collar.receiveShadow = true;
+      collar.receiveShadow = true; collar.castShadow = false;
       collar.userData.noOutline = true;
       g.add(collar);
       /* 수직 바위판 */
@@ -99,11 +98,11 @@
       for (let k = 0; k < slabs; k++){
         const a = (k / slabs) * Math.PI * 2 + rnd() * 0.24;
         const rr = lv.r + 0.3 + rnd() * 1.1;
-        const w = 0.8 + rnd() * 0.9, hh = h * (0.5 + rnd() * 0.4), dd = 0.4 + rnd() * 0.3;
+        const w = 0.5 + rnd() * 0.6, hh = h * (0.5 + rnd() * 0.4), dd = 0.3 + rnd() * 0.2;
         const m = P.box(w, hh, dd, rnd() < 0.5 ? rockMat : rockMat2);
         m.position.set(t.x + Math.cos(a) * rr, prevY + h * (0.45 + rnd() * 0.18), t.z + Math.sin(a) * rr);
         m.rotation.set((rnd() - 0.5) * 0.12, -a + Math.PI / 2 + (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.1);
-        m.userData.noOutline = false;
+        m.castShadow = false;
         g.add(m);
       }
       /* 꼭대기 판 */
@@ -180,6 +179,7 @@
     mkLadder(toVillage + 2.4, t.top2, t.top1, t.r2);
 
     /* 꼭대기 깃발 + 보물상자 */
+    const woodD = clay('#7A5227', { roughness: 0.92 });
     const flagY = t.top2;
     const pole = P.cyl(0.09, 0.11, 2.6, woodD, 8);
     pole.position.set(t.x + 2.4, flagY + 1.3, t.z);

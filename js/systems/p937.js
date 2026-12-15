@@ -177,9 +177,9 @@
       if (S && !S._b37){
         S._b37 = true;
         /* 3D 썸네일 렌더러 (thumbs.js 재사용) — skinSel을 임시 교체해 스킨별로 렌더 */
-        const ensureCat = (fur, eyes, hat, cape, size) => {
+        const ensureCat = (fur, eyes, hat, cape, zoom) => {
           if (!NH.Thumbs || !NH.Thumbs.init || !NH.Thumbs.init()) return null;
-          const key = [fur, eyes, hat, cape].join('|');
+          const key = [fur, eyes, hat, cape, zoom === 'head' ? 'h' : 'f'].join('|');
           if (NH.Thumbs._c['cat' + key]) return NH.Thumbs._c['cat' + key];
           let model = null;
           try { model = NH.Cat.build({}); } catch (e){ return null; }
@@ -200,18 +200,30 @@
           const maxDim = Math.max(sz.x, sz.y, sz.z) || 1;
           const holder = new THREE.Group();
           holder.add(root);
-          holder.scale.setScalar(Math.min(1.6, 2.6 / maxDim));
+          /* 스워치(작은 썸네일)는 머리 위주로 확대해 알아볼 수 있게 */
+          if (zoom === 'head'){
+            const headR = Math.max(0.5, sz.y * 0.42);
+            holder.position.y = -(sz.y * 0.36) * (2.6 / headR);
+            holder.scale.setScalar(2.6 / headR);
+          } else {
+            holder.scale.setScalar(Math.min(1.6, 2.6 / maxDim));
+          }
           NH.Thumbs.scene.add(holder);
           NH.Thumbs._rv.render(NH.Thumbs.scene, NH.Thumbs.camera);
           const url = NH.Thumbs.canvas.toDataURL('image/png');
           NH.Thumbs.scene.remove(holder);
           try { NH.Thumbs.scene.remove(root); } catch (e){}
+          try { NH.Parts.disposeTree(root); } catch (e){}
           NH.Thumbs._c['cat' + key] = url;
           /* 필드 주인공 원래 스킨 복원 */
           try { if (NH.Hero && NH.Hero.model) S.applySkin(NH.Hero.model); } catch (e){}
           return url;
         };
         S._b37thumb = ensureCat;
+        /* 개별 실패가 전체 렌더를 무너뜨리지 않게 안전 래퍼 */
+        const safeThumb = (f, e, h, c) => {
+          try { return ensureCat(f, e, h, c) || null; } catch (err){ return null; }
+        };
         /* renderSalon 교체 — 미리보기도 3D로 */
         const origRender = S.renderSalon.bind(S);
         S.renderSalon = function(){
@@ -219,7 +231,7 @@
             const body = this.salonWrap && this.salonWrap.querySelector('#salonBody');
             if (body){
               const f = this.SKIN.fur.find(o => o.id === this.skinSel('fur')) || this.SKIN.fur[0];
-              const url = ensureCat(f.id, this.skinSel('eyes'), this.skinSel('hat'), this.skinSel('cape'), 'big');
+              const url = safeThumb(f.id, this.skinSel('eyes'), this.skinSel('hat'), this.skinSel('cape'));
               if (url){
                 /* 3D 전신 미리보기로 교체 후 원본 렌더는 건너뜄 */
                 const st = NH.Progress.state;
@@ -235,11 +247,11 @@
                     const owned = this.skinOwned(kind, o.id);
                     const on = this.skinSel(kind) === o.id;
                     const price = o.free ? '보유' : (o.gems ? '💎 ' + o.gems : '🪙 ' + NH.Util.fmt(o.gold));
-                    const turl = ensureCat(
+                    const turl = safeThumb(
                       kind === 'fur' ? o.id : this.skinSel('fur'),
                       kind === 'eyes' ? o.id : this.skinSel('eyes'),
                       kind === 'hat' ? o.id : this.skinSel('hat'),
-                      kind === 'cape' ? o.id : this.skinSel('cape'), 'sm');
+                      kind === 'cape' ? o.id : this.skinSel('cape'), 'head');
                     const inner = turl
                       ? '<i class="si-swatch" style="overflow:hidden;padding:0"><img src="' + turl + '" style="width:100%;height:100%;object-fit:cover" alt=""/></i>'
                       : '<i class="si-swatch"' + (o.c1 ? ' style="background:' + o.c1 + ';border-color:' + (o.c3 || o.c2 || '#3D2E24') + '"' : '') + '>' + this.skinGlyph(kind, o.id) + '</i>';
@@ -322,7 +334,7 @@
     const W = NH.World;
     const boss = NH_DATA.ZONES[5].boss;
     const V = NH.V36;
-    if (!V || !V.wallRun || V.finalMaze) return false;
+    if (!V || V.finalMaze) return false;
     V.finalMaze = true;
     /* 보스 제단 둘레 S자 관문 — 수호 정예를 잡아야 통과 */
     try {
