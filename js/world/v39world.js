@@ -318,12 +318,12 @@
       const group = new THREE.Group();
       group.name = 'v39stairs:' + zi.id;
       group.userData.v39safe = true;
-      const steps = 7;
-      /* ?v=41: 디딤판 사이로 잔디가 비치던 줄무늬 제거 — 이웃 단과 맞닿게 깊이 확대 */
-      const tread = 1.90, rise = 0.13;
+      /* ?v=41: 7단(1.9m) 은 계단이 아니라 넓은 판처럼 보였다 → 14단 촘촘한 디딤 + 또렷한 단 턱 */
+      const steps = 14;
+      const tread = 0.84, rise = 0.13;
       for (let i = 0; i < steps; i++){
         const t = i / (steps - 1);
-        const along = 5.5 - 11.0 * t;
+        const along = 5.5 - 11.0 * t;   /* 11m 구간에 14단 */
         const px = g0.x + ux * along, pz = g0.z + uz * along;
         const gy = W.getGroundHeight(px, pz);
         /* 단판(디딤) — 지형 경사를 그대로 따라가 바닥에 붙는다 (떠 보이던 원인 제거) */
@@ -333,8 +333,8 @@
         slab.receiveShadow = true;
         group.add(slab);
         /* 턱(코) — 앞쪽에 눌린 그림자가 생기는 얇은 띠 */
-        const nose = NH.Parts.box(gateW + 0.5, 0.20, 0.18, edgeMat);
-        nose.position.set(px - ux * ((tread + 0.12) / 2), gy - 0.02, pz - uz * ((tread + 0.12) / 2));
+        const nose = NH.Parts.box(gateW + 0.5, 0.30, 0.14, edgeMat);
+        nose.position.set(px - ux * ((tread + 0.12) / 2), gy + 0.16, pz - uz * ((tread + 0.12) / 2));
         nose.rotation.y = rotY;
         group.add(nose);
       }

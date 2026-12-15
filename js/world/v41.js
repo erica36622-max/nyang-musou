@@ -93,6 +93,19 @@
     }
   };
 
+  /* ?v=41: 불투명화는 한 번에 몰아 하지 않는다 — 셰이더 재컴파일이 몰려
+     일부 프로그램이 실패하는 것을 막기 위해 400ms 간격으로 1/4씩 나눠 적용 */
+  (function staged(){
+    let pass = 0;
+    const tick = () => {
+      if (!(NH.Game && NH.Game.started)){ setTimeout(tick, 500); return; }
+      try { tidyPlazaProps(); } catch (e){}
+      if (pass < 4){ try { keepOpaque(); V41.opaquePass = ++pass; } catch (e){} }
+      if (pass < 4) setTimeout(tick, 400);
+    };
+    setTimeout(tick, 1500);
+  })();
+
   /* 월드·프롭이 모두 붙은 뒤 여러 번 시도 (GLB 늦은 배치 대비) */
   let tries = 0;
   const iv = setInterval(() => {
