@@ -896,26 +896,30 @@ NH.P936 = {
     if (!h || h.dead || !V || !NH.Game.started) return null;
     if (this.tower.active) return null;
     const P = h.pos;
-    /* 사다리 */
+    /* 가장 가까운 상호작용을 고른다 (사다리·보상·포탈이 겹칠 때) */
+    let pick = null, bd = 9e9;
+    const offer = (d, kind, label, fn) => { if (d < bd){ bd = d; pick = { kind, label, fn }; } };
     const L = this.nearLadder();
     if (L){
-      return {
-        kind: 'station', label: L.dir === 'up' ? '사다리 오르기' : '사다리 내려가기',
-        fn: () => this.climb(L.L, L.dir)
-      };
+      const lp = L.dir === 'up' ? L.L.bottom : L.L.top;
+      offer(Math.hypot(P.x - lp.x, P.z - lp.z) + 0.35, 'station',
+        L.dir === 'up' ? '사다리 오르기' : '사다리 내려가기', () => this.climb(L.L, L.dir));
     }
     /* 수련탑 포탈 */
     const T = V.tower;
-    if (T.portalPad && Math.hypot(P.x - T.portalPad.x, P.z - T.portalPad.z) < 3.1){
-      return { kind: 'station', label: '별빛 수련탑', fn: () => this.openTowerUI() };
+    if (T.portalPad){
+      const d = Math.hypot(P.x - T.portalPad.x, P.z - T.portalPad.z);
+      if (d < 3.1) offer(d, 'station', '별빛 수련탑', () => this.openTowerUI());
     }
     /* 고지대 보상 */
     for (const r of V.rewards){
       if (r.taken) continue;
-      if (Math.hypot(P.x - r.x, P.z - r.z) > 2.9) continue;
+      const d = Math.hypot(P.x - r.x, P.z - r.z);
+      if (d > 2.9) continue;
       const label = r.kind === 'lookout' ? '전망대 사용' : (r.kind === 'relic' ? '황금 발바닥 유물' : '보물상자 열기');
-      return { kind: 'station', label, fn: () => this.useReward(r) };
+      offer(d, 'station', label, () => this.useReward(r));
     }
+    if (pick) return pick;
     /* 봉인 해제 후 샛길 보물 */
     for (const m of V.mazes){
       if (!m.broken || !m.chest || m.chest.taken) continue;
