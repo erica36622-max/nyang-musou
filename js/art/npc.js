@@ -293,8 +293,24 @@ NH.Npc = {
           m.armL.rotation.x *= 0.85; m.armR.rotation.x *= 0.85;
           if (rig.waitT <= 0){
             rig.waitT = 1.6 + Math.random() * 2.4;
-            const a = Math.random() * Math.PI * 2, r = 0.8 + Math.random() * 1.2;
-            rig.target = { x: home.x + Math.cos(a) * r, z: home.z + Math.sin(a) * r };
+            /* ?v=41: 표지판·울타리 안으로 걸어 들어가 끼지 않게 막힌 목적지는 다시 뽑는다 */
+            let tx = home.x, tz = home.z;
+            const W = NH.World;
+            for (let k = 0; k < 6; k++){
+              const a = Math.random() * Math.PI * 2, r = 0.8 + Math.random() * 1.2;
+              const cx = home.x + Math.cos(a) * r, cz = home.z + Math.sin(a) * r;
+              if (W && W.blockedAt && W.blockedAt(cx, cz, 0.55)) continue;
+              tx = cx; tz = cz; break;
+            }
+            rig.target = { x: tx, z: tz };
+          }
+          /* 이미 소품 안에 들어가 있으면 집 쪽으로 빠져나온다 */
+          if (NH.World && NH.World.blockedAt && NH.World.blockedAt(rig.group.position.x, rig.group.position.z, 0.45)){
+            const bx = home.x - rig.group.position.x, bz = home.z - rig.group.position.z;
+            const bd = Math.hypot(bx, bz) || 1;
+            rig.group.position.x += (bx / bd) * Math.min(0.35, dt * 1.4);
+            rig.group.position.z += (bz / bd) * Math.min(0.35, dt * 1.4);
+            rig.group.position.y = NH.World.getGroundHeight(rig.group.position.x, rig.group.position.z);
           }
           rig.waitT -= dt;
           m.headG.rotation.y = Math.sin(tt * 1.1 + (rig.seed || 0)) * 0.55;

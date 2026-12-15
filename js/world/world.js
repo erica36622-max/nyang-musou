@@ -2069,6 +2069,19 @@ NH.World = {
       const gy = (x, z) => this.getGroundHeight(x, z);
       const faceTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
       const addNpc = (npc, pos, lookAt) => {
+        /* ?v=41: 표지판·울타리 안에 끼어 서지 않게 스폰 좌표를 빈 자리로 보정 */
+        try {
+          if (this.blockedAt && this.blockedAt(pos.x, pos.z, 0.55)){
+            for (let ring = 1; ring <= 3 && this.blockedAt(pos.x, pos.z, 0.55); ring++){
+              for (let i = 0; i < 8; i++){
+                const a = (i / 8) * Math.PI * 2;
+                const nx = pos.x + Math.cos(a) * 0.75 * ring;
+                const nz = pos.z + Math.sin(a) * 0.75 * ring;
+                if (!this.blockedAt(nx, nz, 0.55)){ pos = { x: nx, z: nz }; break; }
+              }
+            }
+          }
+        } catch (e){}
         npc.group.position.set(pos.x, gy(pos.x, pos.z), pos.z);
         /* 9-4차: 주인공(2.5배) 대비 0.65~0.85 정도의 주민 체급 */
         npc.group.scale.setScalar((NH_DATA.BODY && NH_DATA.BODY.npc) || 1.42);
@@ -3098,30 +3111,45 @@ NH.World = {
     /* 카메라가 언덕·절벽을 뚫지 않도록 최소 높이 보정 */
     const camGround = this.getGroundHeight(desired.x, desired.z);
     desired.y = Math.max(desired.y, camGround + 2.4);
-    /* ?v=41: 카메라가 건물·바위 부피 안으로 들어가 내부가 비쳐 보이던 문제 —
-       초점→카메라 선분에서 막힌 지점 앞까지만 물러나고, 그만큼 높인다. */
+    /* ?v=41: 카메라가 건물 안/지붕 아래로 들어가 내부가 비쳐 보이던 문제 —
+       건물 바운딩 박스를 기준으로, 막히면 거리를 줄이지 않고 지붕 위로 올려 넘겨 본다. */
     try {
-      const dir = desired.clone().sub(focus);
-      const bigBlock = (x, z) => {
-        const obst = this.obstacles || [];
-        for (let k = 0; k < obst.length; k++){
-          const o = obst[k];
-          if (!o || o.type !== 'circle' || o.r < 1.9) continue;     /* 건물급만 (돌·나무 무시) */
-          const dx = x - o.x, dz = z - o.z, rr = o.r + 0.5;
-          if (dx * dx + dz * dz < rr * rr) return true;
-        }
-        return false;
-      };
-      let allowed = 1;
-      for (let i = 1; i <= 8; i++){
-        const t = i / 8;
-        const px = focus.x + dir.x * t, pz = focus.z + dir.z * t;
-        if (bigBlock(px, pz)){ allowed = Math.max(0.72, (i - 1) / 8); break; }
+      if (!this._camBoxes || (this._camBoxT || 0) < (NH.Game ? NH.Game.elapsed : 0) - 6){
+        const list = [];
+        const add = (g) => {
+          try {
+            if (!g) return;
+            const b = new THREE.Box3().setFromObject(g);
+            if (b.isEmpty()) return;
+            const sz = b.getSize(new THREE.Vector3());
+            if (sz.y > 1.7 && Math.max(sz.x, sz.z) > 1.7) list.push(b);
+          } catch (e){}
+        };
+        if (NH.Nyang911 && NH.Nyang911.builds) for (const k in NH.Nyang911.builds){ const bb = NH.Nyang911.builds[k]; if (bb && bb.group) add(bb.group); }
+        if (this.buildings) for (const k in this.buildings){ const bb = this.buildings[k]; if (bb && bb.group) add(bb.group); }
+        this._camBoxes = list;
+        this._camBoxT = NH.Game ? NH.Game.elapsed : 0;
       }
-      if (allowed < 1){
-        /* ?v=41: 건물이 앞을 막으면 거리를 줄이지 않고 카메라를 위로 올려 넘겨 본다
-           (거리를 줄이면 화면이 확 당겨져 캐릭터만 크게 보이던 문제) */
-        desired.y = Math.max(desired.y, focus.y + 4.8);
+      const boxes = this._camBoxes || [];
+      let lift = 0;
+      for (let i = 1; i <= 6; i++){
+        const t = i / 6;
+        const px = focus.x + (desired.x - focus.x) * t;
+        const py = focus.y + (desired.y - focus.y) * t;
+        const pz = focus.z + (desired.z - focus.z) * t;
+        for (let k = 0; k < boxes.length; k++){
+          const b = boxes[k];
+          if (px > b.min.x - 0.3 && px < b.max.x + 0.3 && pz > b.min.z - 0.3 && pz < b.max.z + 0.3 && py < b.max.y + 0.4){
+            if (b.max.y + 1.1 > lift) lift = b.max.y + 1.1;
+          }
+        }
+        if (lift > 0) break;
+      }
+      if (lift > 0){
+        /* 지붕 위로 올리되, 카메라를 조금 당겨 그 건물이 화면을 덮지 않게 */
+        const dir2 = desired.clone().sub(focus);
+        desired.copy(focus).addScaledVector(dir2, 0.82);
+        desired.y = Math.max(desired.y, lift);
       }
     } catch (e){}
     this.camState.pos.x = NH.Util.damp(this.camState.pos.x, desired.x, this.CAM.smooth, dt);
