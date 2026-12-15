@@ -326,15 +326,15 @@
         const along = 5.5 - 11.0 * t;
         const px = g0.x + ux * along, pz = g0.z + uz * along;
         const gy = W.getGroundHeight(px, pz);
-        /* 단판(디딤) — 위로 갈수록 살짝 높다 */
-        const slab = NH.Parts.box(gateW + 0.5, 0.22, tread + 0.12, i % 2 ? stoneMat : stoneMat);
-        slab.position.set(px, gy + 0.08 + i * rise, pz);
+        /* 단판(디딤) — 지형 경사를 그대로 따라가 바닥에 붙는다 (떠 보이던 원인 제거) */
+        const slab = NH.Parts.box(gateW + 0.5, 0.26, tread + 0.12, stoneMat);
+        slab.position.set(px, gy + 0.04, pz);
         slab.rotation.y = rotY;
         slab.receiveShadow = true;
         group.add(slab);
         /* 턱(코) — 앞쪽에 눌린 그림자가 생기는 얇은 띠 */
-        const nose = NH.Parts.box(gateW + 0.5, 0.10, 0.16, edgeMat);
-        nose.position.set(px - ux * ((tread + 0.12) / 2), gy + 0.02 + i * rise, pz - uz * ((tread + 0.12) / 2));
+        const nose = NH.Parts.box(gateW + 0.5, 0.20, 0.18, edgeMat);
+        nose.position.set(px - ux * ((tread + 0.12) / 2), gy - 0.02, pz - uz * ((tread + 0.12) / 2));
         nose.rotation.y = rotY;
         group.add(nose);
       }

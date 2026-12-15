@@ -3116,11 +3116,12 @@ NH.World = {
       for (let i = 1; i <= 8; i++){
         const t = i / 8;
         const px = focus.x + dir.x * t, pz = focus.z + dir.z * t;
-        if (bigBlock(px, pz)){ allowed = Math.max(0.35, (i - 1) / 8); break; }
+        if (bigBlock(px, pz)){ allowed = Math.max(0.72, (i - 1) / 8); break; }
       }
       if (allowed < 1){
-        desired.copy(focus).addScaledVector(dir, allowed);
-        desired.y = Math.max(desired.y, focus.y + 2.6);
+        /* ?v=41: 건물이 앞을 막으면 거리를 줄이지 않고 카메라를 위로 올려 넘겨 본다
+           (거리를 줄이면 화면이 확 당겨져 캐릭터만 크게 보이던 문제) */
+        desired.y = Math.max(desired.y, focus.y + 4.8);
       }
     } catch (e){}
     this.camState.pos.x = NH.Util.damp(this.camState.pos.x, desired.x, this.CAM.smooth, dt);
