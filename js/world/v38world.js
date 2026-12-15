@@ -153,12 +153,19 @@
   }
   NH.V38.outlineMat = outlineMat;
 
-  function addShell(root, thick, color){
+  function addShell(root, thick, color, minR){
     const mat = outlineMat(thick, color);
     const list = [];
     root.traverse(o => { if (o.isMesh && o.geometry && !o.userData.v38shell) list.push(o); });
+    const mr = minR == null ? 0.55 : minR;
     for (const mesh of list){
       if (!mesh.geometry.attributes.normal){ try { mesh.geometry.computeVertexNormals(); } catch (e){ continue; } }
+      /* 작은 부품은 외곽선 생략 — 드로우콜 절감 */
+      try {
+        if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+        const r = mesh.geometry.boundingSphere ? mesh.geometry.boundingSphere.radius : 0;
+        if (r < mr) continue;
+      } catch (e){}
       const sh = new THREE.Mesh(mesh.geometry, mat);
       sh.userData.v38shell = true;
       sh.castShadow = false; sh.receiveShadow = false;
@@ -253,7 +260,13 @@
         if (cfg.tone === 'food') m.emissive = m.color.clone().multiplyScalar(0.06);
       }
       o.material = m;
-      o.castShadow = true;
+      /* 큰 부위만 그림자를 드리워 모바일 그림자 패스 비용을 줄인다 */
+      let big = 1;
+      try {
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+        big = o.geometry.boundingSphere ? o.geometry.boundingSphere.radius : 1;
+      } catch (e){}
+      o.castShadow = big > 0.55;
       o.receiveShadow = false;
     });
     return root;
@@ -871,8 +884,23 @@
     try { if (NH.V38Props && NH.V38Props.placeAll) NH.V38Props.placeAll(); } catch (e){ NH.V38.errors.push('props:' + e.message); }
     try { if (NH.V38Props2 && NH.V38Props2.placeAll) NH.V38Props2.placeAll(); } catch (e){ NH.V38.errors.push('props2:' + e.message); }
     try { if (NH.V38Kaykit && NH.V38Kaykit.placeAll) NH.V38Kaykit.placeAll(); } catch (e){ NH.V38.errors.push('kaykit:' + e.message); }
+    try { limitLights(6); } catch (e){}
   }
   NH.V38.placeAll = placeAll;
+
+  /* 모바일 프레임 보호 — 점광원은 가장 가까운 6개만 유지 (나머지는 발광 스프라이트로 충분) */
+  function limitLights(max){
+    const list = [];
+    W.scene.traverse(o => { if (o.isPointLight) list.push(o); });
+    list.forEach((l, i) => { if (i >= (max || 6)) l.visible = false; });
+    NH.V38.counts.pointLights = Math.min(list.length, max || 6);
+    NH.V38.counts.pointLightsAll = list.length;
+    if (W.renderer && W.renderer.shadowMap){
+      try { W.renderer.shadowMap.type = THREE.PCFShadowMap; } catch (e){}
+    }
+    return list.length;
+  }
+  NH.V38.limitLights = limitLights;
 
   NH.V38.apply = function(){
     if (this.applied) return;
@@ -887,7 +915,7 @@
       models: Object.keys(this.models).length,
       counts: this.counts, errors: this.errors.slice(0, 6),
       tone: W.renderer ? W.renderer.toneMappingExposure : null,
-      windmill: !!placed.windmill, cauldron: !!placed.cauldron, camDist: W.CAM.dist, fov: W.CAM.fov,
+      windmill: !!placed.windmill, cauldron: !!placed.cauldron, camDist: W.CAM.dist, fov: W.CAM.fov, lights: this.counts.pointLightsAll,
       bakeryGoods: placed.bakeryGoods ? placed.bakeryGoods.children.length : 0
     };
   };

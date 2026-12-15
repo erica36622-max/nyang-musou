@@ -70,7 +70,12 @@
         return mat;
       });
       o.material = Array.isArray(o.material) ? out : out[0];
-      o.castShadow = true;
+      let big = 1;
+      try {
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+        big = o.geometry.boundingSphere ? o.geometry.boundingSphere.radius : 1;
+      } catch (e){}
+      o.castShadow = big > 0.5;
       o.receiveShadow = false;
     });
     return root;
