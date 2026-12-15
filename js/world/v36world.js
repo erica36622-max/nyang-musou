@@ -340,25 +340,31 @@
         W.scene.add(g);
         rec.group = g; rec.paw = paw;
       } else if (d.kind === 'lookout'){
+        /* 전망대 — 기둥 4개 + 낮은 지붕(위에서 내려다봐도 바닥이 보이게) + 망원경 */
         const g = new THREE.Group();
         const wood = clay('#A8763F', { roughness: 0.9 });
         const woodD = clay('#7A5227', { roughness: 0.92 });
         const deck = NH.Parts.cyl(1.9, 2.05, 0.16, wood, 12); deck.position.y = 0.1; g.add(deck);
         for (let i = 0; i < 4; i++){
           const a = (i / 4) * Math.PI * 2 + 0.4;
-          const post = NH.Parts.cyl(0.1, 0.12, 2.5, woodD, 6);
-          post.position.set(Math.cos(a) * 1.55, 1.3, Math.sin(a) * 1.55);
+          const post = NH.Parts.cyl(0.1, 0.12, 2.35, woodD, 6);
+          post.position.set(Math.cos(a) * 1.55, 1.28, Math.sin(a) * 1.55);
           g.add(post);
         }
-        const roof = NH.Parts.cone(2.3, 0.9, clay('#C4643F', { roughness: 0.85 }), 12);
-        roof.position.y = 2.95; g.add(roof);
-        /* 망원경 */
+        /* 낮은 판 지붕 — 원뿔 대신 옆으로 트인 팔각 판 (망원경이 위에서 보인다) */
+        const roof = NH.Parts.cyl(2.25, 2.45, 0.14, clay('#C4643F', { roughness: 0.85 }), 8);
+        roof.position.y = 2.62; g.add(roof);
+        const roofTrim = NH.Parts.torus(2.25, 0.06, clay('#8F4A2E', { roughness: 0.85 }), 18);
+        roofTrim.rotation.x = Math.PI / 2; roofTrim.position.y = 2.55; g.add(roofTrim);
+        /* 망원경 (위에서 보이게 살짝 기울인 뒤 세로대) */
         const scope = NH.Parts.cyl(0.11, 0.14, 1.5, clay('#C9A15A', { roughness: 0.4, metalness: 0.45 }), 8);
-        scope.rotation.x = 1.05; scope.position.set(0.1, 1.2, 0.2); g.add(scope);
-        const tripod = NH.Parts.cyl(0.05, 0.07, 1.0, woodD, 5); tripod.position.set(0.1, 0.6, 0.2); g.add(tripod);
+        scope.rotation.x = 0.62; scope.position.set(0.16, 1.55, 0.14); g.add(scope);
+        const lens = NH.Parts.cyl(0.13, 0.13, 0.1, clay('#7DD3FC', { roughness: 0.2, emissive: '#7DD3FC', emissiveIntensity: 0.7 }), 8);
+        lens.rotation.x = 0.62; lens.position.set(0.28, 2.14, 0.06); g.add(lens);
+        const tripod = NH.Parts.cyl(0.05, 0.07, 1.0, woodD, 5); tripod.position.set(0.1, 0.55, 0.2); g.add(tripod);
         NH.Parts.addOutline(g, 0.18, 1.04);
         const glow = NH.Parts.glowSprite('#BFF0FF', 2.0, 0.3);
-        glow.position.y = 1.6; g.add(glow);
+        glow.position.y = 1.7; g.add(glow);
         g.position.set(x, y, z);
         g.rotation.y = toVillageAng(p);
         W.scene.add(g);
