@@ -592,7 +592,7 @@ NH.Cat = {
     const grip = NH.Parts.cyl(0.036, 0.036, 0.1, dark, 7);
     grip.position.y = 0.03; g.add(grip);
     if (kind === 'axe'){
-      const headMat = NH.Parts.clay(lv >= 7 ? '#CBD5E1' : '#94A3B8', { roughness: 0.32, metalness: 0.5, emissive: lv >= 7 ? '#64748B' : '#000000', emissiveIntensity: lv >= 7 ? 0.2 : 0 });
+      const headMat = NH.Parts.clay(lv >= 7 ? '#DCE6F2' : '#AEBDCB', { roughness: 0.46, metalness: 0.22, emissive: lv >= 7 ? '#9fb2c8' : '#f3e0c8', emissiveIntensity: lv >= 7 ? 0.1 : 0 });
       const blade = NH.Parts.box(0.2, 0.26, 0.1, headMat);
       blade.position.set(0.1, L * 0.9, 0); blade.rotation.z = -0.12; blade.castShadow = true; g.add(blade);
       const edge = NH.Parts.box(0.055, 0.28, 0.13, NH.Parts.clay('#E2E8F0', { roughness: 0.2, metalness: 0.7 }));
@@ -649,111 +649,6 @@ NH.Cat = {
    *  - 발바닥 벨트 + 금 버클 · 줄무늬 꼬리(흰 끝)
    *  - 마을 NPC도 같은 베이스 비율/표정 사용
    * ============================================================ */
-  /* ============================================================
-   * 11차 배치 F (#102): 매끈 모찌 얼굴 텍스처 —
-   *  SphereGeometry UV 기준: 정면(+z) = u 0.25, 위쪽 극 = 캔버스 아래쪽(flipY)
-   * ============================================================ */
-  faceTexture(fur, furD, stripe, withStripes){
-    const key = [fur, furD, stripe, !!withStripes].join('|');
-    this._faceTexCache = this._faceTexCache || {};
-    if (this._faceTexCache[key]) return this._faceTexCache[key];
-    const W = 1024, H = 512;
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d');
-    /* 기본 바탕은 투명 — 머리 본체 색이 비친다 */
-    const CX = 256;                    /* 정면 중심 (u=0.25) */
-    const px = (du) => CX + du;        /* 좌우 오프셋 */
-    const py = (elevRad) => (1 - (Math.PI / 2 - elevRad) / Math.PI) * H;
-    /* 이마 줄무늬 (곡면에 밀착) */
-    if (withStripes){
-      g.fillStyle = stripe;
-      g.strokeStyle = stripe;
-      g.lineCap = 'round';
-      /* 중앙 3줄 */
-      for (let i = -1; i <= 1; i++){
-        g.lineWidth = 10 - Math.abs(i) * 2;
-        g.beginPath();
-        g.moveTo(px(i * 16), py(0.62));
-        g.quadraticCurveTo(px(i * 22), py(0.40), px(i * 10), py(0.24));
-        g.stroke();
-      }
-      /* 옆줄무늬 */
-      for (const s of [-1, 1]){
-        for (let i = 0; i < 2; i++){
-          g.lineWidth = 7 - i * 2;
-          g.beginPath();
-          g.moveTo(px(s * (58 + i * 16)), py(0.56 - i * 0.08));
-          g.quadraticCurveTo(px(s * (66 + i * 18)), py(0.38 - i * 0.1), px(s * (52 + i * 18)), py(0.24 - i * 0.06));
-          g.stroke();
-        }
-        /* 눈 위 짧은 점 */
-        g.beginPath(); g.arc(px(s * 48), py(0.20), 4, 0, Math.PI * 2); g.fill();
-        /* 뒤통수 줄무늬 (u=0.75 쪽) */
-        const BX = 768;
-        g.lineWidth = 12;
-        for (let i = -1; i <= 1; i++){
-          g.beginPath();
-          g.moveTo(BX + i * 26, py(0.42));
-          g.quadraticCurveTo(BX + i * 34, py(0.22), BX + i * 16, py(0.06));
-          g.stroke();
-        }
-      }
-    }
-    /* 볼터치 (부드러운 분홍 타원) */
-    for (const s of [-1, 1]){
-      g.save();
-      g.translate(px(s * 111), py(-0.166));
-      g.scale(1, 0.72);
-      const bl = g.createRadialGradient(0, 0, 2, 0, 0, 26);
-      bl.addColorStop(0, 'rgba(255,178,184,.85)');
-      bl.addColorStop(1, 'rgba(255,178,184,0)');
-      g.fillStyle = bl;
-      g.beginPath(); g.arc(0, 0, 26, 0, Math.PI * 2); g.fill();
-      g.restore();
-    }
-    /* 주둥이 (크림 타원) */
-    g.fillStyle = '#FFFAF1';
-    g.strokeStyle = 'rgba(140,105,75,.25)';
-    g.lineWidth = 3;
-    g.beginPath();
-    g.ellipse(CX, py(-0.358), 34, 26, 0, 0, Math.PI * 2);
-    g.fill(); g.stroke();
-    /* 코 */
-    g.fillStyle = '#EF9A93';
-    g.beginPath();
-    g.ellipse(CX, py(-0.0868), 13, 9, 0, 0, Math.PI * 2);
-    g.fill();
-    /* ω 입 (두 개의 ∪ 아치) */
-    g.strokeStyle = '#43301F';
-    g.lineWidth = 4.5;
-    for (const s of [-1, 1]){
-      g.beginPath();
-      g.arc(px(s * 12), py(-0.211) + 4, 9, Math.PI * 0.1, Math.PI * 0.9);
-      g.stroke();
-    }
-    /* 눈 — 큰 젖빛 검은 눈 + 호박 테두리 + 하이라이트 */
-    for (const s of [-1, 1]){
-      const ex = px(s * 75), ey = py(0.1016);
-      /* 호박 테두리 */
-      g.fillStyle = '#B4763F';
-      g.beginPath(); g.ellipse(ex, ey, 52, 55, 0, 0, Math.PI * 2); g.fill();
-      /* 눈동자 */
-      g.fillStyle = '#2E2117';
-      g.beginPath(); g.ellipse(ex, ey + 2, 45, 49, 0, 0, Math.PI * 2); g.fill();
-      /* 하이라이트 */
-      g.fillStyle = '#FFFFFF';
-      g.beginPath(); g.ellipse(ex - s * 14, ey - 18, 13, 15, 0, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.ellipse(ex + s * 17, ey + 14, 6, 7, 0, 0, Math.PI * 2); g.fill();
-      /* 눈 윗점 광택 */
-      g.fillStyle = 'rgba(255,255,255,.35)';
-      g.beginPath(); g.ellipse(ex + s * 10, ey - 30, 9, 5, -0.4, 0, Math.PI * 2); g.fill();
-    }
-    const tex = new THREE.CanvasTexture(c);
-    if ('encoding' in tex) tex.encoding = THREE.sRGBEncoding;
-    this._faceTexCache[key] = tex;
-    return tex;
-  },
-
   build(opts){
     const o = opts || {};
     const NPC = !!o.npc;
@@ -892,62 +787,15 @@ NH.Cat = {
     head.userData.noOutline = true;
     headG.add(head);
     /* ============================================================
-     * 11차 배치 F (#102): 매끈 모찌 카툼 얼굴 —
-     *  튀어나온 이마/볼/눈 3D 구슬을 전부 제거하고,
-     *  눈·볼터치·주둥이·입·이마 무늬를 캔버스 텍스처로 얼굴 곡면에 밀착 (울퉁불퉁함 0%)
+     * 11차 H(?v=39): 640×512 곡면 얼굴 데칼 (CAT_CHARACTER_SPEC_EV)
+     *  - 구형 셸 얼굴/이마 줄무늬 데칼 코드는 전부 삭제 (앞머리·속눈썹·세로동공 0%)
      * ============================================================ */
-    const faceTex = this.faceTexture(FUR, FUR_D, STRIPE, !NPC || o.stripe);
-    const shell = new THREE.Mesh(
-      new THREE.SphereGeometry(0.378, 24, 20),
-      new THREE.MeshStandardMaterial({
-        map: faceTex, transparent: true, roughness: 0.7, metalness: 0.0,
-        depthWrite: false, alphaTest: 0.02
-      })
-    );
-    shell.scale.set(1.14, 0.96, 1.06);
-    shell.renderOrder = 2;
-    shell.userData.noOutline = true;
-    headG.add(shell);
-
-    /* 털 줄무늬 데칼 (구 표면에 붙는 납작 타원) */
-    const decal = (angY, elevDeg, w, h, mat, thin) => {
-      const e = elevDeg * Math.PI / 180;
-      const R = 0.40;
-      const x = Math.sin(angY) * Math.cos(e) * R * 1.14;
-      const y = Math.sin(e) * R * 0.95;
-      const z = Math.cos(angY) * Math.cos(e) * R * 1.06;
-      const m = NH.Parts.sph(1, mat, 12);
-      m.scale.set(w, h, thin == null ? 0.022 : thin);
-      m.position.set(x, y, z);
-      m.rotation.order = 'YXZ';
-      m.rotation.y = angY;
-      m.rotation.x = -e;
-      m.userData.noOutline = true;
-      headG.add(m);
-      return m;
-    };
-    if (!NPC || o.stripe){
-      /* 이마 중앙 줄무늬 (위에서 아래로 갈라지는 3줄) */
-      decal(0, 74, 0.115, 0.115, M.stripe);
-      decal(0, 56, 0.105, 0.115, M.stripe);
-      decal(0, 38, 0.075, 0.085, M.stripe);
-      for (const s of [-1, 1]){
-        decal(s * 0.34, 66, 0.075, 0.10, M.stripe);
-        decal(s * 0.62, 58, 0.065, 0.095, M.stripe);
-        decal(s * 0.92, 44, 0.06, 0.085, M.stripe);
-        /* 눈 위 짧은 점 */
-        decal(s * 0.30, 26, 0.055, 0.032, M.stripe);
-        /* 볼 옆 점선 */
-        decal(s * 0.80, 2, 0.05, 0.028, M.stripe);
-        decal(s * 0.92, -6, 0.042, 0.024, M.stripe);
-        /* 뒤통수 줄무늬 */
-        decal(Math.PI - s * 0.30, 42, 0.085, 0.13, M.stripe);
-        decal(Math.PI - s * 0.70, 34, 0.075, 0.12, M.stripe);
-      }
-      decal(Math.PI, 56, 0.10, 0.13, M.stripe);
+    const F39 = window.NH && NH.Cat39;
+    if (F39 && F39.faceDecal){
+      headG.add(F39.faceDecal(headG, M));
     }
 
-    /* 눈 — 3D 구슬 대신 얼굴 텍스처에 그려짐. applySkin 호환용 투명 프록시만 유지 */
+    /* 눈 — 얼굴 데칼에 그려짐. applySkin 호환용 투명 프록시만 유지 */
     for (const s of [-1, 1]){
       const eye = NH.Parts.sph(0.104, M.eye, 16);
       eye.position.set(s * 0.152, 0.038, 0.356); eye.scale.set(0.93, 1.02, 0.62);
@@ -972,28 +820,20 @@ NH.Cat = {
         whiskerList.push(w);
       }
     }
-    /* 귀 — 1.4배 크게, 분홍 귓속 */
-    const earL = new THREE.Group(); earL.position.set(-0.245, 0.285, -0.03);
-    const earLm = NH.Parts.cone(0.162, 0.42, M.fur, 14);
-    earLm.position.y = 0.185; earLm.scale.set(1, 1, 0.78); earLm.userData.noOutline = true; earL.add(earLm);
-    const earLi = NH.Parts.cone(0.118, 0.345, M.earIn, 12);
-    earLi.position.set(0, 0.180, 0.062); earLi.scale.set(1, 1, 0.40); earLi.userData.noOutline = true; earL.add(earLi);
-    const fluffL = NH.Parts.sph(0.052, M.fur, 8);
-    fluffL.position.set(0.03, 0.075, 0.05); fluffL.scale.set(1, 1.2, 0.6); fluffL.userData.noOutline = true; earL.add(fluffL);
-    earL.rotation.z = 0.26;
+    /* 귀 — 짧은 삼각 귀(높이 = 너비×0.75, 넓은 밑변) · 뒤에서도 좌우 대칭으로 보이게 */
+    const earL = new THREE.Group(); earL.position.set(-0.235, 0.225, -0.03);
+    const earR = new THREE.Group(); earR.position.set(0.235, 0.225, -0.03);
+    if (F39 && F39.buildEar){
+      earL.add(F39.buildEar(M, false));
+      earR.add(F39.buildEar(M, true));
+    }
+    earL.rotation.z = 0.16;
+    earR.rotation.z = -0.16;
     headG.add(earL);
-    const earR = new THREE.Group(); earR.position.set(0.245, 0.285, -0.03);
-    const earRm = NH.Parts.cone(0.162, 0.42, M.fur, 14);
-    earRm.position.y = 0.185; earRm.scale.set(1, 1, 0.78); earRm.userData.noOutline = true; earR.add(earRm);
-    const earRi = NH.Parts.cone(0.118, 0.345, M.earIn, 12);
-    earRi.position.set(0, 0.180, 0.062); earRi.scale.set(1, 1, 0.40); earRi.userData.noOutline = true; earR.add(earRi);
-    const fluffR = NH.Parts.sph(0.052, M.fur, 8);
-    fluffR.position.set(-0.03, 0.075, 0.05); fluffR.scale.set(1, 1.2, 0.6); fluffR.userData.noOutline = true; earR.add(fluffR);
-    earR.rotation.z = -0.26;
     headG.add(earR);
     NH.Parts.addOutline(headG, 0.34, 1.014);
-    NH.Parts.addOutline(earL, 0.16, 1.035);
-    NH.Parts.addOutline(earR, 0.16, 1.035);
+    NH.Parts.addOutline(earL, 0.10, 1.03);
+    NH.Parts.addOutline(earR, 0.10, 1.03);
 
     /* ---------------- 팔 (찹쌀떡 손발 + 가죽 장갑) ---------------- */
     const armL = new THREE.Group(); armL.position.set(-0.245, 0.30, 0.015);
@@ -1122,36 +962,34 @@ NH.Cat = {
       capePivot = new THREE.Group();
       capePivot.position.set(0, 0.42, -0.26);
       bodyG.add(capePivot);
-      const CAPE_W = 0.94, CAPE_H = 0.88;
-      const capeGeo = new THREE.PlaneGeometry(CAPE_W, CAPE_H, 14, 16);
+      /* 11차 H(?v=39): 망토 = 7주름 열린 원통 셸 (CAT_CHARACTER_SPEC)
+         · 등 전체를 덮는 빨간 천 #e23e57 · 위 0.23 / 아래 0.50 반경 · 높이 0.74 */
+      const CAPE_H = 0.74, CAPE_TOP = 0.235, CAPE_BOT = 0.5, FOLDS = 7, SPAN = 2.35;
+      const capeGeo = new THREE.CylinderGeometry(CAPE_TOP, CAPE_BOT, CAPE_H, 40, 8, true, Math.PI - SPAN / 2, SPAN);
       capeGeo.translate(0, -CAPE_H / 2, 0);
       {
         const cp = capeGeo.attributes.position;
         for (let i = 0; i < cp.count; i++){
-          const y = cp.getY(i);
-          const xn = cp.getX(i) / (CAPE_W / 2);
-          const fall = Math.max(0, -y) / CAPE_H;
-          const widen = 0.34 + 0.66 * Math.pow(fall, 0.78);
-          const hem = Math.pow(Math.abs(xn), 2.6) * 0.07 * Math.pow(fall, 3);
-          const fold = Math.sin(xn * 4.6) * 0.014 * fall + Math.sin(fall * 6.0 + xn * 2.0) * 0.010 * fall;
-          const bow = Math.sin(Math.PI * Math.min(1, fall)) * 0.018;
-          cp.setX(i, cp.getX(i) * widen);
-          cp.setY(i, y + hem);
-          cp.setZ(i, bow + fold + Math.abs(xn) * 0.05 * fall);
+          const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i);
+          const hang = Math.max(0, -y) / CAPE_H;
+          const a = Math.atan2(x, z);
+          const fold = 1 + Math.sin(a * FOLDS) * 0.085 * hang;
+          cp.setX(i, x * fold);
+          cp.setZ(i, z * fold - hang * 0.03);
         }
         cp.needsUpdate = true;
         capeGeo.computeVertexNormals();
       }
       const capeMat = new THREE.MeshStandardMaterial({
-        map: this.capeTexture(), roughness: 0.86, metalness: 0.02, side: THREE.DoubleSide
+        color: new THREE.Color('#e23e57'), roughness: 0.84, metalness: 0.0, side: THREE.DoubleSide,
+        emissive: new THREE.Color('#7d1b28'), emissiveIntensity: 0.06
       });
       cape = new THREE.Mesh(capeGeo, capeMat);
       cape.castShadow = true;
       cape.userData.noOutline = true;
       capePivot.add(cape);
-      /* 11차 배치 B: 뒤에서 볼 때 검은 판이 덮이던 외곽선 메쉬 제거 (천 색만 남긴다) */
       capeOutline = null;
-      capePivot.rotation.x = 0.26;
+      capePivot.rotation.x = 0.18;
       capeBase = capeGeo.attributes.position.array.slice(0);
       /* 어깨 망토(스카프 뒤판) */
       mantle = NH.Parts.sph(0.24, M.coral, 14);
@@ -1212,37 +1050,13 @@ NH.Cat = {
     orbit.position.set(0, 1.18, -0.52);
     root.add(orbit);
 
-    /* ---------------- 사거리 링 ---------------- */
-    const ringCanvas = document.createElement('canvas');
-    ringCanvas.width = ringCanvas.height = 256;
-    const rx2 = ringCanvas.getContext('2d');
-    rx2.clearRect(0, 0, 256, 256);
-    rx2.strokeStyle = 'rgba(255,255,255,0.95)';
-    rx2.lineWidth = 9;
-    rx2.lineCap = 'round';
-    for (let i = 0; i < 26; i++){
-      const a0 = (i / 26) * Math.PI * 2;
-      rx2.beginPath(); rx2.arc(128, 128, 120, a0, a0 + 0.11); rx2.stroke();
-    }
-    const ringTex = new THREE.CanvasTexture(ringCanvas);
-    const rangeRing = new THREE.Mesh(
-      new THREE.CircleGeometry(1, 40),
-      new THREE.MeshBasicMaterial({ map: ringTex, color: 0x9fe8ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
-    );
-    rangeRing.rotation.x = -Math.PI / 2;
-    rangeRing.position.y = 0.05;
+    /* 11차 H(?v=39): 사거리 링(흰 원판) 삭제 — 화면에 흰 덩어리로 보이던 구 연출 제거.
+       호환용으로 보이지 않는 더미만 유지한다. */
+    const rangeRing = new THREE.Object3D();
+    rangeRing.visible = false;
+    rangeRing.name = 'rangeRingDisabled';
     root.add(rangeRing);
-    const rangeDark = new THREE.Mesh(
-      new THREE.CircleGeometry(1, 40),
-      new THREE.MeshBasicMaterial({ map: ringTex, color: 0x141024, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })
-    );
-    rangeDark.rotation.x = -Math.PI / 2;
-    rangeDark.position.y = 0.046;
-    rangeDark.scale.setScalar(1.035);
-    rangeDark.userData.isRangeDark = true;
-    /* 11차 C: 사거리 링 2중 중첩 제거 — 어두운 안쪽 링은 그리지 않는다 */
-    rangeDark.visible = false;
-    root.add(rangeDark);
+    const rangeDark = rangeRing;
 
     /* 고양이 실제 키 (무기 크기 기준) */
     const catBox = this.meshBounds(root);
@@ -1251,7 +1065,7 @@ NH.Cat = {
     const rig = {
       root, bodyG, headG, armL, armR, legL, legR, tailG: tailRoot, tailMesh, tailTip,
       cape, capeOutline, capePivot, capeBase, mantle, orbit, socket, rangeRing, rangeDark, earL, earR,
-      catHeight, capeTilt: 0.26,
+      catHeight, capeTilt: 0.18,
       walk: 0, t: 0, squash: 0, attackT: -1, attackKind: 'slash', gatherT: -1,
       swimK: 0, swimPhase: 0,
       subWeapons: [], weaponMesh: null, whiskers: whiskerList
@@ -1370,11 +1184,13 @@ NH.Cat = {
           const pos = cape.geometry.attributes.position;
           const arr = pos.array;
           for (let i = 0; i < arr.length; i += 3){
-            const bx = capeBase[i], by = capeBase[i + 1];
-            const fall = Math.max(0, -by) / 0.88;
+            const bx = capeBase[i], by = capeBase[i + 1], bz = capeBase[i + 2];
+            const fall = Math.max(0, -by) / 0.74;
             const wave = Math.sin(rig.t * 5.2 + bx * 4.5 + fall * 3.2);
-            arr[i + 2] = (0.020 + 0.040 * wave) * (0.18 + fall) + sp * 0.05 * fall;
-            arr[i + 1] = by - Math.abs(wave) * 0.016 * fall;
+            const k = 1 + wave * 0.055 * (0.25 + fall);
+            arr[i] = bx * k;
+            arr[i + 2] = bz * k - fall * (0.03 + sp * 0.05);
+            arr[i + 1] = by - Math.abs(wave) * 0.014 * fall;
           }
           pos.needsUpdate = true;
         }
@@ -1426,7 +1242,6 @@ NH.Cat = {
           w.scale.copy(base).multiplyScalar(s);
           if (k >= 1 && w.userData.scaleVec){ w.scale.copy(w.userData.scaleVec); w.userData.popT = null; }
         }
-        rangeRing.material.opacity = 0.20 + Math.sin(rig.t * 2.6) * 0.04;   /* 얇고 은은한 단일 링 */
       },
       attack(kind){
         rig.attackT = 0; rig.attackKind = kind || 'slash';
@@ -1435,9 +1250,8 @@ NH.Cat = {
       gather(){ rig.gatherT = 0; },
       squash(v){ rig.squash = v; },
       setRangeRadius(r){
-        const k = r / (NH.Hero && NH.Hero.SCALE ? NH.Hero.SCALE : 1);
-        rig.rangeRing.scale.setScalar(k);
-        if (rig.rangeDark) rig.rangeDark.scale.setScalar(k * 1.035);
+        /* 11차 H(?v=39): 사거리 링 삭제 — 크기만 기억 (렌더 없음) */
+        rig.rangeRadius = r;
       },
       setVisible(v){ root.visible = v; }
     };

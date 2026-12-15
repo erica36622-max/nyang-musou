@@ -62,7 +62,8 @@
   const stone = (tint, rep, bump) => craft('tex_stone_clean.png', { tint: tint || '#f3e7d4', bump: bump == null ? 0.34 : bump, roughness: 0.91, repeat: rep || 1.2 });
   const dungeon = (tint, rep) => craft('tex_dungeon_stone.png', { tint: tint || '#e9e2f2', bump: 0.42, roughness: 0.9, repeat: rep || 1.4 });
   const cliff = (tint, rep) => craft('tex_cliff_rock.png', { tint: tint || '#dcd3c4', bump: 0.28, roughness: 0.9, repeat: rep || 1 });
-  const roof = (tint, rep) => craft('tex_roof_clean.png', { tint: tint || '#a6dfd0', bump: 0.26, roughness: 0.22, clearcoat: 0.65, repeat: rep || 1.6 });
+  /* 11차 H(?v=39): 기와 유리반사(clearcoat) 삭제 — 무광 파스텔 기와만 */
+  const roof = (tint, rep) => craft('tex_roof_clean.png', { tint: tint || '#a6dfd0', bump: 0.26, roughness: 0.62, repeat: rep || 1.6 });
   const cloth = (tint, rep) => craft('tex_shop_awning.png', { tint: tint || '#fff0d6', bump: 0.16, roughness: 0.93, repeat: rep || 1.5, side: THREE.DoubleSide });
   const metal = (color, m, r) => { const mm = new THREE.MeshStandardMaterial({ color: new THREE.Color(color || '#cfd8e6'), metalness: m == null ? 0.6 : m, roughness: r == null ? 0.3 : r }); mm.envMapIntensity = 0.5; return mm; };
   const glass = (color) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color || '#bfe9f7'), transparent: true, opacity: 0.82, roughness: 0.15, metalness: 0.1, emissive: new THREE.Color(color || '#bfe9f7'), emissiveIntensity: 0.12 });

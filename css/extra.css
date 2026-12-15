@@ -198,8 +198,7 @@ body.boss-on #arrows{transform:translateY(-54px);transition:transform .2s ease-o
 
 /* 우측 조작 버튼 컴팩트·밸런스 */
 #atkBtn{width:86px!important;height:86px!important;right:88px!important}
-#ultBtn{width:62px!important;height:62px!important;right:16px!important}
-#dashBtn{width:62px!important;height:62px!important;right:18px!important}
+/* 11차 H(?v=39): 액션 버튼 크기 규칙 삭제 — css/v39.css 소유 */
 #autoBtn{height:28px!important;padding:0 10px!important}
 
 /* iOS Safe Area */
@@ -210,7 +209,7 @@ body.boss-on #arrows{transform:translateY(-54px);transition:transform .2s ease-o
 /* ---------- 인라인 SVG 아이콘 ---------- */
 .nav-btn svg{width:20px;height:20px;display:block}
 .nav-btn.active svg{color:#ffe9b0;filter:drop-shadow(0 0 6px rgba(255,209,102,.45))}
-.btn-svg{width:26px;height:26px;color:#fff;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.btn-svg{width:26px;height:26px;color:#7a4e33;filter:drop-shadow(0 2px 3px rgba(138,90,59,.22))}
 .ult-btn .btn-svg{width:24px;height:24px}
 .ult-btn.ready .btn-svg{color:#fff6d8;filter:drop-shadow(0 0 8px rgba(255,209,102,.9))}
 
@@ -249,7 +248,7 @@ button{font-family:inherit}
 
 /* 쿨타임 conic 부채꼴 + 남은 초 */
 .cd-mask{position:absolute;inset:-2px;border-radius:50%;pointer-events:none;
-  background:conic-gradient(rgba(0,0,0,.66) calc(var(--cd,0) * 360deg), rgba(0,0,0,0) 0deg)}
+  background:conic-gradient(rgba(138,90,59,.26) calc(var(--cd,0) * 360deg), rgba(138,90,59,0) 0deg)}
 .cd-num{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;font-weight:900;
   color:#fff;text-shadow:0 2px 4px #000;letter-spacing:.2px;pointer-events:none}
 .dash-btn.cool .btn-svg,.dash-btn.cool .dash-label{opacity:.35}
@@ -263,11 +262,9 @@ button{font-family:inherit}
 .auto-btn.on .led{background:#10b981;box-shadow:0 0 8px #10b981, 0 0 14px rgba(16,185,129,.8)}
 .auto-btn.on .auto-label::after{content:' ON'}
 
-/* 하단 5분할 도크 */
+/* 하단 도크 — 11차 H(?v=39): 검은 바(#0f172a)·검은 그림자 폐기. 배치는 v39.css 소유 */
 #nav{left:0;right:0;bottom:0;height:calc(58px + var(--safe-b));padding:4px 4px calc(4px + var(--safe-b));
-  gap:4px;border-radius:0;border-left:0;border-right:0;border-bottom:0;
-  background:linear-gradient(180deg,#0f172a 0%,#080d16 100%);
-  border-top:2px solid #475569;box-shadow:0 -6px 20px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.08)}
+  gap:4px;border-radius:0;background:transparent;border:none;box-shadow:none}
 .nav-btn{border-radius:8px;border:2px solid #334155;background:linear-gradient(180deg,#1e293b 0%,#0f172a 100%);
   color:#93a4c4;box-shadow:0 3px 0 #05080f, inset 0 1.5px 0 rgba(255,255,255,.14);transition:transform .12s, box-shadow .12s}
 .nav-btn svg{width:19px;height:19px;color:#cfe0ff}
@@ -324,7 +321,7 @@ button{font-family:inherit}
   box-shadow:0 6px 0 #090d16, inset 0 3px 0 rgba(255,255,255,.45), 0 0 22px rgba(255,90,60,.45);
   transition:transform .07s}
 .atk-btn:active{transform:translateY(4px) scale(.97);box-shadow:0 2px 0 #090d16, inset 0 2px 0 rgba(255,255,255,.3)}
-.atk-btn .btn-svg{width:48px;height:48px;color:#fff3d6;filter:drop-shadow(0 3px 0 rgba(0,0,0,.55));margin-top:-6px}
+.atk-btn .btn-svg{color:#a9603f;filter:drop-shadow(0 2px 0 rgba(138,90,59,.30));margin-top:-6px}
 .atk-btn .atk-label{position:absolute;bottom:12px;font-size:11px;font-weight:900;letter-spacing:.6px;color:#ffe7c8}
 .atk-btn.cool .btn-svg{opacity:.55}
 .dash-btn{right:10px;bottom:calc(var(--nav-h) + var(--safe-b) + 74px);width:74px;height:74px}
@@ -420,7 +417,7 @@ body.title-mode #atkBtn{opacity:0;pointer-events:none;transition:opacity .3s}
 .chip .bag-ico svg{width:15px;height:15px;display:block}
 .quest-pill .q-ico svg{width:14px;height:14px;display:block}
 .quest-pill .q-ico{display:flex;align-items:center}
-.nav-btn svg{width:23px;height:23px;display:block;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.55))}
+.nav-btn svg{width:19px;height:19px;display:block;filter:none}
 .nav-btn em{font-size:9px;letter-spacing:0}
 .nav-btn.active svg{filter:drop-shadow(0 0 5px rgba(255,230,150,.75))}
 
@@ -457,7 +454,7 @@ body.title-mode #atkBtn{opacity:0;pointer-events:none;transition:opacity .3s}
   background:conic-gradient(#FDE68A calc(var(--chg,0) * 360deg), rgba(255,255,255,.14) 0);
   -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
   mask:radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px))}
-.ult-btn:not(.ready) .btn-svg{color:#FDE68A !important;opacity:1 !important;filter:drop-shadow(0 2px 0 rgba(0,0,0,.85)) drop-shadow(0 0 6px rgba(253,230,138,.5))}
+.ult-btn:not(.ready) .btn-svg{color:#d9a441 !important;opacity:1 !important;filter:drop-shadow(0 2px 0 rgba(138,90,59,.28))}
 .ult-btn:not(.ready) .ult-label{color:#E2E8F0 !important;opacity:1 !important;
   text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000}
 .ult-btn .cd-num{color:#FDE68A !important;font-weight:900;zdepth:3;bottom:16px;font-size:9.5px;
@@ -485,7 +482,7 @@ body.title-mode #atkBtn{opacity:0;pointer-events:none;transition:opacity .3s}
   background:radial-gradient(circle at 34% 28%,#FF9AA6,#E11D48 52%,#8B0E28);
   border:3px solid #090d16;box-shadow:0 4px 0 #090d16, inset 0 3px 0 rgba(255,255,255,.6);
   display:grid;place-items:center;padding:0;line-height:1}
-.corner-x svg{width:17px;height:17px;filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))}
+.corner-x svg{width:17px;height:17px;filter:none}
 .corner-x:active{transform:translateY(3px)}
 #sheetClose{position:absolute;top:-14px;right:10px;z-index:70}
 .modal-card h2{font-family:Jua;font-size:18px;margin-top:2px;color:#FFE9B0;
@@ -611,7 +608,7 @@ body.title-mode #atkBtn{opacity:0;pointer-events:none;transition:opacity .3s}
   background:linear-gradient(180deg,#33465F,#0E1726) !important;
   border:3px solid #090d16 !important;
   box-shadow:0 4px 0 #090d16, inset 0 3px 0 rgba(255,255,255,.28) !important}
-.auto-btn .auto-label{font-size:10px;letter-spacing:1.2px;color:#DCE7FF !important;text-shadow:0 1px 0 #000}
+.auto-btn .auto-label{font-size:10px;letter-spacing:1.2px;color:#3f7a5e !important;text-shadow:none}
 .auto-btn .led{width:9px;height:9px;border-radius:50%;background:#64748B;box-shadow:inset 0 0 3px #000, 0 0 0 2px rgba(0,0,0,.5)}
 .auto-btn.on{background:linear-gradient(180deg,#5EE9A8,#16A34A 62%,#0B6B33) !important}
 .auto-btn.on .auto-label{color:#04250F !important;text-shadow:0 1px 0 rgba(255,255,255,.45) !important}

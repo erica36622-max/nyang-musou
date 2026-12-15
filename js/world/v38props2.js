@@ -754,12 +754,11 @@
     put('deck', overlookDeck(), 20.4, -60.4, 0.3);              /* 1구역 절벽 끝 */
     /* ---- 4차 ---- */
     put('chest', hingedChest(), 12.6, 6.4, -0.6);               /* 광장 동쪽 */
-    put('wheel', waterwheel(), 1.6, -31.8, 0);                  /* 시냇물 옆 */
-    put('cobble', cobbleFloor(4.2, 3.0, 52), -6.0, -17.4, 0);   /* 골목 바닥 */
+    /* 11차 H(?v=39): 길 위 프롭 전면 삭제 — 물레방아(길 한가운데)·조약돌 바닥(흙길 겹침)·
+       점프버섯(들판 길목)은 이동 동선을 막던 구배치라 소스에서 제거했다 (함수도 미사용). */
     put('dunes', sandDunes(9.0, 7.0), -36.4, 0.4, 0.3);         /* 해변 모래 */
     put('lift', gearElevator(), 26.4, -26.4, -0.5);             /* 절벽 옆 */
     put('lever', leverSwitch(), 41.0, 30.4, 0.8);               /* 4구역 입구 */
-    put('tramp', jumpMushroom(), 6.4, -24.4, 0);                /* 들판 길목 */
     put('warp', warpCircle(), -18.4, -10.4, 0);                 /* 마을 서쪽 */
     put('vane', weathervane(), 8.4, 12.4, 0);                   /* 광장 */
     const seal = put('seal', sealPillar(), -20.4, 44.4, 0);     /* 6구역 입구 봉인 */
@@ -775,9 +774,9 @@
       telescopes: (G.spots.scope1 ? 1 : 0) + (G.spots.scope2 ? 1 : 0),
       brazier: !!G.spots.brazier, igloo: !!G.spots.igloo, fishCamp: !!G.spots.fishcamp,
       mushrooms: !!G.spots.mushrooms, treasurePile: !!G.spots.pile, deck: !!G.spots.deck,
-      chest: !!G.spots.chest, waterwheel: !!G.spots.wheel, cobble: !!G.spots.cobble,
+      chest: !!G.spots.chest,
       dunes: !!G.spots.dunes, elevator: !!G.spots.lift, lever: !!G.spots.lever,
-      trampoline: !!G.spots.tramp, warp: !!G.spots.warp, vane: !!G.spots.vane, seal: !!G.spots.seal
+      warp: !!G.spots.warp, vane: !!G.spots.vane, seal: !!G.spots.seal
     };
   };
 

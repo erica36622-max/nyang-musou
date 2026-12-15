@@ -298,7 +298,7 @@ NH.Construction = {
     NH.World.scene.add(mesh);
     /* 공통 2차 베지어 · 0.28초 · 도착 시 bounceScale 1.18 + playPop */
     NH.Fly.add(mesh, from, to, {
-      dur: 0.28, spin: 9, bounce: pad.mesh,
+      dur: 0.48, spin: 9, bounce: pad.mesh,
       onArrive: () => {
         const at = new THREE.Vector3(to.x, pad.y + 0.15, to.z);
         NH.FX.spawnSparks(at, kind === 'wood' ? '#C8A06A' : kind === 'blue' ? '#93C5FD' : '#CBD5E1', 6, { speed: 2.2, up: 2.6, life: 0.4 });
@@ -382,19 +382,9 @@ NH.Construction = {
         const k = 1 + Math.sin((1 - pad.bump) * Math.PI) * 0.06 * pad.bump;
         pad.mesh.scale.setScalar(k);
       }
-      /* 플레이어가 부지 앞쪽 납품 존 안 → 자동 납품 (안쪽은 더미가 막는다) */
-      const inside = hero && !hero.dead && NH.Game.started &&
-        this.inFront(pad, hero.pos.x, hero.pos.z);
-      if (inside){
-        pad.acc += dt;
-        if (pad.acc >= 0.08){
-          pad.acc = 0;
-          const ok = this.step(pad);
-          if (!ok){ pad.acc = 0.08; }
-        }
-      } else {
-        pad.acc = 0;
-      }
+      /* 11차 H(?v=39): 납품 반경·간격 규칙은 v39plot.js가 소유한다
+       * (부지 반경 3.6 · 0.16초마다 1개). 구 "납품 존 안에서만" 규칙은 삭제. */
+      pad.acc = 0;
       if (!pad.done && this.delivered(pad.def) >= this.total(pad.def)) this.complete(pad);
     }
     /* 날아가는 통나무 — NH.Fly 공용 베지어가 처리 (여기는 안전용 정리만) */

@@ -196,44 +196,8 @@
     const scene = W.scene;
     const G = (x, z) => W.getGroundHeight(x, z);
 
-    /* ============ 1) 광장 발바닥 벽돌 bumpMap ============ */
-    try{
-      const pf = NH.V32World && NH.V32World.plaza;
-      const mat = pf && pf.material;
-      if (mat){
-        const bump = (NH.V32 && NH.V32._pawBump) || (mat.map && mat.map.userData && mat.map.userData.bump);
-        if (bump){ mat.bumpMap = bump; mat.bumpScale = 0.17; mat.needsUpdate = true; }
-        else if (NH.V32){
-          /* 텍스처가 늦게 구워지는 경우: 0.3초 간격 재시도 */
-          let tries = 0;
-          const t = setInterval(() => {
-            tries++;
-            const b2 = NH.V32._pawBump || (mat.map && mat.map.userData && mat.map.userData.bump);
-            if (b2){ mat.bumpMap = b2; mat.bumpScale = 0.17; mat.needsUpdate = true; clearInterval(t); }
-            else if (tries > 20) clearInterval(t);
-          }, 300);
-        }
-        mat.roughness = 0.9;
-        mat.color = new THREE.Color('#FFF6EA');
-      }
-    } catch (e){ console.warn('v33 plaza bump', e); }
-
-    /* ============ 2) 마을 초원 — 따뜻한 연두-세이지 심리스 잔디 ============ */
-    try{
-      if (W.ground && W.ground.material && T()){
-        const grassTex = T().tex('grass', 44, 50);
-        if (grassTex){
-          W.ground.material.map = grassTex;
-          const bump = T().bump('grass', { rx: 44, ry: 50 });
-          if (bump){ W.ground.material.bumpMap = bump; W.ground.material.bumpScale = 0.12; }
-          W.ground.material.color = new THREE.Color('#F2FFE4');
-          W.ground.material.roughness = 0.98;
-          W.ground.material.needsUpdate = true;
-        } else {
-          T().load('grass', () => this.applyGroundFallback());
-        }
-      }
-    } catch (e){ console.warn('v33 ground tex', e); }
+    /* 11차 H(?v=39): 구 광장 pawBump·setInterval 재시도 / 세 번째 잔디 텍스처 덮어쓰기 훅 삭제.
+       지면 텍스처는 world.js·v32world 1벌, 광장 타일은 v39world(45° 다이아+발바닥+노멀)가 단독 소유. */
 
     /* ============ 3) 흙길 텍스처 ============ */
     try{

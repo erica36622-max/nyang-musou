@@ -155,74 +155,8 @@
   box-shadow:0 2px 0 rgba(17,24,39,.18) !important;
 }
 
-/* ============================================================
- * 3. 우측 조작 버튼 (공격 82 · 대시/궁극기 56 · 귀환 54)
- * ============================================================ */
-#atkBtn.atk-btn, .atk-btn{
-  width:82px !important; height:82px !important;
-  right:76px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 56px) !important;
-  border:2.5px solid var(--n11-ink) !important;
-  background:linear-gradient(180deg,#FF758F,#FF5D8F) !important;
-  box-shadow:0 4px 0 var(--n11-ink), inset 0 2px 0 rgba(255,255,255,.45) !important;
-  transition:transform .07s ease-out, box-shadow .07s ease-out;
-  z-index:30;
-}
-.atk-btn .btn-svg{ width:40px !important; height:40px !important; color:#FFFBEB !important; filter:drop-shadow(0 2px 0 rgba(17,24,39,.45)) !important; }
-.atk-btn .atk-label{ color:#FFFBEB !important; font-size:11px !important; bottom:9px !important; text-shadow:0 1.5px 0 rgba(17,24,39,.5) !important; }
-.atk-btn:active{ transform:scale(.94); box-shadow:0 1px 0 var(--n11-ink) !important; }
-.atk-btn::after{ inset:-6px !important; }
-
-#dashBtn.dash-btn, .dash-btn{
-  width:56px !important; height:56px !important;
-  right:10px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 56px) !important;
-  border:2px solid var(--n11-ink) !important;
-  background:linear-gradient(180deg,#BAE6FD,#38BDF8) !important;
-  box-shadow:0 3px 0 var(--n11-ink) !important;
-  transition:transform .07s ease-out, box-shadow .07s ease-out;
-  z-index:30;
-}
-.dash-btn .btn-svg{ width:26px !important; height:26px !important; color:#0C4A6E !important; filter:none !important; }
-.dash-btn .dash-label{ color:#0C4A6E !important; font-size:9.5px !important; bottom:5px !important; }
-.dash-btn:active{ transform:scale(.94); box-shadow:0 1px 0 var(--n11-ink) !important; }
-.dash-btn::after{ inset:-6px !important; }
-
-#ultBtn.ult-btn, .ult-btn{
-  width:56px !important; height:56px !important;
-  right:10px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 120px) !important;
-  left:auto !important;
-  border:2px solid var(--n11-ink) !important;
-  background:linear-gradient(180deg,#FEF08A,#FBBF24) !important;
-  box-shadow:0 3px 0 var(--n11-ink) !important;
-  transition:transform .07s ease-out, box-shadow .07s ease-out;
-  z-index:30;
-}
-.ult-btn .btn-svg{ width:26px !important; height:26px !important; color:#7C2D12 !important; filter:none !important; }
-.ult-btn .ult-label{ color:#7C2D12 !important; font-size:9.5px !important; bottom:5px !important; text-shadow:none !important; opacity:.95 !important; }
-.ult-btn.ready{ box-shadow:0 3px 0 var(--n11-ink), 0 0 16px rgba(251,191,36,.65) !important; }
-.ult-btn .cd-num{ color:#7C2D12 !important; text-shadow:0 1px 0 rgba(255,251,235,.8) !important; bottom:18px !important; font-size:10px !important; }
-.ult-btn:active{ transform:scale(.94); box-shadow:0 1px 0 var(--n11-ink) !important; }
-.ult-btn .ult-sweep circle{ stroke:#7C2D12 !important; opacity:.5; }
-.ult-btn::after{ inset:-6px !important; }
-
-#portalBtn.portal-btn, .portal-btn{
-  width:54px !important; height:54px !important;
-  right:10px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 184px) !important;
-  border:2px solid var(--n11-ink) !important;
-  background:linear-gradient(180deg,var(--n11-cream),var(--n11-cream3)) !important;
-  box-shadow:0 3px 0 var(--n11-ink) !important;
-  transition:transform .07s ease-out, box-shadow .07s ease-out;
-  z-index:30;
-}
-.portal-btn .btn-svg{ width:27px !important; height:27px !important; }
-.portal-btn .p-label{ color:#5C3A21 !important; font-size:9.5px !important; bottom:5px !important; }
-.portal-btn .paw-ring{ border-color:rgba(255,209,102,.8) !important; }
-.portal-btn:active{ transform:scale(.94); box-shadow:0 1px 0 var(--n11-ink) !important; }
-.portal-btn::after{ inset:-6px !important; }
-.portal-cast{ bottom:calc(var(--nav-h) + var(--safe-b) + 244px) !important; }
-.portal-cast .pc-name{ color:#5C3A21; }
-
-/* 쿨타임 초 표시 (컬러 유지) */
-.dash-btn .cd-num, .portal-btn .cd-num{ color:#2B1E16 !important; font-weight:900; text-shadow:0 1px 0 rgba(255,251,235,.85); }
+/* 11차 H(?v=39): 구 우측 조작 버튼 규격(82/56/54px·ID 우선순위·검은 테두리) 삭제.
+   액션 버튼 좌표·크기·스킨은 css/v39.css + js/ui/v39hud.js 단독 소유. */
 
 /* ============================================================
  * 4. 하단 5탭 (58~60px · 카드형 14px)
@@ -568,11 +502,6 @@
 @media (max-height:720px){
   .hud-top{ height:42px; }
   .lv-badge{ width:36px; height:36px; }
-  .atk-btn{ width:74px !important; height:74px !important; right:68px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 50px) !important; }
-  .atk-btn .btn-svg{ width:35px !important; height:35px !important; }
-  .dash-btn{ width:52px !important; height:52px !important; right:8px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 50px) !important; }
-  .ult-btn{ width:52px !important; height:52px !important; right:8px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 108px) !important; }
-  .portal-btn{ width:50px !important; height:50px !important; right:8px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 166px) !important; }
   #nav{ --nav-h:56px; }
   .quest-pill{ top:calc(var(--safe-t) + 84px); height:32px; }
   #autoBtn.auto-btn{ top:calc(var(--safe-t) + 122px) !important; }
@@ -619,7 +548,6 @@
 .atk-btn .atk-label,.dash-btn .dash-label,.ult-btn .ult-label,.portal-btn .p-label{
   text-shadow:0 1px 0 rgba(255,251,235,.55) !important;
 }
-.atk-btn .atk-label{ text-shadow:0 1.5px 0 rgba(17,24,39,.5) !important; }
 .bar span{ text-shadow:0 1px 0 rgba(255,251,235,.85) !important; }
 .modal-frame{ max-height:min(86vh, 720px) !important; }
 .modal-card{ padding-top:28px !important; }
@@ -781,48 +709,8 @@
   --btn-ink:#3D2E24;
   --btn-shadow:0 3px 0 rgba(61,46,36,.85);
 }
-/* 공격 — 소프트 코랄 */
-#atkBtn.atk-btn{
-  background:linear-gradient(180deg,#F8B4A6 0%,#EE827C 100%) !important;
-  border:2px solid var(--btn-ink) !important;
-  box-shadow:0 3px 0 rgba(61,46,36,.9), inset 0 1.5px 0 rgba(255,255,255,.5) !important;
-}
-#atkBtn.atk-btn .btn-svg{ color:#FFF6EE !important; filter:drop-shadow(0 1.5px 0 rgba(61,46,36,.45)) !important; }
-#atkBtn.atk-btn .atk-label{ color:#FFF6EE !important; text-shadow:0 1px 0 rgba(61,46,36,.55) !important; }
-#atkBtn.atk-btn:active{ transform:scale(.94); box-shadow:0 1px 0 rgba(61,46,36,.9) !important; }
-
-/* 대시 — 세이지 민트 / 더스티 스카이 */
-#dashBtn.dash-btn{
-  background:linear-gradient(180deg,#B7E0DE 0%,#94C5CC 100%) !important;
-  border:1.8px solid var(--btn-ink) !important;
-  box-shadow:var(--btn-shadow) !important;
-}
-#dashBtn.dash-btn .btn-svg{ color:#33565C !important; }
-#dashBtn.dash-btn .dash-label{ color:#33565C !important; }
-#dashBtn.dash-btn:active{ transform:scale(.94); box-shadow:0 1px 0 rgba(61,46,36,.9) !important; }
-
-/* 궁극기 — 버터 크림 */
-#ultBtn.ult-btn{
-  background:linear-gradient(180deg,#FBEBB5 0%,#F6D365 100%) !important;
-  border:1.8px solid var(--btn-ink) !important;
-  box-shadow:var(--btn-shadow) !important;
-}
-#ultBtn.ult-btn .btn-svg{ color:#7A5320 !important; }
-#ultBtn.ult-btn .ult-label{ color:#7A5320 !important; }
-#ultBtn.ult-btn .cd-num{ color:#7A5320 !important; text-shadow:0 1px 0 rgba(255,251,235,.8) !important; }
-#ultBtn.ult-btn .ult-sweep circle{ stroke:#7A5320 !important; opacity:.42; }
-#ultBtn.ult-btn.ready{ box-shadow:0 3px 0 rgba(61,46,36,.85), 0 0 12px rgba(246,211,101,.55) !important; }
-#ultBtn.ult-btn:active{ transform:scale(.94); box-shadow:0 1px 0 rgba(61,46,36,.9) !important; }
-
-/* 귀환 — 오트밀 크림 */
-#portalBtn.portal-btn{
-  background:linear-gradient(180deg,#FBF7EE 0%,#F2EADA 100%) !important;
-  border:1.8px solid var(--btn-ink) !important;
-  box-shadow:var(--btn-shadow) !important;
-}
+/* 11차 H(?v=39): 구 액션 버튼 색/그림자(ID 우선순위) 삭제 — v39.css 소유 */
 #portalBtn.portal-btn .p-label{ color:#5B4A3A !important; }
-#portalBtn.portal-btn .paw-ring{ border-color:rgba(212,163,115,.65) !important; }
-#portalBtn.portal-btn:active{ transform:scale(.94); box-shadow:0 1px 0 rgba(61,46,36,.9) !important; }
 
 /* 상단 아이콘·탭·공통 버튼 테두리도 딥 브라운으로 누그러뜨림 */
 .icon-btn{ border-color:var(--btn-ink) !important; box-shadow:0 2px 0 rgba(61,46,36,.7) !important; }

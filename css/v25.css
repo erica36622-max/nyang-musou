@@ -6,16 +6,7 @@
 :root{ --n10-gap:12px; }
 
 /* ---------- 공격 (메인) ---------- */
-.atk-btn{
-  width:84px !important; height:84px !important;
-  right:88px !important;
-  bottom:calc(var(--nav-h) + var(--safe-b) + 66px) !important;
-  border:2.5px solid #111827 !important;
-  box-shadow:0 4px 0 #111827, inset 0 2px 0 rgba(255,255,255,.34), 0 0 12px rgba(255,120,90,.22) !important;
-}
-.atk-btn .btn-svg{ width:42px !important; height:42px !important; }
-.atk-btn .atk-label{ font-size:10px !important; bottom:10px !important; }
-.atk-btn::after{ content:''; position:absolute; inset:-8px; border-radius:50%; }
+/* 11차 H(?v=39): 구 공격 버튼 규격 삭제 — v39.css 소유 */
 
 /* ---------- 대시 ---------- */
 .dash-btn{
@@ -60,8 +51,6 @@
 }
 
 @media (max-height:720px){
-  .atk-btn{ width:74px !important; height:74px !important; right:78px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 58px) !important; }
-  .atk-btn .btn-svg{ width:37px !important; height:37px !important; }
   .dash-btn{ width:58px !important; height:58px !important; right:10px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 68px) !important; }
   .ult-btn{ width:54px !important; height:54px !important; right:78px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 142px) !important; }
   .portal-btn{ width:48px !important; height:48px !important; right:12px !important; bottom:calc(var(--nav-h) + var(--safe-b) + 200px) !important; }

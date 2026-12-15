@@ -31,7 +31,8 @@ NH.World = {
   buildings: {}, barriers: [], campItems: {},
   hero: null,
   /* 4차: 시야 1.65배 확장 (dist 14.8 → 24.4, fov 36 → 47, 각도 52°) / 9-1차: 주인공 2배에 맞춰 27.6 */
-  CAM: { pitch: 52 * Math.PI / 180, yaw: 0, dist: 29.6, fov: 47, smooth: 0.16, lead: 0.14, ahead: 1.2 },
+  /* 11차 H(?v=39): FOV 42 · 모바일 거리 20.5 · 피치 32° 고정 */
+  CAM: { pitch: 32 * Math.PI / 180, yaw: 0, dist: 20.5, fov: 42, smooth: 0.16, lead: 0.14, ahead: 2.1 },
   camState: { pos: new THREE.Vector3(), target: new THREE.Vector3(), dist: 29.6, shake: 0, shakeT: 0 },
   shakeEnabled: true,
   /* 9-2차: 안개 팔레트 — [0]=마을, [1~6]=구역 (init에서 ZONES로 채운다) */
@@ -830,8 +831,9 @@ NH.World = {
   /* ============ 구역 경계 곡선 절벽 · 관문 · 계단 다리 ============ */
   _cliffs(){
     const rockMat = NH.Parts.clay('#7d8496', { map: NH.Parts.tex('rock'), roughness: 0.95 });
-    const stoneMat = NH.Parts.clay('#a6acb8', { map: NH.Parts.tex('rock'), roughness: 0.93 });
-    const stoneDk = NH.Parts.clay('#7b818d', { map: NH.Parts.tex('rock'), roughness: 0.94 });
+    /* 11차 H(?v=39): 계단·관문 돌 = 파스텔 웜스톤 (회색 금지) */
+    const stoneMat = NH.Parts.clay('#e3d2bb', { map: NH.Parts.tex('rock'), roughness: 0.93 });
+    const stoneDk = NH.Parts.clay('#c4ab8e', { map: NH.Parts.tex('rock'), roughness: 0.94 });
     const woodMat = NH.Parts.clay('#8a6a45', { roughness: 0.9 });
     const woodDk = NH.Parts.clay('#5b3d22', { roughness: 0.92 });
     this.segs = this.segs || [];
@@ -879,45 +881,68 @@ NH.World = {
           bx: zi.cx + Math.sin(a1) * R, bz: zi.cz + Math.cos(a1) * R, r: 0.7
         });
       }
-      /* --- 관문 계단 다리 (통로 폭 9.6m) --- */
+      /* --- 관문 계단 (v39): 회색 줄무늬 데크 폐기 → 각 단 턱·측면 마감·난간 정렬 --- */
       const g0 = zi.gate;
       const halfW = this.gateW / 2;
-      const deckN = 9;
-      for (let i = 0; i < deckN; i++){
-        const t = i / (deckN - 1);
-        const dist = 5.4 - 10.8 * t;
+      const stairG = new THREE.Group();
+      stairG.name = 'v39gateStairs' + zi.id;
+      const stepN = 7, tread = 1.55, rise = 0.13;
+      const rotY = Math.atan2(b.ux, b.uz);
+      const edgeMat = NH.Parts.clay('#b99a78', { roughness: 0.93 });
+      const railMat = NH.Parts.clay('#b98f63', { roughness: 0.85 });
+      for (let i = 0; i < stepN; i++){
+        const t = i / (stepN - 1);
+        const dist = 5.5 - 11.0 * t;
         const px = g0.x + b.ux * dist, pz = g0.z + b.uz * dist;
         const gy = this.getGroundHeight(px, pz);
-        const slab = NH.Parts.box(this.gateW + 0.6, 0.34, 1.55, i % 2 ? stoneMat : stoneDk);
-        slab.position.set(px, gy + 0.12, pz);
-        slab.rotation.y = Math.atan2(b.ux, b.uz);
+        /* 디딤판 — 단마다 살짝 높아지고 턱(코)이 그림자를 만든다 */
+        const slab = NH.Parts.box(this.gateW + 0.5, 0.26, tread + 0.10, stoneMat);
+        slab.position.set(px, gy + 0.08 + i * rise, pz);
+        slab.rotation.y = rotY;
         slab.receiveShadow = true;
-        this.scene.add(slab);
+        slab.userData.noOutline = true;
+        stairG.add(slab);
+        const nose = NH.Parts.box(this.gateW + 0.52, 0.22, 0.20, edgeMat);
+        nose.position.set(px - b.ux * (tread / 2 + 0.04), gy - 0.02 + i * rise, pz - b.uz * (tread / 2 + 0.04));
+        nose.rotation.y = rotY;
+        nose.userData.noOutline = true;
+        stairG.add(nose);
       }
-      /* 난간 기둥 + 가로대 */
+      /* 측면 마감벽 + 난간 (단 높이에 맞춰 정렬) */
       for (const sgn of [-1, 1]){
+        const wp = (along) => ({
+          x: g0.x + b.ux * along + b.vx * sgn * (halfW + 0.42),
+          z: g0.z + b.uz * along + b.vz * sgn * (halfW + 0.42)
+        });
+        const A = wp(6.2), Bp = wp(-6.2);
+        const gyA = this.getGroundHeight(A.x, A.z), gyB = this.getGroundHeight(Bp.x, Bp.z);
+        const len = Math.hypot(Bp.x - A.x, Bp.z - A.z);
+        const side = NH.Parts.box(0.5, 0.55, len, stoneDk);
+        side.position.set((A.x + Bp.x) / 2, (gyA + gyB) / 2 + 0.18, (A.z + Bp.z) / 2);
+        side.rotation.y = Math.atan2(Bp.x - A.x, Bp.z - A.z);
+        side.userData.noOutline = true;
+        stairG.add(side);
+        let prev = null;
         for (let i = 0; i < 5; i++){
-          const t = i / 4;
-          const dist = 5.0 - 10.0 * t;
-          const px = g0.x + b.ux * dist + b.vx * sgn * (halfW + 0.25);
-          const pz = g0.z + b.uz * dist + b.vz * sgn * (halfW + 0.25);
-          const gy = this.getGroundHeight(px, pz);
-          const post = NH.Parts.cyl(0.1, 0.12, 1.25, woodMat, 6);
-          post.position.set(px, gy + 0.75, pz);
-          this.scene.add(post);
-          if (i < 4){
-            const t2 = (i + 1) / 4;
-            const qx = g0.x + b.ux * (5.0 - 10.0 * t2) + b.vx * sgn * (halfW + 0.25);
-            const qz = g0.z + b.uz * (5.0 - 10.0 * t2) + b.vz * sgn * (halfW + 0.25);
-            const qy = this.getGroundHeight(qx, qz);
-            const len = Math.hypot(qx - px, qz - pz);
-            const rail = NH.Parts.box(0.1, 0.1, len, woodDk);
-            rail.position.set((px + qx) / 2, (gy + qy) / 2 + 1.28, (pz + qz) / 2);
-            rail.rotation.y = Math.atan2(qx - px, qz - pz);
-            this.scene.add(rail);
+          const P = wp(5.0 - 10.0 * (i / 4));
+          const gy = this.getGroundHeight(P.x, P.z);
+          const post = NH.Parts.cyl(0.10, 0.12, 1.05, i % 2 ? railMat : woodMat, 7);
+          post.position.set(P.x, gy + 0.62, P.z);
+          post.userData.noOutline = true;
+          stairG.add(post);
+          if (prev){
+            const mx = (P.x + prev.x) / 2, mz = (P.z + prev.z) / 2;
+            const rl = Math.hypot(P.x - prev.x, P.z - prev.z);
+            const rail = NH.Parts.box(0.09, 0.09, rl, woodDk);
+            rail.position.set(mx, (gy + prev.gy) / 2 + 1.02, mz);
+            rail.rotation.y = Math.atan2(P.x - prev.x, P.z - prev.z);
+            rail.userData.noOutline = true;
+            stairG.add(rail);
           }
+          prev = { x: P.x, z: P.z, gy: gy };
         }
       }
+      this.scene.add(stairG);
       /* 관문 석주 2개 + 구역 수정 */
       for (const sgn of [-1, 1]){
         const px = g0.x + b.vx * sgn * (halfW + 0.7);
@@ -929,7 +954,7 @@ NH.World = {
         const cap = NH.Parts.box(1.9, 0.5, 1.9, stoneDk);
         cap.position.y = 6.2; post.add(cap);
         const gc = zi.gateColor || zi.color;
-        const cry = NH.Parts.ico(0.5, NH.Parts.clay(gc, { emissive: gc, emissiveIntensity: 1.2, roughness: 0.3 }), 0);
+        const cry = NH.Parts.ico(0.5, NH.Parts.clay(gc, { emissive: gc, emissiveIntensity: 0.42, roughness: 0.42 }), 0);
         cry.position.y = 6.9; cry.scale.set(0.8, 1.4, 0.8); post.add(cry);
         const glow = NH.Parts.glowSprite(gc, 2.6, 0.5);
         glow.position.y = 6.9; post.add(glow);
@@ -955,8 +980,8 @@ NH.World = {
     const B = this.beach;
     /* --- 바다 수면 (넓고 탁 트인 청록색) --- */
     const waterMat = new THREE.MeshStandardMaterial({
-      color: '#0EA5E9', transparent: true, opacity: 0.88, roughness: 0.14, metalness: 0.2,
-      emissive: '#0b6f9e', emissiveIntensity: 0.28
+      color: '#8fd8f2', transparent: true, opacity: 0.82, roughness: 0.3, metalness: 0.05,
+      emissive: '#bfeafa', emissiveIntensity: 0.12
     });
     const water = new THREE.Mesh(new THREE.PlaneGeometry(150, 300, 1, 1), waterMat);
     water.rotation.x = -Math.PI / 2;
@@ -965,7 +990,7 @@ NH.World = {
     this.water = water;
     /* 깊은 바다 (외곽) */
     const deep = new THREE.Mesh(new THREE.PlaneGeometry(120, 300, 1, 1),
-      new THREE.MeshStandardMaterial({ color: '#0c6f9c', transparent: true, opacity: 0.96, roughness: 0.22, metalness: 0.28 }));
+      new THREE.MeshStandardMaterial({ color: '#3d8fc4', transparent: true, opacity: 0.55, roughness: 0.34, metalness: 0.08 }));
     deep.rotation.x = -Math.PI / 2;
     deep.position.set(B.baseX - 118, B.waterY - 0.04, -40);
     this.scene.add(deep);
@@ -1360,7 +1385,7 @@ NH.World = {
   /* 수정 군락 (구역 3·6) */
   _crystalCluster(color){
     const g = new THREE.Group();
-    const mat = NH.Parts.clay(color, { emissive: color, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.2 });
+    const mat = NH.Parts.clay(color, { emissive: color, emissiveIntensity: 0.22, roughness: 0.42, metalness: 0.08 });
     const n = 3 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++){
       const h = 0.5 + Math.random() * 1.1;
@@ -1377,7 +1402,7 @@ NH.World = {
   /* 얼음 조각 (구역 5) */
   _iceShards(){
     const g = new THREE.Group();
-    const mat = NH.Parts.clay('#CDEFF7', { emissive: '#A8DADC', emissiveIntensity: 0.35, roughness: 0.2, metalness: 0.15, transparent: true, opacity: 0.9 });
+    const mat = NH.Parts.clay('#E4F7FB', { emissive: '#CDEFF7', emissiveIntensity: 0.18, roughness: 0.34, metalness: 0.05, transparent: true, opacity: 0.9 });
     const n = 2 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++){
       const h = 0.7 + Math.random() * 1.0;
@@ -1396,7 +1421,7 @@ NH.World = {
     const r1 = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.12, 32), mat);
     r1.rotation.x = -Math.PI / 2; r1.position.y = 0.06; g.add(r1);
     for (let i = 0; i < 4; i++){
-      const st = NH.Parts.star(0.2, NH.Parts.clay(color || '#FFD166', { emissive: color || '#FFD166', emissiveIntensity: 1.2, roughness: 0.3 }), 0.04);
+      const st = NH.Parts.star(0.2, NH.Parts.clay(color || '#FFD166', { emissive: color || '#FFD166', emissiveIntensity: 0.35, roughness: 0.4 }), 0.04);
       const a = (i / 4) * Math.PI * 2;
       st.position.set(Math.cos(a) * 1.25, 0.1, Math.sin(a) * 1.25);
       st.rotation.x = -Math.PI / 2;
@@ -1523,18 +1548,19 @@ NH.World = {
     /* 9-12차: 어색한 원형 링 경계 제거 — 바닥은 흙・모래 패치로 자연스럽게 번지고,
        초원과 맞닿는 부분은 불규칙한 알파 테두리로 이어지게 한다. */
 
+    /* 11차 H(?v=39): 광장 한가운데 모닥불이 스폰 동선을 막던 문제 → 마을 동쪽 캠프 자리로 이동 */
     const fire = NH.Props.campfire();
-    fire.position.set(0, 0, 0.7);
+    fire.position.set(17.8, 0, 10.2);
     fire.scale.setScalar((NH_DATA.BODY && NH_DATA.BODY.campfire) || 1.16);
     this.scene.add(fire);
     this.campItems.fire = fire;
-    this.obstacles.push({ type: 'circle', x: 0, z: 0.7, r: 1.32 });
+    this.obstacles.push({ type: 'circle', x: 17.8, z: 10.2, r: 1.32 });
 
     const totem = NH.Props.totem();
-    totem.position.set(-5.95, 0, 3.15); totem.scale.setScalar(1.16);
+    totem.position.set(16.2, 0, 12.6); totem.scale.setScalar(1.16);
     this.scene.add(totem);
     this.campItems.totem = totem;
-    this.obstacles.push({ type: 'circle', x: -5.95, z: 3.15, r: 0.45 });
+    this.obstacles.push({ type: 'circle', x: 16.2, z: 12.6, r: 0.45 });
 
     /* 등불은 거점 길(5개 출구) 사이에만 세운다 */
     const lanternA = [-1.800, -0.672, 0.672, 1.800, 2.699, 3.584];
@@ -2554,8 +2580,8 @@ NH.World = {
     this.scene.add(islPet);
     const islPeb = NH.Props.pebbles(70, 9.5, { center: { x: isl.x, z: isl.z }, colors: ['#E4D6BC', '#CFC0A4', '#F2E8D2'], yFn: G, skip: (x, z) => this.getGroundHeight(x, z) < this.beach.waterY + 0.2 });
     this.scene.add(islPeb);
-    const vilPeb = NH.Props.pebbles(120, 34, { center: { x: 0, z: 0 }, colors: ['#C9C4B6', '#B7AE9C', '#D8D2C2'], yFn: G, skip: (x, z) => Math.hypot(x, z) < 8 || this.inFarmArea(x, z, 0) || this.nearRoad(x, z, 1.2) || this.blockedAt(x, z, 0.5) });
-    this.scene.add(vilPeb);
+    /* 11차 H(?v=39): 마을 조약돌 산포 폐기 — 벽돌 광장 위 자질구레한 돌·데칼 제거
+       (무인도 모래 위 조약돌만 유지) */
   },
 
   /* ============================================================
@@ -3080,10 +3106,11 @@ NH.World = {
     CF.x = NH.Util.damp(CF.x, h.pos.x, 0.11, dt);
     CF.z = NH.Util.damp(CF.z, h.pos.z, 0.11, dt);
     /* 11차 D: 사냥터에서는 탑뷰 각을 살짝 눕혀 입체감을 살린다 (마을은 그대로) */
-    const zinNow = this.zoneAt(h.pos.x, h.pos.z);
-    const wantPitch = (zinNow > 0 ? 47 : 52) * Math.PI / 180;
+    /* 11차 H(?v=39): 카메라 피치 32° 고정 — 위에서 내려다보는 각도 금지,
+     * 고양이 얼굴과 건물 정면이 보이도록 높이=거리×0.66 · 뒤=거리×0.92 */
+    const wantPitch = 32 * Math.PI / 180;
     if (this._camPitch == null) this._camPitch = this.CAM.pitch;
-    this._camPitch = NH.Util.damp(this._camPitch, wantPitch, 1.6, dt);
+    this._camPitch = NH.Util.damp(this._camPitch, wantPitch, 2.2, dt);
     /* 9-10차: 고지대·언덕·절벽·패드 이동 시 높이/거리 스무딩 추종 */
     if (!this._camTerr) this._camTerr = { h: gy, grade: 0, dist: 0 };
     const CT = this._camTerr;
@@ -3111,8 +3138,8 @@ NH.World = {
     this.camState.dist = NH.Util.damp(this.camState.dist, this.CAM.dist - bossZoom + CT.dist + gazeDist, 0.5, dt);
     const off = new THREE.Vector3(
       0,
-      Math.sin(this._camPitch) * this.camState.dist,
-      Math.cos(this._camPitch) * this.camState.dist
+      this.camState.dist * 0.66,
+      this.camState.dist * 0.92
     );
     const desired = focus.clone().add(off);
     /* 카메라가 언덕·절벽을 뚫지 않도록 최소 높이 보정 */

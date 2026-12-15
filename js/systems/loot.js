@@ -584,7 +584,7 @@ NH.Loot = {
   _scroll(color, blue){
     const g = new THREE.Group();
     const paper = new THREE.Mesh(this._geo('scroll', () => new THREE.CylinderGeometry(0.11, 0.11, 0.34, 10)),
-      this._mat(color, { rough: 0.8, emissive: blue ? '#1e40af' : '#000000', ei: blue ? 0.3 : 0 }));
+      this._mat(color, { rough: 0.8, emissive: blue ? '#a9d6f5' : '#f6ecd8', ei: blue ? 0.12 : 0 }));
     paper.rotation.z = Math.PI / 2; paper.castShadow = true; g.add(paper);
     for (const s of [-1, 1]){
       const rod = new THREE.Mesh(this._geo('scrollRod', () => new THREE.CylinderGeometry(0.03, 0.03, 0.08, 6)), this._mat('#8D6E63'));

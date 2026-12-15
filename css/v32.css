@@ -282,7 +282,7 @@
   color:#7A5636 !important; letter-spacing:-.2px !important;
 }
 .quick-bar .qslot .q-n{
-  right:-4px !important; top:-6px !important;
+  right:4px !important; top:4px !important;
   min-width:20px !important; height:20px !important; padding:0 5px !important;
   border-radius:11px !important;
   background:linear-gradient(180deg,#FFFDF5,#FFEFD6) !important;
@@ -290,10 +290,10 @@
   color:#7A4E2E !important; font-size:10.5px !important; font-weight:900 !important;
   box-shadow:0 2px 4px rgba(120,85,60,.18) !important;
 }
-.quick-bar .qslot.empty{ opacity:1 !important; filter:none !important; }
+.quick-bar .qslot.empty{ opacity:.55 !important; filter:none !important; }
 .quick-bar .qslot.empty .q-ico,
-.quick-bar .qslot.empty .q-name{ opacity:.45 !important; }
-.quick-bar .qslot.empty .q-n{ opacity:.5 !important; }
+.quick-bar .qslot.empty .q-name{ opacity:1 !important; color:#2b1e16 !important; }
+.quick-bar .qslot.empty .q-n{ opacity:1 !important; background:#fff6dd !important; }
 .quick-bar .qslot .q-cd{
   border-radius:0 0 16px 16px !important;
   background:rgba(120,85,68,.26) !important;
@@ -573,13 +573,7 @@
   border:1.5px solid rgba(120,85,68,.2) !important;
   color:#B4711A !important;
 }
-#toastWrap .toast, .toast{
-  background:linear-gradient(180deg,#FFFCF4,#FFEFD8) !important;
-  border:1.5px solid var(--v32-line) !important;
-  color:#6B4A32 !important;
-  border-radius:16px !important;
-  box-shadow:0 6px 16px rgba(120,85,60,.16) !important;
-}
+/* 11차 H(?v=39): 구 토스트 스타일 삭제 — 불투명 알약 규격은 css/v39.css 단독 소유 */
 #hint{
   background:linear-gradient(180deg,#FFFCF4,#FFF1DC) !important;
   border:1.5px solid var(--v32-line) !important;

@@ -7,52 +7,7 @@
  *  - 전체 지도 열 때 미니맵·지도 버튼 자동 숨김
  * ============================================================ */
 
-/* ---------------- 1. 무기 고유 스킬 버튼 ---------------- */
-#skillBtn.skill-btn{
-  position:absolute; right:14px;
-  bottom:calc(var(--nav-h) + var(--safe-b) + 334px);
-  width:60px; height:60px; border-radius:50%;
-  z-index:31; display:grid; place-items:center; padding:0;
-  background:
-    radial-gradient(58% 34% at 50% 18%, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 72%),
-    radial-gradient(circle at 50% 42%, #D9F0E8 0%, #A9E0D0 46%, #86CBB8 100%);
-  border:1.5px solid rgba(90,140,120,.42);
-  color:#2F6B58;
-  box-shadow:inset 0 4px 9px rgba(255,255,255,.75), inset 0 -7px 13px rgba(70,140,120,.28),
-    0 8px 16px rgba(80,140,120,.26);
-  transition:transform .09s cubic-bezier(.3,1.6,.5,1);
-}
-#skillBtn.skill-btn:active{ transform:scale(.92); }
-#skillBtn .sk-ico{
-  font-size:24px; line-height:1; margin-top:-7px; display:block;
-  filter:drop-shadow(0 1px 1px rgba(40,80,65,.35));
-}
-#skillBtn .sk-label{
-  position:absolute; bottom:6px; left:50%; transform:translateX(-50%);
-  font-family:Jua, sans-serif; font-size:8px; font-weight:900; color:#2F6B58;
-  white-space:nowrap; letter-spacing:-.2px;
-  max-width:56px; overflow:hidden; text-overflow:ellipsis;
-}
-#skillBtn .cd-num{
-  position:absolute; top:-3px; right:-2px;
-  min-width:20px; height:18px; padding:0 4px; border-radius:9px;
-  background:rgba(60,40,25,.88); color:#FFF3D6;
-  font-family:Fredoka, Jua, sans-serif; font-size:10px; font-weight:700;
-  display:grid; place-items:center;
-}
-#skillBtn .cd-num:empty{ display:none; }
-#skillBtn .sk-sweep{
-  position:absolute; inset:-4px; width:calc(100% + 8px); height:calc(100% + 8px);
-  transform:rotate(-90deg); pointer-events:none;
-}
-#skillBtn .sk-sweep circle{
-  fill:none; stroke:#4C8F79; stroke-width:4; stroke-linecap:round;
-  opacity:.5;
-}
-#skillBtn.ready{ box-shadow:inset 0 4px 9px rgba(255,255,255,.85), 0 0 18px rgba(140,230,200,.75), 0 8px 16px rgba(80,140,120,.26); }
-#skillBtn.ready .sk-sweep circle{ stroke:#E9FFF6; opacity:.95; }
-#skillBtn.cool .sk-ico{ opacity:.45; }
-#skillBtn.cool .sk-label{ opacity:.6; }
+/* 11차 H(?v=39): 구 무기 스킬 버튼 규격 삭제 — 위치·크기·아이콘은 v39.css/v39hud.js 소유 */
 
 /* ---------------- 2. 속성 연쇄 콤보 칩 ---------------- */
 #chainChip.chain-chip{
@@ -280,7 +235,6 @@ body.map-open .portal-btn{ opacity:0 !important; pointer-events:none !important;
 
 /* ---------------- 6. 좁은 화면 보정 ---------------- */
 @media (max-height:720px){
-  #skillBtn.skill-btn{ width:52px; height:52px; right:12px; bottom:calc(var(--nav-h) + var(--safe-b) + 300px); }
   #skillBtn .sk-label{ font-size:7.5px; max-width:48px; }
   #chainChip.chain-chip{ top:calc(var(--safe-t) + 92px); }
 }

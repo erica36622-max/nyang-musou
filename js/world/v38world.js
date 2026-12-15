@@ -863,9 +863,8 @@
         W.scene.userData.envIntensity = 0.5;
       }
     } catch (e){ console.warn('v38 env', e); }
+    /* 11차 H(?v=39): 구 카메라 거리(33.4) 덮어쓰기 삭제 — 카메라는 world.js/v39(32°·20.5) 단독 소유 */
     W.CAM.fov = 42;
-    /* FOV를 좁힌 만큼 카메라 거리를 늘려 v37 구도 유지 (화면이 확 당겨지지 않게) */
-    W.CAM.dist = 33.4;
     if (W.camera){ W.camera.fov = 42; W.camera.updateProjectionMatrix(); }
   }
 

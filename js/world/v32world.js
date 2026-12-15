@@ -184,36 +184,19 @@
     }
     this.floors = [];
     /* 광장: 발바닥 벽돌 — 기존 campItems.floor 평면을 그대로 쓰고 텍스처만 교체 */
-    const maskCv = this.blobMaskCanvas();
-    const applyPaw = (tex) => {
-      try{
-        if (this.plazaMat){
-          this.plazaMat.map = tex;
-          this.plazaMat.needsUpdate = true;
-        }
-      } catch (e){}
-    };
     const floor = W.campItems && W.campItems.floor;
     if (floor){
-      const mat = new THREE.MeshStandardMaterial({
-        map: NH.V32.pawFloor(R, maskCv, applyPaw),
-        transparent: true, opacity: 1, depthWrite: false,
-        roughness: 0.95, metalness: 0.0,
-        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
-      });
-      this.plazaMat = mat;
-      floor.material = mat;
+      /* 11차 H(?v=39): 발바닥 벽돌 텍스처는 v39world가 45° 다이아 타일로 소유한다
+         (구 pawFloor 텍스처 생성·교체 코드 삭제) */
+      this.plazaMat = floor.material;
       floor.receiveShadow = true;
       floor.renderOrder = 4;
       this.plaza = floor;
     }
-    /* 구역 1~6: 파스텔 카툰 바닥 */
+    /* 11차 H(?v=39): 구역별 원형 땅 타일(makeDisc) 폐기 —
+       땅 패턴이 위로 계속 쌓이던 원인이라 소스에서 삭제. 지면은
+       지형 버텍스 파스텔 + 광장 45° 다이아 타일 1벌만 쓴다. */
     this.zoneMeshes = [];
-    for (const zi of NH_DATA.ZONES){
-      const tex = NH.V32.zoneTile(R, zi.id);
-      const m = makeDisc(zi.cx, zi.cz, zi.r + 1.2, tex, { uv: 5.4, lift: 0.035, inner: 0.78 });
-      this.zoneMeshes.push(m);
-    }
 
     /* ---------- 7) 머티리얼 카툰 셰이딩 통일 ---------- */
     this.toonToStd(scene);

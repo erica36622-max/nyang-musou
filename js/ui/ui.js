@@ -1243,8 +1243,8 @@ NH.UI = {
     /* 같은 문구 중복 금지 */
     const same = Array.from(wrap.children).find(c => c.dataset.msg === msg);
     if (same){ same.classList.remove('in'); void same.offsetWidth; same.classList.add('in'); return; }
-    /* 한 번에 최대 1개 (중복·홍수 억제) */
-    while (wrap.children.length >= 1) wrap.removeChild(wrap.firstChild);
+    /* 11차 H(?v=39): 동시 최대 2개 (불투명 알약) — 3번째부터 가장 오래된 것 제거 */
+    while (wrap.children.length >= 2) wrap.removeChild(wrap.firstChild);
     const d = document.createElement('div');
     d.className = 'toast ' + (kind || '');
     d.dataset.msg = msg;

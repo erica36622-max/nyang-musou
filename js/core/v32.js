@@ -310,7 +310,7 @@ NH.V32.radialAlpha = function(inner){
   const grd = g.createRadialGradient(S / 2, S / 2, S * 0.5 * (inner == null ? 0.84 : inner), S / 2, S / 2, S * 0.5);
   grd.addColorStop(0, '#ffffff');
   grd.addColorStop(0.55, '#d8d8d8');
-  grd.addColorStop(1, '#000000');
+  grd.addColorStop(1, '#f6e7cf');
   g.fillStyle = grd;
   g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, 6.3); g.fill();
   const t = new THREE.CanvasTexture(c);

@@ -40,7 +40,13 @@ NH.Util = {
   fmt(n){
     n = Number(n) || 0;
     const neg = n < 0; n = Math.abs(n);
-    if (n < 1000) return (neg ? '-' : '') + (n < 10 && n % 1 !== 0 ? String(parseFloat(n.toFixed(1))) : String(Math.floor(n)));
+    /* 11차 H(?v=39): 10,000 미만은 콤마 전체 표기 · 이상만 K/M 축약 */
+    if (n < 10000) {
+      const v = (n % 1 === 0) ? String(Math.floor(n)) : String(parseFloat(n.toFixed(1)));
+      const parts = v.split('.');
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return (neg ? '-' : '') + parts.join('.');
+    }
     const units = ['K','M','B','T','Qa','Qi','Sx','Sp'];
     let i = -1;
     while (n >= 1000 && i < units.length - 1){ n /= 1000; i++; }

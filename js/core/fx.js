@@ -436,6 +436,17 @@ NH.FX = {
         o.max = Math.max(0.12, o.max);
       }
     }
+    /* 11차 H(?v=39): 획득 텍스트(gain)는 동시 최대 3개 · 세로 18~22px 어긋나게 */
+    if ((cls || '').indexOf('gain') >= 0){
+      const gains = this.floaters.filter(o => (o.el.className || '').indexOf('gain') >= 0);
+      if (gains.length >= 3){
+        const drop = gains[0];
+        try { drop.el.remove(); } catch (e){}
+        const i = this.floaters.indexOf(drop);
+        if (i >= 0) this.floaters.splice(i, 1);
+      }
+      f.pos.y += 0.22 * (gains.length % 3) + Math.random() * 0.06;
+    }
     this.floaters.push(f);
   },
 
