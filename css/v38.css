@@ -1,0 +1,325 @@
+/* ============================================================
+ * 냥이 무쌍 · 11차 배치 G (?v=38) · 일러스트 동화풍 창 통일
+ *  - 전 창(모달·카드·슬롯·버튼·테두리)을 단 하나의 디자인 토큰으로 통일
+ *  - 크림 양피지 #FFF9EE→#F7ECD9 · 코코아 외곽선 #8C6D5A/#B59580
+ *  - 그림자: 0 4px 0 rgba(140,109,90,.22), 0 8px 18px rgba(140,109,90,.14)
+ *  - 둥글기: 패널 22px · 카드/슬롯 14px · 버튼/배지 12px~999px
+ *  - 일러스트 양피지 월드 지도 (.v38m-*)
+ * ============================================================ */
+
+:root{
+  --v38-cream:#FFF9EE;
+  --v38-cream2:#F7ECD9;
+  --v38-card:#FFFFFF;
+  --v38-mint:#E9F7EF;
+  --v38-peach:#FDEEE8;
+  --v38-lav:#F2ECFA;
+  --v38-butter:#FFF4D6;
+  --v38-line:#8C6D5A;
+  --v38-line2:#B59580;
+  --v38-ink:#4A3428;
+  --v38-ink2:#7E6354;
+  --v38-shadow:0 4px 0 rgba(140,109,90,.22), 0 8px 18px rgba(140,109,90,.14);
+  --v38-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23p)' opacity='0.055'/%3E%3C/svg%3E");
+}
+
+/* ---------------- 1) 큰 패널 = 크림 양피지 + 코코아 2px ---------------- */
+body .modal-card,
+body .sheet,
+body #invModal .inv-panel,
+body .inv-modal .inv-panel,
+body .cheat,
+body #worldMap .wm-frame,
+body .n34-wrap,
+body .salon-wrap{
+  background:var(--v38-grain), linear-gradient(160deg,#FFF9EE 0%,#FDF4E6 55%,#F7ECD9 100%) !important;
+  border:2px solid var(--v38-line) !important;
+  border-radius:22px !important;
+  box-shadow:var(--v38-shadow), inset 0 1px 0 rgba(255,255,255,.75) !important;
+  color:var(--v38-ink) !important;
+}
+body .modal-frame{ filter:none !important; }
+body .modal-frame .modal-card{ max-height:100%; }
+
+/* 헤더 리본 = 파스텔 라운드 배너 */
+body .modal-ribbon,
+body .sheet-ribbon,
+body .wm-ribbon,
+body .inv-ribbon{
+  background:linear-gradient(180deg,#FFE7C2,#FFD79A) !important;
+  border:1.5px solid var(--v38-line) !important;
+  border-radius:999px !important;
+  color:#6B4A2F !important;
+  box-shadow:0 3px 0 rgba(140,109,90,.28) !important;
+  padding:3px 18px !important;
+  font-weight:800 !important;
+}
+body .modal-ribbon::before, body .modal-ribbon::after,
+body .sheet-ribbon::before, body .sheet-ribbon::after{ display:none !important; }
+
+/* 닫기 ✕ — 34px 크림 원형 (동일 위치·동일 크기) */
+body .corner-x,
+body #modalClose,
+body #sheetClose,
+body .inv-x,
+body .n34-x,
+body .v38m-x{
+  width:34px !important; height:34px !important;
+  border-radius:50% !important;
+  background:linear-gradient(180deg,#FFFDF7,#FFEFD8) !important;
+  border:1.5px solid var(--v38-line) !important;
+  box-shadow:0 3px 0 rgba(140,109,90,.28) !important;
+  top:-12px !important; right:-8px !important;
+  display:grid !important; place-items:center !important;
+}
+body .corner-x svg, body .inv-x svg, body .n34-x svg{ width:15px !important; height:15px !important; }
+body .corner-x svg path, body .inv-x svg path, body .n34-x svg path, body .corner-x svg line{
+  stroke:#4A3428 !important; stroke-width:3 !important;
+  filter:none !important;
+}
+body .v38m-x{ color:#4A3428 !important; font-size:15px !important; font-weight:800 !important; line-height:1 !important; }
+
+/* ---------------- 2) 본문 서체·색·소제목 ---------------- */
+body .modal-card, body .modal-card p, body .modal-card small, body .modal-card span,
+body .sheet, body .sheet-body, body #invModal, body .salon-wrap{ color:var(--v38-ink) !important; }
+body .modal-card h2, body .sheet-head h2, body .sheet-body h2,
+body .modal-card h3, body .sheet-body h3{
+  color:#5B4030 !important; font-family:Jua, Fredoka, sans-serif !important;
+  text-shadow:none !important;
+}
+body .modal-card .sec-title, body .sheet .sec-title, body .sheet-body .sec-title,
+body .modal-card .n34-sec, body .sheet-body .n34-sec{
+  color:#8A5F42 !important; font-weight:800 !important;
+  letter-spacing:.2px;
+  border-bottom:1.5px dashed rgba(181,149,128,.8) !important;
+  padding-bottom:3px;
+}
+body .modal-card small, body .sheet-body small,
+body .modal-card .note, body .sheet-body .note, body .modal-card .n34-info{
+  color:var(--v38-ink2) !important; text-shadow:none !important;
+}
+
+/* ---------------- 3) 내부 카드·슬롯·행 ---------------- */
+body .modal-card .row,
+body .sheet .row, body .sheet-body .row,
+body .modal-card .n34-row, body .sheet-body .n34-row,
+body .modal-card [class*="-card"], body .sheet-body [class*="-card"],
+body .modal-card .dex-cat, body .sheet-body .dex-cat,
+body .modal-card .n34-info, body .sheet-body .n34-info,
+body .modal-card .syn-card, body .sheet-body .syn-card,
+body .modal-card .note, body .sheet-body .note{
+  background:linear-gradient(160deg,#FFFFFF,#FFFBF2) !important;
+  border:1.5px solid var(--v38-line2) !important;
+  border-radius:14px !important;
+  box-shadow:none !important;
+  color:var(--v38-ink) !important;
+}
+body .modal-card .row b, body .sheet-body .row b{ color:#4A3428 !important; }
+body .modal-card .row small, body .sheet-body .row small{ color:var(--v38-ink2) !important; }
+
+/* 슬롯(가방·장비·장신구·창고) */
+body .modal-card .bag-cell, body .sheet-body .bag-cell,
+body .modal-card .slot, body .sheet-body .slot,
+body .modal-card [class*="-slot"], body .sheet-body [class*="-slot"],
+body .modal-card .inv-cell, body #invModal .inv-cell,
+body .modal-card .n13-slot-row, body .sheet-body .n13-slot-row{
+  background:linear-gradient(160deg,#FFFFFF,#FFF8EA) !important;
+  border:1.5px solid var(--v38-line2) !important;
+  border-radius:14px !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85) !important;
+}
+
+/* ---------------- 4) 버튼 = 종이 질감 알약형 ---------------- */
+body .modal-card button:not(.corner-x):not(.inv-x),
+body .sheet button:not(.corner-x):not(.sheet-x):not(.nav-btn),
+body .sheet-body button,
+body #invModal button:not(.inv-x),
+body .salon-wrap button,
+body .cheat button{
+  background:linear-gradient(180deg,#FFFDF7 0%,#FFF4E1 62%,#F9E6C8 100%) !important;
+  border:1.5px solid var(--v38-line2) !important;
+  border-radius:12px !important;
+  color:#4A3428 !important;
+  font-weight:800 !important;
+  text-shadow:none !important;
+  box-shadow:0 3px 0 rgba(140,109,90,.24), 0 5px 10px rgba(140,109,90,.12) !important;
+  padding:7px 12px !important;
+}
+body .modal-card button:not(.corner-x):active,
+body .sheet-body button:active{ transform:translateY(2px) !important; box-shadow:0 1px 0 rgba(140,109,90,.24) !important; }
+body .modal-card .big-btn, body .sheet-body .big-btn{
+  border-radius:999px !important;
+  background:linear-gradient(180deg,#FFE0A8,#FFC46B 60%,#F2A94B) !important;
+  border-color:var(--v38-line) !important;
+  color:#5B3A17 !important;
+}
+body .modal-card .buy.can, body .sheet-body .buy.can{
+  background:linear-gradient(180deg,#DFF7E6,#B6ECCB) !important; color:#256B47 !important;
+  border-color:#8FBFA4 !important;
+}
+body .modal-card .buy.cant, body .sheet-body .buy.cant{
+  background:#F0E7D7 !important; color:#9C8B78 !important; border-color:#D5C6B2 !important;
+}
+body .modal-card .mini-btn, body .sheet-body .mini-btn{
+  border-radius:999px !important; padding:5px 10px !important; font-size:11px !important;
+}
+/* 탭 */
+body .modal-card .n34-tab, body .sheet-body .n34-tab,
+body .modal-card .bag-tab, body .sheet-body .bag-tab,
+body .modal-card [class*="-tab"], body .sheet-body [class*="-tab"]{
+  background:linear-gradient(180deg,#FFFDF7,#FFF0DA) !important;
+  border:1.5px solid var(--v38-line2) !important;
+  border-radius:999px !important;
+  color:#7E6354 !important;
+  box-shadow:none !important;
+}
+body .modal-card .n34-tab.on, body .sheet-body .n34-tab.on,
+body .modal-card .bag-tab.on, body .sheet-body .bag-tab.on,
+body .modal-card [class*="-tab"].on, body .sheet-body [class*="-tab"].on,
+body .modal-card [class*="-tab"].active, body .sheet-body [class*="-tab"].active{
+  background:linear-gradient(180deg,#FFEFC8,#FFD79A) !important;
+  border-color:var(--v38-line) !important;
+  color:#6B4A2F !important;
+  box-shadow:0 2px 0 rgba(140,109,90,.2) !important;
+}
+
+/* 진행 게이지 */
+body .modal-card [class*="-bar"], body .sheet-body [class*="-bar"],
+body .modal-card .bar, body .sheet-body .bar{
+  background:#EFE3D0 !important;
+  border:1px solid var(--v38-line2) !important;
+  border-radius:999px !important;
+  box-shadow:none !important;
+  overflow:hidden;
+}
+body .modal-card [class*="-fill"], body .sheet-body [class*="-fill"]{
+  background:linear-gradient(90deg,#A9DFD0,#7FD8BD) !important;
+  border-radius:999px !important;
+}
+
+/* 가격·수량 칩 */
+body .modal-card [class*="chip"], body .sheet-body [class*="chip"]{
+  background:var(--v38-butter) !important;
+  border:1.5px solid var(--v38-line2) !important;
+  border-radius:999px !important;
+  color:#6B4A2F !important;
+  font-weight:800 !important;
+}
+/* 기본 HTML 컨트롤 제거 */
+body .modal-card select, body .sheet-body select,
+body .modal-card input, body .sheet-body input{
+  background:linear-gradient(180deg,#FFFFFF,#FFF8EC) !important;
+  border:1.5px solid var(--v38-line2) !important;
+  border-radius:10px !important;
+  color:#4A3428 !important;
+  box-shadow:none !important;
+}
+
+/* ---------------- 5) HUD·하단 탭 ---------------- */
+body .chip, body .quest-pill, body .bag-chip, body .auto-btn, body .map-btn{
+  background:var(--v38-grain), linear-gradient(180deg,#FFFDF6,#FFF2DC) !important;
+  border:1.5px solid var(--v38-line2) !important;
+  color:var(--v38-ink) !important;
+  box-shadow:0 3px 0 rgba(140,109,90,.22) !important;
+  text-shadow:none !important;
+}
+body .quest-pill .q-num{ background:var(--v38-butter) !important; color:#6B4A2F !important; border-color:var(--v38-line2) !important; }
+body #nav, body .nav-bar{
+  background:var(--v38-grain), linear-gradient(180deg,#FFFDF7,#F9EDD9) !important;
+  border-top:2px solid var(--v38-line) !important;
+  box-shadow:0 -4px 0 rgba(140,109,90,.14) !important;
+}
+body #nav .nav-btn{ color:#8A6A52 !important; }
+body #nav .nav-btn.on, body #nav .nav-btn.active{
+  color:#5B4030 !important;
+  background:linear-gradient(180deg,#FFF3D6,#FFE3B0) !important;
+  border:1.5px solid var(--v38-line2) !important;
+  border-radius:14px !important;
+}
+body .boss-bar, body .buff-bar, body .hint, body #tutBar{
+  background:var(--v38-grain), linear-gradient(180deg,#FFFDF7,#FFF1DA) !important;
+  border:1.5px solid var(--v38-line2) !important;
+  color:var(--v38-ink) !important;
+  box-shadow:0 4px 0 rgba(140,109,90,.18) !important;
+}
+
+/* 본문 강조 텍스트 대비 (희미한 크림 글씨 방지) */
+body .modal-card b, body .sheet-body b, body .modal-card strong, body .sheet-body strong{
+  color:#3F2C22 !important; font-weight:800 !important; text-shadow:none !important;
+}
+body .modal-card em, body .sheet-body em, body .modal-card i, body .sheet-body i{ color:#7E6354 !important; font-style:normal !important; }
+body .modal-card .bag-empty, body .sheet-body .bag-empty,
+body .modal-card .n34-empty, body .sheet-body .n34-empty{ color:#8A6F5C !important; font-weight:700 !important; }
+body .modal-card .bag-cap, body .sheet-body .bag-cap{ color:#7E6354 !important; }
+body .modal-card .n13-slot-row span, body .sheet-body .n13-slot-row span{ color:#7E6354 !important; }
+body .modal-card .n13-slot-row b, body .sheet-body .n13-slot-row b{ color:#3F2C22 !important; }
+body .modal-card .sec-title + *, body .sheet-body .sec-title + *{ color:#5B4030; }
+
+/* ---------------- 6) 일러스트 양피지 월드 지도 ---------------- */
+.v38-map{
+  position:fixed; inset:0; z-index:80;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(58,40,28,.42);
+  backdrop-filter:blur(2px);
+  padding:calc(10px + var(--safe-t,0px)) 12px calc(10px + var(--safe-b,0px));
+}
+.v38m-frame{
+  position:relative; width:100%; max-width:430px; max-height:94vh; margin-top:16px;
+  display:flex; flex-direction:column; gap:7px;
+  padding:24px 12px 12px;
+  overflow:hidden;
+}
+.v38m-frame .v38m-x{
+  position:absolute !important; top:6px !important; right:6px !important; left:auto !important;
+  background:linear-gradient(180deg,#FFFDF7,#FFEFD8) !important;
+  color:#4A3428 !important; border:1.5px solid #8C6D5A !important;
+  box-shadow:0 3px 0 rgba(140,109,90,.28) !important;
+}
+.v38m-ribbon{
+  position:absolute; top:-12px; left:50%; transform:translateX(-50%);
+  background:linear-gradient(180deg,#FFE7C2,#FFD79A);
+  border:1.5px solid var(--v38-line); border-radius:999px;
+  padding:3px 20px; font-family:Jua, sans-serif; font-size:13px; font-weight:800;
+  color:#6B4A2F; box-shadow:0 3px 0 rgba(140,109,90,.28); z-index:3;
+}
+.v38m-canvas-wrap{ display:flex; justify-content:center; }
+.v38m-canvas-wrap canvas{ border-radius:14px; box-shadow:0 4px 0 rgba(140,109,90,.18); }
+.v38m-legend{ display:flex; flex-wrap:wrap; gap:4px; justify-content:center; }
+.v38m-chip{
+  display:inline-flex; align-items:center; gap:3px;
+  font-size:9px; font-weight:800; color:#6B4A2F;
+  background:#FFF7E6; border:1px solid var(--v38-line2); border-radius:999px;
+  padding:1px 7px;
+}
+.v38m-chip i{ width:9px; height:9px; border-radius:50%; border:1px solid; display:inline-block; }
+.v38m-grid{
+  display:grid; grid-template-columns:1fr 1fr; gap:6px;
+  overflow-y:auto; padding:2px; max-height:30vh;
+}
+.v38m-grid::-webkit-scrollbar{ width:6px; }
+.v38m-grid::-webkit-scrollbar-thumb{ background:rgba(181,149,128,.7); border-radius:3px; }
+.v38m-btn{
+  --zc:#FFF2DC; --zc2:#F7DFB8; --zi:#8C6D5A;
+  display:flex; flex-direction:column; align-items:flex-start; gap:1px;
+  padding:7px 10px !important; min-height:42px;
+  background:radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,.92), rgba(255,255,255,0) 60%), linear-gradient(170deg,var(--zc),var(--zc2)) !important;
+  border:1.5px solid var(--zi) !important; border-radius:14px !important;
+  box-shadow:0 3px 0 rgba(140,109,90,.22) !important;
+  text-align:left;
+}
+.v38m-btn b{ font-family:Jua, sans-serif; font-size:11.5px; color:#4A3428; line-height:1.2; }
+.v38m-btn small{ font-size:8.5px; color:#7E6354; font-weight:700; }
+.v38m-btn.home{ grid-column:1 / -1; flex-direction:row; align-items:center; gap:8px;
+  background:linear-gradient(170deg,#FFF1CF,#FFDFAE) !important; border-color:#C9A76A !important; }
+.v38m-btn.home b{ font-size:12.5px; }
+.v38m-btn.locked{
+  background:linear-gradient(170deg,#F3F1EC,#E6E2DA) !important;
+  border-color:#C6BEB1 !important;
+  filter:saturate(.4);
+}
+.v38m-btn.locked b{ color:#8C8478; }
+.v38m-btn:active{ transform:translateY(2px) !important; box-shadow:0 1px 0 rgba(140,109,90,.22) !important; }
+.v38m-foot{ text-align:center; font-size:9.5px; color:#8B7360; font-weight:700; padding-bottom:2px; flex:0 0 auto; }
+
+/* 지도 열렸을 때 미니맵·지도 버튼 숨김 */
+body.map-open #minimapWrap, body.map-open #mapBtn{ visibility:hidden !important; }
