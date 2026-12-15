@@ -445,7 +445,8 @@ NH.UI = {
     if (h.maxHp !== maxHp){ h.maxHp = maxHp; h.hp = Math.min(h.hp, maxHp); }
     const hpR = NH.Util.clamp(h.hp / maxHp, 0, 1);
     this.el.hpFill.style.transform = 'scaleX(' + hpR.toFixed(3) + ')';
-    const nowTxt = NH.Util.fmt(Math.ceil(h.hp));
+    /* #13(IMG0872): 23/22 역전 버그 — 표시값을 최대체력으로 클램프 */
+    const nowTxt = NH.Util.fmt(Math.min(Math.ceil(h.hp), maxHp));
     const maxTxt = NH.Util.fmt(maxHp);
     if (this.el.hpText){
       const stamp = nowTxt + '|' + maxTxt;
@@ -1157,6 +1158,8 @@ NH.UI = {
     t = t.replace(/\s*\([^)]*\)/g, '');           /* (다가가면 자동 채집) 등 괄호 안내 제거 */
     t = t.replace(/\s*(처치|캐기|모으기|납품|정산|완료|만들기|짓기|잡기)\s*$/,'');
     t = t.replace(/\s*(마리|개)\s*$/,'');
+    /* #82: "슬라임·고블린 12  1/12" 중복 — 뒤에 붙는 목표 수치도 제거 */
+    t = t.replace(/\s*\d+\s*$/,'');
     t = t.replace(/\s{2,}/g,' ').trim();
     return t || String(text || '');
   },

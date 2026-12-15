@@ -75,12 +75,14 @@ NH.Parts = {
     }
     return m;
   },
-  /* 인버티드 헐 외곽선: 큰 메쉬에만 덧씌워 카툰 실루엣 (9-3차: #111827 고정) */
+  /* 인버티드 헐 외곽선: 큰 메쉬에만 덧씌워 카툰 실루엣 (11차 F #50: 얇고 균일한 연한 코코아 톤) */
   outlineMat(){
     if (!this._outlineMat){
-      this._outlineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#111827'), side: THREE.BackSide });
+      this._outlineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#5C4033'), side: THREE.BackSide });
       this._outlineMat.userData.sharedMat = true;
     }
+    /* 이미 만들어진 공유 재질도 코코아 톤으로 강제 통일 (기존 씬 오브젝트까지 반영) */
+    this._outlineMat.color.set('#5C4033');
     return this._outlineMat;
   },
   addOutline(root, minRadius, scale){
@@ -94,7 +96,8 @@ NH.Parts = {
       if (r < (minRadius == null ? 0.18 : minRadius)) continue;
       const o = new THREE.Mesh(mesh.geometry, mat);
       o.userData.isOutline = true;
-      o.scale.setScalar(scale == null ? 1.055 : scale);
+      /* #50: 두께 통일 — 넓은 간격(scale 큰 값)도 최대 1.05로 눌러 얇게 */
+      o.scale.setScalar(Math.min(1.05, scale == null ? 1.035 : scale));
       o.castShadow = false;
       o.receiveShadow = false;
       mesh.add(o);

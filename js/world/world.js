@@ -2275,18 +2275,15 @@ NH.World = {
     this._buffHudDirty = true;
     const y = this.getGroundHeight(s.x, s.z);
     const at = new THREE.Vector3(s.x, y + 0.16, s.z);
+    /* 11차 F(#12·IMG0874): 신단 3중 중복 알림 제거 — 좌측 45s 알약 1개만 유지 */
     if (NH.FX){
-      NH.FX.ring(at, def.color, { to: 6.6, life: 0.85, from: 0.8 });
-      NH.FX.ring(at, '#FFFFFF', { to: 4.0, life: 0.5, from: 0.5 });
-      NH.FX.beam(new THREE.Vector3(s.x, y + 0.05, s.z), def.color, { height: 7.2, life: 0.8, r0: 0.42, r1: 1.7, opacity: 0.24 });
-      NH.FX.spawnSparks(new THREE.Vector3(s.x, y + 2.3, s.z), def.color, 26, { speed: 4.6, up: 5.5, life: 0.8 });
-      NH.FX.spawnSparks(new THREE.Vector3(s.x, y + 1.0, s.z), '#FFFFFF', 12, { speed: 2.4, up: 3.2, life: 0.55 });
+      NH.FX.ring(at, '#C4B5FD', { to: 6.6, life: 0.85, from: 0.8 });
+      NH.FX.ring(at, '#EDE9FE', { to: 4.0, life: 0.5, from: 0.5 });
+      /* 연보라 소프트 광기둥 (과노출 하향) */
+      NH.FX.beam(new THREE.Vector3(s.x, y + 0.05, s.z), '#C4B5FD', { height: 5.2, life: 0.8, r0: 0.42, r1: 1.5, opacity: 0.13 });
+      NH.FX.spawnSparks(new THREE.Vector3(s.x, y + 2.3, s.z), '#D8CFFA', 16, { speed: 3.4, up: 4.2, life: 0.8 });
     }
     if (NH.Audio && NH.Audio.shrine) NH.Audio.shrine(def.kind);
-    if (NH.UI){
-      NH.UI.floatText && NH.UI.floatText(new THREE.Vector3(NH.Hero.pos.x, (NH.Hero.pos.y || 0) + 2.4, NH.Hero.pos.z), def.name + ' · ' + def.text, 'buff');
-      NH.UI.toast(def.name + ' · ' + def.text + ' (' + def.dur + '초)', 'gold');
-    }
     this.shakeEnabled && this.shake(0.1);
     return true;
   },

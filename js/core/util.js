@@ -40,11 +40,12 @@ NH.Util = {
   fmt(n){
     n = Number(n) || 0;
     const neg = n < 0; n = Math.abs(n);
-    if (n < 1000) return (neg ? '-' : '') + (n < 10 && n % 1 !== 0 ? n.toFixed(1) : Math.floor(n));
+    if (n < 1000) return (neg ? '-' : '') + (n < 10 && n % 1 !== 0 ? String(parseFloat(n.toFixed(1))) : String(Math.floor(n)));
     const units = ['K','M','B','T','Qa','Qi','Sx','Sp'];
     let i = -1;
     while (n >= 1000 && i < units.length - 1){ n /= 1000; i++; }
-    return (neg ? '-' : '') + (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + units[i];
+    /* #92: 5.00K → 5K 처럼 소수점 자리 낭비 제거 */
+    return (neg ? '-' : '') + String(parseFloat(n < 10 ? n.toFixed(1) : n < 100 ? n.toFixed(1) : String(Math.floor(n)))) + units[i];
   },
   fmtTime(sec){
     sec = Math.max(0, Math.ceil(sec));
