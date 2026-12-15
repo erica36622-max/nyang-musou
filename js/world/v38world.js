@@ -157,7 +157,14 @@
   function addShell(root, thick, color, minR){
     const mat = outlineMat(thick, color);
     const list = [];
-    root.traverse(o => { if (o.isMesh && o.geometry && !o.userData.v38shell) list.push(o); });
+    /* ?v=42 (Y-29): 얼굴 데칼·젤리·고스트·파티클처럼 테두리가 붙으면 얼룩지는 메쉬는 제외 */
+    root.traverse(o => {
+      if (!o.isMesh || !o.geometry || o.userData.v38shell) return;
+      if (o.userData.noOutline || o.userData.v42noOutline || o.userData.v39face) return;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (m && (m.transparent || m.blending && m.blending !== THREE.NormalBlending)) return;
+      list.push(o);
+    });
     const mr = minR == null ? 0.55 : minR;
     for (const mesh of list){
       if (!mesh.geometry.attributes.normal){ try { mesh.geometry.computeVertexNormals(); } catch (e){ continue; } }
