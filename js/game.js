@@ -65,6 +65,8 @@ NH.Game = {
       if (NH.P934){ try { NH.P934.init(); } catch (e){ console.warn('p934 init', e); } }
       /* 11차 배치 D: 무기 스킬 · 장신구 · 속성 연쇄 · 저스트 회피 · 미용실 */
       if (NH.P935){ try { NH.P935.init(); } catch (e){ console.warn('p935 init', e); } }
+      /* 11차 배치 E: 사다리 등반 · 미로 관문 · 무한 수련탑 · 최종 보스 3페이즈 */
+      if (NH.P936){ try { NH.P936.init(); } catch (e){ console.warn('p936 init', e); } }
       /* 11차 배치 B: GLB 기사 하이브리드 대신 절차적 3D 고양이 기사(redesign_3_hero.png 1:1) 사용
          → 장비창 마네킹과 필드 주인공이 같은 모델을 공유한다 */
       NH.Hero.useProceduralCat = true;
@@ -251,6 +253,7 @@ NH.Game = {
       if (NH.P913) NH.P913.update(dt);
       if (NH.P934) NH.P934.update(dt);
       if (NH.P935) { try { NH.P935.update(dt); } catch (e){} }
+      if (NH.P936) { try { NH.P936.update(dt); } catch (e){} }
       this.saveTick(dt);
     } else if (this.started){
       /* 11차 D: 저스트 회피 슬로모션 — 전투/물리 dt만 느리게 (UI·렌더는 그대로) */
@@ -269,6 +272,7 @@ NH.Game = {
       if (NH.P913) NH.P913.update(sdt);
       if (NH.P934) NH.P934.update(sdt);
       if (NH.P935) { try { NH.P935.update(dt); } catch (e){} }
+      if (NH.P936) { try { NH.P936.update(dt); } catch (e){} }
       this.bossLogic(sdt);
       if (NH.Dungeon) NH.Dungeon.update(sdt, this.elapsed);
       NH.UI.tick(dt);
@@ -383,6 +387,7 @@ NH.Game = {
           if (NH.Destruct) NH.Destruct.update(d, el);
           if (NH.P912) NH.P912.update(d);
           if (NH.P913) NH.P913.update(d);
+          if (NH.P936) { try { NH.P936.update(d); } catch (e){} }
           NH.FX.update(d);
           if (NH.FX14) NH.FX14.update(d);
           NH.World.update(d, el);

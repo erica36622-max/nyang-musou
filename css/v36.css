@@ -1,0 +1,110 @@
+/* ============================================================
+ * 냥이 무쌍 · 11차 배 E (?v=36)
+ *  - 별빛 수련탑 모달 · 층/시간 칩 (68절 심플 크림 + 파스텔 민트/코랄)
+ *  - 사다리·봉인 안내 (모달 공통 스킨 규칙: 연한 코코아 테두리 + 소프트 젤리 그림자)
+ * ============================================================ */
+
+/* ---------- 수련탑 진행 칩 (화면 상단 좌측 스택 아래) ---------- */
+.tower-chip{
+  position: fixed;
+  left: 10px;
+  top: calc(env(safe-area-inset-top, 0px) + 118px);
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px 7px 9px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #FFFDF7 0%, #FFF3E2 100%);
+  border: 1.5px solid rgba(120, 85, 68, 0.35);
+  box-shadow: 0 3px 0 rgba(120, 85, 68, 0.14), 0 6px 14px rgba(90, 60, 40, 0.16);
+  font-family: Jua, 'Segoe UI', sans-serif;
+  pointer-events: none;
+}
+.tower-chip.hidden{ display: none !important; }
+.tower-chip b{
+  font-size: 13px;
+  color: #4B3626;
+  letter-spacing: -0.2px;
+}
+.tower-chip .tc-time{
+  font-size: 12px;
+  color: #6B4E3A;
+  background: #F1E4CE;
+  border-radius: 9px;
+  padding: 1px 7px;
+}
+.tower-chip .tc-time.low{
+  color: #fff;
+  background: #F2766B;
+}
+.tower-chip .tc-left{
+  font-size: 11.5px;
+  color: #8A6A54;
+}
+
+/* ---------- 수련탑 모달 ---------- */
+.tower-wrap{
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 2px 6px;
+}
+.tower-head{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 2px 4px;
+}
+.tower-head h2{
+  font-family: Jua, sans-serif;
+  font-size: 20px;
+  color: #4B3626;
+  letter-spacing: -0.3px;
+}
+.tw-ico{
+  font-size: 26px;
+  filter: drop-shadow(0 2px 2px rgba(120, 85, 68, 0.25));
+}
+.tw-sub{
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #8A6A54;
+  font-family: Jua, sans-serif;
+}
+.tower-stats{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.tower-stats .ts{
+  background: linear-gradient(180deg, #FFFDF7, #FFF4E4);
+  border: 1.5px solid rgba(120, 85, 68, 0.28);
+  border-radius: 14px;
+  padding: 9px 4px 8px;
+  text-align: center;
+  box-shadow: 0 2px 0 rgba(120, 85, 68, 0.12);
+}
+.tower-stats .ts b{
+  display: block;
+  font-family: Jua, sans-serif;
+  font-size: 19px;
+  color: #C4763E;
+  line-height: 1.1;
+}
+.tower-stats .ts span{
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #8A6A54;
+}
+.tower-note{
+  font-size: 12px;
+  line-height: 1.55;
+  color: #6B4E3A;
+  background: #FFF9EE;
+  border-radius: 13px;
+  padding: 9px 11px;
+  border: 1.5px dashed rgba(120, 85, 68, 0.24);
+}

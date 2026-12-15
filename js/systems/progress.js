@@ -50,7 +50,9 @@ NH.Progress = {
         salon: { owned: { fur: [], eyes: [], hat: [], cape: [] }, sel: { fur: 'cream', eyes: 'round', hat: 'none', cape: 'none' } },
         chain: { count: 0, last: '' },
         jd: { count: 0 }
-      }
+      },
+      /* 11차 배치 E: 사다리 등반 · 미로 봉인 · 무한 수련탑 기록 */
+      b36: { best: 0, floor: 1, shards: 0, seals: {}, rewards: {}, climbs: 0, runs: 0, finalKills: 0 }
     };
   },
 

@@ -15,10 +15,12 @@ NH_DATA.ACC = {
     { id: 'charm',    name: '부적',   role: '특수 · 유틸', short: '부적' }
   ],
 
-  /* 등급 색은 무기 등급 색을 그대로 재사용 */
+  /* 등급 색은 무기 등급 색을 그대로 재사용
+     ?v=36: 배열과 같은 이름의 메서드가 서로를 덮어써 gradeName/gradeColor 가
+     undefined 를 돌려주던 문제를 고친다 (장신구 탭 서브텍스트 'undefined' 노출) */
   GRADES: [0, 1, 2, 3],
-  gradeName: ['기본', '희귀', '영웅', '전설'],
-  gradeColor: ['#b9c2d8', '#63b6ff', '#bf8bff', '#ffcf5c'],
+  GRADE_NAMES: ['기본', '희귀', '영웅', '전설'],
+  GRADE_COLORS: ['#b9c2d8', '#63b6ff', '#bf8bff', '#ffcf5c'],
 
   /* 대표 세트 4종 */
   SETS: {
@@ -85,8 +87,8 @@ NH_DATA.ACC = {
   setById(id){ return id ? (this.SETS[id] || null) : null; },
   ofSlot(slot){ return this.ITEMS.filter(i => i.slot === slot); },
   ofSet(set){ return this.ITEMS.filter(i => i.set === set); },
-  gradeColor(g){ return this.gradeColor[Math.max(0, Math.min(3, g | 0))]; },
-  gradeName(g){ return this.gradeName[Math.max(0, Math.min(3, g | 0))]; },
+  gradeColor(g){ return this.GRADE_COLORS[Math.max(0, Math.min(3, g | 0))]; },
+  gradeName(g){ return this.GRADE_NAMES[Math.max(0, Math.min(3, g | 0))]; },
   /* 같은 세트 4부위를 모두 모았는지 판단할 때 쓰는 세트별 부위 수 */
   setPieces(set){ return this.ITEMS.filter(i => i.set === set).length || 4; },
   /* 상점 로테이션(하루 단위 · 날짜 시드) — 보석 구매 */
