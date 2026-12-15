@@ -576,60 +576,7 @@
   /* ============================================================
    * 9) 아치형 원목 다리 + 시냇물
    * ============================================================ */
-  function archedBridge(span, width){
-    const g = new THREE.Group();
-    const wd = wood('#efd0a6', 0.8);
-    const planks = 13;
-    for (let i = 0; i < planks; i++){
-      const t = i / (planks - 1);
-      const x = (t - 0.5) * span;
-      const y = Math.sin(t * Math.PI) * 0.62;
-      const p = new THREE.Mesh(new THREE.BoxGeometry(span / planks * 0.94, 0.09, width), i % 2 ? wd : wood('#e4c095', 0.9));
-      p.position.set(x, y + 0.28, 0);
-      p.rotation.z = Math.cos(t * Math.PI) * 0.42;
-      p.castShadow = true;
-      g.add(p);
-    }
-    /* 난간 */
-    for (const s of [-1, 1]){
-      for (let i = 0; i < 5; i++){
-        const t = i / 4;
-        const x = (t - 0.5) * span * 0.86;
-        const y = Math.sin(t * Math.PI) * 0.62;
-        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 6), wood('#d2a878', 1.2));
-        rail.position.set(x, y + 0.58, s * width * 0.46); g.add(rail);
-      }
-      const topRail = new THREE.Mesh(new THREE.BoxGeometry(span * 0.88, 0.06, 0.06), wood('#c99a6c', 1.2));
-      topRail.position.set(0, 0.9, s * width * 0.46); g.add(topRail);
-    }
-    /* 물길 받침 */
-    for (const s of [-1, 1]){
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.7, width * 1.05), stone('#e8ded0', 0.9));
-      pier.position.set(s * span * 0.42, 0.1, 0); g.add(pier);
-    }
-    shell(g, 0.02);
-    return g;
-  }
-
-  function brook(x, z, ang, len, w){
-    const g = new THREE.Group();
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(len, w), toon('#9fe0f4', { map: V.tex('tex_water_ripples.png'), transparent: true, opacity: 0.8, emissive: '#63c6e6', emissiveIntensity: 0.15 }));
-    water.rotation.x = -Math.PI / 2;
-    water.position.y = 0.03;
-    g.add(water);
-    /* 물가 자갈 */
-    for (let i = 0; i < 16; i++){
-      const t = Math.random();
-      const s = Math.random() > 0.5 ? 1 : -1;
-      const st = new THREE.Mesh(new THREE.SphereGeometry(0.1 + Math.random() * 0.12, 6, 5), stone('#e9e1d1', 1.4));
-      st.position.set((t - 0.5) * len, 0.04, s * (w * 0.5 + Math.random() * 0.18));
-      st.scale.y = 0.6;
-      g.add(st);
-    }
-    g.position.set(x, gy(x, z), z);
-    g.rotation.y = ang;
-    return g;
-  }
+  /* ?v=41: archedBridge·brook 생성기 완전 삭제 */
 
   /* ============================================================
    * 10) 마법 책장 & 물약 선반
@@ -991,39 +938,7 @@
   /* ============================================================
    * 19) 통나무 징검다리 (숲/늪 시냇물 위 진한 나뭇결 통나무)
    * ============================================================ */
-  function logBridge(span, width){
-    const g = new THREE.Group();
-    const logMat = logWood('#b48a63', 2.2);
-    const endMat = craft('tex_wood_planks.png', { tint: '#e8c8a0', bump: 0.3, roughness: 0.76, repeat: 3 });
-    const n = 5;
-    for (let i = 0; i < n; i++){
-      const t = i / (n - 1);
-      const x = (t - 0.5) * span;
-      const y = 0.12 + Math.sin(t * Math.PI) * 0.18;
-      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, width, 9), logMat);
-      log.rotation.z = Math.PI / 2; log.rotation.y = Math.PI / 2;
-      log.position.set(x, y, 0);
-      log.castShadow = true; g.add(log);
-      for (const s of [-1, 1]){
-        const cap = new THREE.Mesh(new THREE.CircleGeometry(0.23, 10), endMat);
-        cap.position.set(x, y, s * (width / 2 + 0.01));
-        cap.rotation.y = s > 0 ? 0 : Math.PI; g.add(cap);
-      }
-    }
-    /* 밧줄 난간 */
-    for (const s of [-1, 1]){
-      for (let i = 0; i < 3; i++){
-        const t = i / 2;
-        const x = (t - 0.5) * span * 0.8;
-        const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.5, 6), wood('#d2a878', 2.4));
-        stake.position.set(x, 0.32, s * (width / 2 - 0.05)); g.add(stake);
-      }
-      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, span * 0.82, 5), toon('#e8d3ae'));
-      rope.rotation.z = Math.PI / 2; rope.position.set(0, 0.55, s * (width / 2 - 0.05)); g.add(rope);
-    }
-    shell(g, 0.02);
-    return g;
-  }
+  /* ?v=41: logBridge 생성기 완전 삭제 */
 
   /* ============================================================
    * 20) 축제 등불 기둥 (파스텔 종이 등불 걸이)
@@ -1109,10 +1024,7 @@
       const x = s.x + Math.sin(s.rot) * 4.6 + 2.2, z = s.z + Math.cos(s.rot) * 4.6 + 0.8;
       put('cart', cart(), x, z, s.rot + 1.2);
     }
-    /* 9) 아치형 원목 다리 + 시냇물 (들판 길목) */
-    const bx = 0, bz = -29.5;
-    grp().add(brook(bx, bz, 0.0, 8.4, 3.0));
-    put('bridge', archedBridge(4.0, 2.6), bx, bz, 0);
+    /* 9) ?v=41: 아치형 원목 다리 + 파란 시냇물 완전 삭제 (계단 앞 구버전 목재 다리) */
     /* 10) 마법 책장·물약 선반 — 마법 상점 앞 */
     if (s){
       const x = s.x + Math.sin(s.rot) * 4.0 - 2.6, z = s.z + Math.cos(s.rot) * 4.0 - 0.4;
@@ -1157,9 +1069,7 @@
       const x = s.x + Math.sin(s.rot) * 4.4 - 0.6, z = s.z + Math.cos(s.rot) * 4.4 + 1.6;
       put('gems', gemDisplay(), x, z, s.rot + 1.9);
     }
-    /* 19) 통나무 징검다리 — 들판 두 번째 시냇물 */
-    grp().add(brook(-13.5, -33.5, 0.9, 7.0, 2.6));
-    put('logBridge', logBridge(3.2, 2.0), -13.5, -33.5, 0.9);
+    /* 19) ?v=41: 통나무 징검다리 + 두 번째 시냇물 삭제 (물빛 판이 땅에 떠 보이던 원인) */
     /* 20) 축제 등불 기둥 2곳 */
     put('lantern1', lanternPole(), -1.8, 9.6, 0);
     put('lantern2', lanternPole(), -10.6, 16.2, 1.2);

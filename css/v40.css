@@ -21,37 +21,44 @@
   padding:0;
   z-index:6;
 }
+/* ?v=41: 44px 원 안에 아이콘(위) + 이름(아래)을 겹치지 않게 넣는다 */
 #skillBtn.skill-btn .sk-ico{
+  position:absolute;
+  left:50%;
+  top:5px;
+  transform:translateX(-50%);
   display:flex;
   align-items:center;
   justify-content:center;
-  width:16px;
-  height:16px;
+  width:20px;
+  height:20px;
   margin:0;
+  padding:0;
   font-size:0;
+  overflow:visible;
 }
 #skillBtn.skill-btn .sk-ico svg{
-  width:16px;
-  height:16px;
+  width:20px;
+  height:20px;
+  display:block;
 }
-/* 44px 원 안에 5글자를 넣으면 잘린다 → 이름은 버튼 아래 작은 캡션으로 */
 #skillBtn.skill-btn .sk-label{
   position:absolute;
   left:50%;
-  top:100%;
-  bottom:auto;
+  top:auto;
+  bottom:4px;
   transform:translateX(-50%);
   display:block;
   width:auto;
-  max-width:none;
+  max-width:42px;
   margin:0;
-  padding:1px 4px;
-  border-radius:5px;
-  background:rgba(255,249,240,.92);
-  color:#4c7c66;
-  font-size:6.5px;
+  padding:0;
+  border-radius:0;
+  background:transparent;
+  color:#3f7a5e;
+  font-size:6.2px;
   line-height:1;
-  letter-spacing:-.2px;
+  letter-spacing:-.3px;
   white-space:nowrap;
   pointer-events:none;
 }
@@ -115,4 +122,23 @@
   white-space:nowrap;
   overflow:hidden;
   text-overflow:ellipsis;
+}
+
+/* ---------- ?v=41: 대시 버튼 아이콘/글자 겹침 분리 ---------- */
+#dashBtn.dash-btn .btn-svg{
+  position:absolute;
+  left:50%;
+  top:6px;
+  margin:0;
+  transform:translateX(-50%);
+  width:17px;
+  height:17px;
+}
+#dashBtn.dash-btn .dash-label{
+  position:absolute;
+  left:50%;
+  bottom:4px;
+  transform:translateX(-50%);
+  font-size:6.6px;
+  line-height:1;
 }

@@ -1775,47 +1775,7 @@ NH.Props = {
   },
 
   /* ---------- 곡선 길 리본 (여러 커브를 한 메시로) ---------- */
-  pathRibbon(curves, width, opts){
-    opts = opts || {};
-    const yFn = opts.yFn || null;
-    const pos = [], uv = [], idx = [];
-    let base = 0;
-    for (const curve of curves){
-      const len = curve.getLength();
-      const N = Math.max(6, Math.ceil(len / 2));
-      const w0 = (width || 1.6) * 0.5;
-      for (let i = 0; i <= N; i++){
-        const u = i / N;
-        const p = curve.getPointAt(u);
-        const t = curve.getTangentAt(u);
-        const nx = -t.z, nz = t.x;
-        const w = w0 * (1 + Math.sin(u * 9.1) * 0.12);
-        const y0 = yFn ? yFn(p.x, p.z) : 0.055;
-        const y1 = yFn ? yFn(p.x + nx * w, p.z + nz * w) : 0.055;
-        const y2 = yFn ? yFn(p.x - nx * w, p.z - nz * w) : 0.055;
-        pos.push(p.x + nx * w, Math.max(y0, y1), p.z + nz * w, p.x - nx * w, Math.max(y0, y2), p.z - nz * w);
-        uv.push(0, u * len * 0.35, 1, u * len * 0.35);
-      }
-      for (let i = 0; i < N; i++){
-        const a = base + i * 2;
-        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-      }
-      base += (N + 1) * 2;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geo.setIndex(idx);
-    geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({
-      map: this.pathTexture(), color: '#a08c6a', roughness: 1, metalness: 0,
-      transparent: true, depthWrite: false, side: THREE.DoubleSide
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.receiveShadow = true;
-    mesh.renderOrder = 1;
-    return mesh;
-  },
+  /* ?v=41: pathRibbon(연갈색 길 메쉬 생성기) 완전 삭제 — 계단·광장을 뚫고 접히던 원본 데이터 */
 
   /* ---------- 마을 경계석 + 입구 횃불 ---------- */
   campBorder(radius, gaps, opts){
@@ -1871,9 +1831,10 @@ NH.Props = {
         g.add(post);
         const pot = NH.Parts.cyl(0.17, 0.12, 0.2, NH.Parts.clay('#4a3b2a', { roughness: 0.85 }), 8);
         pot.position.set(px, 1.72, pz); g.add(pot);
-        const flame = NH.Parts.cone(0.16, 0.4, NH.Parts.clay('#ff9a3c', { emissive: '#ff7a1a', emissiveIntensity: 1.9, roughness: 0.4 }), 6);
-        flame.position.set(px, 2.02, pz); g.add(flame);
-        const glow = NH.Parts.glowSprite('#ff9a3c', 1.9, 0.6);
+        /* ?v=41: 광장 앞 2개짜리 횃불 과발광 정리 — 불꽃 발광·글로우 크기/농도 축소 */
+        const flame = NH.Parts.cone(0.15, 0.34, NH.Parts.clay('#ff9a3c', { emissive: '#ff7a1a', emissiveIntensity: 0.95, roughness: 0.4 }), 6);
+        flame.position.set(px, 2.0, pz); g.add(flame);
+        const glow = NH.Parts.glowSprite('#ff9a3c', 0.95, 0.26);
         glow.position.set(px, 2.0, pz); g.add(glow);
         const band = NH.Parts.torus(0.14, 0.02, NH.Parts.clay('#ffcf5c', { roughness: 0.5, metalness: 0.4 }), 10);
         band.position.set(px, 1.6, pz); band.rotation.x = Math.PI / 2; g.add(band);
@@ -3587,50 +3548,7 @@ NH.Props = {
     return g;
   },
 
-  /* 가속 / 회복 패드 */
-  boostPad(kind, color){
-    const g = new THREE.Group();
-    const speed = kind !== 'heal';
-    const c = color || (speed ? '#67E8F9' : '#5FF0A0');
-    const stone = NH.Parts.clay('#5c6379', { roughness: 0.92, map: NH.Parts.tex('rock') });
-    const plate = NH.Parts.cyl(1.0, 1.08, 0.11, stone, 8); plate.position.y = 0.055; g.add(plate);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.9, 24), NH.Parts.glowMat(c, 0.24));
-    disc.rotation.x = -Math.PI / 2; disc.position.y = 0.12; disc.renderOrder = 4; g.add(disc);
-    const rim = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.04, 34), NH.Parts.glowMat(c, 0.85));
-    rim.rotation.x = -Math.PI / 2; rim.position.y = 0.13; rim.renderOrder = 5; g.add(rim);
-    /* 재움전 게이지 링 */
-    const gauge = new THREE.Mesh(new THREE.RingGeometry(0.74, 0.85, 36), NH.Parts.glowMat('#FFFFFF', 0.0));
-    gauge.rotation.x = -Math.PI / 2; gauge.position.y = 0.14; gauge.renderOrder = 5; g.add(gauge);
-    const marks = new THREE.Group();
-    if (speed){
-      /* 앞으로 나아가는 화살 3개 */
-      for (let i = 0; i < 3; i++){
-        const z = 0.42 - i * 0.4;
-        const m = new THREE.Group();
-        for (const s of [-1, 1]){
-          const w = NH.Parts.box(0.34, 0.03, 0.11, NH.Parts.glowMat(c, 0.9));
-          w.position.set(s * 0.16, 0, 0); w.rotation.y = -s * 0.62; m.add(w);
-        }
-        m.position.set(0, 0.15 + i * 0.008, z);
-        marks.add(m);
-      }
-    } else {
-      for (const s of [0, Math.PI / 2]){
-        const b1 = NH.Parts.box(0.62, 0.035, 0.2, NH.Parts.glowMat(c, 0.9));
-        b1.rotation.y = s; b1.position.y = 0.14; marks.add(b1);
-      }
-      for (let i = 0; i < 3; i++){
-        const petal = NH.Parts.sph(0.09, NH.Parts.glowMat('#BFF7D8', 0.7), 6);
-        const a = (i / 3) * Math.PI * 2;
-        petal.position.set(Math.cos(a) * 0.68, 0.16, Math.sin(a) * 0.68);
-        marks.add(petal);
-      }
-    }
-    g.add(marks);
-    const glow = NH.Parts.glowSprite(c, 1.45, 0.18); glow.position.y = 0.32; g.add(glow);
-    g.userData = { disc, rim, gauge, marks, glow, plate };
-    return g;
-  },
+  /* ?v=41: boostPad(가속·회복 발판 메쉬) 완전 삭제 */
 
   /* ================= 9-9차: 마을 새 상호작용 건물 ================= */
   /* 훈련장 — 울타리 · 허수아비 · 무기 거치대 */

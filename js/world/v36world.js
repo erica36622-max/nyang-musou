@@ -48,6 +48,15 @@
     p.baseY = baseGround(p.x, p.z);
     p.outer = p.r[0];
     p.topY = p.baseY + p.tier[p.tier.length - 1];
+    /* ?v=41: 장식 턱이 아니라 걸어 올라갈 수 있는 고저차 구역으로 —
+       마을 쪽 면에 폭 2.8m 접근 램프를 연다 (계단 단차 대신 완만한 경사). */
+    p.ramp = {
+      a: Math.atan2(-p.x, -p.z),
+      w: 3.4,
+      from: p.r[0] + 5.5,
+      to: p.r[p.r.length - 1],
+      top: p.tier[p.tier.length - 1]
+    };
   }
 
   /* 테라스 높이를 지형 함수에 반영 — 계단 단차라 걸어서는 오를 수 없다 */
@@ -56,11 +65,32 @@
     for (let i = 0; i < PAD.length; i++){
       const p = PAD[i];
       const dx = x - p.x, dz = z - p.z;
-      if (dx * dx + dz * dz > p.outer * p.outer) continue;
+      const d2 = dx * dx + dz * dz;
+      const d = Math.sqrt(d2);
+      /* ?v=41: 램프 구간 — 바깥 3.6m에서 꼭대기 반경까지 부드럽게 상승 */
+      let rampY = -1;
+      const R = p.ramp;
+      if (R && d <= R.from && d >= R.to * 0.35){
+        let da = Math.atan2(dx, dz) - R.a;
+        da = Math.abs(((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+        const halfW = R.w / Math.max(2.4, d);
+        if (da < halfW){
+          let t = (R.from - d) / (R.from - R.to);
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+          /* 등판은 일정 경사(선형) — 중간이 급해지지 않아 걸어 올라간다 */
+          rampY = R.top * t;
+        }
+      }
+      if (d2 > p.outer * p.outer){
+        if (rampY > 0 && p.baseY + rampY > y) y = p.baseY + rampY;
+        continue;
+      }
       let dy = -1;
       for (let t = 0; t < p.r.length; t++){
-        if (dx * dx + dz * dz <= p.r[t] * p.r[t]) dy = p.tier[t];
+        if (d2 <= p.r[t] * p.r[t]) dy = p.tier[t];
       }
+      /* 램프 안에서는 단차 대신 경사 높이를 그대로 쓴다 (단차에 막히지 않게) */
+      if (rampY >= 0) dy = rampY;
       if (dy > 0 && p.baseY + dy > y) y = p.baseY + dy;
     }
     /* 수련탑 하늘 섬: 섬 안쪽은 평평한 바닥, 바깥은 낭떠러지 */
@@ -220,11 +250,46 @@
         tw, th, tw);
     }
 
+    /* ?v=41: 접근 램프 시각 메쉬 — 돌 디딤판 + 양옆 낮은 턱 */
+    if (p.ramp){
+      const R = p.ramp;
+      const stepN = 16;
+      const wMat = clay(p.kind === 'rock' ? '#C6CBD6' : '#D8C6AC', { roughness: 0.92, map: NH.Parts.tex('rock') });
+      const wMat2 = clay(p.kind === 'rock' ? '#AEB4C1' : '#C4AF92', { roughness: 0.93 });
+      for (let i = 0; i < stepN; i++){
+        const t = (i + 0.5) / stepN;
+        const d = R.from - (R.from - R.to) * t;
+        const sm = t;
+        const yy = p.baseY + R.top * sm;
+        const px = p.x + Math.cos(R.a) * d, pz = p.z + Math.sin(R.a) * d;
+        const slab = NH.Parts.box(R.w, 0.20, (R.from - R.to) / stepN + 0.16, i % 2 ? wMat : wMat);
+        slab.position.set(px, yy - 0.02, pz);
+        slab.rotation.y = -R.a + Math.PI / 2;
+        slab.receiveShadow = true;
+        g.add(slab);
+      }
+      /* 램프 양옆 턱 */
+      for (const sgn of [-1, 1]){
+        for (let i = 0; i < 8; i++){
+          const t = (i + 0.5) / 8;
+          const d = R.from - (R.from - R.to) * t;
+          const sm = t;
+          const yy = p.baseY + R.top * sm;
+          const ox = Math.cos(R.a + Math.PI / 2) * sgn * (R.w / 2 + 0.16);
+          const oz = Math.sin(R.a + Math.PI / 2) * sgn * (R.w / 2 + 0.16);
+          const kerb = NH.Parts.box(0.24, 0.30, (R.from - R.to) / 8 + 0.2, wMat2);
+          kerb.position.set(p.x + Math.cos(R.a) * d + ox, yy + 0.06, p.z + Math.sin(R.a) * d + oz);
+          kerb.rotation.y = -R.a + Math.PI / 2;
+          g.add(kerb);
+        }
+      }
+    }
+
     /* 사다리 — 1단은 마을 쪽 면, 2단은 다른 각도 */
     const toVillage = Math.atan2(-p.x, -p.z);
     const ladders = [];
     for (let t = 0; t < p.r.length; t++){
-      const a = t === 0 ? toVillage : toVillage + 2.15;
+      const a = t === 0 ? toVillage + 1.15 : toVillage + 2.15;   /* ?v=41: 램프와 겹치지 않게 */
       const r = p.r[t];
       const top = p.baseY + p.tier[t];
       const botY = t === 0 ? G(p.x + Math.cos(a) * (r + 2.4), p.z + Math.sin(a) * (r + 2.4)) : p.baseY + p.tier[t - 1];
@@ -246,6 +311,31 @@
       clearArea(ladder.top.x, ladder.top.z, 1.7);
     }
     p.ladders = ladders;
+
+    /* ?v=41: 램프 통로 위의 바위·나무 충돌체를 치워 실제로 걸어 올라갈 수 있게 */
+    if (p.ramp){
+      const R = p.ramp;
+      const inRamp = (x, z) => {
+        const dx = x - p.x, dz = z - p.z;
+        const d = Math.hypot(dx, dz);
+        if (d > R.from + 1.2 || d < R.to - 0.8) return false;
+        let da = Math.atan2(dx, dz) - R.a;
+        da = Math.abs(((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+        return da < (R.w + 1.2) / Math.max(2.4, d);
+      };
+      if (W.obstacles){
+        for (let i = W.obstacles.length - 1; i >= 0; i--){
+          const o = W.obstacles[i];
+          if (o && o.type === 'circle' && inRamp(o.x, o.z)) W.obstacles.splice(i, 1);
+        }
+      }
+      if (W.segs){
+        for (let i = W.segs.length - 1; i >= 0; i--){
+          const sg = W.segs[i];
+          if (sg && inRamp((sg.ax + sg.bx) / 2, (sg.az + sg.bz) / 2)) W.segs.splice(i, 1);
+        }
+      }
+    }
 
     g.position.set(0, 0, 0);
     W.scene.add(g);

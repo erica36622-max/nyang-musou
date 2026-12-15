@@ -95,8 +95,12 @@ NH.P935 = {
     b.id = 'skillBtn';
     b.className = 'skill-btn';
     b.setAttribute('aria-label', '무기 스킬');
+    /* ?v=41: 회오리 아이콘을 SVG로 직접 넣는다 (이모지 + font-size:0 조합으로 아이콘이 사라지던 문제) */
+    const SWIRL = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">' +
+      '<path d="M12 12.4c-1.4-1.4-1.2-3.8.6-4.6 2-1 4.4.3 4.6 2.6.3 3-2.2 5.6-5.2 5.6-3.6 0-6.2-2.8-6.2-6.2" fill="none" stroke="#8fc7b4" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<path d="M12 12.4c1.4-1.4 1.2-3.8-.6-4.6" fill="none" stroke="#b8e6d6" stroke-width="2.2" stroke-linecap="round"/></svg>';
     b.innerHTML = '<svg viewBox="0 0 100 100" class="sk-sweep"><circle cx="50" cy="50" r="44" id="skArc"></circle></svg>' +
-      '<i class="cd-mask"></i><span class="sk-ico" id="skillIco">🌀</span>' +
+      '<i class="cd-mask"></i><span class="sk-ico" id="skillIco">' + SWIRL + '</span>' +
       '<span class="cd-num" id="skillCd"></span><span class="sk-label" id="skillName">회오리 베기</span>';
     (document.getElementById('app') || document.body).appendChild(b);
     this.skBtn = b;
@@ -119,7 +123,7 @@ NH.P935 = {
     const nm = btn.querySelector('#skillName');
     const cd = btn.querySelector('#skillCd');
     const arc = btn.querySelector('#skArc');
-    if (ico) ico.textContent = def.icon;
+    if (ico && !ico.querySelector('svg')) ico.textContent = def.icon;   /* ?v=41: SVG 아이콘 유지 */
     if (nm) nm.textContent = def.name;
     if (cd) cd.textContent = this._skillCd > 0 ? this._skillCd.toFixed(1) : '';
     if (arc){

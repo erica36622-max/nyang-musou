@@ -372,7 +372,8 @@ NH.Parts = {
   flash(mats, color, intensity){
     for (const m of mats){
       if (!m || !m.emissive) continue;
-      if (!m.userData._e) m.userData._e = { c: m.emissive.getHex(), i: m.emissiveIntensity };
+      /* ?v=41: 원본 emissive 캐시는 최초 1회만, 값이 비어 있으면 0으로 보정 (원색 복귀 보장) */
+      if (!m.userData._e) m.userData._e = { c: m.emissive.getHex(), i: m.emissiveIntensity == null ? 0 : m.emissiveIntensity };
       m.emissive.setHex(color || 0xffffff);
       m.emissiveIntensity = intensity == null ? 1 : intensity;
     }
@@ -381,7 +382,7 @@ NH.Parts = {
     for (const m of mats){
       if (!m || !m.emissive || !m.userData._e) continue;
       m.emissive.setHex(m.userData._e.c);
-      m.emissiveIntensity = m.userData._e.i;
+      m.emissiveIntensity = m.userData._e.i == null ? 0 : m.userData._e.i;
     }
   }
 };

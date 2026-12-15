@@ -221,7 +221,7 @@
     if (crown) catPaw(crown, 0, 0.02, 0.14, 0.05, '#ffd166');
     put('qBackpack', 'qBackpack', 51.4, -32.6, 0.9, { height: 0.7 });
     put('qBook', 'qBook', 14.2, 1.2, -0.4, { height: 0.24 });
-    put('qBridge', 'qBridge', -14.6, -33.6, 0.9, { height: 1.2, outlineWidth: 0.024 });
+    /* ?v=41: qBridge(구버전 나무다리 GLB) 배치 삭제 — 계단 앞 물빛 판과 함께 제거 */
     put('qArmor', 'qArmor', 8.4, -5.6, -0.9, { height: 1.8, outlineWidth: 0.022 });
     put('qPotion', 'qPotion', 15.4, 2.2, 0, { height: 0.3 });
     put('qKey', 'qKey', -9.4, -12.2, 0.6, { height: 0.4 });

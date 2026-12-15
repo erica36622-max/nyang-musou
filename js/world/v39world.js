@@ -319,7 +319,8 @@
       group.name = 'v39stairs:' + zi.id;
       group.userData.v39safe = true;
       const steps = 7;
-      const tread = 1.55, rise = 0.13;
+      /* ?v=41: 디딤판 사이로 잔디가 비치던 줄무늬 제거 — 이웃 단과 맞닿게 깊이 확대 */
+      const tread = 1.90, rise = 0.13;
       for (let i = 0; i < steps; i++){
         const t = i / (steps - 1);
         const along = 5.5 - 11.0 * t;

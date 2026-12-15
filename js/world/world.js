@@ -400,7 +400,7 @@ NH.World = {
     this._zoneDetail();
     this._villageInteract();
     this._shrines();
-    this._pads();
+    /* ?v=41: 가속·회복 발판(_pads) 완전 삭제 — 시각·좌표 트리거 모두 없음 */
     this._fieldDetail();
     this._fish();
     if (NH.Farm && NH.Farm.init) NH.Farm.init();
@@ -647,25 +647,10 @@ NH.World = {
       for (let i = 0; i <= N; i++){ const pp = c.getPointAt(i / N); pts.push([pp.x, pp.z]); }
       this.roadLines.push(pts);
     }
-    const path = NH.Props.pathRibbon(curves, 3.6, { yFn: (x, z) => this.getGroundHeight(x, z) + 0.09 });
-    path.renderOrder = 3;
-    this.scene.add(path);
-    this.pathMesh = path;
-
-    /* 길 위 징검다리 (마을 평지 구간만) */
-    const stones = [];
-    const sp = this.spokes[0];
-    if (sp){
-      for (let i = 0; i < 30; i++){
-        const p = sp.curve.getPointAt(i / 34);
-        if (Math.hypot(p.x, p.z) > 24) break;
-        stones.push([p.x + (Math.random() - 0.5) * 1.1, p.z, Math.random() * 3, 0.6 + Math.random() * 0.5]);
-      }
-    }
-    if (stones.length){
-      this.pathStones = NH.Props.steppingStones(stones);
-      this.scene.add(this.pathStones);
-    }
+    /* ?v=41: 구버전 연갈색 길/바닥 메쉬(pathRibbon) + 길 위 징검다리 완전 삭제.
+       계단을 뚫고 나와 광장 위에서 삼각형으로 접히던 원본 데이터를 코드에서 제거한다.
+       (roadLines 좌표 캐시는 소품 배치 판정용으로만 유지 — 눈에 보이는 메쉬 없음) */
+    this.pathMesh = null;
 
     /* 잔디 — 9-13차(사용자 피드백): 낮고 둥근 풀포기 4,500개만, 흙길·마을 바닥 위에는 나지 않게 */
     const grass = NH.Props.grass(4500, 170, (z) => (z > 24 ? 0 : z < -24 ? 1 : 0), {
@@ -2395,49 +2380,17 @@ NH.World = {
     }
   },
 
-  /* ---------- 가속 · 회복 패드 ---------- */
-  _makePad(kind, x, z, opts){
-    opts = opts || {};
-    /* 9-13차(사용자 피드백): 마을·필드 바닥의 발광 원형 패드는 제거. 던전 내부만 유지 */
-    if (!opts.dungeon) return null;
-    const color = opts.color || (kind === 'heal' ? '#5FF0A0' : '#67E8F9');
-    const g = NH.Props.boostPad(kind, color);
-    const gy = opts.y == null ? this.getGroundHeight(x, z) : opts.y;
-    g.position.set(x, gy, z);
-    if (opts.rot != null) g.rotation.y = opts.rot;
-    (opts.parent || this.scene).add(g);
-    const pad = {
-      kind, color, x, z, y: gy, r: kind === 'heal' ? 1.35 : 1.25,
-      group: g, cd: 0, cdMax: kind === 'heal' ? 12 : 6, armed: true, dungeon: !!opts.dungeon,
-      label: kind === 'heal' ? '회복 패드' : '가속 패드'
-    };
-    this.pads.push(pad);
-    return pad;
-  },
+  /* ?v=41: _makePad(가속·회복 발판 생성기) 완전 삭제 */
 
   _pads(){
+    /* ?v=41: 가속·회복 발판 시스템 완전 삭제 (사용자 지시 #54722·#54663)
+       — 시각 메쉬와 좌표 기반 순간 가속/부스트 트리거를 남기지 않는다. */
     this.pads = [];
-    /* 마을 길목 */
-    this._makePad('speed', 0, -14.6, { rot: 0 });
-    this._makePad('heal', -2.4, -11.6, {});
-    /* 구역별 — 다리 앞 가속 / 다리 건너 회복 */
-    for (const zi of NH_DATA.ZONES){
-      const b = this.zoneBasis(zi);
-      const sx = zi.gate.x + b.ux * 8.6 + b.vx * 3.0;
-      const sz = zi.gate.z + b.uz * 8.6 + b.vz * 3.0;
-      this._makePad('speed', sx, sz, { rot: Math.atan2(-b.ux, -b.uz) });
-      const hx = zi.gate.x - b.ux * 8.8 - b.vx * 3.0;
-      const hz = zi.gate.z - b.uz * 8.8 - b.vz * 3.0;
-      this._makePad('heal', hx, hz, {});
-    }
   },
 
-  /* 던전 라운지 패드 (던전 그룹에 붙인다) */
+  /* 던전 라운지 패드 — ?v=41: 발판 삭제로 비활성 (호환용 빈 함수) */
   buildDungeonPads(group){
-    if (!group || this._dungeonPadsBuilt) return;
-    this._dungeonPadsBuilt = true;
-    this._makePad('heal', 0, 315.2, { y: 0.02, parent: group, dungeon: true, color: '#7CFFB2' });
-    this._makePad('speed', 0, 312.3, { y: 0.02, parent: group, dungeon: true, rot: Math.PI, color: '#8FD4FF' });
+    return null;
   },
 
   /* ---------- 5대 거점 + 현상수배 게시판 · 물약 공방 · 훈련장 ---------- */
@@ -3145,6 +3098,31 @@ NH.World = {
     /* 카메라가 언덕·절벽을 뚫지 않도록 최소 높이 보정 */
     const camGround = this.getGroundHeight(desired.x, desired.z);
     desired.y = Math.max(desired.y, camGround + 2.4);
+    /* ?v=41: 카메라가 건물·바위 부피 안으로 들어가 내부가 비쳐 보이던 문제 —
+       초점→카메라 선분에서 막힌 지점 앞까지만 물러나고, 그만큼 높인다. */
+    try {
+      const dir = desired.clone().sub(focus);
+      const bigBlock = (x, z) => {
+        const obst = this.obstacles || [];
+        for (let k = 0; k < obst.length; k++){
+          const o = obst[k];
+          if (!o || o.type !== 'circle' || o.r < 1.9) continue;     /* 건물급만 (돌·나무 무시) */
+          const dx = x - o.x, dz = z - o.z, rr = o.r + 0.5;
+          if (dx * dx + dz * dz < rr * rr) return true;
+        }
+        return false;
+      };
+      let allowed = 1;
+      for (let i = 1; i <= 8; i++){
+        const t = i / 8;
+        const px = focus.x + dir.x * t, pz = focus.z + dir.z * t;
+        if (bigBlock(px, pz)){ allowed = Math.max(0.35, (i - 1) / 8); break; }
+      }
+      if (allowed < 1){
+        desired.copy(focus).addScaledVector(dir, allowed);
+        desired.y = Math.max(desired.y, focus.y + 2.6);
+      }
+    } catch (e){}
     this.camState.pos.x = NH.Util.damp(this.camState.pos.x, desired.x, this.CAM.smooth, dt);
     this.camState.pos.y = NH.Util.damp(this.camState.pos.y, desired.y, this.CAM.smooth, dt);
     this.camState.pos.z = NH.Util.damp(this.camState.pos.z, desired.z, this.CAM.smooth, dt);

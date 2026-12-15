@@ -96,7 +96,7 @@ NH.Destruct = {
     o.hitsLeft--;
     o.wobble = 1;
     o.flash = 0.09;
-    NH.Parts.flash(o.group.userData.mats || [], 0xffffff, 1.2);
+    NH.Parts.flash(o.group.userData.mats || [], 0xFFE9B0, 0.55);
     const baseY = NH.World.getGroundHeight(o.x, o.z);
     const leaf = (o.group.userData.leaf) || '#6FE0A0';
     const petal = (o.group.userData.petal) || '#FF8FC4';

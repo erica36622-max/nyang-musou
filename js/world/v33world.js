@@ -199,26 +199,7 @@
     /* 11차 H(?v=39): 구 광장 pawBump·setInterval 재시도 / 세 번째 잔디 텍스처 덮어쓰기 훅 삭제.
        지면 텍스처는 world.js·v32world 1벌, 광장 타일은 v39world(45° 다이아+발바닥+노멀)가 단독 소유. */
 
-    /* ============ 3) 흙길 텍스처 ============ */
-    try{
-      if (W.pathMesh && W.pathMesh.material && T()){
-        const m = W.pathMesh.material;
-        const set = () => {
-          const tx = T().tex('dirt', 2.4, 2.4);
-          if (!tx) return;
-          m.map = tx;
-          const b = T().bump('dirt', { rx: 2.4, ry: 2.4 });
-          if (b){ m.bumpMap = b; m.bumpScale = 0.16; }
-          /* 11차 C: 흙길을 따뜻한 카라멜 톤으로 (창백한 회색빛 제거) */
-          m.color = new THREE.Color('#E8C79A');
-          m.roughness = 0.94;
-          m.bumpScale = 0.2;
-          m.needsUpdate = true;
-        };
-        set();
-        T().load('dirt', set);
-      }
-    } catch (e){ console.warn('v33 path tex', e); }
+    /* ============ 3) 흙길 텍스처 — ?v=41: 길 메쉬 삭제로 폐기 ============ */
 
     /* ============ 4) 구역 바닥 텍스처 (숲·설원·화산·던전) ============ */
     try{

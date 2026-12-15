@@ -890,7 +890,7 @@ NH.Cat = {
     /* 무기 소켓 (오른손) */
     const socket = new THREE.Group();
     /* 11차 C: 손 소켓을 바깥·앞으로 — 무기 날이 몸통·망토 안으로 들어가지 않게 */
-    socket.position.set(0.055, -0.288, 0.078);
+    socket.position.set(0.075, -0.288, 0.070);
     socket.rotation.set(0.05, 0.20, 0.16);
     armR.add(socket);
 
@@ -898,8 +898,9 @@ NH.Cat = {
      * 11차 배치 F (#102): 왼손 별 방패 —
      *  크림 방패 + 금별 + 코코아 외곽선, 손에 안정적으로 쥔 각도
      * ============================================================ */
+    let shieldG = null;
     if (!NPC){
-      const shieldG = new THREE.Group();
+      shieldG = new THREE.Group();
       const shieldBase = NH.Parts.cyl(0.155, 0.175, 0.05, std('#FFF3DC', { roughness: 0.72 }), 20);
       shieldBase.rotation.x = Math.PI / 2;
       shieldG.add(shieldBase);
@@ -909,9 +910,10 @@ NH.Cat = {
       if (star){ star.position.z = 0.035; shieldG.add(star); }
       const boss = NH.Parts.sph(0.028, std('#FFE9B0', { roughness: 0.35, emissive: '#FFD166', emissiveIntensity: 0.3 }), 8);
       boss.position.z = 0.04; shieldG.add(boss);
-      /* 손바닥 앞쪽에 고정 — 팔을 세워 든 각도 */
-      shieldG.position.set(-0.02, -0.30, 0.14);
-      shieldG.rotation.set(1.25, 0, -0.25);
+      /* ?v=41: 쟁반 각도(바닥을 보던 x=1.25) 폐기 — 팔뚝 옆에 세로로 세워 장착.
+         원판 면은 로컬 +Z(정면)를 향하고, 살짝 바깥으로만 기울인다. */
+      shieldG.position.set(-0.03, -0.285, 0.10);
+      shieldG.rotation.set(0.06, 0.34, -0.12);
       armL.add(shieldG);
       /* 칼을 쥔 오른손도 앞쪽으로 고정 (칼이 몸에 닿지 않게) */
       armR.rotation.x = 0.30;
@@ -1078,7 +1080,7 @@ NH.Cat = {
       catHeight, capeTilt: 0.18,
       walk: 0, t: 0, squash: 0, attackT: -1, attackKind: 'slash', gatherT: -1,
       swimK: 0, swimPhase: 0,
-      subWeapons: [], weaponMesh: null, whiskers: whiskerList
+      subWeapons: [], weaponMesh: null, shieldMesh: shieldG, whiskers: whiskerList
     };
     NH.Parts.addOutline(bodyG, 0.24, 1.042);
     NH.Parts.addOutline(legL, 0.10, 1.06);
@@ -1092,11 +1094,14 @@ NH.Cat = {
       setWeapon(famId, gradeId, level, animate, dye){
         if (rig.weaponMesh){ socket.remove(rig.weaponMesh); }
         /* 11차 배치 B: 무기를 몸 옆으로 내려 쥐게 — 얼굴/몸을 가리지 않는 크기·각도 */
-        const w = NH.Cat.buildWeapon(famId, gradeId, level, rig.catHeight * 0.88, 0.98, dye);
+        /* ?v=41: 세로로 세워 들어도 얼굴을 덮지 않게 길이를 살짝 줄인다 */
+        const w = NH.Cat.buildWeapon(famId, gradeId, level, rig.catHeight * 0.76, 0.98, dye);
         NH.Parts.addOutline(w, 0.09, 1.05);
-        /* 칼끝이 아래·앞을 향하게 (몸통·얼굴을 가리지 않음) */
-        w.rotation.set(0.12, 0.42, 2.98);
-        w.position.set(0, 0.02, 0);
+        /* ?v=41: 칼끝이 아래로 박히던 각도(z=2.98) 폐기 —
+           손잡이 피벗 기준 무기 끝이 위(하늘)를 향하고, 몸·얼굴을 뚫지 않게 바깥(+X)으로 기울인다.
+           (z 회전은 +면 끝이 몸 안쪽(-X)으로 기운다 → 음수로 바깥 기울기) */
+        w.rotation.set(0.42, 0.24, -0.40);
+        w.position.set(0.12, 0.02, 0);
         w.userData.scaleBase = w.scale.x;
         w.userData.scaleVec = w.scale.clone();
         rig.weaponMesh = w;

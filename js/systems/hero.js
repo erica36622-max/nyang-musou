@@ -113,6 +113,8 @@ NH.Projectiles = {
 };
 
 /* ---------------- 주인공 ---------------- */
+/* ?v=41: 자동 채집·상호작용 근접 사거리 — 캐릭터 바로 앞 2.15m만 */
+const HARVEST_R = 2.15;
 NH.Hero = {
   model: null, rig: null, mats: [],
   /* 9-1차: 주인공(고양이 기사) 본체 스케일 — 기존 대비 약 2배
@@ -145,7 +147,7 @@ NH.Hero = {
   deathCount: 0,
   lastHpNotified: 0,
   /* 9-9차: 상호작용 발판 · 신단 · 패드 상태 */
-  uiHold: null, shrineDwell: 0, shrineHintT: 0, padBoostT: 0, padHintT: 0,
+  uiHold: null, shrineDwell: 0, shrineHintT: 0, padHintT: 0, footOffset: 0.02,
   /* 11차 C: 시설 자동 열림 금지 — 근처에서 「확인」을 눌렀을 때만 연다 */
   autoOpenEnabled: false,
 
@@ -226,7 +228,10 @@ NH.Hero = {
     mesh.scale.setScalar(1.95);
     mesh.rotation.set(0.55, 0.3, 0.18);
     mesh.position.set(0, 0.04, 0);
+    /* ?v=41: 채집 중에는 장착 무기·방패·서브무기를 모두 숨기고 도구만 보인다 */
     if (this.rig.weaponMesh) this.rig.weaponMesh.visible = false;
+    if (this.rig.shieldMesh) this.rig.shieldMesh.visible = false;
+    for (const sw of (this.rig.subWeapons || [])) sw.mesh.visible = false;
     this.rig.socket.add(mesh);
     this.toolMesh = mesh;
     this.toolKind = kind;
@@ -239,6 +244,8 @@ NH.Hero = {
     this.toolKind = 'weapon';
     this.toolT = 0;
     if (this.rig && this.rig.weaponMesh) this.rig.weaponMesh.visible = !this.swimming;
+    if (this.rig && this.rig.shieldMesh) this.rig.shieldMesh.visible = !this.swimming;
+    for (const sw of ((this.rig && this.rig.subWeapons) || [])) sw.mesh.visible = !this.swimming;
   },
 
   syncRangeRing(){
@@ -248,10 +255,10 @@ NH.Hero = {
   },
 
   get speed(){
-    /* 9-5차: 주인공 체급(SCALE 2.5)에 맞춰 기준 이동 속도 4.6 → 6.9로 상향 */
-    /* 9-9차: 가속 패드를 밟은 직후엔 1.55배 */
-    const pad = this.padBoostT > 0 ? 1.55 * ((NH.Nyang910 && NH.Nyang910.gateBonus) ? NH.Nyang910.gateBonus() : 1) : 1;
-    return 6.9 * NH.Progress.moveSpeedMul() * pad;
+    /* 9-5차: 주인공 체급(SCALE 2.5)에 맞춰 기준 이동 속도 4.6 → 6.9로 상향
+       ?v=41: 가속 패드 삭제 → 순간 가속 배율 없음 (관문 보너스만 유지) */
+    const gate = (NH.Nyang910 && NH.Nyang910.gateBonus) ? NH.Nyang910.gateBonus() : 1;
+    return 6.9 * NH.Progress.moveSpeedMul() * gate;
   },
 
   /* ============================================================
@@ -269,37 +276,7 @@ NH.Hero = {
   },
   _markAutoOpen(key, x, z){ this.uiHold = { key, x, z }; },
 
-  /* 가속 · 회복 패드: 밟으면 즉시 발동, 짧은 재충전 */
-  updatePads(dt){
-    const W = NH.World;
-    if (!W || !W.pads || !W.pads.length) return;
-    if (this.dead) return;
-    const inDungeon = !!(NH.Dungeon && NH.Dungeon.active);
-    const t = NH.Game ? NH.Game.elapsed : 0;
-    for (let i = 0; i < W.pads.length; i++){
-      const p = W.pads[i];
-      if (!!p.dungeon !== inDungeon) continue;
-      if (p.cd > 0) p.cd = Math.max(0, p.cd - dt);
-      const ready = p.cd <= 0;
-      const k = ready ? 1 : Math.max(0, 1 - p.cd / p.cdMax);
-      const u = p.group.userData;
-      if (u.gauge){
-        u.gauge.material.opacity = ready ? 0 : 0.62;
-        const sc = ready ? 0.95 : 0.55 + 0.4 * k;
-        u.gauge.scale.set(sc, sc, 1);
-      }
-      if (u.disc) u.disc.material.opacity = (ready ? 0.3 : 0.12) + Math.abs(Math.sin(t * 2.4 + p.x)) * 0.1;
-      if (u.rim) u.rim.material.opacity = ready ? 0.72 + Math.abs(Math.sin(t * 2.8)) * 0.22 : 0.2;
-      if (u.marks){
-        u.marks.position.y = ready ? 0.14 + Math.sin(t * 3.2 + p.z) * 0.02 : 0.14;
-        if (p.kind === 'speed' && ready) u.marks.position.z = Math.sin(t * 4.4 + p.z) * 0.08;
-      }
-      if (u.glow) u.glow.material.opacity = ready ? 0.2 + Math.abs(Math.sin(t * 2.2)) * 0.12 : 0.05;
-      if (!ready || !NH.Game || !NH.Game.started) continue;
-      const d = Math.hypot(this.pos.x - p.x, this.pos.z - p.z);
-      if (d < p.r) this.triggerPad(p);
-    }
-  },
+  /* ?v=41: 가속·회복 발판(updatePads/triggerPad) 완전 삭제 — 좌표 기반 순간 가속 없음 */
 
   /* 9-9차: 5대 거점·상호작용 건물 발판 — 올라서면 0.42초 뒤 모달/시트 */
   updateHubPads(dt){
@@ -326,33 +303,7 @@ NH.Hero = {
     }
   },
 
-  triggerPad(p){
-    p.cd = p.cdMax;
-    const y = p.y || 0;
-    if (p.kind === 'speed'){
-      this.padBoostT = Math.max(this.padBoostT || 0, 2.6);
-      if (NH.FX){
-        NH.FX.ring(new THREE.Vector3(p.x, y + 0.12, p.z), p.color, { to: 3.8, life: 0.5, from: 0.35 });
-        NH.FX.spawnSparks(new THREE.Vector3(p.x, y + 0.4, p.z), p.color, 14, { speed: 3.2, up: 2.4, life: 0.45 });
-        NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 0.4, 0)), '#FFFFFF', 6, { speed: 1.8, up: 2.6, life: 0.35 });
-      }
-      if (NH.Audio && NH.Audio.pad) NH.Audio.pad('speed');
-      if (NH.UI && NH.UI.floatText) NH.UI.floatText(this.pos.clone().add(new THREE.Vector3(0, 2.0, 0)), '가속!', 'buff', { color: p.color, life: 0.6 });
-    } else {
-      const heal = Math.max(8, this.maxHp * 0.22);
-      const before = this.hp;
-      this.hp = Math.min(this.maxHp, this.hp + heal);
-      const gained = Math.round(this.hp - before);
-      if (NH.FX){
-        NH.FX.ring(new THREE.Vector3(p.x, y + 0.12, p.z), p.color, { to: 3.6, life: 0.6, from: 0.3 });
-        NH.FX.spawnSparks(new THREE.Vector3(p.x, y + 0.5, p.z), '#BFF7D8', 18, { speed: 1.6, up: 3.4, life: 0.7, gravity: -1.2 });
-        NH.FX.spawnSparks(this.pos.clone().add(new THREE.Vector3(0, 0.6, 0)), p.color, 10, { speed: 1.2, up: 3.0, life: 0.6, gravity: -1.4 });
-      }
-      if (NH.Audio && NH.Audio.pad) NH.Audio.pad('heal');
-      if (gained > 0 && NH.UI && NH.UI.floatText) NH.UI.floatText(this.pos.clone().add(new THREE.Vector3(0, 2.0, 0)), '+' + gained + ' HP', 'heal', { color: p.color, life: 0.7 });
-      if (NH.UI) NH.UI.updateBars && NH.UI.updateBars();
-    }
-  },
+  /* ?v=41: triggerPad(발판 즉시 발동) 완전 삭제 */
 
   /* 버프 신단: 가까이 서면 0.35초 뒤 자동 발동 */
   updateShrines(dt){
@@ -415,7 +366,6 @@ NH.Hero = {
     if (this.invuln > 0) this.invuln -= dt;
     if (this.buffT > 0) this.buffT -= dt;
     /* 9-9차: 가속 패드 부스트 잔여 */
-    if (this.padBoostT > 0) this.padBoostT -= dt;
     if (this.hitFlash > 0){
       this.hitFlash -= dt;
       if (this.hitFlash <= 0) NH.Parts.unflash(this.mats);
@@ -442,6 +392,36 @@ NH.Hero = {
     if (mag > 0.02 && this.stunT <= 0){
       target.set(mx, 0, mz).normalize().multiplyScalar(this.speed * mag);
     }
+    /* ?v=41: AUTO 자동 사냥 — 손대지 않아도 가까운 적(9m)에게 다가가 벤다.
+       (AUTO ON인데 가방이 0/100으로 멈춰 있던 원인: 사거리 안에 적이 없으면 아무것도 하지 않았음) */
+    if (mag < 0.02 && !this.returning && NH.Input.autoHunt && !NH.Input.locked && !this.swimming && this.stunT <= 0 &&
+        !(NH.UI && (NH.UI.modalOpen || NH.UI.sheetOpen || (NH.InvUI && NH.InvUI.open))) &&
+        !(NH.Dungeon && NH.Dungeon.active && NH.Dungeon.phase === 'lounge')){
+      const chase = (NH.Enemies.nearest ? NH.Enemies.nearest(this.pos, 9.5) : null);
+      if (chase && chase.pos){
+        const cdx = chase.pos.x - this.pos.x, cdz = chase.pos.z - this.pos.z;
+        const cd = Math.hypot(cdx, cdz);
+        if (cd > 1.45){
+          this.autoChase = (this.autoChase || 0) + dt;
+          if (this.autoChase > 0.25){
+            target.set(cdx / cd, 0, cdz / cd).multiplyScalar(this.speed * 0.92);
+          }
+        } else this.autoChase = 0;
+      } else {
+        /* 적이 없으면 AUTO는 바닥 전리품으로 걸어가 줍는다 (가방 정체 방지) */
+        this.autoChase = 0;
+        const items = (NH.Loot && NH.Loot.items) || [];
+        let best = null, bd = 8.5;
+        for (const it of items){
+          if (!it || !it.pos) continue;
+          const dd = Math.hypot(it.pos.x - this.pos.x, it.pos.z - this.pos.z);
+          if (dd < bd){ bd = dd; best = it; }
+        }
+        if (best && bd > 1.2){
+          target.set((best.pos.x - this.pos.x) / bd, 0, (best.pos.z - this.pos.z) / bd).multiplyScalar(this.speed * 0.95);
+        }
+      }
+    } else this.autoChase = 0;
     /* 스마트 귀환 (HP 30% 미만 & AUTO) */
     if (!NH.Input.locked && NH.Input.autoHunt && !this.returning && this.hp < this.maxHp * 0.3 && mag < 0.02 && !NH.Enemies.boss && !(NH.Dungeon && NH.Dungeon.active)){
       this.returning = true;
@@ -504,7 +484,19 @@ NH.Hero = {
 
     /* 충돌 이동 */
     const stepX = this.vel.x * dt, stepZ = this.vel.z * dt;
+    const prevX = this.pos.x, prevZ = this.pos.z;
     NH.World.resolve(this.pos, this.radius, stepX, stepZ);
+    /* ?v=41: 절벽 단차 가드 — 한 프레임에 0.5m 넘게 솟는 지면(낭떠러지 옆벽)은 벽으로 처리.
+       경사로·계단은 완만해서 이 값을 넘지 않으므로 정상 통행된다. (능선 반파묻힘 원인) */
+    (function stepGuard(self){
+      const W = NH.World;
+      if (!W || !W.getGroundHeight) return;
+      const gNow = W.getGroundHeight(self.pos.x, self.pos.z);
+      if (gNow - self.pos.y > 0.5 && !self.swimming){
+        self.pos.x = prevX; self.pos.z = prevZ;
+        self.vel.x *= 0.2; self.vel.z *= 0.2;
+      }
+    })(this);
     /* 9-9차: 관문·다리 통로에서 끼임 방지 — 축선 안으로 강제 정렬 + 정체 시 탈출 */
     if (NH.World.inGate(this.pos.x, this.pos.z, 0.5) > 0){
       NH.World.snapToGateAxis(this.pos, 0.6);
@@ -563,8 +555,18 @@ NH.Hero = {
         }
       }
     } else {
-      this.pos.y = gy;
-      this.rig.root.position.set(this.pos.x, gy, this.pos.z);
+      /* ?v=41: 발밑 지형 높이 추적 + footOffset — 능선·경사에서 몸이 땅에 반쯤 잠기지 않게 */
+      let gFoot = gy;
+      const gN = Math.max(
+        NH.World.getGroundHeight(this.pos.x + 0.34, this.pos.z),
+        NH.World.getGroundHeight(this.pos.x - 0.34, this.pos.z),
+        NH.World.getGroundHeight(this.pos.x, this.pos.z + 0.34),
+        NH.World.getGroundHeight(this.pos.x, this.pos.z - 0.34)
+      );
+      if (gN - gFoot > 0.001 && gN - gFoot < 0.34) gFoot = gN;   /* 완만한 능선만 보정, 절벽면은 제외 */
+      this.footOffset = 0.02;
+      this.pos.y = gFoot + this.footOffset;
+      this.rig.root.position.set(this.pos.x, this.pos.y, this.pos.z);
       if (this.wading){
         this.wakeT = (this.wakeT || 0) - dt;
         if (this.wakeT <= 0){
@@ -576,8 +578,11 @@ NH.Hero = {
     }
     /* 수영 중 무기 숨김 */
     if (this.rig){
-      if (this.rig.weaponMesh) this.rig.weaponMesh.visible = !this.swimming;
-      for (const sw of this.rig.subWeapons) sw.mesh.visible = !this.swimming;
+      /* ?v=41: 채집(도구) 중에는 무기·방패·서브무기 숨김 상태 유지 */
+      const armsOn = !this.swimming && this.toolKind === 'weapon';
+      if (this.rig.weaponMesh) this.rig.weaponMesh.visible = armsOn;
+      if (this.rig.shieldMesh) this.rig.shieldMesh.visible = armsOn;
+      for (const sw of this.rig.subWeapons) sw.mesh.visible = armsOn;
       if (this.rig.rangeRing) this.rig.rangeRing.visible = !this.swimming;
     }
 
@@ -646,7 +651,7 @@ NH.Hero = {
        - 마을 경계 바로 옆 나무도 벨 수 있게 inCamp 여부와 무관하게 동작한다 */
     this.gatherCd -= dt;
     if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt){
-      const near = this.nearestHarvest(3.95);
+      const near = this.nearestHarvest(HARVEST_R);
       let enemyNear = null;
       if (near){
         const dn = Math.hypot(near.x - this.pos.x, near.z - this.pos.z);
@@ -660,14 +665,15 @@ NH.Hero = {
         this.targetFacing = Math.atan2(near.x - this.pos.x, near.z - this.pos.z);
         this.facing = this.targetFacing;
         this.rig.root.rotation.y = this.facing;
-        this.model.attack('smash');
+        /* ?v=41: 어깨 피벗 바깥→앞 45° 내리찍기 호(도끼/곡괭이) */
+        if (this.model.gather) this.model.gather(); else this.model.attack('smash');
         NH.FX.slashArc(this.pos.clone(), this.facing, '#ffcf5c', { arc: 70, y: 0.7, size: 1.0, tilt: 0.2 });
         NH.Gather.hit(near);
       }
     }
     /* 상자/항아리 부수기 */
     if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt){
-      const c = this.nearestChest(3.05);
+      const c = this.nearestChest(HARVEST_R);
       const enemyNear = NH.Enemies.nearest(this.pos, 3.5);
       if (c && !enemyNear){
         this.gatherCd = 0.52;
@@ -681,7 +687,7 @@ NH.Hero = {
     }
     /* 9-4차: 꽃·관목(CUTTABLE) / 항아리·통(SMASHABLE) 베어 부수기 */
     if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt && NH.Destruct){
-      const dc = NH.Destruct.nearest(this.pos, 3.5);
+      const dc = NH.Destruct.nearest(this.pos, HARVEST_R);
       const enemyNear2 = NH.Enemies.nearest(this.pos, 3.2);
       if (dc && !enemyNear2){
         this.gatherCd = Math.max(0.22, 0.5 / Math.max(0.6, NH.Progress.aspdMul()));
@@ -696,7 +702,7 @@ NH.Hero = {
     }
     /* 밀밭: 밭 안에 서 있으면 칼을 휘둘러 밀을 벨다 */
     if (this.gatherCd <= 0 && this.stunT <= 0 && NH.Input.autoHunt && NH.Farm && NH.Farm.inField(this.pos)){
-      const w = NH.Farm.nearestWheat(this.pos, 3.2);
+      const w = NH.Farm.nearestWheat(this.pos, HARVEST_R);
       if (w && !NH.Enemies.nearest(this.pos, 2.6)){
         this.setTool('scythe');
         this.gatherCd = Math.max(0.2, 0.4 / Math.max(0.6, NH.Progress.toolGatherMul('scythe')));
@@ -713,7 +719,6 @@ NH.Hero = {
     /* ---------- 건물 앞에서 0.5초 머무르면 상호작용 ---------- */
     this.buildDwell = this.buildDwell || {};
     /* 9-9차: 거점 발판 · 버프 신단 · 가속/회복 패드 */
-    this.updatePads(dt);
     this.updateHubPads(dt);
     this.updateShrines(dt);
     if (this.autoOpenEnabled && !NH.Input.locked && NH.Game.elapsed > (NH.UI.sheetCooldown || 0)){
@@ -948,19 +953,19 @@ NH.Hero = {
     const col = w ? NH_DATA.WEAPON.gradeById(w.grade).color : '#ffe066';
     const reach = Math.max(3.95, Math.min(4.3, type.range));
     const enemy = NH.Enemies.nearest(this.pos, reach);
-    let node = this.nearestHarvest(reach);
+    let node = this.nearestHarvest(HARVEST_R);
     let chest = null;
     /* 바로 앞 노드(2.3m) + 아주 가까운 적(1.8m) 없음 → 채집 우선 */
     const dNode = node ? Math.hypot(node.x - this.pos.x, node.z - this.pos.z) : 99;
     const enemyVeryNear = NH.Enemies.nearest(this.pos, 2.1);
     if (!(node && dNode < 2.7 && !enemyVeryNear)) node = null;
-    if (!enemy && !node) chest = this.nearestChest(reach);
+    if (!enemy && !node) chest = this.nearestChest(HARVEST_R);
     let ang = this.facing, kind = 'air';
     if (node && (!enemy || dNode < 2.7)){ ang = Math.atan2(node.x - this.pos.x, node.z - this.pos.z); kind = 'node'; }
     else if (enemy){ ang = Math.atan2(enemy.pos.x - this.pos.x, enemy.pos.z - this.pos.z); kind = 'enemy'; }
     else if (chest){ ang = Math.atan2(chest.x - this.pos.x, chest.z - this.pos.z); kind = 'chest'; }
     else if (NH.Destruct){
-      const dc = NH.Destruct.nearest(this.pos, reach);
+      const dc = NH.Destruct.nearest(this.pos, HARVEST_R);
       if (dc){ ang = Math.atan2(dc.x - this.pos.x, dc.z - this.pos.z); kind = 'destruct'; this._swingDestruct = dc; }
     }
     /* 즉시 그 방향으로 회전 */
@@ -969,7 +974,8 @@ NH.Hero = {
     const smash = kind !== 'enemy';
     if (kind === 'node') this.setTool(this.toolForNode(node.kind));
     else this.restoreWeapon();
-    this.model.attack(smash ? 'smash' : (type.motion === 'smash' ? 'smash' : 'slash'));
+    if (kind === 'node' && this.model.gather) this.model.gather();
+    else this.model.attack(smash ? 'smash' : (type.motion === 'smash' ? 'smash' : 'slash'));
     /* 9-12차: 연속 공격 교차 베기 (오른→왼 번갈아) + 짧은 궤적 */
     this.swingSide = !this.swingSide;
     const side = this.swingSide ? 1 : -1;
@@ -1307,7 +1313,8 @@ NH.Gather = {
     node.hitsLeft--;
     node.wobble = 1;
     node.flash = 0.09;
-    NH.Parts.flash(node.group.userData.mats, 0xffffff, 1.2);
+    /* ?v=41: 피격 시 어둡게 눌리던 플래시 → 밝은 웜 하이라이트(원색 복귀 보장) */
+    NH.Parts.flash(node.group.userData.mats, 0xFFE9B0, 0.55);
     const baseY = NH.World.getGroundHeight(node.x, node.z);
     this._fx(node, baseY);
     /* 9-7차: 7~8회 타격 — 매 타격 "4/8" 진행 피드백 + 2~3회마다 단계적 역성장 */
