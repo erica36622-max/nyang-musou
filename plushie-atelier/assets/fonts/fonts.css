@@ -1,0 +1,68 @@
+/* Plushie Atelier — 게임 전용 폰트 @font-face 정의 (2026-12-29)
+ * 모든 폰트: SIL Open Font License 1.1 — 라이선스 원문 assets/fonts/OFL/, 기록 assets/licenses/fonts_license.md
+ * index.html / style.css 에서 상대경로 ./assets/fonts/fonts.css 로 그대로 링크한다.
+ * 사용 예:
+ *   --font-title-en : 'Cinzel Decorative', 'Playfair Display', 'MaruBuri', serif;
+ *   --font-title-kr : 'MaruBuri', 'Pretendard Variable', serif;
+ *   --font-body     : 'Pretendard Variable', 'MaruBuri', sans-serif;
+ *   숫자(재화·스테이지): font-variant-numeric: tabular-nums; (MaruBuri·Pretendard 모두 tnum 피처 보유 확인)
+ */
+
+/* ── 1. 영문 장식 타이틀 세리프 (라틴 전용 — 한글은 MaruBuri 로 폴백) ── */
+@font-face {
+  font-family: 'Cinzel Decorative';
+  src: url('./CinzelDecorative-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cinzel Decorative';
+  src: url('./CinzelDecorative-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cinzel Decorative';
+  src: url('./CinzelDecorative-Black.ttf') format('truetype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── 2. 보조 세리프 (가변 굵기 400~900) ── */
+@font-face {
+  font-family: 'Playfair Display';
+  src: url('./PlayfairDisplay[wght].ttf') format('truetype');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── 3. 한글 동화풍 명조 (제목·스토리·처방전). woff2 우선, TTF 폴백 ── */
+@font-face {
+  font-family: 'MaruBuri';
+  src: url('./MaruBuri-Regular.woff2') format('woff2'),
+       url('./MaruBuri-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'MaruBuri';
+  src: url('./MaruBuri-Bold.woff2') format('woff2'),
+       url('./MaruBuri-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── 4. 한글 가독 본문 + 고정폭 숫자 (가변 45~930) ── */
+@font-face {
+  font-family: 'Pretendard Variable';
+  src: url('./PretendardVariable.woff2') format('woff2');
+  font-weight: 45 930;
+  font-style: normal;
+  font-display: swap;
+}

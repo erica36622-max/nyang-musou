@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#120b0e">
 <title>Plushie Atelier — Blind Box &amp; Diorama</title>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
 <style>
   html,body{margin:0;padding:0;height:100%;background:#0a0608;overflow:hidden;touch-action:none;
     user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
@@ -93,6 +94,11 @@ const ASSETS = {
   ch01_expr_surprised: 'assets/characters/textures/ch01_expr_surprised.webp',
   ch01_expr_happy: 'assets/characters/textures/ch01_expr_happy.webp',
   ch01_expr_pout: 'assets/characters/textures/ch01_expr_pout.webp',
+  ch01_anim_idle: 'assets/characters/anim_ch01/ch01_anim_idle.webp',
+  ch01_anim_wave: 'assets/characters/anim_ch01/ch01_anim_wave.webp',
+  ch01_anim_shy: 'assets/characters/anim_ch01/ch01_anim_shy.webp',
+  ch01_anim_sleepy: 'assets/characters/anim_ch01/ch01_anim_sleepy.webp',
+  ch01_anim_happy: 'assets/characters/anim_ch01/ch01_anim_happy.webp',
 };
 for (let i = 1; i <= 30; i++) ASSETS['char_' + String(i).padStart(2, '0')] = 'assets/characters/textures/char_' + String(i).padStart(2, '0') + '.webp';
 
@@ -114,8 +120,15 @@ function loadAssets(cb){
 }
 
 /* ------------------------------ helpers --------------------------------- */
-const F_SERIF = '"Georgia","AppleMyungjo","Nanum Myeongjo","Times New Roman",serif';
-const F_SANS  = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+/* OFL fonts (assets/fonts/fonts.css): Cinzel Decorative (English display) · MaruBuri (KR serif) · Pretendard (body) */
+const F_DISPLAY = '"Cinzel Decorative","Playfair Display","MaruBuri",serif';
+const F_SERIF = '"MaruBuri","Pretendard Variable","AppleMyungjo","Nanum Myeongjo",Georgia,serif';
+const F_SANS  = '"Pretendard Variable","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+if (document.fonts && document.fonts.load) {
+  ['400 30px "MaruBuri"', '700 30px "MaruBuri"', '400 30px "Cinzel Decorative"', '700 30px "Cinzel Decorative"',
+   '900 30px "Cinzel Decorative"', '700 30px "Pretendard Variable"', '400 24px "Pretendard Variable"']
+    .forEach(function (f) { document.fonts.load(f).catch(function () {}); });
+}
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeOutCubic = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
@@ -354,6 +367,7 @@ const G = {
   fallT: 0, fallDur: 0, combo: 0,
   hintCells: null, hintT0: 0, hintsLeft: 3,
   charExpr: null, charBounceT0: -9, charT0: 0, charSleep: 0, lastTouch: 0,
+  charAnim: { name: 'idle', t0: 0, nextSleepAt: 12, lastTap: '' },   // ODD 5-action sprite state (idle/wave/shy/sleepy/happy)
   gearRotT0: -9, restartRotT0: -9, lanternPulseT0: -9,
   press: {},
   box: { phase: 'ready', t: 0, fired: {} },
@@ -371,6 +385,23 @@ const G = {
 
 const COLS = 6, ROWS = 5, CELL = 124, BX = 168, BY = 936;
 const CHAR = { cx: 190, cy: 640, size: 300 };
+/* CH_01 ODD sprite sheets (assets/characters/anim_ch01, build_anim.py): 9-frame strip, 336x424,
+   anchor (164, 404). Drawn with ONE uniform scale k (contain — never stretch). */
+const ANIM = { fw: 336, fh: 424, ax: 164, ay: 404, frames: 9, dur: 3.15, frameDur: 0.35, k: 0.684, baseY: 776 };
+function setCharAnim(name){
+  const A = G.charAnim;
+  A.name = name; A.t0 = G.now;
+  if (name === 'idle') A.nextSleepAt = G.now + rnd(9, 16);   // after 9~16s of idle -> sleepy once
+}
+function updateCharAnim(){
+  const A = G.charAnim;
+  if (G.screen !== 'workshop') { if (A.name !== 'idle') { A.name = 'idle'; A.t0 = G.now; } return; }
+  if (A.name === 'idle') {
+    if (!G.overlay && G.boardState === 'idle' && G.now >= A.nextSleepAt) setCharAnim('sleepy');
+  } else if (G.now - A.t0 >= ANIM.dur) {
+    setCharAnim('idle');
+  }
+}
 
 function stageGoals(n){
   const sets = [ [[2, 8], [3, 6]], [[1, 9], [4, 6]], [[5, 8], [0, 8]], [[4, 9], [2, 9]], [[0, 9], [5, 8]] ];
@@ -472,6 +503,7 @@ function startStage(n){
   G.result = null;
   newBoard();
   G.charExpr = null;
+  setCharAnim('idle');
 }
 
 function trySwap(a, b){
@@ -491,6 +523,10 @@ function startClear(cells){
   G.boardState = 'clear';
   G.clearCells = cells; G.clearT = 0; G.clearDur = 0.24;
   G.combo++;
+  // ODD reacts to every successful match / combo — happy sprite + bounce
+  setCharAnim('happy');
+  G.charBounceT0 = G.now;
+  G.lastTouch = G.now;
   const center = { x: 0, y: 0 };
   cells.forEach(([r, c], idx) => {
     const cd = G.board[r][c];
@@ -704,6 +740,37 @@ function buildTonedChar(){
   x.globalCompositeOperation = 'source-over';
   CH01_TONED = c;
 }
+/* ---- CH_01 ODD animated sprite (idle / wave / shy / sleepy / happy) ---- */
+function drawWorkshopChar(){
+  const A = G.charAnim;
+  const im = IMG['ch01_anim_' + A.name] || IMG.ch01_anim_idle;
+  if (!im) {   // sheets missing -> old static sprites
+    drawCharacter(CHAR.cx, CHAR.cy, CHAR.size, G.charExpr ? ('ch01_expr_' + G.charExpr) : 'ch01_front', {});
+    return;
+  }
+  const t = G.now;
+  const feetY = CHAR.cy + CHAR.size * 0.44;
+  if (IMG.fx_contact_shadow) {
+    drawContactShadow(CHAR.cx + CHAR.size * 0.02, feetY + CHAR.size * 0.035, CHAR.size * 0.92, CHAR.size * 0.21, 0.85);
+    drawContactShadow(CHAR.cx, feetY + CHAR.size * 0.015, CHAR.size * 0.58, CHAR.size * 0.115, 0.64);
+  }
+  // bounce (squash) on match / touch — same feel as the old sprite
+  const bt = t - G.charBounceT0;
+  let sq = 1, hop = 0;
+  if (bt >= 0 && bt < 0.5) {
+    const b = bt / 0.5;
+    sq = 1 - 0.07 * Math.sin(b * Math.PI) + 0.05 * Math.sin(b * Math.PI * 2);
+    hop = -26 * Math.sin(b * Math.PI) * (bt < 0.28 ? 1 : 0.4);
+  }
+  const rawFi = Math.floor((t - A.t0) / ANIM.frameDur);
+  const fi = (A.name === 'idle') ? (((rawFi % ANIM.frames) + ANIM.frames) % ANIM.frames) : clamp(rawFi, 0, ANIM.frames - 1);
+  const k = ANIM.k;   // uniform scale only (contain) — no stretch
+  ctx.save();
+  ctx.translate(CHAR.cx, ANIM.baseY + hop);
+  ctx.scale(1 / Math.sqrt(sq), sq);
+  ctx.drawImage(im, fi * ANIM.fw, 0, ANIM.fw, ANIM.fh, -ANIM.ax * k, -ANIM.ay * k, ANIM.fw * k, ANIM.fh * k);
+  ctx.restore();
+}
 /* ------------------------------ screen: workshop ------------------------- */
 function drawCharacter(cx, cy, size, exprKey, o){
   o = o || {};
@@ -742,16 +809,16 @@ function drawWorkshop(){
   softPlate(258, 116, 330, 170, 0.52);
   softPlate(590, 110, 250, 130, 0.42);
   softPlate(958, 112, 130, 120, 0.40);
-  txt('STAGE ' + String(G.stage).padStart(2, '0'), 54, 92, { align: 'left', size: 54, color: T_GOLD, stroke: T_OUT, sw: 7, shadowColor: 'rgba(8,4,3,0.95)', blur: 14, oy: 4 });
-  txt('남은 이동', 54, 158, { align: 'left', size: 30, color: T_GOLD_D, font: F_SANS, weight: '700', stroke: T_OUT, sw: 5 });
-  txt(String(G.movesLeft), 54 + 148, 154, { align: 'left', size: 46, color: (G.movesLeft <= 3 ? '#e8a07e' : T_GOLD), stroke: T_OUT, sw: 6 });
+  txt('STAGE ' + String(G.stage).padStart(2, '0'), 54, 92, { align: 'left', size: 48, color: T_GOLD, font: F_DISPLAY, weight: '700', stroke: T_OUT, sw: 7, shadowColor: 'rgba(8,4,3,0.95)', blur: 14, oy: 4 });
+  txt('남은 이동', 54, 158, { align: 'left', size: 30, color: T_GOLD_D, font: F_SERIF, weight: '700', stroke: T_OUT, sw: 5 });
+  txt(String(G.movesLeft), 54 + 148, 154, { align: 'left', size: 46, color: (G.movesLeft <= 3 ? '#e8a07e' : T_GOLD), font: F_SANS, weight: '700', stroke: T_OUT, sw: 6 });
 
   // goals
   G.goals.forEach((g, i) => {
     const gx = 470 + i * 210, gy = 104;
     drawImg(ITEM_KEYS[g.t], gx, gy, 96, 96, { alpha: 0.98 });
     const done = g.got >= g.need;
-    txt((done ? 'OK ' : '') + Math.min(g.got, g.need) + '/' + g.need, gx + 54, gy + 6, { align: 'left', size: 36, color: done ? '#d8d1a2' : T_GOLD, stroke: T_OUT, sw: 6 });
+    txt((done ? 'OK ' : '') + Math.min(g.got, g.need) + '/' + g.need, gx + 54, gy + 6, { align: 'left', size: 36, color: done ? '#d8d1a2' : T_GOLD, font: F_SANS, weight: '700', stroke: T_OUT, sw: 6 });
   });
 
   // settings gear
@@ -764,12 +831,14 @@ function drawWorkshop(){
   });
 
   // ---- character (seated on the wooden desk, lit by the lantern on the right) ----
-  drawCharacter(CHAR.cx, CHAR.cy, CHAR.size, G.charExpr ? ('ch01_expr_' + G.charExpr) : 'ch01_front', {});
+  drawWorkshopChar();
   if (IMG.fx_dust_mote) drawImg('fx_dust_mote', CHAR.cx + 96, CHAR.cy - 24, 250, 250, { alpha: 0.20, add: true });
   UI_hot('char', CHAR.cx - 150, CHAR.cy - 150, 300, 300, function () {
-    const order = ['smirk', 'surprised', 'happy', 'pout'];
-    const cur = G.charExpr || 'smirk';
-    G.charExpr = order[(order.indexOf(cur) + 1) % order.length];
+    // touch ODD -> wave or shy (never the same one twice in a row)
+    const pick = (Math.random() < 0.5) ? 'wave' : 'shy';
+    const who = (pick === G.charAnim.lastTap) ? (pick === 'wave' ? 'shy' : 'wave') : pick;
+    G.charAnim.lastTap = who;
+    setCharAnim(who);
     G.charBounceT0 = G.now; G.lastTouch = G.now;
     if (!AUDIO.play('plush_land', 0.7)) { tone(880, 0.22, 'triangle', 0.05); tone(1760, 0.15, 'sine', 0.03); }
   });
@@ -904,14 +973,14 @@ function drawPopupStart(){
   // brass plate title
   txt('작업 지시서', 424, 100, { size: 46, color: '#2a170c', shadow: false, font: F_SERIF, weight: '700' });
   // paper
-  txt('STAGE ' + String(G.stage).padStart(2, '0'), 424, 300, { size: 70, color: '#5b2618', shadow: false, font: F_SERIF });
+  txt('STAGE ' + String(G.stage).padStart(2, '0'), 424, 300, { size: 66, color: '#5b2618', shadow: false, font: F_DISPLAY, weight: '700' });
   txt('오늘의 목표 오브젝트', 424, 372, { size: 28, color: '#7d5238', shadow: false, font: F_SANS, weight: '700' });
   G.goals.forEach((g, i) => {
     const gx = 424 + (i - (G.goals.length - 1) / 2) * 250;
     ctx.drawImage(IMG[ITEM_KEYS[g.t]], gx - 64, 414, 128, 128);
     txt(ITEM_KO[g.t] + ' 0/' + g.need, gx, 566, { size: 32, color: '#4c2416', shadow: false, font: F_SANS, weight: '700' });
   });
-  txt('남은 이동  ' + G.movesLeft, 424, 622, { size: 36, color: '#4c2416', shadow: false, font: F_SANS, weight: '700' });
+  txt('남은 이동  ' + G.movesLeft, 424, 622, { size: 36, color: '#4c2416', shadow: false, font: F_SERIF, weight: '700' });
   ctx.restore();
 
   // start button (velvet) inside paper
@@ -932,8 +1001,8 @@ function drawPopupSuccess(){
   const x = (VW - fw) / 2, y = (VH - fh) / 2 - (1 - a.e) * 70;
   ctx.save(); ctx.globalAlpha = a.k; ctx.drawImage(im, x, y, fw, fh); ctx.restore();
   ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
-  txt('STAGE CLEAR', 545, 362, { size: 44, color: '#2a170c', shadow: false });
-  txt('CLEAR!', 555, 520, { size: 100, color: '#ffe2a0', stroke: 'rgba(60,22,10,0.9)', sw: 12 });
+  txt('STAGE CLEAR', 545, 362, { size: 44, color: '#2a170c', shadow: false, font: F_DISPLAY, weight: '700' });
+  txt('CLEAR!', 555, 520, { size: 100, color: '#ffe2a0', stroke: 'rgba(60,22,10,0.9)', sw: 12, font: F_DISPLAY, weight: '900' });
   // character
   drawCharacter(555, 730, 300, 'ch01_expr_happy', { dy: 0 });
   txt('보상  ·  인형 상자 1개', 555, 922, { size: 36, color: '#ffe2a0', stroke: 'rgba(40,14,10,0.9)', sw: 8, font: F_SANS, weight: '700' });
@@ -955,8 +1024,8 @@ function drawPopupFail(){
   const x = (VW - fw) / 2, y = (VH - fh) / 2 - (1 - a.e) * 70;
   ctx.save(); ctx.globalAlpha = a.k; ctx.drawImage(im, x, y, fw, fh); ctx.restore();
   ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
-  txt('STAGE FAILED', 435, 100, { size: 40, color: '#2a170c', shadow: false });
-  txt('아쉽다… 한 번 더 해볼까?', 445, 300, { size: 42, color: '#f2dfc2', stroke: 'rgba(10,6,8,0.9)', sw: 9, font: F_SANS });
+  txt('STAGE FAILED', 435, 100, { size: 40, color: '#2a170c', shadow: false, font: F_DISPLAY, weight: '700' });
+  txt('아쉽다… 한 번 더 해볼까?', 445, 300, { size: 42, color: '#f2dfc2', stroke: 'rgba(10,6,8,0.9)', sw: 9, font: F_SERIF, weight: '700' });
   drawCharacter(445, 462, 230, 'ch01_expr_pout', { dy: 0 });
   txt('남은 목표', 445, 622, { size: 28, color: '#e3cba6', font: F_SANS, weight: '700' });
   G.goals.forEach((g, i) => {
@@ -1012,7 +1081,7 @@ function updateBox(dt){
 }
 function drawBoxScreen(){
   txt('인형 상자', 540, 170, { size: 62, color: '#f6d996', stroke: 'rgba(18,10,12,0.9)', sw: 9 });
-  txt('BLIND BOX  ·  ODD (CH_01)', 540, 236, { size: 28, color: '#d9bf95', font: F_SANS, weight: '700' });
+  txt('BLIND BOX  ·  ODD (CH_01)', 540, 236, { size: 30, color: '#d9bf95', font: F_DISPLAY, weight: '700' });
 
   const b = G.box;
   const t = b.phase === 'ready' ? -1 : (b.phase === 'anim' ? b.t : 3.05);
@@ -1260,6 +1329,7 @@ function update(dt){
   G.dt = dt;
   if (G.screen === 'workshop') updateBoard(dt);
   else if (G.screen === 'box') updateBox(dt);
+  updateCharAnim();
   updateParticles(dt);
   // ambient dust motes in workshop / showcase
   moteAcc += dt;
@@ -1277,7 +1347,7 @@ function update(dt){
 function drawLoading(){
   ctx.fillStyle = '#0f0a0c'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   ctx.save(); ctx.translate(OFF_X, OFF_Y);
-  txt('Plushie Atelier', 540, 880, { size: 76, color: '#f0d08a' });
+  txt('Plushie Atelier', 540, 880, { size: 74, color: '#f0d08a', font: F_DISPLAY, weight: '700' });
   txt('준비 중…', 540, 980, { size: 36, color: '#c9b28a', font: F_SANS });
   ctx.restore();
 }
@@ -1345,6 +1415,7 @@ window.__plushie = {
     return { x: r.left + (dx + OFF_X) / VIEW_W * r.width, y: r.top + (dy + OFF_Y) / VIEW_H * r.height };
   },
   hint: function () { return findHint(); },
+  anim: function (name) { if (name) setCharAnim(name); return { name: G.charAnim.name, t0: G.charAnim.t0, now: G.now, nextSleepAt: G.charAnim.nextSleepAt }; },
   cellCenter: function (r, c) { return { x: BX + (c + 0.5) * CELL, y: BY + (r + 0.5) * CELL }; },
   go: function (name) {
     const N = now() - G.t0;

@@ -22,7 +22,7 @@
 | `fonts.css` | `@font-face` 8개 정의(위 파일 상대경로) | — | — | — | `index.html`에 `<link rel="stylesheet" href="assets/fonts/fonts.css">` |
 | `_preview_fonts.png` | 렌더링 검증 미리보기(1400×900) | — | — | — | 검수용(게임 에셋 아님) |
 
-**합계**: 폰트 파일 9개, 총 20,369,588 B(≈19.4 MiB). 그중 브라우저가 실제로 받는 웹 세트(woff2 4개 + Cinzel TTF 3개)는 **약 3.9 MB**.
+**합계**: 폰트 파일 9개, 총 20,522,088 B(≈19.6 MiB). 그중 브라우저가 실제로 받는 웹 세트(woff2 4개 + Cinzel TTF 3개)는 **3,949,216 B(약 3.77 MiB)**.
 
 ---
 
@@ -45,7 +45,7 @@
 
 ### 2.3 MaruBuri (마루 부리) — 한글 동화풍 명조 (제목·스토리)
 - **저작권 표기(원문)**: `Copyright (c) 2010, NAVER Corporation (https://www.navercorp.com/) with Reserved Font Name Nanum, Naver Nanum, NanumGothic, Naver NanumGothic, NanumMyeongjo, Naver NanumMyeongjo, NanumBrush, Naver NanumBrush, NanumPen, Naver NanumPen, NanumGothicEco, Naver NanumGothicEco, NanumMyeongjoEco, Naver NanumMyeongjoEco, NanumGothicLight, Naver NanumGothicLight, NanumBarunGothic, Naver NanumBarunGothic, NanumSquareRound, NanumBarunPen, MaruBuri, NanumSquareNeo`
-- **라이선스**: SIL Open Font License 1.1 — 네이버 고객센터 "나눔글꼴 라이선스 안내"(2026-12-29 열람, 페이지 내 "네이버 마루 부리 글꼴도 나눔 글꼴과 같은 오픈라이센스 폰트로 동일한 저작권 규정을 적용받습니다." 명시): `https://help.naver.com/service/30016/contents/18088?osType=PC&lang=ko` → `OFL/MaruBuri-OFL.txt` (4,938 B; 영문 OFL 1.1 전문 + 저작권 줄 + 출처 주석).
+- **라이선스**: SIL Open Font License 1.1 — 네이버 고객센터 "나눔글꼴 라이선스 안내"(2026-12-29 열람, 페이지 내 "네이버 마루 부리 글꼴도 나눔 글꼴과 같은 오픈라이센스 폰트로 동일한 저작권 규정을 적용받습니다." 명시): `https://help.naver.com/service/30016/contents/18088?osType=PC&lang=ko` → `OFL/MaruBuri-OFL.txt` (5,054 B; 영문 OFL 1.1 전문 + 저작권 줄 + 출처 주석).
 - **파일 출처**: 공식 배포본(네이버 글꼴모음) 바이너리를 그대로 담은 `item4/kfonts` 저장소 `packages/maruburi/src/` (2026-12-29 06:55 KST, HTTP 200; 파일명·패밀리명 `MaruBuri Regular / MaruBuri Bold` 확인):
   - `https://raw.githubusercontent.com/item4/kfonts/main/packages/maruburi/src/MaruBuri-Regular.ttf`
   - `https://raw.githubusercontent.com/item4/kfonts/main/packages/maruburi/src/MaruBuri-Bold.ttf`
