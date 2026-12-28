@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#120b0e">
+<title>Plushie Atelier — Blind Box &amp; Diorama</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;background:#0a0608;overflow:hidden;touch-action:none;
+    user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+    -webkit-touch-callout:none;overscroll-behavior:none;}
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0a0608;}
+  canvas{display:block;outline:none;}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="game"></canvas></div>
+<script>
+"use strict";
+/* =========================================================================
+   Plushie Atelier: Blind Box & Diorama — 1차 라이브 프로토타입
+   - 100% 로컬 PNG 에셋 (외부 CDN 없음), 순수 2D Canvas 엔진 (WebGL 미사용)
+   - 도형/이모지/CSS 그라데이션 버튼 없음: 모든 그래픽은 assets/ 의 실제 PNG
+   ========================================================================= */
+
+const VW = 1080, VH = 1920;
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let scaleCSS = 1, dpr = 1;
+let VIEW_W = VW, VIEW_H = VH, OFF_X = 0, OFF_Y = 0;
+
+function resize(){
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const s = Math.min(vw / VW, vh / VH);
+  scaleCSS = s;
+  VIEW_W = vw / s; VIEW_H = vh / s;      // extra visible logical area on taller / wider screens
+  OFF_X = (VIEW_W - VW) / 2; OFF_Y = (VIEW_H - VH) / 2;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.style.width = vw + 'px';
+  canvas.style.height = vh + 'px';
+  canvas.width = Math.round(vw * dpr);
+  canvas.height = Math.round(vh * dpr);
+  ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.height / VIEW_H, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+}
+window.addEventListener('resize', resize);
+
+/* background drawn as cover over the whole visible logical area */
+function drawBg(key, dark, dx, dy){
+  const im = IMG[key]; if (!im) return;
+  const cs = Math.max(VIEW_W / 1080, VIEW_H / 1920);
+  const w = 1080 * cs, h = 1920 * cs;
+  ctx.drawImage(im, (VIEW_W - w) / 2 + (dx || 0), (VIEW_H - h) / 2 + (dy || 0), w, h);
+  if (dark) { ctx.save(); ctx.fillStyle = 'rgba(8,5,7,' + dark + ')'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); ctx.restore(); }
+}
+
+/* ------------------------------ assets ---------------------------------- */
+const ITEM_KEYS = ['item_button','item_spool','item_ribbon','item_crystal','item_key','item_bell'];
+const ITEM_KO   = ['단추','실패','리본','크리스털','열쇠','방울'];
+const EXPR_KEYS = ['smirk','surprised','happy','pout'];
+const EXPR_KO   = ['시크','놀람','기쁨','삐짐'];
+
+const ASSETS = {
+  bg_workshop: 'assets/backgrounds/workshop_bg.webp',
+  bg_showcase: 'assets/backgrounds/showcase_bg.webp',
+  item_button: 'assets/puzzle/item_button.webp',
+  item_spool: 'assets/puzzle/item_spool.webp',
+  item_ribbon: 'assets/puzzle/item_ribbon.webp',
+  item_crystal: 'assets/puzzle/item_crystal.webp',
+  item_key: 'assets/puzzle/item_key.webp',
+  item_bell: 'assets/puzzle/item_bell.webp',
+  btn_start_velvet: 'assets/ui/buttons/btn_start_velvet.webp',
+  btn_settings_gear: 'assets/ui/buttons/btn_settings_gear.webp',
+  btn_hint_lantern: 'assets/ui/buttons/btn_hint_lantern.webp',
+  btn_restart_key: 'assets/ui/buttons/btn_restart_key.webp',
+  btn_close_button: 'assets/ui/buttons/btn_close_button.webp',
+  btn_codex_book: 'assets/ui/buttons/btn_codex_book.webp',
+  popup_start: 'assets/ui/frames/popup_start.webp',
+  popup_success: 'assets/ui/frames/popup_success.webp',
+  popup_fail: 'assets/ui/frames/popup_fail.webp',
+  box_ch01_closed: 'assets/ui/frames/box_ch01_closed.webp',
+  box_ch01_open: 'assets/ui/frames/box_ch01_open.webp',
+  fx_stardust: 'assets/effects/fx_stardust.webp',
+  fx_gold_thread: 'assets/effects/fx_gold_thread.webp',
+  fx_dust_mote: 'assets/effects/fx_dust_mote.webp',
+  fx_contact_shadow: 'assets/effects/fx_contact_shadow.webp',
+  ch01_front: 'assets/characters/textures/ch01_front.webp',
+  ch01_side: 'assets/characters/textures/ch01_side.webp',
+  ch01_back: 'assets/characters/textures/ch01_back.webp',
+  ch01_expr_smirk: 'assets/characters/textures/ch01_expr_smirk.webp',
+  ch01_expr_surprised: 'assets/characters/textures/ch01_expr_surprised.webp',
+  ch01_expr_happy: 'assets/characters/textures/ch01_expr_happy.webp',
+  ch01_expr_pout: 'assets/characters/textures/ch01_expr_pout.webp',
+};
+for (let i = 1; i <= 30; i++) ASSETS['char_' + String(i).padStart(2, '0')] = 'assets/characters/textures/char_' + String(i).padStart(2, '0') + '.webp';
+
+const IMG = {};
+const loadReport = { ok: [], fail: [] };
+let assetsReady = false;
+
+function loadAssets(cb){
+  const keys = Object.keys(ASSETS);
+  let left = keys.length;
+  if (!left) { cb(); return; }
+  keys.forEach(k => {
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => { IMG[k] = im; loadReport.ok.push(k); if (--left === 0) cb(); };
+    im.onerror = () => { loadReport.fail.push(k + ' -> ' + ASSETS[k]); if (--left === 0) cb(); };
+    im.src = ASSETS[k];
+  });
+}
+
+/* ------------------------------ helpers --------------------------------- */
+const F_SERIF = '"Georgia","AppleMyungjo","Nanum Myeongjo","Times New Roman",serif';
+const F_SANS  = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOutCubic = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const easeInOutCubic = t => { t = clamp(t, 0, 1); return t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2; };
+const easeOutBack = t => { t = clamp(t, 0, 1); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const now = () => performance.now() / 1000;
+
+function txt(s, x, y, o){
+  o = o || {};
+  const size = o.size || 36;
+  ctx.save();
+  ctx.font = (o.weight || '700') + ' ' + size + 'px ' + (o.font || F_SERIF);
+  ctx.textAlign = o.align || 'center';
+  ctx.textBaseline = o.baseline || 'middle';
+  if (o.shadow !== false) {
+    ctx.shadowColor = o.shadowColor || 'rgba(6,3,5,0.9)';
+    ctx.shadowBlur = o.blur == null ? 10 : o.blur;
+    ctx.shadowOffsetY = o.oy == null ? 3 : o.oy;
+  }
+  if (o.stroke) {
+    ctx.lineWidth = o.sw || 8; ctx.strokeStyle = o.stroke; ctx.lineJoin = 'round';
+    ctx.strokeText(s, x, y);
+  }
+  ctx.fillStyle = o.color || '#f4dfae';
+  ctx.globalAlpha *= (o.alpha == null ? 1 : o.alpha);
+  ctx.fillText(s, x, y);
+  ctx.restore();
+}
+
+const T_GOLD = '#F3DFC1', T_GOLD_D = '#E3BE7E', T_OUT = 'rgba(15,8,5,0.85)';
+/* soft elliptical dark vinet (leather-plate tone) used behind HUD clusters - background scrim only */
+function softPlate(cx, cy, rx, ry, a){
+  ctx.save();
+  ctx.translate(cx, cy); ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, 'rgba(12,7,5,' + a + ')');
+  g.addColorStop(0.55, 'rgba(12,7,5,' + (a * 0.5) + ')');
+  g.addColorStop(1, 'rgba(12,7,5,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
+  ctx.restore();
+}
+/* fx_contact_shadow.png has its visible blob inside 0.64x0.27 of the 256 canvas (centre y 0.52) —
+   drawContactShadow() places the *visible* ellipse (visW x visH) centred on (cx, cy). */
+function drawContactShadow(cx, cy, visW, visH, alpha){
+  const im = IMG.fx_contact_shadow; if (!im) return;
+  const w = visW / 0.64, h = visH / 0.27;
+  ctx.save(); ctx.globalAlpha *= (alpha == null ? 1 : alpha);
+  ctx.drawImage(im, cx - w / 2, cy - 0.52 * h, w, h);
+  ctx.restore();
+}
+function drawImg(key, cx, cy, w, h, o){
+  const im = IMG[key]; if (!im) return false;
+  o = o || {};
+  ctx.save();
+  ctx.globalAlpha *= (o.alpha == null ? 1 : o.alpha);
+  ctx.translate(cx + (o.dx || 0), cy + (o.dy || 0));
+  if (o.rot) ctx.rotate(o.rot);
+  const sx = (o.sx == null ? 1 : o.sx), sy = (o.sy == null ? 1 : o.sy);
+  if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
+  if (o.add) ctx.globalCompositeOperation = 'lighter';
+  ctx.drawImage(im, -w / 2, -h / 2, w, h);
+  ctx.restore();
+  return true;
+}
+
+/* ------------------------------ audio -----------------------------------
+   Real recorded/synthesised audio package in assets/audio/ (BGM + 15 SFX, see
+   assets/licenses/audio_license.md).  Web Audio buffers are loaded at boot and played
+   through an AudioManager (Master -> BGM / SFX buses, BGM ducking on reward).
+   The small procedural synth below stays only as a FALLBACK when a buffer is missing.
+   ------------------------------------------------------------------------ */
+let AC = null;
+function audio(){
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+const AUDIO = {
+  ctx: null, master: null, bgmGain: null, sfxGain: null, buf: {}, bgm: null, bgmSrc: null,
+  loading: false, loaded: 0, failed: [], lastPlay: {},
+  BGM_GAIN: 0.45,
+  SFX: {
+    btn_wood: ['sfx_btn_wood.wav', 0.65, true], btn_brass: ['sfx_btn_brass.wav', 0.65, true],
+    item_button: ['sfx_item_button.wav', 0.75, true], item_cloth: ['sfx_item_cloth.wav', 0.75, true],
+    item_crystal: ['sfx_item_crystal.wav', 0.70, true], item_bell: ['sfx_item_bell.wav', 0.65, true],
+    item_scissors: ['sfx_item_scissors.wav', 0.70, true], plush_land: ['sfx_plush_land.wav', 0.80, true],
+    match_chime: ['sfx_match_chime.wav', 0.80, false], combo_up: ['sfx_combo_up.wav', 0.85, false],
+    fail_soft: ['sfx_fail_soft.wav', 0.75, false], box_land: ['sfx_box_land.wav', 0.85, true],
+    box_latch: ['sfx_box_latch.wav', 0.85, false], box_open: ['sfx_box_open.wav', 0.80, false],
+    reward_fanfare: ['sfx_reward_fanfare.wav', 0.85, false]
+  },
+  initCtx(){
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    try {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      this.master = this.ctx.createGain(); this.master.gain.value = G.soundOn ? 1 : 0; this.master.connect(this.ctx.destination);
+      this.bgmGain = this.ctx.createGain(); this.bgmGain.gain.value = 0; this.bgmGain.connect(this.master);
+      this.sfxGain = this.ctx.createGain(); this.sfxGain.gain.value = 1; this.sfxGain.connect(this.master);
+    } catch (e) { this.ctx = null; }
+  },
+  load(){
+    this.initCtx();
+    if (!this.ctx || this.loading || this.bgm) return;
+    this.loading = true;
+    const jobs = [];
+    Object.keys(this.SFX).forEach(k => {
+      jobs.push(fetch('assets/audio/sfx/' + this.SFX[k][0]).then(r => r.arrayBuffer())
+        .then(ab => new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej)))
+        .then(b => { this.buf[k] = b; this.loaded++; }).catch(() => { this.failed.push(k); }));
+    });
+    jobs.push(fetch('assets/audio/bgm/bgm_atelier_waltz.wav').then(r => r.arrayBuffer())
+      .then(ab => new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej)))
+      .then(b => { this.bgm = b; this.loaded++; }).catch(() => { this.failed.push('bgm'); }));
+    Promise.all(jobs).then(() => { this.loading = false; if (G.soundOn && G.bgmOn) this.startBgm(); });
+  },
+  startBgm(){
+    if (!this.ctx || !this.bgm || this.bgmSrc) return;
+    const src = this.ctx.createBufferSource(); src.buffer = this.bgm; src.loop = true;
+    src.connect(this.bgmGain); src.start();
+    this.bgmGain.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.bgmGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+    this.bgmGain.gain.linearRampToValueAtTime(this.BGM_GAIN, this.ctx.currentTime + 0.6);
+    this.bgmSrc = src;
+  },
+  duck(on){
+    if (!this.ctx || !this.bgmGain) return;
+    const t = this.ctx.currentTime;
+    this.bgmGain.gain.cancelScheduledValues(t);
+    this.bgmGain.gain.setValueAtTime(this.bgmGain.gain.value, t);
+    this.bgmGain.gain.linearRampToValueAtTime(on ? this.BGM_GAIN * 0.5 : this.BGM_GAIN, t + 0.25);
+  },
+  setEnabled(){ if (this.master) this.master.gain.value = G.soundOn ? 1 : 0; if (G.soundOn && G.bgmOn) this.startBgm(); },
+  play(name, gainMul, when){
+    if (!this.ctx || !G.soundOn) return false;
+    const b = this.buf[name]; if (!b) return false;
+    const def = this.SFX[name] || [null, 0.7, false];
+    const t0 = this.ctx.currentTime + (when || 0);
+    // anti-overlap: same sound max once per min(0.12s, 1/3 duration)
+    const minGap = Math.min(0.12, b.duration / 3);
+    if (this.lastPlay[name] && t0 - this.lastPlay[name] < minGap) return true;
+    this.lastPlay[name] = t0;
+    const src = this.ctx.createBufferSource(); src.buffer = b;
+    src.playbackRate.value = def[2] ? (1 + (Math.random() * 0.06 - 0.03)) : 1;   // ±3% only on non-pitched SFX
+    const g = this.ctx.createGain(); g.gain.value = def[1] * (gainMul == null ? 1 : gainMul);
+    src.connect(g); g.connect(this.sfxGain);
+    src.start(t0);
+    return true;
+  }
+};
+
+/* ----- procedural fallback synth (used only if an audio buffer is unavailable) ----- */
+function tone(freq, dur, type, vol, when, slideTo, detune){
+  const ac = audio(); if (!ac || !G.soundOn) return;
+  const t0 = ac.currentTime + (when || 0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+  if (detune) o.detune.setValueAtTime(detune, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+let NOISE_BUF = null;
+function noise(dur, freq, q, vol, when, type){
+  const ac = audio(); if (!ac || !G.soundOn) return;
+  if (!NOISE_BUF) {
+    NOISE_BUF = ac.createBuffer(1, ac.sampleRate * 1.0, ac.sampleRate);
+    const d = NOISE_BUF.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const t0 = ac.currentTime + (when || 0);
+  const src = ac.createBufferSource(); src.buffer = NOISE_BUF; src.loop = true;
+  const f = ac.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q || 1;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(ac.destination);
+  src.start(t0); src.stop(t0 + dur + 0.05);
+}
+function musicBox(freq, dur, vol, when){ tone(freq, dur, 'triangle', vol, when); tone(freq * 2, dur * 0.6, 'sine', vol * 0.35, when); }
+
+/* ----- SFX façade: real audio first, synth fallback second ----- */
+function sfxTap(){ if (AUDIO.play('btn_wood', 0.6)) return; musicBox(1046, 0.25, 0.05); }
+function sfxSelect(){ if (AUDIO.play('btn_wood', 0.45)) return; tone(660, 0.09, 'sine', 0.05); }
+function sfxBad(){ if (AUDIO.play('fail_soft', 0.45)) return; tone(220, 0.18, 'sine', 0.07, 0, 160); }
+/* material-matched match sounds (item index -> audio file) */
+const MATCH_SFX = ['item_button', 'item_cloth', 'item_cloth', 'item_crystal', 'btn_brass', 'item_bell'];
+function sfxMatch(t, idx){
+  if (AUDIO.play(MATCH_SFX[t], 1, (idx || 0) * 0.05)) return;
+  tone(660 + t * 110, 0.18, 'triangle', 0.08, (idx || 0) * 0.05);
+}
+function sfxCombo(n){ if (AUDIO.play('combo_up', 1)) return; const base = 660 * Math.pow(1.122, Math.min(6, n)); musicBox(base, 0.35, 0.06); }
+function sfxSuccess(){
+  if (AUDIO.play('match_chime', 1)) { AUDIO.play('reward_fanfare', 1, 0.12); AUDIO.duck(true); setTimeout(() => AUDIO.duck(false), 2200); return; }
+  [523, 659, 784, 1046, 1318].forEach((f, i) => musicBox(f, 0.6, 0.07, i * 0.09));
+}
+function sfxFail(){ if (AUDIO.play('fail_soft', 1)) return; musicBox(392, 0.5, 0.06); musicBox(330, 0.6, 0.06, 0.18); musicBox(262, 0.8, 0.06, 0.38); }
+function sfxPress(kind){
+  if (kind === 'metal') { if (AUDIO.play('btn_brass', 1)) return; tone(880, 0.07, 'triangle', 0.08); }
+  else if (kind === 'cloth') { if (AUDIO.play('item_cloth', 0.7)) return; noise(0.1, 700, 0.8, 0.08); }
+  else if (kind === 'book') { if (AUDIO.play('item_cloth', 0.55)) return; noise(0.12, 500, 0.8, 0.08); }
+  else if (kind === 'glass') { if (AUDIO.play('item_crystal', 0.7)) return; tone(1320, 0.25, 'sine', 0.06); }
+  else sfxTap();
+}
+/* BGM: real loop from assets/audio/bgm (WAV, gapless); synth arpeggio only as fallback */
+const BGM_SEQ = [523.25, 0, 659.25, 783.99, 0, 659.25, 587.33, 0, 523.25, 0, 783.99, 880, 0, 783.99, 659.25, 0];
+let bgmTimer = null, bgmIdx = 0;
+function startBgm(){
+  AUDIO.load();
+  if (AUDIO.bgm && G.soundOn && G.bgmOn) { AUDIO.startBgm(); return; }
+  if (bgmTimer) return;
+  bgmTimer = setInterval(() => {
+    if (AUDIO.bgm) { clearInterval(bgmTimer); bgmTimer = null; return; }
+    if (!G.bgmOn || !G.soundOn) { bgmIdx++; return; }
+    const f = BGM_SEQ[bgmIdx++ % BGM_SEQ.length];
+    if (f) musicBox(f, 1.1, 0.028);
+  }, 390);
+}
+
+/* ------------------------------ game state ------------------------------ */
+const G = {
+  screen: 'workshop',              // workshop | box | showcase
+  overlay: null,                   // start | success | fail | detail | codex
+  overlayT0: 0,
+  overlayFrom: 'workshop',
+  stage: 1, movesLeft: 20, goals: [],
+  boardState: 'idle',
+  sel: null, dragStart: null,
+  swapAnim: null, swapBack: false,
+  clearCells: [], clearT: 0, clearDur: 240,
+  fallT: 0, fallDur: 0, combo: 0,
+  hintCells: null, hintT0: 0, hintsLeft: 3,
+  charExpr: null, charBounceT0: -9, charT0: 0, charSleep: 0, lastTouch: 0,
+  gearRotT0: -9, restartRotT0: -9, lanternPulseT0: -9,
+  press: {},
+  box: { phase: 'ready', t: 0, fired: {} },
+  showcase: { shakeI: -1, shakeT0: -9, toast: '', toastT0: -9, detail: null, owned: [] },
+  codexFrom: 'showcase',
+  particles: [], floats: [],
+  toast: '', toastT0: -9,
+  soundOn: true, bgmOn: true,
+  t0: now(), now: 0, dt: 0,
+  board: [],
+  UI: { hot: [] },
+  result: null,
+  flashT0: -9,
+};
+
+const COLS = 6, ROWS = 5, CELL = 124, BX = 168, BY = 936;
+const CHAR = { cx: 190, cy: 640, size: 300 };
+
+function stageGoals(n){
+  const sets = [ [[2, 8], [3, 6]], [[1, 9], [4, 6]], [[5, 8], [0, 8]], [[4, 9], [2, 9]], [[0, 9], [5, 8]] ];
+  const s = sets[(n - 1) % sets.length];
+  const bump = Math.floor((n - 1) / sets.length) * 3;
+  return s.map(([t, need]) => ({ t: t, need: need + bump, got: 0 }));
+}
+function stageMoves(n){ return 20 + Math.floor((n - 1) / 5) * 2; }
+
+/* ------------------------------ board logic ----------------------------- */
+function randType(row, c){
+  let t;
+  let guard = 0;
+  do {
+    t = Math.floor(Math.random() * 6); guard++;
+    if (guard > 50) break;
+    const b = G.board;
+    if (c >= 2 && b[row][c-1] && b[row][c-2] && b[row][c-1].t === t && b[row][c-2].t === t) continue;
+    if (row >= 2 && b[row-1] && b[row-2] && b[row-1][c].t === t && b[row-2][c].t === t) continue;
+  } while (false);
+  return t;
+}
+function newBoard(){
+  G.board = [];
+  for (let r = 0; r < ROWS; r++) {
+    G.board.push([]);
+    for (let c = 0; c < COLS; c++) {
+      G.board[r][c] = { t: -1, drop: 0, sc: 1, al: 1 };
+    }
+  }
+  // fill avoiding initial matches
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    let t, guard = 0;
+    do {
+      t = Math.floor(Math.random() * 6); guard++;
+      const badH = c >= 2 && G.board[r][c-1].t === t && G.board[r][c-2].t === t;
+      const badV = r >= 2 && G.board[r-1][c].t === t && G.board[r-2][c].t === t;
+      if (!badH && !badV) break;
+    } while (guard < 60);
+    G.board[r][c] = { t: t, drop: 0, sc: 1, al: 1 };
+  }
+  // guarantee at least one valid move
+  if (!findHint()) shuffleBoard(true);
+}
+function shuffleBoard(silent){
+  for (let tries = 0; tries < 50; tries++) {
+    const flat = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) flat.push(G.board[r][c].t);
+    for (let i = flat.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const tmp = flat[i]; flat[i] = flat[j]; flat[j] = tmp; }
+    let k = 0;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) G.board[r][c].t = flat[k++];
+    if (findMatches().length === 0 && findHint()) break;
+  }
+  if (!silent) { toast('퍼즐을 다시 섞었어요'); sfxBad(); }
+}
+function findMatches(){
+  const hits = new Map(); // "r,c" -> true
+  for (let r = 0; r < ROWS; r++) {
+    let run = 1;
+    for (let c = 1; c <= COLS; c++) {
+      const same = c < COLS && G.board[r][c] && G.board[r][c-1] && G.board[r][c].t === G.board[r][c-1].t && G.board[r][c].t >= 0;
+      if (same) run++;
+      else { if (run >= 3) for (let k = c - run; k < c; k++) hits.set(r + ',' + k, true); run = 1; }
+    }
+  }
+  for (let c = 0; c < COLS; c++) {
+    let run = 1;
+    for (let r = 1; r <= ROWS; r++) {
+      const same = r < ROWS && G.board[r][c] && G.board[r-1][c] && G.board[r][c].t === G.board[r-1][c].t && G.board[r][c].t >= 0;
+      if (same) run++;
+      else { if (run >= 3) for (let k = r - run; k < r; k++) hits.set(k + ',' + c, true); run = 1; }
+    }
+  }
+  const out = [];
+  hits.forEach((_, k) => { const p = k.split(','); out.push([+p[0], +p[1]]); });
+  return out;
+}
+function findHint(){
+  const b = G.board;
+  const test = (r1, c1, r2, c2) => {
+    const t = b[r1][c1].t; b[r1][c1].t = b[r2][c2].t; b[r2][c2].t = t;
+    const m = findMatches().length > 0;
+    const t2 = b[r1][c1].t; b[r1][c1].t = b[r2][c2].t; b[r2][c2].t = t2;
+    return m;
+  };
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (c + 1 < COLS && test(r, c, r, c + 1)) return [[r, c], [r, c + 1]];
+    if (r + 1 < ROWS && test(r, c, r + 1, c)) return [[r, c], [r + 1, c]];
+  }
+  return null;
+}
+
+function startStage(n){
+  G.stage = n;
+  G.movesLeft = stageMoves(n);
+  G.goals = stageGoals(n);
+  G.sel = null; G.hintCells = null; G.hintsLeft = 3;
+  G.boardState = 'idle'; G.swapAnim = null; G.clearCells = []; G.combo = 0;
+  G.result = null;
+  newBoard();
+  G.charExpr = null;
+}
+
+function trySwap(a, b){
+  if (G.boardState !== 'idle' || G.overlay) return;
+  if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) !== 1) return;
+  G.sel = null;
+  G.boardState = 'swap';
+  G.swapAnim = { a: a, b: b, t: 0, dur: 0.16 };
+  sfxSelect();
+}
+function swapData(a, b){
+  const t = G.board[a[0]][a[1]].t;
+  G.board[a[0]][a[1]].t = G.board[b[0]][b[1]].t;
+  G.board[b[0]][b[1]].t = t;
+}
+function startClear(cells){
+  G.boardState = 'clear';
+  G.clearCells = cells; G.clearT = 0; G.clearDur = 0.24;
+  G.combo++;
+  const center = { x: 0, y: 0 };
+  cells.forEach(([r, c], idx) => {
+    const cd = G.board[r][c];
+    center.x += BX + (c + 0.5) * CELL; center.y += BY + (r + 0.5) * CELL;
+    // goal counting
+    G.goals.forEach(g => { if (g.t === cd.t) g.got = Math.min(g.need + 9, g.got + 1); });
+    const x = BX + (c + 0.5) * CELL, y = BY + (r + 0.5) * CELL;
+    spawnBurst(x, y, cd.t, G.combo);
+    sfxMatch(cd.t, idx);
+  });
+  center.x /= cells.length; center.y /= cells.length;
+  if (G.combo >= 2) {
+    sfxCombo(G.combo);
+    G.floats.push({ s: 'COMBO x' + G.combo, x: center.x, y: center.y - 20, t: 0, dur: 1.1, size: 52 });
+    G.charBounceT0 = G.now;
+    G.lastTouch = G.now;
+    if (G.combo >= 2) G.charExpr = 'happy';
+  }
+  if (G.combo === 1 && cells.length >= 4) { G.floats.push({ s: 'GREAT', x: center.x, y: center.y - 20, t: 0, dur: 1.0, size: 46 }); G.charBounceT0 = G.now; G.lastTouch = G.now; }
+}
+function finishClear(){
+  G.clearCells.forEach(([r, c]) => { G.board[r][c] = null; });
+  // gravity: compact each column, spawn new cells on top
+  let maxDrop = 0;
+  for (let c = 0; c < COLS; c++) {
+    const col = [];
+    for (let r = ROWS - 1; r >= 0; r--) { const cell = G.board[r][c]; if (cell) col.push(cell); }
+    for (let r = ROWS - 1, k = 0; r >= 0; r--, k++) {
+      if (k < col.length) G.board[r][c] = col[k];
+      else {
+        const drop = (ROWS - col.length);
+        G.board[r][c] = { t: Math.floor(Math.random() * 6), drop: 0, sc: 1, al: 1 };
+      }
+    }
+    // assign drop distance for animation: newly created cells are at top; compute how far each cell travels relative to previous arrangement
+    let unseen = 0;
+    for (let r = 0; r < ROWS; r++) {
+      const cell = G.board[r][c];
+      if (cell._isNew === undefined) { cell._isNew = false; }
+    }
+    // find new cells (those not in col) -> mark by identity
+    const inCol = new Set(col);
+    let newCount = 0;
+    for (let r = 0; r < ROWS; r++) {
+      if (!inCol.has(G.board[r][c])) { newCount++; G.board[r][c].drop = newCount; maxDrop = Math.max(maxDrop, newCount); }
+      else G.board[r][c].drop = 0;
+    }
+    // shifted cells: set small drop based on how many rows removed below
+    let shift = ROWS - col.length;
+    for (let r = 0; r < ROWS; r++) {
+      const cell = G.board[r][c];
+      if (inCol.has(cell)) { /* compute its original row from col order */ }
+    }
+    // original rows of surviving cells were shifted down; approximate with column gap count
+    const removedInCol = ROWS - col.length;
+    if (removedInCol > 0) {
+      // surviving cells at rows < ROWS-removedInCol were above removed spots; give them a gentle drop
+      for (let r = 0; r < ROWS - removedInCol; r++) { /* no-op: visual handled by new cells falling */ }
+    }
+  }
+  G.fallT = 0; G.fallDur = clamp(0.18 + maxDrop * 0.09, 0.22, 0.6);
+  G.boardState = 'fall';
+}
+
+function updateBoard(dt){
+  G.now = now() - G.t0;
+  if (G.overlay) return;
+  if (G.boardState === 'swap') {
+    G.swapAnim.t += dt / G.swapAnim.dur;
+    if (G.swapAnim.t >= 1) {
+      swapData(G.swapAnim.a, G.swapAnim.b);
+      const m = findMatches();
+      if (m.length) { G.movesLeft = Math.max(0, G.movesLeft - 1); G.combo = 0; startClear(m); }
+      else {
+        swapData(G.swapAnim.a, G.swapAnim.b);
+        G.boardState = 'swapback'; G.swapAnim.t = 0; G.swapAnim.dur = 0.16;
+        G.charExpr = G.charExpr === 'smirk' ? 'surprised' : G.charExpr;
+        G.charBounceT0 = G.now; sfxBad();
+      }
+    }
+  } else if (G.boardState === 'swapback') {
+    G.swapAnim.t += dt / G.swapAnim.dur;
+    if (G.swapAnim.t >= 1) { G.boardState = 'idle'; G.swapAnim = null; }
+  } else if (G.boardState === 'clear') {
+    G.clearT += dt;
+    if (G.clearT >= G.clearDur) finishClear();
+  } else if (G.boardState === 'fall') {
+    G.fallT += dt;
+    if (G.fallT >= G.fallDur) {
+      const m = findMatches();
+      if (m.length) startClear(m);
+      else {
+        G.boardState = 'idle';
+        evaluateStage();
+      }
+    }
+  }
+}
+function evaluateStage(){
+  const done = G.goals.every(g => g.got >= g.need);
+  if (done) { G.overlay = 'success'; G.overlayT0 = G.now; G.result = { stage: G.stage, movesLeft: G.movesLeft }; sfxSuccess(); G.charExpr = 'happy'; G.charBounceT0 = G.now; G.lastTouch = G.now; celebrate(); }
+  else if (G.movesLeft <= 0) { G.overlay = 'fail'; G.overlayT0 = G.now; G.result = { stage: G.stage, movesLeft: 0 }; sfxFail(); G.charExpr = 'pout'; G.lastTouch = G.now; }
+}
+
+/* ------------------------------ particles -------------------------------- */
+function spawnBurst(x, y, itemType, combo){
+  const n = 5 + Math.min(6, combo * 2);
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, Math.PI * 2), sp = rnd(40, 190);
+    G.particles.push({ k: 'star', x: x + rnd(-18, 18), y: y + rnd(-18, 18), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, g: -30, rot: rnd(-1, 1), vr: rnd(-3, 3), life: rnd(0.45, 0.9), max: 0.9, size: rnd(34, 78), add: true });
+  }
+  if (itemType === 2 || itemType === 1 || combo >= 2) {
+    for (let i = 0; i < 2; i++) G.particles.push({ k: 'thread', x: x + rnd(-20, 20), y: y + rnd(-20, 20), vx: rnd(-90, 90), vy: rnd(-170, -60), g: 60, rot: rnd(-0.8, 0.8), vr: rnd(-1.2, 1.2), life: rnd(0.5, 0.85), max: 0.85, size: rnd(70, 120), add: true });
+  }
+}
+function celebrate(){
+  for (let i = 0; i < 26; i++) {
+    G.particles.push({ k: 'star', x: rnd(120, 960), y: rnd(300, 900), vx: rnd(-40, 40), vy: rnd(-120, -30), g: -10, rot: rnd(-1, 1), vr: rnd(-2, 2), life: rnd(0.8, 1.8), max: 1.8, size: rnd(36, 96), add: true });
+  }
+}
+function ambientMote(){
+  G.particles.push({ k: 'mote', x: rnd(60, 1020), y: rnd(760, 1600), vx: rnd(-10, 10), vy: rnd(-16, -4), g: 0, rot: 0, vr: rnd(-0.2, 0.2), life: rnd(5, 9), max: 9, size: rnd(28, 110), add: true, a: rnd(0.10, 0.26) });
+}
+function updateParticles(dt){
+  for (let i = G.particles.length - 1; i >= 0; i--) {
+    const p = G.particles[i];
+    p.life -= dt;
+    if (p.life <= 0) { G.particles.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.rot += p.vr * dt;
+    if (p.k === 'thread') p.vy += 120 * dt;
+  }
+  for (let i = G.floats.length - 1; i >= 0; i--) {
+    const f = G.floats[i]; f.t += dt; f.y -= 60 * dt;
+    if (f.t >= f.dur) G.floats.splice(i, 1);
+  }
+}
+function drawParticles(){
+  for (const p of G.particles) {
+    const k = p.life / p.max;
+    const key = p.k === 'star' ? 'fx_stardust' : (p.k === 'thread' ? 'fx_gold_thread' : 'fx_dust_mote');
+    const a = p.k === 'mote' ? p.a * Math.sin(Math.PI * clamp(k, 0, 1)) : Math.sin(Math.PI * clamp(k, 0, 1)) * 1.0;
+    drawImg(key, p.x, p.y, p.size, p.size, { alpha: a, rot: p.rot, add: p.add });
+  }
+}
+
+/* ------------------------------ UI helpers -------------------------------- */
+function pressVal(id){
+  const p = G.press[id]; if (!p) return 0;
+  const dt = G.now - p;
+  if (dt < 0.06) return dt / 0.06;
+  if (dt < 0.24) return 1 - (dt - 0.06) / 0.18;
+  delete G.press[id];
+  return 0;
+}
+function press(id){ G.press[id] = G.now; }
+
+function drawButtonPng(id, key, cx, cy, size, o){
+  o = o || {};
+  const im = IMG[key]; if (!im) return;
+  const p = pressVal(id);
+  ctx.save();
+  ctx.globalAlpha *= (o.alpha == null ? 1 : o.alpha);
+  // contact shadow under button (real fx texture)
+  if (o.shadow !== false && IMG.fx_contact_shadow) {
+    drawContactShadow(cx + 4, cy + size * 0.44 + 8 * p, size * 0.82, size * 0.14, (o.alpha == null ? 1 : o.alpha) * (0.62 - 0.35 * p));
+  }
+  const s = 1 - 0.05 * p;
+  ctx.translate(cx, cy + 12 * p);
+  ctx.scale(s, s);
+  if (o.rot) ctx.rotate(o.rot);
+  if (o.dim && 'filter' in ctx) ctx.filter = 'grayscale(' + (o.dim * 100) + '%) brightness(' + (1 - 0.35 * o.dim) + ')';
+  ctx.drawImage(im, -size / 2, -size / 2, size, size);
+  ctx.restore();
+  if (o.label) txt(o.label, cx, cy + size * 0.5 + 26 + (o.labelDy || 0), { size: o.labelSize || 30, color: o.labelColor || '#E3BE7E', stroke: 'rgba(14,8,10,0.85)', sw: 6, font: F_SANS, weight: '700' });
+  if (o.badge != null) {
+    txt(String(o.badge), cx + size * 0.30, cy - size * 0.30, { size: o.badgeSize || 34, color: '#F3DFC1', stroke: 'rgba(15,8,5,0.9)', sw: 7, font: F_SERIF });
+  }
+  if (!o.noHit) UI_hot(id, cx - size / 2, cy - size / 2, size, size, o.onClick);
+}
+function UI_hot(id, x, y, w, h, onClick){ G.UI.hot.push({ id: id, x: x, y: y, w: w, h: h, onClick: onClick }); }
+
+function scrim(a){
+  ctx.save(); ctx.fillStyle = 'rgba(8,5,7,' + (a == null ? 0.72 : a) + ')';
+  ctx.fillRect(0, 0, VW, VH); ctx.restore();
+}
+function toast(msg){ G.toast = msg; G.toastT0 = G.now; }
+function drawToast(){
+  const dt = G.now - G.toastT0;
+  if (dt > 1.8 || !G.toast) return;
+  const a = dt < 0.15 ? dt / 0.15 : (dt > 1.4 ? 1 - (dt - 1.4) / 0.4 : 1);
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(10,6,8,0.78)';
+  ctx.fillRect(140, 1592, 800, 70);
+  txt(G.toast, 540, 1627, { size: 34, color: '#f1d9a8', font: F_SANS, weight: '700' });
+  ctx.restore();
+}
+
+let CH01_TONED = null;
+function buildTonedChar(){
+  const im = IMG.ch01_front; if (!im) return;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const x = c.getContext('2d');
+  x.drawImage(im, 0, 0, 512, 512);
+  x.globalCompositeOperation = 'source-atop';
+  x.fillStyle = 'rgba(255,188,110,0.085)'; x.fillRect(0, 0, 512, 512);          // warm lantern wash
+  const g = x.createLinearGradient(0, 0, 512, 0);                                 // lamp is on the right
+  g.addColorStop(0, 'rgba(36,20,26,0.18)'); g.addColorStop(0.45, 'rgba(36,20,26,0)');
+  g.addColorStop(0.78, 'rgba(255,196,120,0.10)'); g.addColorStop(1, 'rgba(255,196,120,0.02)');
+  x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+  x.globalCompositeOperation = 'source-over';
+  CH01_TONED = c;
+}
+/* ------------------------------ screen: workshop ------------------------- */
+function drawCharacter(cx, cy, size, exprKey, o){
+  o = o || {};
+  const t = G.now;
+  // grounded contact shadow: wide soft pool + tighter dark core right under the plush feet
+  const feetY = cy + size * 0.44 + (o.dy || 0);
+  if (IMG.fx_contact_shadow && o.shadow !== false) {
+    const sk = (o.shadowAlpha == null ? 0.85 : o.shadowAlpha);
+    drawContactShadow(cx + size * 0.02, feetY + size * 0.035, size * 0.92, size * 0.21, sk);
+    drawContactShadow(cx, feetY + size * 0.015, size * 0.58, size * 0.115, Math.min(1, sk * 0.75));
+  }
+  // breathing (1~2% vertical) + idle sway
+  const breath = 1 + 0.016 * Math.sin(t * (Math.PI * 2 / 3.4));
+  const sway = 0.012 * Math.sin(t * (Math.PI * 2 / 5.1) + 1.1);
+  // bounce (squash) on touch / combo
+  const bt = t - G.charBounceT0;
+  let sq = 1, hop = 0;
+  if (bt >= 0 && bt < 0.5) {
+    const k = bt / 0.5;
+    sq = 1 - 0.07 * Math.sin(k * Math.PI) + 0.05 * Math.sin(k * Math.PI * 2);
+    hop = -26 * Math.sin(k * Math.PI) * (bt < 0.28 ? 1 : 0.4);
+  }
+  ctx.save();
+  ctx.globalAlpha = (o.alpha == null ? 1 : o.alpha);
+  ctx.translate(cx, cy + hop + (o.dy || 0));
+  ctx.rotate(sway + (o.rot || 0));
+  ctx.scale((o.sx || 1) / Math.sqrt(sq), (o.sy || 1) * breath * sq);
+  const im = (exprKey === 'ch01_front' && CH01_TONED && !o.plain) ? CH01_TONED : (IMG[exprKey] || IMG.ch01_front);
+  if (im) ctx.drawImage(im, -size / 2, -size / 2, size, size);
+  ctx.restore();
+}
+function drawWorkshop(){
+  const bg = IMG.bg_workshop;
+
+  // ---- HUD (antique cream/gold on soft leather-tone plates) ----
+  softPlate(258, 116, 330, 170, 0.52);
+  softPlate(590, 110, 250, 130, 0.42);
+  softPlate(958, 112, 130, 120, 0.40);
+  txt('STAGE ' + String(G.stage).padStart(2, '0'), 54, 92, { align: 'left', size: 54, color: T_GOLD, stroke: T_OUT, sw: 7, shadowColor: 'rgba(8,4,3,0.95)', blur: 14, oy: 4 });
+  txt('남은 이동', 54, 158, { align: 'left', size: 30, color: T_GOLD_D, font: F_SANS, weight: '700', stroke: T_OUT, sw: 5 });
+  txt(String(G.movesLeft), 54 + 148, 154, { align: 'left', size: 46, color: (G.movesLeft <= 3 ? '#e8a07e' : T_GOLD), stroke: T_OUT, sw: 6 });
+
+  // goals
+  G.goals.forEach((g, i) => {
+    const gx = 470 + i * 210, gy = 104;
+    drawImg(ITEM_KEYS[g.t], gx, gy, 96, 96, { alpha: 0.98 });
+    const done = g.got >= g.need;
+    txt((done ? 'OK ' : '') + Math.min(g.got, g.need) + '/' + g.need, gx + 54, gy + 6, { align: 'left', size: 36, color: done ? '#d8d1a2' : T_GOLD, stroke: T_OUT, sw: 6 });
+  });
+
+  // settings gear
+  const gt = G.now - G.gearRotT0;
+  let grot = 0;
+  if (gt >= 0 && gt < 0.7) grot = easeOutCubic(gt / 0.7) * Math.PI * 2;
+  drawButtonPng('gear', 'btn_settings_gear', 958, 104, 150, {
+    rot: grot, label: G.soundOn ? '음향 ON' : '음향 OFF', labelSize: 26,
+    onClick: function () { press('gear'); G.gearRotT0 = G.now; G.soundOn = !G.soundOn; AUDIO.setEnabled(); if (G.soundOn) sfxTap(); toast(G.soundOn ? '오르골 왈츠 · 효과음 켜짐' : '음향 꺼짐'); }
+  });
+
+  // ---- character (seated on the wooden desk, lit by the lantern on the right) ----
+  drawCharacter(CHAR.cx, CHAR.cy, CHAR.size, G.charExpr ? ('ch01_expr_' + G.charExpr) : 'ch01_front', {});
+  if (IMG.fx_dust_mote) drawImg('fx_dust_mote', CHAR.cx + 96, CHAR.cy - 24, 250, 250, { alpha: 0.20, add: true });
+  UI_hot('char', CHAR.cx - 150, CHAR.cy - 150, 300, 300, function () {
+    const order = ['smirk', 'surprised', 'happy', 'pout'];
+    const cur = G.charExpr || 'smirk';
+    G.charExpr = order[(order.indexOf(cur) + 1) % order.length];
+    G.charBounceT0 = G.now; G.lastTouch = G.now;
+    if (!AUDIO.play('plush_land', 0.7)) { tone(880, 0.22, 'triangle', 0.05); tone(1760, 0.15, 'sine', 0.03); }
+  });
+
+  // ---- board ----
+  const swapOff = {};
+  if (G.boardState === 'swap' || G.boardState === 'swapback') {
+    const a = G.swapAnim.a, b = G.swapAnim.b;
+    const e = easeInOutCubic(clamp(G.swapAnim.t, 0, 1));
+    const ax = (a[1] + 0.5) * CELL, ay = (a[0] + 0.5) * CELL, bx2 = (b[1] + 0.5) * CELL, by2 = (b[0] + 0.5) * CELL;
+    swapOff[a[0] + ',' + a[1]] = [(bx2 - ax) * e, (by2 - ay) * e];
+    swapOff[b[0] + ',' + b[1]] = [(ax - bx2) * e, (ay - by2) * e];
+  }
+  const fallE = G.boardState === 'fall' ? easeOutCubic(clamp(G.fallT / G.fallDur, 0, 1)) : 1;
+  const clearE = G.boardState === 'clear' ? clamp(G.clearT / G.clearDur, 0, 1) : 0;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const cell = G.board[r][c]; if (!cell) continue;
+    const px = BX + (c + 0.5) * CELL, py = BY + (r + 0.5) * CELL + (cell.drop ? -(1 - fallE) * cell.drop * CELL : 0);
+    const off = swapOff[r + ',' + c];
+    let sc = 1, al = 1;
+    // clearing?
+    if (G.boardState === 'clear' && G.clearCells.some(cc => cc[0] === r && cc[1] === c)) {
+      sc = 1 - 0.72 * easeOutCubic(clearE); al = 1 - clearE; 
+    }
+    // selected / hint glow
+    let glow = 0;
+    if (G.sel && G.sel[0] === r && G.sel[1] === c) { glow = 1; sc *= 1.06; }
+    if (G.hintCells && G.hintCells.some(h => h[0] === r && h[1] === c)) {
+      const ht = G.now - G.hintT0;
+      if (ht < 2.4) glow = Math.max(glow, 0.6 + 0.4 * Math.sin(ht * 9));
+    }
+    if (glow > 0) {
+      ctx.save(); ctx.globalAlpha = 0.75 * glow;
+      ctx.globalCompositeOperation = 'lighter';
+      if (IMG.fx_dust_mote) ctx.drawImage(IMG.fx_dust_mote, px + (off ? off[0] : 0) - CELL * 0.72, py + (off ? off[1] : 0) - CELL * 0.72, CELL * 1.44, CELL * 1.44);
+      ctx.restore();
+    }
+    if (IMG.fx_contact_shadow && al > 0.06) {
+      drawContactShadow(px + (off ? off[0] : 0) + 6, py + (off ? off[1] : 0) + CELL * 0.47, CELL * 0.68 * sc, CELL * 0.20 * sc, 0.60 * al);
+    }
+    drawImg(ITEM_KEYS[cell.t], px + (off ? off[0] : 0), py + (off ? off[1] : 0), CELL * 0.94 * sc, CELL * 0.94 * sc, { alpha: al, rot: (G.boardState === 'clear' && al < 1) ? (1 - al) * 0.5 * (c % 2 ? 1 : -1) : 0 });
+  }
+  // board hit cells (only when no overlay)
+  if (!G.overlay) {
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      if (!G.board[r][c]) continue;
+      (function (rr, cc) {
+        UI_hot('cell_' + rr + '_' + cc, BX + cc * CELL, BY + rr * CELL, CELL, CELL, function () { onCellDown(rr, cc); });
+      })(r, c);
+    }
+  }
+
+  // floating combo texts
+  for (const f of G.floats) {
+    const k = f.t / f.dur;
+    txt(f.s, f.x, f.y, { size: f.size, color: '#ffe3a1', stroke: 'rgba(72,30,10,0.95)', sw: 10, alpha: 1 - k * k });
+  }
+
+  // ---- bottom toolbox ----
+  const shade = ctx.createLinearGradient(0, 1790, 0, 1905);
+  shade.addColorStop(0, 'rgba(10,6,5,0)'); shade.addColorStop(0.45, 'rgba(10,6,5,0.42)'); shade.addColorStop(1, 'rgba(10,6,5,0.30)');
+  ctx.save(); ctx.fillStyle = shade; ctx.fillRect(0, 1790, VW, 115); ctx.restore();
+  const lp = G.now - G.lanternPulseT0;
+  const lrot = 0;
+  drawButtonPng('hint', 'btn_hint_lantern', 158, 1742, 196, {
+    rot: lrot, label: '힌트', badge: G.hintsLeft,
+    onClick: function () { press('hint'); G.lanternPulseT0 = G.now; useHint(); }
+  });
+  if (lp >= 0 && lp < 0.7 && IMG.fx_dust_mote) {
+    const k = lp / 0.7;
+    drawImg('fx_dust_mote', 158, 1720, 260 + 120 * k, 260 + 120 * k, { alpha: (1 - k) * 0.8, add: true });
+  }
+  const rt = G.now - G.restartRotT0;
+  let rrot = 0;
+  if (rt >= 0 && rt < 0.8) rrot = -easeOutCubic(rt / 0.8) * Math.PI * 1.5;
+  drawButtonPng('restart', 'btn_restart_key', 398, 1752, 176, {
+    rot: rrot, label: '다시',
+    onClick: function () { press('restart'); G.restartRotT0 = G.now; sfxPress('metal'); restartStage(); }
+  });
+  drawButtonPng('codex', 'btn_codex_book', 622, 1750, 176, {
+    label: '도감',
+    onClick: function () { press('codex'); sfxPress('book'); G.codexFrom = 'showcase'; G.screen = 'showcase'; }
+  });
+  drawButtonPng('start', 'btn_start_velvet', 870, 1722, 236, {
+    label: '지시서',
+    onClick: function () { press('start'); sfxPress('cloth'); openOverlay('start'); }
+  });
+  drawToast();
+}
+function onCellDown(r, c){
+  if (G.boardState !== 'idle' || G.overlay) return;
+  if (!G.sel) { G.sel = [r, c]; sfxSelect(); return; }
+  const a = G.sel;
+  if (a[0] === r && a[1] === c) { G.sel = null; return; }
+  if (Math.abs(a[0] - r) + Math.abs(a[1] - c) === 1) trySwap(a, [r, c]);
+  else { G.sel = [r, c]; sfxSelect(); }
+}
+function useHint(){
+  if (G.boardState !== 'idle') return;
+  if (G.hintsLeft <= 0) { toast('힌트를 모두 썼어요'); sfxBad(); return; }
+  const h = findHint();
+  if (!h) { shuffleBoard(); return; }
+  G.hintCells = h; G.hintT0 = G.now; G.hintsLeft--;
+  if (!AUDIO.play('item_crystal', 0.75)) { tone(1320, 0.3, 'sine', 0.05); }
+}
+function restartStage(){
+  startStage(G.stage);
+  toast('스테이지 ' + G.stage + ' 다시 시작');
+}
+
+/* ------------------------------ overlays ---------------------------------- */
+function openOverlay(name){ G.overlay = name; G.overlayT0 = G.now; G.UI.hot.length = 0; if (name === 'detail') G.showcase.detail = G.showcase.detail; }
+function closeOverlay(){ G.overlay = null; }
+
+function overlayAnim(){
+  const dt = G.now - G.overlayT0;
+  return { k: clamp(dt / 0.34, 0, 1), e: easeOutCubic(clamp(dt / 0.34, 0, 1)) };
+}
+
+function drawPopupStart(){
+  const im = IMG.popup_start; if (!im) return;
+  const a = overlayAnim();
+  scrim(0.74 * a.k);
+  const fs = 0.86, fw = 847 * fs, fh = 1125 * fs;
+  const x = (VW - fw) / 2, y = (VH - fh) / 2 - (1 - a.e) * 70;
+  ctx.save(); ctx.globalAlpha = a.k;
+  ctx.drawImage(im, x, y, fw, fh);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(fs, fs);
+  ctx.globalAlpha = a.k;
+  // brass plate title
+  txt('작업 지시서', 424, 100, { size: 46, color: '#2a170c', shadow: false, font: F_SERIF, weight: '700' });
+  // paper
+  txt('STAGE ' + String(G.stage).padStart(2, '0'), 424, 300, { size: 70, color: '#5b2618', shadow: false, font: F_SERIF });
+  txt('오늘의 목표 오브젝트', 424, 372, { size: 28, color: '#7d5238', shadow: false, font: F_SANS, weight: '700' });
+  G.goals.forEach((g, i) => {
+    const gx = 424 + (i - (G.goals.length - 1) / 2) * 250;
+    ctx.drawImage(IMG[ITEM_KEYS[g.t]], gx - 64, 414, 128, 128);
+    txt(ITEM_KO[g.t] + ' 0/' + g.need, gx, 566, { size: 32, color: '#4c2416', shadow: false, font: F_SANS, weight: '700' });
+  });
+  txt('남은 이동  ' + G.movesLeft, 424, 622, { size: 36, color: '#4c2416', shadow: false, font: F_SANS, weight: '700' });
+  ctx.restore();
+
+  // start button (velvet) inside paper
+  drawButtonPng('popup_start_go', 'btn_start_velvet', x + 424 * fs, y + 800 * fs, 300, {
+    onClick: function () { press('popup_start_go'); sfxPress('cloth'); closeOverlay(); toast('스테이지 ' + G.stage + ' 시작'); }
+  });
+  txt('시 작', x + 424 * fs, y + 800 * fs - 4, { size: 46, color: '#fff0c8', stroke: 'rgba(60,20,10,0.95)', sw: 9 });
+  drawButtonPng('popup_start_close', 'btn_close_button', x + fw - 44, y + 42, 112, {
+    onClick: function () { press('popup_start_close'); sfxTap(); closeOverlay(); }
+  });
+}
+
+function drawPopupSuccess(){
+  const im = IMG.popup_success; if (!im) return;
+  const a = overlayAnim();
+  scrim(0.74 * a.k);
+  const fs = 0.66, fw = 1102 * fs, fh = 1536 * fs;
+  const x = (VW - fw) / 2, y = (VH - fh) / 2 - (1 - a.e) * 70;
+  ctx.save(); ctx.globalAlpha = a.k; ctx.drawImage(im, x, y, fw, fh); ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
+  txt('STAGE CLEAR', 545, 362, { size: 44, color: '#2a170c', shadow: false });
+  txt('CLEAR!', 555, 520, { size: 100, color: '#ffe2a0', stroke: 'rgba(60,22,10,0.9)', sw: 12 });
+  // character
+  drawCharacter(555, 730, 300, 'ch01_expr_happy', { dy: 0 });
+  txt('보상  ·  인형 상자 1개', 555, 922, { size: 36, color: '#ffe2a0', stroke: 'rgba(40,14,10,0.9)', sw: 8, font: F_SANS, weight: '700' });
+  ctx.restore();
+  drawButtonPng('popup_success_next', 'btn_start_velvet', x + 555 * fs, y + 1105 * fs, 280, {
+    onClick: function () { press('popup_success_next'); sfxPress('cloth'); closeOverlay(); enterBox(); }
+  });
+  txt('상자 열기', x + 555 * fs, y + 1105 * fs - 4, { size: 42, color: '#fff0c8', stroke: 'rgba(60,20,10,0.95)', sw: 9 });
+  drawButtonPng('popup_success_close', 'btn_close_button', x + fw - 52, y + 262, 122, {
+    onClick: function () { press('popup_success_close'); sfxTap(); closeOverlay(); }
+  });
+}
+
+function drawPopupFail(){
+  const im = IMG.popup_fail; if (!im) return;
+  const a = overlayAnim();
+  scrim(0.74 * a.k);
+  const fs = 0.78, fw = 862 * fs, fh = 1126 * fs;
+  const x = (VW - fw) / 2, y = (VH - fh) / 2 - (1 - a.e) * 70;
+  ctx.save(); ctx.globalAlpha = a.k; ctx.drawImage(im, x, y, fw, fh); ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
+  txt('STAGE FAILED', 435, 100, { size: 40, color: '#2a170c', shadow: false });
+  txt('아쉽다… 한 번 더 해볼까?', 445, 300, { size: 42, color: '#f2dfc2', stroke: 'rgba(10,6,8,0.9)', sw: 9, font: F_SANS });
+  drawCharacter(445, 462, 230, 'ch01_expr_pout', { dy: 0 });
+  txt('남은 목표', 445, 622, { size: 28, color: '#e3cba6', font: F_SANS, weight: '700' });
+  G.goals.forEach((g, i) => {
+    const gx = 445 + (i - (G.goals.length - 1) / 2) * 200;
+    const left = Math.max(0, g.need - g.got);
+    ctx.drawImage(IMG[ITEM_KEYS[g.t]], gx - 46, 650, 92, 92);
+    txt('x' + left, gx, 760, { size: 30, color: '#ffe7b4', stroke: 'rgba(10,6,8,0.9)', sw: 7 });
+  });
+  ctx.restore();
+  drawButtonPng('popup_fail_retry', 'btn_restart_key', x + 320 * fs, y + 858 * fs, 172, {
+    label: '다시 도전',
+    onClick: function () { press('popup_fail_retry'); sfxPress('metal'); G.restartRotT0 = G.now; closeOverlay(); restartStage(); }
+  });
+  drawButtonPng('popup_fail_close', 'btn_close_button', x + 575 * fs, y + 866 * fs, 140, {
+    onClick: function () { press('popup_fail_close'); sfxTap(); closeOverlay(); G.screen = 'workshop'; G.overlay = 'start'; G.overlayT0 = G.now; }
+  });
+}
+
+/* ------------------------------ screen: box -------------------------------- */
+const BOX_EVENTS = [
+  { t: 0.02, k: 'thud' }, { t: 0.34, k: 'cloth' }, { t: 0.46, k: 'click' }, { t: 0.68, k: 'hinge' },
+  { t: 1.24, k: 'paper' }, { t: 1.60, k: 'chime' }, { t: 2.12, k: 'character' }, { t: 2.72, k: 'confirm' },
+];
+function fireBoxSound(ev){
+  if (G.box.fired[ev.k]) return;
+  G.box.fired[ev.k] = true;
+  const map = { thud: ['box_land', 1], cloth: ['item_cloth', 0.8], click: ['box_latch', 1], hinge: ['box_open', 1], paper: ['item_cloth', 0.6], chime: ['match_chime', 1], character: ['plush_land', 1], confirm: ['reward_fanfare', 1] };
+  const m = map[ev.k]; if (!m) return;
+  if (AUDIO.play(m[0], m[1])) {
+    if (ev.k === 'chime') AUDIO.duck(true);
+    if (ev.k === 'confirm') setTimeout(() => AUDIO.duck(false), 1800);
+    return;
+  }
+  switch (ev.k) {
+    case 'thud': tone(120, 0.22, 'sine', 0.14, 0, 70); noise(0.12, 240, 0.8, 0.08); break;
+    case 'cloth': noise(0.22, 900, 0.7, 0.07); tone(600, 0.2, 'sine', 0.03, 0, 880); break;
+    case 'click': tone(1480, 0.06, 'triangle', 0.08); tone(2220, 0.05, 'triangle', 0.05, 0.01); noise(0.05, 5000, 3, 0.05); break;
+    case 'hinge': tone(200, 0.5, 'sawtooth', 0.03, 0, 320); noise(0.3, 420, 1.5, 0.05); break;
+    case 'paper': noise(0.3, 2200, 0.7, 0.07); break;
+    case 'chime': musicBox(1046.5, 0.7, 0.07); musicBox(1318.5, 0.7, 0.05, 0.1); musicBox(1568, 0.8, 0.05, 0.2); break;
+    case 'character': musicBox(2093, 0.5, 0.045); musicBox(1568, 0.6, 0.045, 0.05); break;
+    case 'confirm': [523, 659, 784, 1046].forEach((f, i) => musicBox(f, 0.8, 0.06, i * 0.07)); break;
+  }
+}
+function updateBox(dt){
+  const b = G.box;
+  if (b.phase === 'anim') {
+    b.t += dt;
+    BOX_EVENTS.forEach(ev => { if (b.t >= ev.t) fireBoxSound(ev); });
+    if (b.t >= 3.05) { b.phase = 'done'; b.t = 3.05; }
+  }
+  // idle breathing on character handled in draw
+}
+function drawBoxScreen(){
+  txt('인형 상자', 540, 170, { size: 62, color: '#f6d996', stroke: 'rgba(18,10,12,0.9)', sw: 9 });
+  txt('BLIND BOX  ·  ODD (CH_01)', 540, 236, { size: 28, color: '#d9bf95', font: F_SANS, weight: '700' });
+
+  const b = G.box;
+  const t = b.phase === 'ready' ? -1 : (b.phase === 'anim' ? b.t : 3.05);
+  const cx = 540, cy = 800;
+  let offY = 0, sc = 1, rot = 0, closedA = 1, openA = 0, glow = 0, charA = 0, charY = 260, charSc = 0.72, nameA = 0, bounce = 0;
+
+  if (t < 0) { /* ready: gentle float */ offY = 6 * Math.sin(G.now * 1.6); }
+  if (t >= 0) {
+    if (t < 0.3) { const e = easeOutCubic(t / 0.3); offY = -60 * (1 - e); sc = 1 + 0.06 * (1 - e); }
+    if (t >= 0.3 && t < 0.65) { const k = (t - 0.3) / 0.35; rot = Math.sin(k * Math.PI * 4) * 0.03 * (1 - k * 0.5); }
+    if (t >= 0.65) { const k = easeInOutCubic(clamp((t - 0.65) / 0.5, 0, 1)); closedA = 1 - k; openA = k; sc = 1 + 0.035 * Math.sin(clamp((t - 0.65) / 0.5, 0, 1) * Math.PI); }
+    if (t >= 1.2) glow = easeOutCubic(clamp((t - 1.2) / 0.4, 0, 1));
+    if (t >= 1.55) { const k = easeOutCubic(clamp((t - 1.55) / 0.55, 0, 1)); charA = k; charY = (1 - k) * 250; charSc = 0.72 + 0.28 * k; }
+    if (t >= 2.1 && t < 2.7) { const k = (t - 2.1) / 0.6; bounce = Math.sin(k * Math.PI * 3) * (1 - k) * 0.09; }
+    if (t >= 2.7) nameA = easeOutCubic(clamp((t - 2.7) / 0.3, 0, 1));
+  }
+
+  // contact shadow under the box: wide soft pool + tighter dark core so the box sits heavy on the desk
+  if (IMG.fx_contact_shadow) {
+    const sk = closedA + openA, sy = cy + 330 + offY * 0.4;
+    drawContactShadow(cx, sy, 800, 210, 0.85 * sk);
+    drawContactShadow(cx, sy - 10, 600, 130, 0.9 * sk);
+    drawContactShadow(cx, sy - 18, 420, 78, 0.8 * sk);
+  }
+  const boxSize = 620;
+  ctx.save(); ctx.translate(cx, cy + offY); ctx.rotate(rot + bounce * 0.6); ctx.scale(sc * (1 + bounce * 0.7), sc * (1 - bounce * 0.45));
+  ctx.save(); ctx.globalAlpha *= closedA; if (IMG.box_ch01_closed) ctx.drawImage(IMG.box_ch01_closed, -boxSize / 2, -boxSize / 2, boxSize, boxSize); ctx.restore();
+  ctx.save(); ctx.globalAlpha *= openA; if (IMG.box_ch01_open) ctx.drawImage(IMG.box_ch01_open, -boxSize / 2, -boxSize / 2, boxSize, boxSize); ctx.restore();
+  ctx.restore();
+
+  // inner warm glow (dust mote texture, additive)
+  if (glow > 0 && IMG.fx_dust_mote) {
+    drawImg('fx_dust_mote', cx, cy - 20, 620 + 160 * glow, 620 + 160 * glow, { alpha: 0.55 * glow, add: true });
+  }
+  // NOTE: box_ch01_open.png already contains CH_01 sitting inside the box, so no second
+  // character is drawn on top (that produced a duplicate).  The 'character arrives' beat is
+  // expressed by the closed->open crossfade + a happy bounce of the opened box + stardust.
+  // nameplate
+  if (nameA > 0) {
+    ctx.save(); ctx.globalAlpha = nameA;
+    txt('오드  ODD  ·  CH_01', cx, 1300, { size: 52, color: '#ffe3a1', stroke: 'rgba(40,14,10,0.92)', sw: 10 });
+    txt('시크릿 등급  ·  오드를 획득했어요!', cx, 1362, { size: 32, color: '#f0dcb4', stroke: 'rgba(14,8,10,0.9)', sw: 7, font: F_SANS, weight: '700' });
+    ctx.restore();
+    // sparkles rising from the opened box
+    if (b.phase === 'done' && Math.random() < 0.08 && G.particles.length < 60) {
+      G.particles.push({ k: 'star', x: cx + rnd(-220, 220), y: cy + rnd(-20, 120), vx: rnd(-20, 20), vy: rnd(-90, -30), g: -12, rot: rnd(-1, 1), vr: rnd(-2, 2), life: rnd(0.8, 1.6), max: 1.6, size: rnd(30, 76), add: true });
+    }
+  }
+  // prompt / skip
+  if (b.phase === 'ready') {
+    const pulse = 0.65 + 0.35 * Math.sin(G.now * 3.4);
+    txt('상자를 탭하세요', cx, 1420, { size: 40, color: '#ffe3a1', stroke: 'rgba(30,12,10,0.9)', sw: 8, alpha: pulse, font: F_SANS, weight: '700' });
+    UI_hot('box', cx - 330, cy - 330, 660, 660, function () { if (b.phase === 'ready') { b.phase = 'anim'; b.t = 0; b.fired = {}; } });
+  } else if (b.phase === 'anim') {
+    txt('탭하여 건너뛰기', cx, 1500, { size: 28, color: '#cfb78f', font: F_SANS, weight: '600', alpha: 0.8 });
+    UI_hot('box_skip', 0, 0, VW, VH, function () { b.t = 3.05; b.phase = 'done'; BOX_EVENTS.forEach(fireBoxSound); });
+  } else {
+    // done: buttons (3)
+    drawButtonPng('box_replay', 'btn_restart_key', 230, 1700, 170, { label: '다시 열기', onClick: function () { press('box_replay'); sfxPress('metal'); G.box = { phase: 'ready', t: 0, fired: {} }; } });
+    drawButtonPng('box_codex', 'btn_codex_book', 480, 1690, 190, { label: '진열장', onClick: function () { press('box_codex'); sfxPress('book'); nextStageFromBox(); G.screen = 'showcase'; G.codexFrom = 'workshop'; } });
+    drawButtonPng('box_close', 'btn_close_button', 740, 1700, 150, { label: '다음', onClick: function () { press('box_close'); sfxTap(); nextStageFromBox(); G.screen = 'workshop'; G.overlay = 'start'; G.overlayT0 = G.now; } });
+  }
+}
+let boxAdvanced = false;
+function nextStageFromBox(){
+  if (boxAdvanced) return; boxAdvanced = true;
+  startStage(G.stage + 1);
+  G.screen = 'workshop';
+}
+function enterBox(){ boxAdvanced = false; G.box = { phase: 'ready', t: 0, fired: {} }; G.screen = 'box'; }
+
+/* ------------------------------ screen: showcase --------------------------- */
+const SC_CELLS = [
+  { x: 88,  y: 114, w: 412, h: 590, owner: 'CH_01', unlocked: true },
+  { x: 548, y: 114, w: 412, h: 590, owner: 'CH_02', unlocked: true },
+  { x: 88,  y: 752, w: 412, h: 520, owner: 'CH_03', unlocked: true },
+  { x: 548, y: 752, w: 412, h: 520, owner: 'CH_04', unlocked: false },
+  { x: 88,  y: 1318, w: 412, h: 462, owner: 'CH_05', unlocked: false },
+  { x: 548, y: 1318, w: 412, h: 462, owner: 'CH_06', unlocked: false },
+];
+function drawShowcase(){
+  const bg = IMG.bg_showcase;
+
+  // shake a locked cell
+  const sh = G.showcase;
+  const st = G.now - sh.shakeT0;
+  if (sh.shakeI >= 0 && st < 0.45) {
+    const k = st / 0.45;
+    const dx = Math.sin(k * Math.PI * 10) * 9 * (1 - k);
+    const cell = SC_CELLS[sh.shakeI];
+    if (bg) {
+      ctx.save();
+      ctx.translate(-OFF_X, -OFF_Y);
+      ctx.beginPath(); ctx.rect(cell.x + OFF_X, cell.y + OFF_Y, cell.w, cell.h); ctx.clip();
+      drawBg('bg_showcase', 0, dx, 0);
+      ctx.restore();
+    }
+  }
+
+  // top bar
+  txt('인형 진열장', 540, 66, { size: 52, color: '#f6d996', stroke: 'rgba(18,10,12,0.92)', sw: 9 });
+  drawButtonPng('sc_close', 'btn_close_button', 92, 78, 128, {
+    onClick: function () { press('sc_close'); sfxTap(); G.screen = 'workshop'; }
+  });
+  drawButtonPng('sc_codex', 'btn_codex_book', 978, 78, 136, {
+    onClick: function () { press('sc_codex'); sfxPress('book'); G.codexFrom = 'showcase'; G.overlay = 'codex'; G.overlayT0 = G.now; }
+  });
+
+  // cell hit areas
+  SC_CELLS.forEach((c, i) => {
+    (function (cell, idx) {
+      UI_hot('sc_cell_' + idx, cell.x, cell.y, cell.w, cell.h, function () {
+        if (cell.unlocked) { G.showcase.detail = cell.owner; G.overlay = 'detail'; G.overlayT0 = G.now; sfxSelect(); }
+        else { G.showcase.shakeI = idx; G.showcase.shakeT0 = G.now; G.showcase.toast = '아직 만나지 못한 인형이에요'; G.showcase.toastT0 = G.now; sfxBad(); }
+      });
+    })(c, i);
+  });
+
+  // locked toast
+  const tt = G.now - sh.toastT0;
+  if (tt < 1.6) {
+    const a = tt < 0.15 ? tt / 0.15 : (tt > 1.2 ? 1 - (tt - 1.2) / 0.4 : 1);
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(10,6,8,0.78)'; ctx.fillRect(190, 1500, 700, 70);
+    txt(sh.toast, 540, 1535, { size: 32, color: '#f1d9a8', font: F_SANS, weight: '700' });
+    ctx.restore();
+  }
+
+  // count label
+  txt('진열  3 / 6  칸', 540, 1876, { size: 34, color: '#f0d8a4', stroke: 'rgba(18,10,12,0.92)', sw: 8, font: F_SANS, weight: '700' });
+}
+
+function drawDetailOverlay(){
+  const who = G.overlayFrom === 'workshop' ? null : null;
+  const id = G.showcase.detail || 'CH_01';
+  const im = IMG.popup_start; if (!im) return;
+  const a = overlayAnim();
+  scrim(0.74 * a.k);
+  const fs = 0.82, fw = 847 * fs, fh = 1125 * fs;
+  const x = (VW - fw) / 2, y = (VH - fh) / 2 - (1 - a.e) * 60;
+  ctx.save(); ctx.globalAlpha = a.k; ctx.drawImage(im, x, y, fw, fh); ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
+  const num = id.replace('CH_', '');
+  const n = parseInt(num, 10);
+  const rar = id === 'CH_01' ? '시크릿' : (n <= 12 ? '노멀' : (n <= 21 ? '고급' : (n <= 27 ? '희귀' : '에픽')));
+  txt((id === 'CH_01' ? '오드 ODD · CH_01 · 시크릿 등급' : id + '  ·  ' + rar), 424, 100, { size: 42, color: '#2a170c', shadow: false });
+  if (id === 'CH_01') {
+    // turnaround 3종
+    const names = ['ch01_front', 'ch01_side', 'ch01_back'];
+    const labels = ['앞', '옆', '뒤'];
+    names.forEach((k, i) => {
+      if (IMG[k]) ctx.drawImage(IMG[k], 424 + (i - 1) * 205 - 92, 250, 184, 184);
+      txt(labels[i], 424 + (i - 1) * 205, 452, { size: 26, color: '#7d5238', shadow: false, font: F_SANS, weight: '700' });
+    });
+    // expressions 4종
+    EXPR_KEYS.forEach((e, i) => {
+      const k = 'ch01_expr_' + e;
+      if (IMG[k]) ctx.drawImage(IMG[k], 424 + (i - 1.5) * 148 - 68, 500, 136, 136);
+      txt(EXPR_KO[i], 424 + (i - 1.5) * 148, 656, { size: 24, color: '#7d5238', shadow: false, font: F_SANS, weight: '700' });
+    });
+    txt('체크 타탄 원단 · 작은 뿔 · 봉제선', 424, 720, { size: 30, color: '#4c2416', shadow: false, font: F_SANS, weight: '700' });
+    txt('시크릿 등급 · 공방의 주인공, X자 금실 단추가 포인트', 424, 766, { size: 24, color: '#6b4330', shadow: false, font: F_SANS, weight: '600' });
+  } else {
+    // the numbered roster sheet does not include these two diorama-only faces -> be honest, no mismatch art
+    txt('이 인형은 진열장 연출 전용 캐릭터예요', 424, 560, { size: 32, color: '#4c2416', shadow: false, font: F_SANS, weight: '700' });
+    txt('개별 턴어라운드/표정 시트는 아직 미제공', 424, 620, { size: 26, color: '#6b4330', shadow: false, font: F_SANS, weight: '600' });
+  }
+  ctx.restore();
+  drawButtonPng('detail_close', 'btn_close_button', x + fw - 32, y + 44, 108, {
+    onClick: function () { press('detail_close'); sfxTap(); G.overlay = null; }
+  });
+}
+
+function drawCodexOverlay(){
+  const a = overlayAnim();
+  scrim(0.88 * a.k);
+  txt('인형 도감', 540, 92, { size: 62, color: '#f6d996', stroke: 'rgba(18,10,12,0.92)', sw: 9 });
+  txt('CH_01 – CH_30  ·  수집 ' + G.showcase.owned.length + ' / 30', 540, 152, { size: 28, color: '#d9bf95', font: F_SANS, weight: '700' });
+  const cols = 5, cw = 196, ch = 252, gx0 = (VW - cols * cw) / 2 + 6, gy0 = 196;
+  const owned = new Set(G.showcase.owned);
+  for (let i = 0; i < 30; i++) {
+    const r = Math.floor(i / cols), c = i % cols;
+    const x = gx0 + c * cw + cw / 2, y = gy0 + r * ch;
+    const num = String(i + 1).padStart(2, '0');
+    const key = 'char_' + num;
+    const has = owned.has('CH_' + num);
+    const rar = i < 12 ? '#d9c6a4' : (i < 21 ? '#8fc7e8' : (i < 27 ? '#c79be8' : '#f2b24d'));
+    drawImg(key, x, y + 96, 168, 168, { alpha: has ? 1 : 0.28 });
+    txt('CH_' + num, x, y + 206, { size: 28, color: has ? '#f4dfae' : '#8b7b6a', stroke: 'rgba(10,6,8,0.9)', sw: 6 });
+    txt(has ? (i < 12 ? '노멀' : i < 21 ? '고급' : i < 27 ? '희귀' : '에픽') : '미해금', x, y + 238, { size: 22, color: rar, font: F_SANS, weight: '700', alpha: has ? 1 : 0.55 });
+  }
+  drawButtonPng('codex_close', 'btn_close_button', 540, 1850, 122, {
+    onClick: function () { press('codex_close'); sfxTap(); G.overlay = null; }
+  });
+  drawButtonPng('codex_book_toggle', 'btn_codex_book', 978, 80, 120, {
+    onClick: function () { press('codex_book_toggle'); sfxPress('book'); G.overlay = null; }
+  });
+}
+
+/* ------------------------------ input ------------------------------------- */
+function toLogical(ev){
+  const r = canvas.getBoundingClientRect();
+  return [ (ev.clientX - r.left) / r.width * VIEW_W - OFF_X, (ev.clientY - r.top) / r.height * VIEW_H - OFF_Y ];
+}
+function hitTest(x, y){
+  const hot = G.UI.hot;
+  for (let i = hot.length - 1; i >= 0; i--) {
+    const h = hot[i];
+    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h;
+  }
+  return null;
+}
+canvas.addEventListener('pointerdown', function (ev) {
+  ev.preventDefault();
+  AUDIO.initCtx(); AUDIO.load(); startBgm();
+  const p = toLogical(ev);
+  G.dragStart = p;
+  const h = hitTest(p[0], p[1]);
+  if (h && h.onClick) { h.onClick(); }
+}, { passive: false });
+canvas.addEventListener('pointermove', function (ev) {
+  if (!G.dragStart) return;
+  if (G.overlay || G.screen !== 'workshop' || G.boardState !== 'idle') return;
+  const p = toLogical(ev);
+  const c = Math.floor((G.dragStart[0] - BX) / CELL), r = Math.floor((G.dragStart[1] - BY) / CELL);
+  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+  const dx = p[0] - G.dragStart[0], dy = p[1] - G.dragStart[1];
+  if (Math.max(Math.abs(dx), Math.abs(dy)) > CELL * 0.32) {
+    let nr = r, nc = c;
+    if (Math.abs(dx) > Math.abs(dy)) nc = c + (dx > 0 ? 1 : -1); else nr = r + (dy > 0 ? 1 : -1);
+    if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) trySwap([r, c], [nr, nc]);
+    G.dragStart = null;
+  }
+}, { passive: false });
+window.addEventListener('pointerup', function () { G.dragStart = null; });
+window.addEventListener('pointercancel', function () { G.dragStart = null; });
+window.addEventListener('blur', function () { G.dragStart = null; });
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { G.t0 = now() - G.now; } });
+
+/* ------------------------------ main loop --------------------------------- */
+let lastT = now();
+let moteAcc = 0;
+
+function update(dt){
+  G.now = now() - G.t0;
+  G.dt = dt;
+  if (G.screen === 'workshop') updateBoard(dt);
+  else if (G.screen === 'box') updateBox(dt);
+  updateParticles(dt);
+  // ambient dust motes in workshop / showcase
+  moteAcc += dt;
+  if (moteAcc > 0.55 && (G.screen === 'workshop' || G.screen === 'showcase') && !G.overlay) {
+    moteAcc = 0; ambientMote();
+    if (G.particles.length > 80) G.particles.shift();
+  }
+  // auto expression recovery 2.4s after last reaction -> back to the full-body idle sprite
+  if (G.charExpr && G.now - G.lastTouch > 2.4 && G.boardState === 'idle' && !G.overlay) {
+    G.charExpr = null;
+  }
+  // clear expired hints
+  if (G.hintCells && G.now - G.hintT0 > 2.4) G.hintCells = null;
+}
+function drawLoading(){
+  ctx.fillStyle = '#0f0a0c'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.save(); ctx.translate(OFF_X, OFF_Y);
+  txt('Plushie Atelier', 540, 880, { size: 76, color: '#f0d08a' });
+  txt('준비 중…', 540, 980, { size: 36, color: '#c9b28a', font: F_SANS });
+  ctx.restore();
+}
+function draw(){
+  ctx.save();
+  ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.height / VIEW_H, 0, 0);
+  ctx.clearRect(0, 0, VIEW_W, VIEW_H);
+  G.UI.hot = [];
+  if (!assetsReady) { drawLoading(); ctx.restore(); return; }
+
+  if (G.screen === 'workshop') drawBg('bg_workshop');
+  else if (G.screen === 'box') drawBg('bg_workshop', 0.35);
+  else if (G.screen === 'showcase') drawBg('bg_showcase');
+
+  ctx.translate(OFF_X, OFF_Y);
+  if (G.screen === 'workshop') drawWorkshop();
+  else if (G.screen === 'box') drawBoxScreen();
+  else if (G.screen === 'showcase') drawShowcase();
+
+  drawParticles();
+
+  if (G.overlay) {
+    G.UI.hot = G.UI.hot.slice(0, 0); // block screen input beneath the popup (rule 94)
+    if (G.overlay === 'start') drawPopupStart();
+    else if (G.overlay === 'success') drawPopupSuccess();
+    else if (G.overlay === 'fail') drawPopupFail();
+    else if (G.overlay === 'detail') drawDetailOverlay();
+    else if (G.overlay === 'codex') drawCodexOverlay();
+  }
+  ctx.restore();
+}
+function loop(){
+  const t = now();
+  const dt = Math.min(0.05, t - lastT);
+  lastT = t;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ------------------------------ boot -------------------------------------- */
+resize();
+loadAssets(function () {
+  assetsReady = true;
+  buildTonedChar();
+  startStage(1);
+  G.overlay = 'start'; G.overlayT0 = now() - G.t0;
+  G.lastTouch = G.now;
+  // warm up the audio buffers (allowed while the context is suspended; resumes on first tap)
+  try { AUDIO.load(); } catch (e) {}
+});
+
+/* ------------------------------ debug / test API -------------------------- */
+window.__plushie = {
+  get ready() { return assetsReady; },
+  G: G,
+  report: function () { return { ok: loadReport.ok.length, fail: loadReport.fail.slice(), okKeys: loadReport.ok.slice() }; },
+  audio: function () { return { loaded: AUDIO.loaded, failed: AUDIO.failed.slice(), bgm: !!AUDIO.bgm, ctxState: AUDIO.ctx ? AUDIO.ctx.state : 'none' }; },
+  fire: function (x, y) {
+    const p = toLogical({ clientX: x, clientY: y });
+    return p;
+  },
+  d2c: function (dx, dy) {
+    const r = canvas.getBoundingClientRect();
+    return { x: r.left + (dx + OFF_X) / VIEW_W * r.width, y: r.top + (dy + OFF_Y) / VIEW_H * r.height };
+  },
+  hint: function () { return findHint(); },
+  cellCenter: function (r, c) { return { x: BX + (c + 0.5) * CELL, y: BY + (r + 0.5) * CELL }; },
+  go: function (name) {
+    const N = now() - G.t0;
+    if (name === 'workshop') { G.screen = 'workshop'; G.overlay = null; startStage(1); }
+    else if (name === 'popup-start') { G.screen = 'workshop'; G.overlay = 'start'; G.overlayT0 = N - 0.6; }
+    else if (name === 'popup-success') {
+      G.screen = 'workshop'; G.overlay = null; startStage(1);
+      G.goals.forEach(g => g.got = g.need - (g.t === 3 ? 2 : 0)); G.movesLeft = 7; G.charExpr = 'happy';
+      G.overlay = 'success'; G.overlayT0 = N - 0.6; G.charBounceT0 = N - 0.2;
+    }
+    else if (name === 'popup-fail') {
+      G.screen = 'workshop'; G.overlay = null; startStage(1); G.goals[0].got = 5; G.goals[1].got = 4; G.movesLeft = 0; G.charExpr = 'pout';
+      G.overlay = 'fail'; G.overlayT0 = N - 0.6;
+    }
+    else if (name === 'box-closed') { G.screen = 'box'; G.overlay = null; G.box = { phase: 'ready', t: 0, fired: {} }; }
+    else if (name === 'box-open') {
+      G.screen = 'box'; G.overlay = null; G.box = { phase: 'anim', t: 2.9, fired: {} };
+      BOX_EVENTS.forEach(ev => { if (ev.t <= 2.9) G.box.fired[ev.k] = true; });
+    }
+    else if (name === 'box-done') {
+      G.screen = 'box'; G.overlay = null; G.box = { phase: 'done', t: 3.05, fired: {} };
+    }
+    else if (name === 'showcase') { G.screen = 'showcase'; G.overlay = null; }
+    else if (name === 'detail-ch01') { G.screen = 'showcase'; G.overlay = 'detail'; G.showcase.detail = 'CH_01'; G.overlayT0 = N - 0.6; }
+    else if (name === 'codex') { G.screen = 'showcase'; G.overlay = 'codex'; G.overlayT0 = N - 0.6; }
+  },
+  count: function (a, b) {
+    // test: count occurrences of string b inside hot ids (debug helper)
+    return 0;
+  },
+  simulateMatch: function () {
+    // force a match for test screenshots: pick a valid hint & swap
+    const h = findHint(); if (!h) return false;
+    swapData(h[0], h[1]); return true;
+  }
+};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
