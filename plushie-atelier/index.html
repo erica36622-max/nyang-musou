@@ -1579,7 +1579,7 @@ function drawPopupFail(){
 }
 
 /* ------------------------------ settings overlay --------------------------- */
-function drawToggle(id, cx, cy, on, onChange){
+function drawToggle(id, cx, cy, on, onChange, gx, gy, gfs){
   const w = 132, h = 56, x = cx - w / 2, y = cy - h / 2;
   ctx.save();
   const g = ctx.createLinearGradient(0, y, 0, y + h);
@@ -1593,7 +1593,7 @@ function drawToggle(id, cx, cy, on, onChange){
   ctx.lineWidth = 2; ctx.strokeStyle = '#5d3f1f'; ctx.stroke();
   ctx.restore();
   txt(on ? 'ON' : 'OFF', on ? x + 28 : x + w - 28, cy + 1, { size: 22, color: on ? '#2b1a0c' : '#e8d4ae', shadow: false, font: F_SANS, weight: '700' });
-  UI_hot(id, x - 8, y - 10, w + 16, h + 20, function () { onChange(!on); });
+  UI_hot(id, gx - 74 * gfs, gy - 38 * gfs, 148 * gfs, 76 * gfs, function () { onChange(!on); });
 }
 function drawSettingsOverlay(){
   const im = IMG.popup_start; if (!im) return;
@@ -1639,9 +1639,9 @@ function drawSettingsOverlay(){
 
   // toggles (local → global for hot)
   ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
-  drawToggle('set_bgm', 610, rowY[0], G.settings.bgmOn, function (nv) { G.settings.bgmOn = nv; saveState(); AUDIO.applySettings(); if (nv) { if (G.screen === 'title') AUDIO.startTitleBgm(); else AUDIO.startBgm(); } sfxTap(); });
-  drawToggle('set_sfx', 610, rowY[2], G.settings.sfxOn, function (nv) { G.settings.sfxOn = nv; saveState(); AUDIO.applySettings(); if (nv) sfxTap(); });
-  drawToggle('set_bubble', 610, rowY[3], G.settings.bubbleOn, function (nv) { G.settings.bubbleOn = nv; saveState(); sfxTap(); if (nv) say('touch'); });
+  drawToggle('set_bgm', 610, rowY[0], G.settings.bgmOn, function (nv) { G.settings.bgmOn = nv; saveState(); AUDIO.applySettings(); if (nv) { if (G.screen === 'title') AUDIO.startTitleBgm(); else AUDIO.startBgm(); } sfxTap(); }, GX(610), GY(rowY[0]), fs);
+  drawToggle('set_sfx', 610, rowY[2], G.settings.sfxOn, function (nv) { G.settings.sfxOn = nv; saveState(); AUDIO.applySettings(); if (nv) sfxTap(); }, GX(610), GY(rowY[2]), fs);
+  drawToggle('set_bubble', 610, rowY[3], G.settings.bubbleOn, function (nv) { G.settings.bubbleOn = nv; saveState(); sfxTap(); if (nv) say('touch'); }, GX(610), GY(rowY[3]), fs);
   ctx.restore();
 
   // reset button (2-step confirm)
