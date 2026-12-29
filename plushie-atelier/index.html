@@ -7648,17 +7648,19 @@ function drawPassOverlay(){
       if (claimed) {
         drawButtonPng('pass_c_' + kind + i, 'btn_extra_claim', cx, cy, 50, { noHit: true, alpha: 0.32 });
       } else if (canClaim) {
-        drawButtonPng('pass_c_' + kind + i, 'btn_extra_claim', cx, cy, 50, {
-          onClick: function () {
-            press('pass_c_' + kind + i);
-            if (claimedArr.indexOf(i) >= 0 || !(unlocked && ownedLine)) return;
-            claimedArr.push(i);
-            const s = grantCurrency(rw);
-            saveState();
-            if (!AUDIO.play('mail_claim', 0.95, 0, null, false, 1800)) marimba(523.25, 0.24, 0, 0.2);
-            toast('패스 보상 수령! ' + s);
-          }
-        });
+        const claimFn = function () {
+          press('pass_c_' + kind + i);
+          if (claimedArr.indexOf(i) >= 0 || !(unlocked && ownedLine)) return;
+          claimedArr.push(i);
+          const s = grantCurrency(rw);
+          saveState();
+          if (!AUDIO.play('mail_claim', 0.95, 0, null, false, 1800)) marimba(523.25, 0.24, 0, 0.2);
+          toast('패스 보상 수령! ' + s);
+        };
+        // v15(보너스): 이 블록은 ctx.translate/scale 안이라 drawButtonPng 기본 핫이 로컬 좌표에 찍혀 실제로 탭이 닿지 않음 → 핫을 바깥 논리좌표로 따로 등록
+        drawButtonPng('pass_c_' + kind + i, 'btn_extra_claim', cx, cy, 50, { noHit: true, onClick: claimFn });
+        const _px = x + cx * fs, _py = y + cy * fs, _ps = 50 * fs;
+        UI_hot('pass_c_' + kind + i, _px - _ps / 2, _py - _ps / 2, _ps, _ps, claimFn);
       } else {
         drawButtonPng('pass_l_' + kind + i, 'btn_extra_lock', cx, cy, 34, { noHit: true, alpha: 0.85 });
       }
