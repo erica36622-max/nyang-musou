@@ -5196,7 +5196,7 @@ function drawDailyOverlay(){
   // 오늘 출석 받기 상태 문구 (버튼은 global 좌표로 아래에서 그림)
   if (!at.claimedToday) {
     // v6: 버튼은 가운데 정렬, 안내 문구는 버튼 '아래' 자기만의 줄(582)에 — 겹침 0
-    txt('연속 ' + (at.day + 1) + '일차 · 7일 연속 도장하면 마지막 보상!', 450, 584, { size: 19, color: '#6b4330', shadow: false, font: F_SANS, weight: '700' });
+    txt('연속 ' + (at.day + 1) + '일차 · 7일 연속 도장하면 마지막 보상!', 450, 592, { size: 18, color: '#6b4330', shadow: false, font: F_SANS, weight: '700' });
   } else {
     txt('✓ 오늘 출석 완료! (' + at.day + '일차) · 내일 또 오면 연속 도장', 450, 518, { size: 23, color: '#5b2618', shadow: false, font: F_SERIF, weight: '700' });
   }
