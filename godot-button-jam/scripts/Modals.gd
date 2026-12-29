@@ -322,7 +322,7 @@ func _build_intro() -> Control:
 	v.add_child(_title_label("Button Jam", GameData.font_title_black, 62, Color("#ffe2a6")))
 	v.add_child(_label("STITCHED", GameData.font_serif, 24, Color("#d8b984")))
 	# 사용법 3줄
-	var hows := [[t("how1"), t("how1s")], [t("how2"), t("how2s")], [t("how3"), t("how3s")]]
+	var hows := [[GameData.t("how1"), GameData.t("how1s")], [GameData.t("how2"), GameData.t("how2s")], [GameData.t("how3"), GameData.t("how3s")]]
 	for i in range(3):
 		var row := _panel(_flat(Color(0.063, 0.027, 0.04, 0.55), Color(0.84, 0.66, 0.38, 0.22), 18, 1, 0.0))
 		var row_sb := _flat(Color(0.063, 0.027, 0.04, 0.55), Color(0.84, 0.66, 0.38, 0.22), 18, 1)
