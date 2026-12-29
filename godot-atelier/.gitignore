@@ -1,3 +1,5 @@
 .godot/
 *.import
 previews/
+__pycache__/
+*.pyc
