@@ -1,0 +1,53 @@
+; Engine configuration file.
+; 《Button Jam: Stitched》 — Godot 4.3 정식 프로젝트 (720×1280 세로 · canvas_items/expand · GL Compatibility)
+; 자동 생성/편집 가능. 에디터에서 열면 이 값 그대로 프로젝트 설정이 된다.
+
+config_version=5
+
+[application]
+
+config/name="Button Jam: Stitched"
+config/description="실사 보석 단추 × 실(Tension & Snip) × 물리 판 추락 퍼즐 — STITCHED NO.0"
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.043, 0.024, 0.016, 1)
+boot_splash/show_image=true
+boot_splash/image="res://assets/splash.png"
+boot_splash/fullsize=false
+boot_splash/use_filter=true
+boot_splash/minimum_display_time=600
+
+[autoload]
+
+GameData="*res://scripts/GameData.gd"
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/window_width_override=405
+window/size/window_height_override=720
+window/size/resizable=true
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+window/energy_saving/keep_screen_on=true
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+pointing/emulate_mouse_from_touch=false
+
+[physics]
+
+common/physics_ticks_per_second=60
+2d/default_gravity=980.0
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=1
+environment/defaults/default_clear_color=Color(0.043, 0.024, 0.016, 1)
+textures/vram_compression/import_etc2_astc=true

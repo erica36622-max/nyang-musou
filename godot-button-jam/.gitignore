@@ -1,0 +1,7 @@
+# Godot 4
+.godot/
+*.translation
+build/
+export_presets.cfg
+*.export_credentials.cfg
+.DS_Store
