@@ -2483,11 +2483,11 @@ function drawToastRibbon(msg, cx, cy, w, alpha){
     lines.slice(0, 2).forEach(function (ln, i) { txt(ln, cx, cy + (i - (lines.length - 1) / 2) * size * 1.25, { size: size, color: '#FFE9C0', font: F_SANS, weight: '700', shadow: false }); });
   }
 }
-function drawToast(cy){
+function drawToast(cy, w){
   const dt = G.now - G.toastT0;
   if (dt > 2.4 || !G.toast) return;
   const a = dt < 0.22 ? easeOutCubic(dt / 0.22) : (dt > 1.95 ? 1 - (dt - 1.95) / 0.45 : 1);
-  drawToastRibbon(G.toast, 540, cy == null ? 1612 : cy, 840, a);
+  drawToastRibbon(G.toast, 540, cy == null ? 1612 : cy, w == null ? 840 : w, a);
 }
 
 /* ------------------------------ 오드 말풍선 --------------------------------- */
@@ -6490,12 +6490,18 @@ function carePet(p, kind, dollId){
   let gained = 0, capped = false;
   if (kind === 'snack') {
     if ((G.daily.snackXp || 0) >= CARE_SNACK_MAX) {
-      G.petT0 = G.now; G.petKind = kind; G.petGain = 0; G.petCapped = true;
+      G.petT0 = G.now; G.petKind = kind; G.petGain = 0; G.petCapped = true; G.petNoCoin = false;
       G.petLine = smartLine('snackFull') || '오늘 간식은 그만! 내일 또 줘잉~';
-      sfxBad(); toast('오늘 간식은 다 줬어요! (하루 ' + CARE_SNACK_MAX + '회 · 내일 다시)');
+      sfxBad();
       return { gained: 0, capped: true };
     }
-    if (G.cur.coin < CARE_SNACK_COST) { sfxBad(); toast('황동 단추가 부족해요! (간식 20개)'); return { gained: 0, noCoin: true }; }
+    // v12: 리본 토스트 대신 돌보기 전용 리액션 블록으로 안내 (캐릭터·버튼 가림 0)
+    if (G.cur.coin < CARE_SNACK_COST) {
+      G.petT0 = G.now; G.petKind = kind; G.petGain = 0; G.petCapped = true; G.petNoCoin = true;
+      G.petLine = '헉… 단추가 모자라잉';
+      sfxBad();
+      return { gained: 0, noCoin: true };
+    }
     G.cur.coin -= CARE_SNACK_COST;
     G.daily.snackXp = (G.daily.snackXp || 0) + 1;
     G.daily.snacks = (G.daily.snacks || 0) + 1; G.dailyBumpT0 = G.now;
@@ -6506,7 +6512,7 @@ function carePet(p, kind, dollId){
     if ((G.daily.petXp || 0) < CARE_PET_MAX) { G.daily.petXp = (G.daily.petXp || 0) + 1; gained = CARE_PET_XP; }
     else capped = true;
   }
-  G.petT0 = G.now; G.petKind = kind; G.petGain = gained; G.petCapped = capped;
+  G.petT0 = G.now; G.petKind = kind; G.petGain = gained; G.petCapped = capped; G.petNoCoin = false;
   const lvNow = dollAffLv(dollId);
   G.petLine = smartLine(kind === 'snack' ? 'snack' : 'pet') || pickLine(BUBBLE_LINES[kind === 'snack' ? 'snack' : 'pet']);
   if (kind === 'pet' && lvNow >= 3 && AFF_SECRET_LINES[dollId] && Math.random() < 0.35) G.petLine = pickLine(AFF_SECRET_LINES[dollId]);
@@ -6550,12 +6556,13 @@ function drawCareOverlay(){
   if (typeof G.carePage !== 'number' || G.carePage < 0 || G.carePage >= CARE_PAGES) G.carePage = 0;
   const nm = dollName(dId);
   const xp = dollAffXp(dId), lv = affLevel(xp);
+  const reactOdd = dId === 'CH_01';   // v12: 오드는 발 y=1455·H 968 로 살짝 올려 발밑 ~ 버튼 줄 여백 확보
   ctx.save(); ctx.fillStyle = '#120b09'; ctx.fillRect(-OFF_X, -OFF_Y, VIEW_W, VIEW_H); ctx.restore();
   if (dId === 'CH_01') {
     if (!G.careAnim.name) careAnimStart('listen');   // v11: 첫 진입에도 스트립이 바로 보이게 (이전엔 탭 전까지 빈 화면)
     // v9: 오드 돌보기 = 13종 6프레임 스트립(384² · feet_y 376 · 균일 스케일) — 공방 배경 위에 큼직하게
     drawBgLogical('bg_workshop', 0.58);
-    const cx = 540, feetY = 1602, Hd = 1108;
+    const cx = 540, feetY = 1455, Hd = 968;   // v12: 발밑(1455) ~ 원형 버튼 줄(1597) 사이에 리액션 대사 자리 확보
     const rg = ctx.createRadialGradient(cx, feetY - Hd * 0.45, 30, cx, feetY - Hd * 0.45, 640);
     rg.addColorStop(0, 'rgba(255,214,140,0.20)'); rg.addColorStop(1, 'rgba(255,214,140,0)');
     ctx.fillStyle = rg; ctx.fillRect(0, 200, 1080, 1500);
@@ -6621,12 +6628,33 @@ function drawCareOverlay(){
   txt('오늘 빗질 XP ' + cd.pet + '/' + CARE_PET_MAX + '  ·  오늘 간식 ' + cd.snack + '/' + CARE_SNACK_MAX, 540, 394,
     { size: 24, color: (cd.pet >= CARE_PET_MAX && cd.snack >= CARE_SNACK_MAX) ? '#d8b48a' : '#FFE0A8', stroke: 'rgba(18,10,12,0.92)', sw: 7, font: F_SANS, weight: '700' });
 
+  // v12: 돌보기 리액션 대사 — 캐릭터 몸통이 아니라 '캐릭터 발 아래 ~ 하단 원형 버튼 줄 위' 여백에 표시
+  //   오드(CH_01): 발 1455 → 여백 142px / 그 외: 발 1420 → 여백 177px · 11종 전부 겹침 0
+  const rY1 = reactOdd ? 1505 : 1487;      // 반응 대사
+  const rY2 = reactOdd ? 1554 : 1542;      // XP / 한도 · 안내
+  const rS1 = reactOdd ? 38 : 42, rS2 = reactOdd ? 23 : 26;
   const pt = G.now - G.petT0;
   if (pt >= 0 && pt < 1.5 && G.petLine) {
     const k = pt / 1.5;
-    txt(G.petLine, 540, 1200 - 60 * k, { size: 42, color: '#ffe3a1', stroke: 'rgba(40,14,10,0.92)', sw: 10, font: F_SERIF, weight: '700', alpha: 1 - k * k });
-    if (G.petGain === 0) txt(G.petKind === 'snack' ? '오늘 간식 한도 초과 · XP +0' : '오늘 빗질 XP ' + cd.pet + '/' + CARE_PET_MAX + ' 다 채움 · XP +0', 540, 1252 - 60 * k, { size: 26, color: '#E8CFA2', stroke: 'rgba(18,10,12,0.92)', sw: 7, font: F_SANS, weight: '700', alpha: 1 - k * k });
-    else if (G.petGain > 0) txt('XP +' + G.petGain + '  (오늘 ' + (G.petKind === 'snack' ? cd.snack + '/' + CARE_SNACK_MAX : cd.pet + '/' + CARE_PET_MAX) + ')', 540, 1252 - 60 * k, { size: 26, color: '#FFE3A1', stroke: 'rgba(40,14,10,0.92)', sw: 7, font: F_SANS, weight: '700', alpha: 1 - k * k });
+    const ra = 1 - k * k;
+    const rise = 14 * k;
+    const sub = G.petNoCoin ? '황동 단추가 부족해요! (간식 20개)'
+      : (G.petGain === 0 ? (G.petKind === 'snack' ? '오늘 간식 한도 초과 · XP +0' : '오늘 빗질 XP ' + cd.pet + '/' + CARE_PET_MAX + ' 다 채움 · XP +0')
+      : (G.petKind === 'snack' ? '냠냠! 마카롱 간식 · 호감도 +' + G.petGain + '  (오늘 ' + cd.snack + '/' + CARE_SNACK_MAX + ')' : 'XP +' + G.petGain + '  (오늘 ' + cd.pet + '/' + CARE_PET_MAX + ')'));
+    // 은은한 반투명 어두운 받침 (좌우로 부드럽게 사라지는 가로 그라데이션 · 과하지 않게)
+    ctx.save();
+    ctx.font = '700 ' + rS1 + 'px ' + F_SERIF; const w1 = ctx.measureText(G.petLine).width;
+    ctx.font = '700 ' + rS2 + 'px ' + F_SANS; const w2 = ctx.measureText(sub).width;
+    ctx.restore();
+    const bw = Math.min(1000, Math.max(w1, w2) + 140);
+    const btop = rY1 - rS1 * 0.72 - 10;
+    const bh = (rY2 - rY1) + rS1 * 0.60 + rS2 * 0.70 + 26;
+    const bx = 540 - bw / 2;
+    const gb = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    gb.addColorStop(0, 'rgba(10,6,7,0)'); gb.addColorStop(0.14, 'rgba(10,6,7,0.56)'); gb.addColorStop(0.86, 'rgba(10,6,7,0.56)'); gb.addColorStop(1, 'rgba(10,6,7,0)');
+    ctx.save(); ctx.globalAlpha = ra; rrPath(bx, btop, bw, bh, 26); ctx.fillStyle = gb; ctx.fill(); ctx.restore();
+    txt(G.petLine, 540, rY1 - rise, { size: rS1, color: '#ffe3a1', stroke: 'rgba(26,11,10,0.95)', sw: 9, font: F_SERIF, weight: '700', alpha: ra });
+    txt(sub, 540, rY2 - rise, { size: rS2, color: G.petNoCoin ? '#FFB9A8' : '#FFE3A1', stroke: 'rgba(26,11,10,0.95)', sw: 6, font: F_SANS, weight: '700', alpha: ra });
   }
   if (G.now - G.affLvT0 >= 0 && G.now - G.affLvT0 < 2.2) {
     const k = (G.now - G.affLvT0) / 2.2;
@@ -6641,8 +6669,7 @@ function drawCareOverlay(){
   drawButtonPng('care_pet', 'btn_care_pet', 150, by, bs, { label: '빗질 +10', labelSize: 23, labelDy: 2, onClick: function (p) { press('care_pet'); carePet(p, 'pet', dId); if (dId === 'CH_01') careAnimRequest('brush'); } });
   drawButtonPng('care_snack', 'btn_care_snack', 408, by, bs, { label: '간식(20) +25', labelSize: 23, labelDy: 2, onClick: function (p) {
     press('care_snack');
-    const rr = carePet(null, 'snack', dId);
-    if (rr && rr.gained > 0) toast('냠냠! 마카롱 간식으로 ' + nm + ' 호감도 +' + rr.gained);
+    carePet(null, 'snack', dId);   // v12: 결과 안내는 리액션 블록(발밑 여백)이 담당
   } });
   drawButtonPng('care_outfit', 'btn_care_outfit', 666, by, bs, { label: '진화실', labelSize: 25, labelDy: 2, onClick: function () { press('care_outfit'); sfxPress('cloth'); openEvolution(dId); } });
   drawButtonPng('care_afftree', 'heart_full', 924, by, bs, { label: '호감도 보상표', labelSize: 22, labelDy: 2, onClick: function () { press('care_afftree'); sfxPress('book'); G.affTreeDoll = dId; openOverlay('affTree'); } });
@@ -6665,7 +6692,8 @@ function drawCareOverlay(){
   drawActionPill('care_next', 688, 2044, 92, '▶', { labelSize: 26, font: F_SANS, disabled: cpg >= CARE_PAGES - 1, onClick: function () { press('care_next'); if ((G.carePage || 0) < CARE_PAGES - 1) careSetPage((G.carePage || 0) + 1); } });
   txt('돌보기 인형 ' + (cpg + 1) + ' / ' + CARE_PAGES, 540, 2045, { size: 23, color: '#FFE7AE', stroke: 'rgba(18,10,12,0.94)', sw: 7, font: F_SANS, weight: '700' });
   drawCloseButton('care_close', 984, 90, 104, function () { press('care_close'); sfxTap(); closeOverlay(); });
-  drawToast();
+  // v12: 돌보기에서는 리본 토스트도 버튼 줄을 가리지 않게 발밑 여백(좁은 폭 720)에 표시
+  drawToast(reactOdd ? 1516 : 1508, 720);
 }
 
 /* ========================= v5: 호감도 Lv.1~10 보상 트리 (BM 분리 확정표) ========================= */
