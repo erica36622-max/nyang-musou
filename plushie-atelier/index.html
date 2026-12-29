@@ -3326,16 +3326,13 @@ function carePet(p, kind){
 function drawCareOverlay(){
   ctx.save(); ctx.fillStyle = '#120b09'; ctx.fillRect(-OFF_X, -OFF_Y, VIEW_W, VIEW_H); ctx.restore();
   drawMediaCoverLogical('tamagotchi', 'tamagotchi_poster', 0);
-  // v4: 원본 MP4 우하단 ✦ 워터마크 은폐 — 부드러운 우하단 코너 비네트 (뷰 가장자리까지 부드럽게 이어짐)
+  // v4: 원본 MP4 우하단 ✦ 워터마크 은폐 — 부드러운 우하단 코너 비네트 (뷰 가장자리까지 이음새 없이)
   ctx.save();
   { const vx1 = -OFF_X + VIEW_W, vy1 = -OFF_Y + VIEW_H;
-    const wx = 1080 - 62, wy = 1920 - 24;
-    const cg = ctx.createRadialGradient(wx, wy, 24, wx, wy, 330);
-    cg.addColorStop(0, 'rgba(10,6,5,0.98)'); cg.addColorStop(0.55, 'rgba(10,6,5,0.88)'); cg.addColorStop(1, 'rgba(10,6,5,0)');
-    ctx.fillStyle = cg; ctx.fillRect(wx - 340, wy - 340, (vx1 - (wx - 340)) + 30, (vy1 - (wy - 340)) + 30);
-    const lg = ctx.createLinearGradient(0, 1920 - 130, 0, 1920 + 10);
-    lg.addColorStop(0, 'rgba(10,6,5,0)'); lg.addColorStop(1, 'rgba(10,6,5,0.92)');
-    ctx.fillStyle = lg; ctx.fillRect(620, 1920 - 130, vx1 - 620 + 30, (vy1 - (1920 - 130)) + 30);
+    const cx0 = 1120, cy0 = 1985, R = 440;
+    const cg = ctx.createRadialGradient(cx0, cy0, 30, cx0, cy0, R);
+    cg.addColorStop(0, 'rgba(10,6,5,0.98)'); cg.addColorStop(0.5, 'rgba(10,6,5,0.90)'); cg.addColorStop(0.8, 'rgba(10,6,5,0.45)'); cg.addColorStop(1, 'rgba(10,6,5,0)');
+    ctx.fillStyle = cg; ctx.fillRect(cx0 - R, cy0 - R, (vx1 - (cx0 - R)) + 30, (vy1 - (cy0 - R)) + 30);
   }
   ctx.restore();
   const botY = VIEW_H - OFF_Y;
