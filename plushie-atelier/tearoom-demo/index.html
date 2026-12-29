@@ -412,7 +412,7 @@ function layout(){
   placeGlow('glow-showcase',70,30,30,13);
   placeGlow('glow-curtain',47,17,46,15);
 }
-function seatOf(k){ const s=SLOTS[k]; return {bx:s[0], by:s[1]+(0.05*ST)/BG.h*100}; }
+function seatOf(k){ const s=SLOTS[k]; return {bx:s[0], by:s[1]+(0.02*ST)/BG.h*100}; }
 function standOf(k){ const s=SLOTS[k]; return {bx:s[0]+(s[0]<50?12:-12), by:s[1]+1.2}; }
 
 /* ═════════════ ENTITIES ═════════════ */
@@ -672,7 +672,9 @@ function render(){
     const x=bgX(c.bx), y=bgY(c.by), el=c.el;
     el.style.width=el.style.height=SC+'px';
     el.style.transform='translate('+Math.round(x-SC/2)+'px,'+Math.round(y-0.97*SC)+'px)';
-    el.style.zIndex=Math.round(y);
+    /* 좌석에 앉은 손님은 테이블 뒤(낮은 z) — 테이블·디저트가 앞에 보이게 */
+    const behind = c.by <= SLOTS[c.slot][1] + 9;
+    el.style.zIndex = Math.round(y) - (behind ? 14 : 0);
     const walking=(c.st==='enter'||c.st==='leave');
     el.classList.toggle('walking', walking);
     el.classList.toggle('seated', !walking && c.st!=='ordered' ? true : !walking);
