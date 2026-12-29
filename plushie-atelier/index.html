@@ -4113,9 +4113,9 @@ function drawDailyOverlay(){
   ensureDaily();
   ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
   txt('출석 · 일일 퀘스트', 450, 224, { size: 38, color: '#3a1e08', shadow: false, font: F_SERIF, weight: '700' });
-  txt('7-DAY ATTENDANCE  ·  DAILY QUESTS  ·  매일 자정 초기화  ·  데모', 450, 304, { size: 15.5, color: '#7d5238', shadow: false, font: F_SANS, weight: '700' });
+  txt('7-DAY ATTENDANCE  ·  DAILY QUESTS  ·  매일 자정 초기화  ·  데모', 450, 316, { size: 16, color: '#7d5238', shadow: false, font: F_SANS, weight: '700' });
   // 7일 도장판 (7칸: 58..838)
-  const cw = 86, chh = 102, gx0 = 130, gy = 338, gap = 6;
+  const cw = 86, chh = 102, gx0 = 130, gy = 344, gap = 6;
   for (let i = 0; i < 7; i++) {
     const cx = gx0 + i * (cw + gap) + cw / 2;
     const stamped = i < at.day;
@@ -4141,14 +4141,14 @@ function drawDailyOverlay(){
   }
   // 오늘 출석 받기 상태 문구 (버튼은 global 좌표로 아래에서 그림)
   if (!at.claimedToday) {
-    txt('연속 ' + (at.day + 1) + '일차 · 7일 연속 도장하면 마지막 보상!', 520, 512, { size: 20, color: '#6b4330', shadow: false, font: F_SANS, weight: '700' });
+    txt('연속 ' + (at.day + 1) + '일차 · 7일 연속 도장하면 마지막 보상!', 520, 518, { size: 20, color: '#6b4330', shadow: false, font: F_SANS, weight: '700' });
   } else {
-    txt('✓ 오늘 출석 완료! (' + at.day + '일차) · 내일 또 오면 연속 도장', 540, 512, { size: 23, color: '#5b2618', shadow: false, font: F_SERIF, weight: '700' });
+    txt('✓ 오늘 출석 완료! (' + at.day + '일차) · 내일 또 오면 연속 도장', 540, 518, { size: 23, color: '#5b2618', shadow: false, font: F_SERIF, weight: '700' });
   }
   ctx.save(); ctx.strokeStyle = 'rgba(138,90,52,0.45)'; ctx.lineWidth = 2; ctx.setLineDash([7, 6]); ctx.beginPath(); ctx.moveTo(132, 612); ctx.lineTo(768, 612); ctx.stroke(); ctx.restore();
   txt('일일 퀘스트', 136, 650, { align: 'left', size: 26, color: '#3a1e08', shadow: false, font: F_SERIF, weight: '700' });
   DAILY_MISSIONS.forEach(function (m, i) {
-    const ry = 694 + i * 76;
+    const ry = 696 + i * 74;
     const done = dailyDone(m), claimed = dailyClaimed(m);
     const cur = G.daily[m.key] || 0;
     rrFill(130, ry - 34, 640, 68, 12, claimed ? 'rgba(120,90,60,0.10)' : (done ? 'rgba(232,196,106,0.30)' : 'rgba(120,90,60,0.08)'));
@@ -4160,14 +4160,14 @@ function drawDailyOverlay(){
   ctx.restore();
   // ---- global 좌표(핫 영역 일치) 버튼들 ----
   if (!at.claimedToday) {
-    drawActionPill('daily_attend', x + 236 * fs, y + 512 * fs, 250 * fs, '오늘 출석 받기', { labelSize: 28, onClick: function () {
+    drawActionPill('daily_attend', x + 236 * fs, y + 518 * fs, 250 * fs, '오늘 출석 받기', { labelSize: 28, onClick: function () {
       press('daily_attend');
       const r0 = claimAttendance();
       if (r0) { if (!AUDIO.play('mail_claim', 0.9, 0, null, false, 1800)) marimba(523.25, 0.24, 0, 0.2); AUDIO.duckPulse(450); toast(r0.day + '일차 출석 도장! ' + r0.text); sfxTap(); }
     } });
   }
   DAILY_MISSIONS.forEach(function (m, i) {
-    const ry = 694 + i * 76;
+    const ry = 696 + i * 74;
     const done = dailyDone(m), claimed = dailyClaimed(m);
     if (claimed) return;
     if (done) {
@@ -4181,7 +4181,7 @@ function drawDailyOverlay(){
     }
   });
   const claimable = DAILY_MISSIONS.filter(function (m) { return dailyDone(m) && !dailyClaimed(m); }).length + (at.claimedToday ? 0 : 1);
-  drawActionPill('daily_all', x + 450 * fs, y + 948 * fs, 246 * fs, claimable > 0 ? ('모두 받기 (' + claimable + ')') : '모두 받기', { labelSize: 30, alpha: claimable > 0 ? 1 : 0.62, onClick: function () { press('daily_all'); claimAllDaily(); } });
+  drawActionPill('daily_all', x + 450 * fs, y + 952 * fs, 244 * fs, claimable > 0 ? ('모두 받기 (' + claimable + ')') : '모두 받기', { labelSize: 30, alpha: claimable > 0 ? 1 : 0.62, onClick: function () { press('daily_all'); claimAllDaily(); } });
   drawParchmentClose('daily_close', x, y, w, function () { press('daily_close'); sfxTap(); closeOverlay(); });
 }
 
