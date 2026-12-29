@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a0d06">
+<title>Plushie Atelier: Cozy Tea Room</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%237a2e12'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f1be62'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<style>
+:root{
+  --ui-parch:url('assets/ui/panel_order_parchment.webp');
+  --ui-wood:url('assets/ui/panel_mahogany_card.webp');
+  --ui-pill:url('assets/ui/hud_pill_bronze.webp');
+  --ui-dock:url('assets/ui/dock_walnut.webp');
+  --ui-emerald:url('assets/ui/btn_deliver_emerald.webp');
+  --ui-leather:url('assets/ui/btn_wait_leather.webp');
+  --ui-gold:url('assets/ui/btn_gold_pearl.webp');
+  --ui-burgundy:url('assets/ui/btn_burgundy_velvet.webp');
+  --espresso:#2E1B11; --cream:#FFF4DE; --muted:#d6bd97; --gold:#F1BE62; --gold2:#FFE0A3;
+  --dockH:64px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;background:#0d0704;overflow:hidden;}
+body{display:flex;align-items:center;justify-content:center;color:var(--cream);
+  font-family:'MaruBuri',-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+img{-webkit-user-drag:none;user-drag:none;pointer-events:none;}
+button{font-family:inherit;color:inherit;cursor:pointer;}
+.hidden{display:none !important;}
+
+#app{position:relative;width:100%;max-width:412px;height:100vh;height:100dvh;max-height:920px;overflow:hidden;background:#150b05;touch-action:manipulation;}
+@media(min-width:440px){ #app{border-radius:28px;box-shadow:0 30px 80px #000c,0 0 0 1px #6b4220;} }
+
+/* ───────── room / background ───────── */
+#bg{position:absolute;inset:0;z-index:0;background:#1a0e07 url('assets/bg/tearoom_bg_9x16.webp') center/cover no-repeat;}
+#vig{position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(110% 80% at 50% 48%, rgba(0,0,0,0) 52%, rgba(8,4,2,.5) 100%),
+             linear-gradient(180deg, rgba(10,5,2,.64) 0%, rgba(10,5,2,.18) 8%, rgba(10,5,2,0) 14%, rgba(10,5,2,0) 84%, rgba(10,5,2,.5) 100%);}
+.room-glow{position:absolute;z-index:2;pointer-events:none;opacity:0;transition:opacity .7s;mix-blend-mode:screen;border-radius:50%;
+  background:radial-gradient(closest-side, rgba(255,205,120,.42) 0%, rgba(255,186,86,.2) 42%, rgba(255,186,86,0) 100%);}
+.room-glow.on{opacity:1;animation:glowBreath 3.2s ease-in-out infinite alternate;}
+@keyframes glowBreath{from{opacity:.72}to{opacity:1}}
+
+#room{position:absolute;inset:0;z-index:3;pointer-events:none;}
+#fx{position:absolute;inset:0;z-index:7000;pointer-events:none;overflow:hidden;}
+
+.ent{position:absolute;left:0;top:0;will-change:transform;}
+.ent img.sp{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;}
+.ent.tbl,.ent.staff,.ent.cust,.ent.coin{pointer-events:auto;cursor:pointer;}
+
+/* table */
+.ent.tbl .tbl-img{filter:drop-shadow(0 4px 5px rgba(0,0,0,.55));}
+.ent.tbl .dish{position:absolute;left:26%;top:0.5%;width:48%;height:48%;object-fit:contain;pointer-events:none;display:none;
+  filter:drop-shadow(0 2px 3px rgba(30,12,4,.6));}
+.ent.tbl .dish.pop{display:block !important;animation:dishPop .34s cubic-bezier(.3,1.6,.5,1);}
+@keyframes dishPop{0%{transform:scale(.3) translateY(-10px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+
+/* dolls */
+@keyframes walkbob{
+  0%{transform:scaleX(var(--fx,1)) translateY(0) rotate(0deg)}
+  25%{transform:scaleX(var(--fx,1)) translateY(-3px) rotate(-2.6deg)}
+  50%{transform:scaleX(var(--fx,1)) translateY(0) rotate(0deg)}
+  75%{transform:scaleX(var(--fx,1)) translateY(-3px) rotate(2.6deg)}
+  100%{transform:scaleX(var(--fx,1)) translateY(0) rotate(0deg)}
+}
+@keyframes seatbob{from{transform:translateY(0)}to{transform:translateY(-1.6px)}}
+@keyframes munch{from{transform:translateY(0) scaleY(1)}to{transform:translateY(-2.5px) scaleY(.975)}}
+.ent.walking .sp{animation:walkbob .34s linear infinite;}
+.ent.cust.seated:not(.eating) .sp{animation:seatbob 1.3s ease-in-out infinite alternate;}
+.ent.cust.eating .sp{animation:munch .4s ease-in-out infinite alternate;}
+.ent.staff:not(.walking) .sp{animation:seatbob 1.6s ease-in-out infinite alternate;}
+.ent.boost .sp{filter:drop-shadow(0 0 6px rgba(255,214,110,.95)) drop-shadow(0 0 14px rgba(255,170,70,.6));}
+
+/* carried dish + brewing ring */
+.ent .carry{position:absolute;left:17%;top:-31%;width:66%;height:66%;object-fit:contain;pointer-events:none;display:none;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));transform-origin:50% 90%;animation:sway .8s ease-in-out infinite alternate;}
+@keyframes sway{from{transform:rotate(-4deg) translateY(0)}to{transform:rotate(4deg) translateY(-1.5px)}}
+.ent.staff.brewing .carry{animation:brewPulse .5s ease-in-out infinite alternate;}
+@keyframes brewPulse{from{transform:scale(.62) translateY(3px);opacity:.82}to{transform:scale(.72) translateY(0);opacity:1}}
+.ent .ring{position:absolute;left:50%;top:-54%;width:24px;height:24px;margin-left:-12px;pointer-events:none;display:none;
+  transform:rotate(-90deg);filter:drop-shadow(0 1px 2px rgba(0,0,0,.65));overflow:visible;}
+.ent .ring circle{fill:none;stroke-width:4;}
+.ent .ring .rb{stroke:rgba(26,12,5,.6);}
+.ent .ring .rf{stroke:#FFD76A;stroke-linecap:round;stroke-dasharray:94.25;stroke-dashoffset:94.25;}
+
+/* order bubble (parchment) */
+.bub{position:absolute;left:0;top:0;width:58px;height:70px;pointer-events:none;z-index:4000;will-change:transform;}
+.bubbox{position:absolute;inset:0 0 4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  border:11px solid transparent;border-image:var(--ui-parch) 160 fill / 11px 9px stretch;
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));animation:bubIn .28s cubic-bezier(.3,1.6,.5,1);}
+@keyframes bubIn{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+.bub::after{content:'';position:absolute;left:50%;bottom:-1px;margin-left:-5px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #e2cda2;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));}
+.bubbox .b-ic{width:29px;height:29px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 1px rgba(70,35,10,.35));}
+.bubbox .b-pr{display:flex;align-items:center;gap:2px;flex:none;line-height:1;color:var(--espresso);font-size:10px;font-weight:700;font-variant-numeric:tabular-nums;}
+.bubbox .b-pr img{width:10px;height:10px;object-fit:contain;}
+
+/* coins */
+.ent.coin img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55));}
+.ent.coin.rest img{animation:coinBob .7s ease-in-out infinite alternate;filter:drop-shadow(0 0 5px rgba(255,214,110,.9)) drop-shadow(0 2px 2px rgba(0,0,0,.5));}
+@keyframes coinBob{from{transform:translateY(0) scale(1)}to{transform:translateY(-2px) scale(1.06)}}
+
+/* particles */
+.fxh{position:absolute;transform:translate(-50%,-50%);animation:heartUp .95s ease-out forwards;filter:drop-shadow(0 1px 2px rgba(60,10,10,.5));}
+.fxh svg{width:100%;height:100%;display:block;fill:#ff7d92;}
+.fxh:nth-child(2n) svg{fill:#ff5d7d;}
+@keyframes heartUp{
+  0%{opacity:0;transform:translate(-50%,-50%) translate(0,0) scale(.4)}
+  18%{opacity:1;transform:translate(-50%,-50%) translate(calc(var(--dx)*.25),calc(var(--dy)*.3)) scale(1.12)}
+  100%{opacity:0;transform:translate(-50%,-50%) translate(var(--dx),var(--dy)) scale(.65)}
+}
+.fxp{position:absolute;transform:translate(-50%,-50%);animation:sparkGo .62s ease-out forwards;}
+.fxp svg{width:100%;height:100%;display:block;fill:#FFE08A;filter:drop-shadow(0 0 4px #ffc64a);}
+@keyframes sparkGo{0%{opacity:0;transform:translate(-50%,-50%) translate(0,0) scale(.3) rotate(0)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) translate(var(--dx),var(--dy)) scale(.9) rotate(120deg)}}
+.fxnum{position:absolute;transform:translate(-50%,-50%);font-family:'MaruBuri',serif;font-weight:700;font-size:15px;color:#FFE08A;
+  text-shadow:0 1px 2px #2a1206,0 0 6px rgba(255,190,90,.55);animation:numUp 1s ease-out forwards;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.fxnum.fast{color:#FFF0B8;font-size:16px;}
+@keyframes numUp{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}100%{opacity:0;transform:translate(-50%,-150%) scale(1)}}
+.flycoin{position:absolute;pointer-events:none;transition:transform .42s cubic-bezier(.45,0,.7,.4),opacity .42s;filter:drop-shadow(0 0 5px rgba(255,214,110,.9));}
+
+/* ───────── HUD (v19 bronze pill skin) ───────── */
+#hud{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);height:34px;display:flex;gap:5px;z-index:8000;pointer-events:none;}
+#hud > *{pointer-events:auto;}
+.pill{position:relative;isolation:isolate;height:34px;border:none;border-radius:0;background:none;display:flex;align-items:center;justify-content:center;gap:4px;
+  font-size:13.5px;font-weight:700;color:var(--cream);white-space:nowrap;padding:0 8px;overflow:hidden;font-variant-numeric:tabular-nums;}
+.pill::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;border:10px solid transparent;border-image:var(--ui-pill) 60 fill / 9px 16px stretch;}
+.pill > *{position:relative;z-index:1;}
+#coinPill{flex:1.18;justify-content:flex-start;padding-left:11px;gap:6px;}
+#coinPill img{width:21px;height:21px;object-fit:contain;filter:drop-shadow(0 1px 2px #000a);}
+#coinNum{font-size:14px;letter-spacing:.2px;text-shadow:0 1px 1px #000c;}
+#rankPill{flex:1;gap:5px;}
+#rankPill > #rankFill{position:absolute;z-index:0;left:9px;top:7px;bottom:7px;width:0%;max-width:calc(100% - 18px);
+  background:linear-gradient(90deg,rgba(185,121,31,.5),rgba(255,209,92,.62));border-radius:99px;transition:width .35s;}
+#rankPill .rkstar{color:#FFE08A;font-size:14px;line-height:1;text-shadow:0 0 6px #ffc64a,0 1px 1px #000a;}
+#rankTxt{font-size:13px;text-shadow:0 1px 1px #000c;}
+.hudbtn{position:relative;isolation:isolate;flex:none;height:34px;border:none;background:none;color:#FFE2A6;display:flex;align-items:center;justify-content:center;padding:0;}
+.hudbtn::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border:9px solid transparent;border-image:var(--ui-leather) 72 fill / 9px 11px stretch;}
+.hudbtn:active{transform:scale(.94);filter:brightness(.94);}
+#langBtn{width:44px;font-size:11px;font-weight:800;letter-spacing:.4px;}
+#sndBtn{width:36px;}
+#sndBtn svg{width:17px;height:17px;}
+
+/* ───────── hint / toast ───────── */
+#hint{position:absolute;left:50%;bottom:calc(var(--dockH) + env(safe-area-inset-bottom,0px) + 10px);transform:translateX(-50%);z-index:8200;
+  max-width:calc(100% - 26px);pointer-events:none;color:var(--espresso);font-size:10.5px;font-weight:700;line-height:1.25;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;isolation:isolate;
+  border:11px solid transparent;border-image:var(--ui-parch) 160 fill / 11px 10px stretch;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 50px);transform:translateX(-50%);z-index:9500;
+  max-width:calc(100% - 22px);pointer-events:none;color:var(--cream);font-size:12px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  isolation:isolate;border:12px solid transparent;border-image:var(--ui-wood) 110 fill / 12px 12px stretch;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.55));opacity:0;transition:opacity .2s;}
+#toast.show{opacity:1;}
+
+/* ───────── scrim + sheet ───────── */
+#scrim{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 48px);bottom:calc(var(--dockH) + env(safe-area-inset-bottom,0px));z-index:8550;opacity:0;transition:opacity .2s;
+  background:radial-gradient(90% 70% at 50% 55%, rgba(12,6,2,.22), rgba(12,6,2,.58));}
+#scrim.show{opacity:1;}
+#sheet{position:absolute;left:8px;right:8px;bottom:calc(var(--dockH) + env(safe-area-inset-bottom,0px) + 5px);max-height:57%;z-index:8600;
+  display:flex;flex-direction:column;opacity:0;transform:translateY(16px);transition:transform .22s cubic-bezier(.2,.9,.3,1),opacity .2s;pointer-events:none;}
+#sheet.in{opacity:1;transform:none;pointer-events:auto;}
+.sheet-panel{position:relative;isolation:isolate;display:flex;flex-direction:column;flex:1;min-height:0;padding:15px 12px 12px;}
+.sheet-panel::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border:14px solid transparent;
+  border-image:var(--ui-wood) 110 fill / 14px 12px stretch;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6));}
+.sheet-head{flex:none;display:flex;align-items:center;gap:8px;padding:0 2px 7px;}
+.sheet-head h2{margin:0;flex:1;min-width:0;font-family:'Playfair Display','MaruBuri',serif;font-weight:800;font-size:17px;color:var(--gold2);letter-spacing:.2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000a;}
+.sheet-coins{display:flex;align-items:center;gap:3px;flex:none;font-size:13px;font-weight:700;color:#FFE2A6;font-variant-numeric:tabular-nums;}
+.sheet-coins img{width:17px;height:17px;object-fit:contain;}
+.sheet-close{position:relative;isolation:isolate;flex:none;width:34px;height:30px;border:none;background:none;color:#FFE2A6;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0;}
+.sheet-close::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border:9px solid transparent;border-image:var(--ui-leather) 72 fill / 9px 10px stretch;}
+.sheet-close:active{transform:scale(.94);}
+.sheet-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1px 1px 0;-webkit-overflow-scrolling:touch;}
+
+/* rows (parchment) */
+.row{position:relative;isolation:isolate;display:flex;align-items:center;gap:7px;height:62px;padding:0 8px;margin:0 0 6px;flex:none;}
+.row::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border:12px solid transparent;border-image:var(--ui-parch) 160 fill / 12px 10px stretch;}
+.row.locked::before{filter:grayscale(.35) brightness(.86);}
+.row-ic{width:36px;height:36px;flex:none;display:flex;align-items:center;justify-content:center;color:#7a4a1c;}
+.row-ic img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(60,30,10,.35));}
+.row-ic img.ph{width:33px;height:33px;object-fit:cover;border-radius:6px;box-shadow:0 0 0 2px #a8763a,0 0 0 3px #5c3410,0 2px 3px rgba(40,20,6,.5);}
+.row-ic svg{width:26px;height:26px;}
+.row-txt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;color:var(--espresso);}
+.row-txt b{font-size:12.5px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.row-txt span{font-size:10px;font-weight:700;font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;color:#5c3a20;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.row-txt .lvchip{font-style:normal;font-size:9.5px;color:#8a3a12;font-weight:800;margin-left:5px;letter-spacing:.1px;}
+.buybtn{position:relative;isolation:isolate;flex:none;min-width:74px;height:32px;padding:0 11px;border:none;background:none;font-size:11.5px;font-weight:700;color:#F6FFF2;
+  white-space:nowrap;text-shadow:0 1px 1px #0b3a1e;display:flex;align-items:center;justify-content:center;}
+.buybtn::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border:9px solid transparent;border-image:var(--ui-emerald) 72 fill / 9px 11px stretch;}
+.buybtn.leather{color:#E8D4AE;text-shadow:0 1px 1px #1a0c06;}
+.buybtn.leather::before{border-image-source:var(--ui-leather);}
+.buybtn.gold{color:#3a1f08;text-shadow:0 1px 1px rgba(255,240,200,.5);font-weight:800;}
+.buybtn.gold::before{border-image-source:var(--ui-gold);}
+.buybtn.dis{filter:saturate(.5) brightness(.78);}
+.buybtn:active{transform:scale(.95);}
+.buybtn.shake{animation:shakeX .3s linear;}
+@keyframes shakeX{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
+
+/* ───────── dock (v19 walnut) ───────── */
+#dock{position:absolute;left:0;right:0;bottom:0;height:calc(var(--dockH) + env(safe-area-inset-bottom,0px));display:flex;align-items:stretch;gap:4px;
+  padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px));background:var(--ui-dock) center bottom/100% 100% no-repeat;z-index:8700;
+  filter:drop-shadow(0 -2px 5px rgba(0,0,0,.65));}
+.tab{flex:1;min-width:0;border:none;background:transparent;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 2px;font-size:12.5px;font-weight:700;
+  color:#D9C09A;position:relative;white-space:nowrap;text-shadow:0 1px 1px #000c;border-radius:10px;}
+.tab svg{width:19px;height:19px;flex:none;}
+.tab.active{color:#FFE7A8;background:radial-gradient(ellipse 70% 75% at 50% 55%, rgba(255,214,130,.36) 0%, rgba(255,196,90,.14) 55%, rgba(255,196,90,0) 100%);
+  box-shadow:inset 0 0 12px rgba(255,208,110,.32),0 -1px 10px rgba(241,190,98,.32);text-shadow:0 1px 2px #4a2208,0 0 8px #ffc64a;}
+.tab.active::after{content:'';position:absolute;left:20%;right:20%;bottom:1px;height:2px;border-radius:99px;background:radial-gradient(closest-side,#FFE7A8,rgba(255,200,90,0));box-shadow:0 0 6px #ffc64a;}
+.tab .dot{display:none;position:absolute;top:2px;right:14px;width:9px;height:9px;border-radius:99px;
+  background:radial-gradient(circle at 35% 30%,#fff2b8,#f0a234 60%,#a85a12);box-shadow:0 0 6px #ffcf6a,0 1px 2px #000a;}
+.tab .dot.on{display:block;}
+.tab:active{filter:brightness(1.1);}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bg"></div>
+  <div id="vig"></div>
+  <div id="glow-chandelier" class="room-glow"></div>
+  <div id="glow-showcase" class="room-glow"></div>
+  <div id="glow-curtain" class="room-glow"></div>
+  <div id="room"></div>
+  <div id="fx"></div>
+
+  <div id="hud">
+    <div class="pill" id="coinPill"><img src="assets/coin_button.webp" alt=""><span id="coinNum">0</span></div>
+    <div class="pill" id="rankPill"><i id="rankFill"></i><span class="rkstar">★</span><span id="rankTxt">Lv.1</span></div>
+    <button class="hudbtn" id="langBtn" aria-label="EN">EN</button>
+    <button class="hudbtn" id="sndBtn" aria-label="Sound">
+      <svg id="sndOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.8a7 7 0 0 1 0 10.4"/></svg>
+      <svg id="sndOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
+  </div>
+
+  <div id="hint" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="scrim" class="hidden"></div>
+
+  <div id="sheet" class="hidden">
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <h2 id="sheetTitle">주방 메뉴</h2>
+        <span class="sheet-coins"><img src="assets/coin_button.webp" alt=""><b id="sheetCoins">0</b></span>
+        <button class="sheet-close" id="sheetClose" aria-label="Close">✕</button>
+      </div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </div>
+  </div>
+
+  <div id="dock">
+    <button class="tab" data-tab="kitchen" aria-label="Kitchen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12v3.5A4.5 4.5 0 0 1 11.5 18h-3A4.5 4.5 0 0 1 4 13.5V10z"/><path d="M16 11.2h1.8a2.4 2.4 0 0 1 0 4.8H16"/><path d="M7.5 7.2c0-1.1.9-1.5.9-2.6M11 7.2c0-1.1.9-1.5.9-2.6"/></svg>
+      <span class="lb">주방</span><i class="dot"></i>
+    </button>
+    <button class="tab" data-tab="staff" aria-label="Staff">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="6.3"/><circle cx="6.6" cy="7.6" r="2.5"/><circle cx="17.4" cy="7.6" r="2.5"/><path d="M9.6 13.2h.01M14.4 13.2h.01M10 16.4c1.3.9 2.7.9 4 0"/></svg>
+      <span class="lb">스태프</span><i class="dot"></i>
+    </button>
+    <button class="tab" data-tab="expand" aria-label="Expand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.5 12 4.6l8.5 6.9"/><path d="M5.8 10v8.6a.9.9 0 0 0 .9.9h10.6a.9.9 0 0 0 .9-.9V10"/><path d="M10 19.5v-4.4h4v4.4"/></svg>
+      <span class="lb">확장</span><i class="dot"></i>
+    </button>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const KEY='plushie_tearoom_v1';
+const $=(s,r)=> (r||document).querySelector(s);
+const app=$('#app'), room=$('#room'), fx=$('#fx');
+
+/* ═════════════ DATA ═════════════ */
+const CHAR={
+  odd:{ko:'오드',en:'ODD',role:{ko:'바리스타',en:'Barista'}},
+  bram:{ko:'브램',en:'BRAM',role:{ko:'서버',en:'Server'}},
+  silva:{ko:'실비',en:'SYLVIE',role:{ko:'서버',en:'Server'}},
+  rosy:{ko:'로지',en:'ROSY',role:{ko:'서버',en:'Server'}},
+  lynx:{ko:'린스',en:'LYNX',role:{ko:'바리스타',en:'Barista'}},
+  zero:{ko:'제로',en:'ZERO',role:{ko:'시크릿 바리스타',en:'Secret Barista'}},
+  nox:{ko:'녹스',en:'NOX'}, sola:{ko:'쏠라',en:'SOLA'}, moss:{ko:'모스',en:'MOSS'}, ruby:{ko:'루비',en:'RUBY'}, mist:{ko:'미스트',en:'MIST'}
+};
+const STAFF_IDS=['odd','bram','silva','rosy','lynx','zero'];
+const STAFF_CFG={
+  odd:{speed:1.0,hire:0,up:35}, bram:{speed:1.0,hire:0,up:35},
+  silva:{speed:1.22,hire:200,up:80}, rosy:{speed:1.4,hire:520,up:160},
+  lynx:{speed:1.6,hire:1100,up:320}, zero:{speed:2.1,hire:3200,up:800}
+};
+const STAFF_MAX=10, MENU_MAX=8;
+const MENU=[
+  {id:'tea_1',ko:'생딸기',en:'Strawberry',price:6,prep:1.2,eat:2.2,unlock:0,upBase:25,w:1.0},
+  {id:'tea_2',ko:'황금 찻잔',en:'Golden Teacup',price:10,prep:1.5,eat:2.5,unlock:0,upBase:40,w:1.0},
+  {id:'tea_3',ko:'베리 타르트',en:'Berry Tart',price:22,prep:2.1,eat:3.1,unlock:80,upBase:90,w:1.12},
+  {id:'tea_4',ko:'마카롱 타워',en:'Macaron Tower',price:48,prep:2.7,eat:3.9,unlock:260,upBase:200,w:1.25},
+  {id:'tea_5',ko:'버건디 로즈 티셋',en:'Rose Tea Set',price:95,prep:3.3,eat:4.7,unlock:750,upBase:500,w:1.4},
+  {id:'tea_6',ko:'황금 2단 케이크',en:'Golden Tier Cake',price:190,prep:3.9,eat:5.4,unlock:2000,upBase:1200,w:1.55}
+];
+const TABLE_COST={2:180,4:650};
+const BUFFS=[
+  {id:'chandelier',ko:'황동 샹들리에',en:'Brass Chandelier',dko:'손님 방문 속도 +15%',den:'Guests arrive +15%',cost:380},
+  {id:'showcase',ko:'유리 쇼케이스',en:'Pastry Showcase',dko:'조리 속도 +15%',den:'Brew speed +15%',cost:520},
+  {id:'curtain',ko:'벨벳 커튼',en:'Velvet Curtains',dko:'팁 +20%',den:'Tips +20%',cost:800}
+];
+const BUFF_IMG={chandelier:'assets/icons/ic_chandelier.webp', showcase:'assets/icons/ic_showcase.webp', curtain:'assets/icons/ic_curtain.webp'};
+const RESET_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.2 4.4v4.4h4.4"/></svg>';
+const RANK_TH=[0,4,10,20,36,60,100,150,220,300];
+const RANK_BONUS=[0,20,40,80,150,260,420,650,1000,1500];
+
+/* room layout in background-% (bg 9:16) */
+const SLOTS=[[26.5,56.5],[73.5,56.5],[26.5,67.5],[73.5,67.5],[26.5,78.5],[73.5,78.5]];
+const PICKUP={bx:59,by:49.5};
+const BREW=[{bx:54.2,by:48.1},{bx:57.0,by:48.1},{bx:59.8,by:48.1},{bx:55.6,by:49.9},{bx:58.4,by:49.9},{bx:61.2,by:49.9}];
+const DOOR={bx:10.5,by:43.5};
+const ENTER={bx:-6,by:41.5};
+const IDLES=[{bx:40.5,by:51.6},{bx:46.5,by:50.0},{bx:50.5,by:48.6},{bx:66.5,by:48.4},{bx:73,by:49.8},{bx:80,by:51.2}];
+const SPAWN_BASE=2.4, COIN_TIME=2.6, WALK=0.215, UP_MENU=1.18, UP_PREP=1.06, UP_STAFF=1.12;
+
+const TXT={
+ ko:{
+  tabs:{kitchen:'주방',staff:'스태프',expand:'확장'},
+  titles:{kitchen:'주방 메뉴',staff:'스태프',expand:'티룸 확장'},
+  unlock:n=>'해금 '+n, up:n=>'강화 '+n, hire:n=>'고용 '+n, install:n=>'설치 '+n, extend:n=>'확장 '+n,
+  owned:'설치됨 ✓', maxed:'최대', tableMax:'테이블 6석 · 가득 찼어요', lv:n=>'Lv.'+n,
+  menuSub:(p,s)=>`단가 ${p} · 조리 ${s}초`, menuLocked:p=>`잠긴 메뉴 · 단가 ${p}`,
+  staffSub:(role,x)=>`${role} · 속도 ×${x}`, staffOwned:(lv,x)=>`Lv.${lv} · 속도 ×${x}`,
+  tableName:'테이블 확장', tableSub:(a,b)=>`${a} → ${b}석`,
+  hint:'인형을 탭하면 2× 응원 부스트 · 바닥 단추를 탭하면 팁!',
+  rankUp:(n,c)=>`티룸 등급 UP! Lv.${n} · 단추 +${c}`,
+  away:c=>`자리를 비운 동안 단추 +${c}`,
+  newMenu:n=>`새 메뉴 해금: ${n}`, newStaff:n=>`${n} 합류!`, newTables:n=>`테이블 ${n}석 완성!`, buffOn:n=>`${n} 설치 완료!`,
+  reset:'진행 초기화', resetConfirm:'다시 누르면 초기화', resetDone:'처음부터 다시 시작해요',
+  resetSub:'모든 진행이 사라져요'
+ },
+ en:{
+  tabs:{kitchen:'Kitchen',staff:'Staff',expand:'Expand'},
+  titles:{kitchen:'Tea Room Menu',staff:'Staff',expand:'Expand the Tea Room'},
+  unlock:n=>'Unlock '+n, up:n=>'Upgrade '+n, hire:n=>'Hire '+n, install:n=>'Install '+n, extend:n=>'Expand '+n,
+  owned:'Installed ✓', maxed:'MAX', tableMax:'6 tables · fully seated', lv:n=>'Lv.'+n,
+  menuSub:(p,s)=>`Price ${p} · Brew ${s}s`, menuLocked:p=>`Locked · Price ${p}`,
+  staffSub:(role,x)=>`${role} · Speed ×${x}`, staffOwned:(lv,x)=>`Lv.${lv} · Speed ×${x}`,
+  tableName:'More Tables', tableSub:(a,b)=>`${a} → ${b} tables`,
+  hint:'Tap a doll for a 2× cheer boost · Tap buttons on the floor for tips!',
+  rankUp:(n,c)=>`Tea Room Rank UP! Lv.${n} · +${c} buttons`,
+  away:c=>`While you were away: +${c} buttons`,
+  newMenu:n=>`New menu unlocked: ${n}`, newStaff:n=>`${n} joined the team!`, newTables:n=>`${n} tables ready!`, buffOn:n=>`${n} installed!`,
+  reset:'Reset progress', resetConfirm:'Tap again to reset', resetDone:'Starting over from scratch',
+  resetSub:'Clears all progress'
+ }
+};
+const tx=()=>TXT[S.lang];
+const nm=o=>o[S.lang];
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const fx2=x=>{const v=Math.round(x*100)/100; return v.toFixed(2).replace(/0$/,'').replace(/\.$/,'');};
+
+/* ═════════════ STATE ═════════════ */
+function rankOf(served){ let r=1; for(let i=0;i<RANK_TH.length;i++) if(served>=RANK_TH[i]) r=i+1; return r; }
+function freshState(){
+  return {v:1,lang:'ko',sound:true,coins:0,served:0,rank:1,totalEarned:0,rate:0,lastTs:Date.now(),
+    menu:MENU.map((m,i)=> i<2?{unlocked:true,lvl:1}:{unlocked:false,lvl:0}),
+    staff:{odd:1,bram:1,silva:0,rosy:0,lynx:0,zero:0},
+    tables:2, buffs:{chandelier:false,showcase:false,curtain:false}};
+}
+let S=freshState(), firstRun=false;
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(!raw){ firstRun=true; return; }
+    const p=JSON.parse(raw), f=freshState();
+    S=Object.assign(f,p);
+    S.menu=f.menu.map((d,i)=> (p.menu&&p.menu[i])?{unlocked:!!p.menu[i].unlocked, lvl:Math.max(0,Math.min(MENU_MAX, +p.menu[i].lvl||0))}:d);
+    S.staff=Object.assign({},f.staff, p.staff||{});
+    STAFF_IDS.forEach(id=>{ if(id==='odd'||id==='bram') S.staff[id]=Math.max(1,Math.min(STAFF_MAX,+S.staff[id]||1)); else S.staff[id]=Math.max(0,Math.min(STAFF_MAX,+S.staff[id]||0)); });
+    S.buffs=Object.assign({},f.buffs,p.buffs||{});
+    S.tables=[2,4,6].includes(+p.tables)?+p.tables:2;
+    S.lang=p.lang==='en'?'en':'ko'; S.sound=p.sound!==false;
+    ['coins','served','totalEarned','rate'].forEach(k=> S[k]=Math.max(0,+S[k]||0));
+    S.served=Math.floor(S.served); S.rank=rankOf(S.served);
+    const el=(Date.now()-(+p.lastTs||Date.now()))/1000;
+    if(el>45 && S.rate>0.01 && S.served>0){
+      const g=Math.round(Math.min(el,7200)*S.rate*0.5);
+      if(g>0){ S.coins+=g; S.totalEarned+=g; setTimeout(()=>toast(tx().away(fmt(g))),700); }
+    }
+  }catch(e){ firstRun=true; S=freshState(); }
+}
+function save(){ S.lastTs=Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+function priceAt(i){ const st=S.menu[i]; return Math.round(MENU[i].price*Math.pow(UP_MENU, Math.max(0,(st?st.lvl:1)-1))); }
+function prepAt(i){ const st=S.menu[i]; return MENU[i].prep/Math.pow(UP_PREP, Math.max(0,(st?st.lvl:1)-1)); }
+function upCostMenu(i){ return Math.round(MENU[i].upBase*Math.pow(1.55, Math.max(0,S.menu[i].lvl-1))); }
+function staffSpeed(id){ return STAFF_CFG[id].speed*Math.pow(UP_STAFF, Math.max(0,(S.staff[id]||1)-1)); }
+function upCostStaff(id){ return Math.round(STAFF_CFG[id].up*Math.pow(1.6, Math.max(0,S.staff[id]-1))); }
+function tableCost(){ return TABLE_COST[S.tables]||null; }
+
+/* ═════════════ GEOMETRY ═════════════ */
+let W=0,H=0,BG={x:0,y:0,w:1080,h:1920}, ST=96, SC=67, CS=26;
+function bgX(p){ return BG.x+BG.w*p/100; }
+function bgY(p){ return BG.y+BG.h*p/100; }
+function placeGlow(id,cx,cy,wp,hp){
+  const el=document.getElementById(id); if(!el) return;
+  const w=BG.w*wp/100, h=BG.h*hp/100;
+  el.style.left=(bgX(cx)-w/2)+'px'; el.style.top=(bgY(cy)-h/2)+'px';
+  el.style.width=w+'px'; el.style.height=h+'px';
+}
+function layout(){
+  const r=app.getBoundingClientRect(); W=Math.round(r.width); H=Math.round(r.height);
+  const sc=Math.max(W/1080,H/1920);
+  BG={w:1080*sc,h:1920*sc,x:(W-1080*sc)/2,y:(H-1920*sc)/2};
+  ST=Math.round(Math.min(W*0.256,H*0.148));
+  SC=Math.round(ST*0.70);
+  CS=Math.round(ST*0.27);
+  app.style.setProperty('--ST',ST+'px'); app.style.setProperty('--SC',SC+'px'); app.style.setProperty('--CS',CS+'px');
+  placeGlow('glow-chandelier',48,5.5,78,24);
+  placeGlow('glow-showcase',70,30,30,13);
+  placeGlow('glow-curtain',47,17,46,15);
+}
+function seatOf(k){ const s=SLOTS[k]; return {bx:s[0], by:s[1]+(0.05*ST)/BG.h*100}; }
+function standOf(k){ const s=SLOTS[k]; return {bx:s[0]+(s[0]<50?12:-12), by:s[1]+1.2}; }
+
+/* ═════════════ ENTITIES ═════════════ */
+let tblEls=[], staffEnts=[], custEnts=[], coins=[], lastPicked=[];
+const tblCust=[null,null,null,null,null,null];
+
+function buildTables(){
+  tblEls.forEach(e=>e.remove()); tblEls=[];
+  for(let k=0;k<6;k++){
+    const el=document.createElement('div'); el.className='ent tbl';
+    el.innerHTML='<img class="sp tbl-img" src="assets/table.webp" alt="" draggable="false"><img class="dish" alt="" draggable="false">';
+    el.addEventListener('pointerdown', ev=>{ ev.stopPropagation(); onTapTable(k); });
+    room.appendChild(el); tblEls.push(el);
+    el._dish=el.querySelector('.dish'); el._on=false;
+  }
+  for(let k=0;k<6;k++) tblCust[k]=null;
+}
+function mkStaffEnt(id, idx){
+  const el=document.createElement('div'); el.className='ent staff';
+  el.innerHTML='<img class="sp" alt="" draggable="false" src="assets/chars/'+id+'.webp">'+
+    '<img class="carry" alt="" draggable="false">'+
+    '<svg class="ring" viewBox="0 0 36 36"><circle class="rb" cx="18" cy="18" r="15"/><circle class="rf" cx="18" cy="18" r="15"/></svg>';
+  room.appendChild(el);
+  const ent={id, el, sp:el.querySelector('.sp'), carry:el.querySelector('.carry'), ring:el.querySelector('.ring'), rf:el.querySelector('.rf'),
+    bx:IDLES[idx%IDLES.length].bx, by:IDLES[idx%IDLES.length].by, idle:IDLES[idx%IDLES.length], brewAt:BREW[idx%BREW.length],
+    st:'idle', cust:null, brew:0, brewTot:1, dir:1, boostUntil:0, carryOn:false, carrySrc:''};
+  el._ent=ent;
+  el.addEventListener('pointerdown', ev=>{ ev.stopPropagation(); onTapStaffEnt(ent); });
+  return ent;
+}
+function buildStaff(){
+  staffEnts.forEach(s=>s.el.remove()); staffEnts=[];
+  let idx=0;
+  STAFF_IDS.forEach(id=>{ if((S.staff[id]||0)>=1){ staffEnts.push(mkStaffEnt(id, idx)); idx++; } });
+}
+function hiredCount(){ return STAFF_IDS.filter(id=>(S.staff[id]||0)>=1).length; }
+
+function spawnCustomer(slot){
+  let pool=Object.keys(CHAR).filter(id=>id!=='odd'&&id!=='bram' && !(S.staff[id]>=1));
+  let pool2=pool.filter(id=>lastPicked.indexOf(id)<0);
+  if(pool2.length) pool=pool2;
+  const id=pool[Math.floor(Math.random()*pool.length)];
+  lastPicked.push(id); if(lastPicked.length>3) lastPicked.shift();
+
+  const el=document.createElement('div'); el.className='ent cust';
+  el.innerHTML='<img class="sp" alt="" draggable="false" src="assets/chars/'+id+'.webp">';
+  const bub=document.createElement('div'); bub.className='bub'; bub.style.display='none';
+  bub.innerHTML='<div class="bubbox"><img class="b-ic" alt="" draggable="false"><div class="b-pr"><img src="assets/coin_button.webp" alt=""><span></span></div></div>';
+  room.appendChild(el); room.appendChild(bub);
+  const c={id, el, sp:el.querySelector('.sp'), bub, bubIc:bub.querySelector('.b-ic'), bubPr:bub.querySelector('.b-pr span'),
+    bx:ENTER.bx, by:ENTER.by, slot, path:[DOOR, seatOf(slot)], st:'enter', wait:0, m:-1, price:0, eatLeft:0, boostUntil:0,
+    dir:1, heartT:0, claimed:false, orderAt:0};
+  el._cust=c;
+  el.addEventListener('pointerdown', ev=>{ ev.stopPropagation(); onTapCustEnt(c); });
+  custEnts.push(c); tblCust[slot]=c;
+}
+function removeCustomer(c){
+  c.el.remove(); c.bub.remove();
+  if(tblCust[c.slot]===c) tblCust[c.slot]=null;
+  const i=custEnts.indexOf(c); if(i>=0) custEnts.splice(i,1);
+}
+function showBubble(c){
+  const m=MENU[c.m];
+  c.bubIc.src='assets/tea/'+m.id+'.webp';
+  c.bubPr.textContent=fmt(c.price);
+  c.bub.style.display='block';
+}
+function hideBubble(c){ c.bub.style.display='none'; }
+function clearRuntime(){
+  custEnts.slice().forEach(c=>{ c.el.remove(); c.bub.remove(); }); custEnts.length=0;
+  for(let k=0;k<6;k++) tblCust[k]=null;
+  coins.forEach(k=>k.el.remove()); coins.length=0;
+  tblEls.forEach(el=>{ el._on=false; el._dish.style.display='none'; el._dish.classList.remove('pop'); });
+  fx.innerHTML='';
+}
+function rebuildWorld(){ clearRuntime(); buildTables(); buildStaff(); applyBuffs(); render(); }
+
+/* ═════════════ HELPERS ═════════════ */
+function followPoint(e, pt, speed, dt){
+  const cx=bgX(e.bx), cy=bgY(e.by), txp=bgX(pt.bx), typ=bgY(pt.by);
+  const dx=txp-cx, dy=typ-cy, d=Math.hypot(dx,dy);
+  if(d<1.5){ e.bx=pt.bx; e.by=pt.by; return true; }
+  const step=Math.min(d, speed*dt);
+  e.bx+=(dx/d*step)/BG.w*100; e.by+=(dy/d*step)/BG.h*100;
+  if(Math.abs(dx)>3) e.dir=dx<0?-1:1;
+  return false;
+}
+function followPath(c, speed, dt){
+  if(!c.path.length) return true;
+  if(followPoint(c, c.path[0], speed, dt)){ c.path.shift(); if(!c.path.length) return true; }
+  return false;
+}
+function pickMenu(){
+  const ws=[]; let tot=0;
+  MENU.forEach((m,i)=>{ if(S.menu[i].unlocked){ tot+=m.w; ws.push(tot); } });
+  const r=Math.random()*tot;
+  for(let i=0;i<ws.length;i++) if(r<=ws[i]) return i;
+  return 0;
+}
+
+/* ═════════════ SIM ═════════════ */
+let T=0, spawnTimer=0.5, saveT=0, rateAcc=0, rateT=0, dotsT=0, hintT=0;
+
+function update(dt){
+  T+=dt;
+  /* spawn guests */
+  spawnTimer-=dt;
+  if(spawnTimer<=0){
+    const free=[]; for(let k=0;k<S.tables;k++) if(!tblCust[k]) free.push(k);
+    if(free.length){
+      spawnCustomer(free[Math.floor(Math.random()*free.length)]);
+      spawnTimer=SPAWN_BASE*(S.buffs.chandelier?0.85:1)*(0.8+Math.random()*0.4);
+    } else spawnTimer=0.7;
+  }
+  /* customers */
+  for(let i=custEnts.length-1;i>=0;i--){
+    const c=custEnts[i];
+    if(c.st==='enter'||c.st==='leave'){
+      const sp=WALK*BG.h*(c.st==='leave'?1.12:1);
+      if(followPath(c, sp, dt)){
+        if(c.st==='enter'){ const s=seatOf(c.slot); c.bx=s.bx; c.by=s.by; c.dir=1; c.st='wait'; c.wait=0.35; }
+        else { removeCustomer(c); continue; }
+      }
+    } else if(c.st==='wait'){
+      c.wait-=dt;
+      if(c.wait<=0){ c.st='ordered'; c.m=pickMenu(); c.price=priceAt(c.m); c.orderAt=T; showBubble(c); sfx('order'); }
+    } else if(c.st==='eating'){
+      const spd=T<c.boostUntil?2:1;
+      c.eatLeft-=dt*spd; c.heartT-=dt*spd;
+      if(c.heartT<=0){ c.heartT=0.55; heartsAt(bgX(c.bx)+(Math.random()*14-7), bgY(c.by)-0.62*SC, 1); }
+      if(c.eatLeft<=0) finishEating(c);
+    }
+  }
+  /* staff: claim oldest order */
+  for(const s of staffEnts){
+    if(s.st==='idle'){
+      let best=null;
+      for(const c of custEnts){ if(c.st==='ordered' && !c.claimed && (!best||c.orderAt<best.orderAt)) best=c; }
+      if(best){ best.claimed=true; s.cust=best; s.st='toCounter'; s.dir=(bgX(s.brewAt.bx)-bgX(s.bx))<0?-1:1; }
+    }
+  }
+  /* staff: state machine */
+  for(const s of staffEnts){
+    const sp=staffSpeed(s.id)*(T<s.boostUntil?2:1);
+    if(s.st==='toCounter'){
+      if(followPoint(s, s.brewAt, WALK*BG.h*sp, dt)){
+        s.st='brewing';
+        s.brewTot=prepAt(s.cust.m)*(S.buffs.showcase?0.87:1);
+        s.brew=s.brewTot;
+      }
+    } else if(s.st==='brewing'){
+      s.brew-=dt*sp;
+      if(s.brew<=0){ s.st='toTable'; const tgt=standOf(s.cust.slot); s.dir=(bgX(tgt.bx)-bgX(s.bx))<0?-1:1; }
+    } else if(s.st==='toTable'){
+      const c=s.cust;
+      if(!c || c.st==='leave' || c.st==='enter'){ s.cust=null; s.st='return'; s.dir=(bgX(s.idle.bx)-bgX(s.bx))<0?-1:1; }
+      else if(followPoint(s, standOf(c.slot), WALK*BG.h*sp, dt)){ deliver(s, c); }
+    } else if(s.st==='return'){
+      if(followPoint(s, s.idle, WALK*BG.h*sp, dt)){ s.st='idle'; s.dir=1; }
+    }
+  }
+  /* coins */
+  for(let i=coins.length-1;i>=0;i--){
+    const k=coins[i];
+    if(k.st==='fly'){ k.t+=dt/k.dur; if(k.t>=1){ k.t=1; k.st='rest'; } }
+    else { k.rest-=dt; if(k.rest<=0) collectCoin(k,false); }
+  }
+  /* housekeeping */
+  saveT+=dt; if(saveT>=2){ saveT=0; save(); }
+  dotsT+=dt; if(dotsT>=0.4){ dotsT=0; updateDots(); }
+  rateT+=dt; if(rateT>=1){ S.rate=S.rate*0.6+(rateAcc/rateT)*0.4; rateAcc=0; rateT=0; }
+  if(hintT>0){ hintT-=dt; if(hintT<=0) hideHint(); }
+}
+
+function deliver(s, c){
+  c.st='eating'; c.eatLeft=MENU[c.m].eat; c.heartT=0.25;
+  const el=tblEls[c.slot];
+  el._dish.src='assets/tea/'+MENU[c.m].id+'.webp';
+  el._on=true;
+  hideBubble(c);
+  s.cust=null; s.st='return'; s.dir=(bgX(s.idle.bx)-bgX(s.bx))<0?-1:1;
+  sfx('deliver');
+  sparkAt(bgX(SLOTS[c.slot][0]), bgY(SLOTS[c.slot][1])-4, 5);
+}
+
+function finishEating(c){
+  const slot=c.slot, s5=SLOTS[slot];
+  tblEls[slot]._on=false;
+  heartsAt(bgX(c.bx), bgY(c.by)-0.66*SC, 4);
+  const total=Math.round(priceAt(c.m)*(S.buffs.curtain?1.2:1));
+  const n=total>=120?3:(total>=30?2:1);
+  const base=Math.floor(total/n); const rem=total-base*n;
+  for(let i=0;i<n;i++){
+    const v=base+(i===0?rem:0);
+    const sx=s5[0]+(Math.random()*14-7), sy=Math.min(85.5, s5[1]+3.6+Math.random()*3.2);
+    const el=mkCoinEl();
+    const k={bx0:c.bx, by0:c.by-1.4, bx1:sx, by1:sy, t:0, dur:0.42+Math.random()*0.14, arc:16+Math.random()*9, v, rest:COIN_TIME, st:'fly', el};
+    el._coin=k; coins.push(k);
+  }
+  S.served++; S.totalEarned+=total; sfx('coin');
+  const nr=rankOf(S.served);
+  if(nr>S.rank){
+    S.rank=nr; const b=RANK_BONUS[nr-1]||0;
+    if(b){ S.coins+=b; S.totalEarned+=b; }
+    toast(tx().rankUp(nr, fmt(b))); sfx('levelup');
+    sparkAt(W*0.5, H*0.42, 10);
+    renderHud();
+  }
+  tblCust[slot]=null;
+  c.st='leave'; c.path=[DOOR,ENTER]; c.dir=-1;
+  updateDots();
+}
+
+/* ═════════════ COINS ═════════════ */
+function mkCoinEl(){
+  const el=document.createElement('div'); el.className='ent coin';
+  el.innerHTML='<img src="assets/coin_button.webp" alt="" draggable="false">';
+  el.style.width=el.style.height=CS+'px';
+  room.appendChild(el);
+  el.addEventListener('pointerdown', ev=>{ ev.stopPropagation(); const co=el._coin; if(co && co.st==='rest' && coins.indexOf(co)>=0) collectCoin(co,true); });
+  return el;
+}
+function collectCoin(k, fast){
+  const i=coins.indexOf(k); if(i<0) return;
+  coins.splice(i,1);
+  const x=bgX(k.bx1), y=bgY(k.by1);
+  k.el.remove();
+  const val=fast?Math.round(k.v*1.2):k.v;
+  S.coins+=val; S.totalEarned+=val; rateAcc+=val;
+  floatNum(x, y-12, '+'+val, fast);
+  flyCoinToHud(x, y);
+  sfx(fast?'coin2':'coin');
+  if(fast) sparkAt(x, y, 6);
+  renderHud();
+  hideHint();
+}
+
+/* ═════════════ RENDER ═════════════ */
+function render(){
+  /* tables */
+  for(let k=0;k<6;k++){
+    const el=tblEls[k]; if(!el) continue;
+    const vis=k<S.tables;
+    el.style.display=vis?'':'none'; if(!vis) continue;
+    const x=bgX(SLOTS[k][0]), y=bgY(SLOTS[k][1]);
+    el.style.width=el.style.height=ST+'px';
+    el.style.transform='translate('+Math.round(x-ST/2)+'px,'+Math.round(y-0.235*ST)+'px)';
+    el.style.zIndex=Math.round(y);
+    const d=el._dish;
+    if(el._on){
+      if(!d._shown){ d._shown=true; d.style.display='block'; d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop'); }
+      else if(d.style.display==='none'){ d.style.display='block'; }
+    } else if(d._shown){ d._shown=false; d.style.display='none'; d.classList.remove('pop'); }
+  }
+  /* customers */
+  for(const c of custEnts){
+    const x=bgX(c.bx), y=bgY(c.by), el=c.el;
+    el.style.width=el.style.height=SC+'px';
+    el.style.transform='translate('+Math.round(x-SC/2)+'px,'+Math.round(y-0.97*SC)+'px)';
+    el.style.zIndex=Math.round(y);
+    const walking=(c.st==='enter'||c.st==='leave');
+    el.classList.toggle('walking', walking);
+    el.classList.toggle('seated', !walking && c.st!=='ordered' ? true : !walking);
+    el.classList.toggle('eating', c.st==='eating');
+    el.classList.toggle('boost', T<c.boostUntil);
+    el.style.setProperty('--fx', c.dir<0?-1:1);
+    if(c.st==='ordered'){
+      if(c.bub.style.display==='none') c.bub.style.display='block';
+      c.bub.style.transform='translate('+Math.round(x-29)+'px,'+Math.round(y-0.97*SC-73)+'px)';
+    } else if(c.bub.style.display!=='none') c.bub.style.display='none';
+  }
+  /* staff */
+  for(const s of staffEnts){
+    const x=bgX(s.bx), y=bgY(s.by), el=s.el;
+    el.style.width=el.style.height=SC+'px';
+    el.style.transform='translate('+Math.round(x-SC/2)+'px,'+Math.round(y-0.97*SC)+'px)';
+    el.style.zIndex=Math.round(y);
+    const moving=(s.st==='toCounter'||s.st==='toTable'||s.st==='return');
+    el.classList.toggle('walking', moving);
+    el.classList.toggle('boost', T<s.boostUntil);
+    el.classList.toggle('brewing', s.st==='brewing');
+    el.style.setProperty('--fx', s.dir<0?-1:1);
+    const showCarry=(s.st==='brewing'||s.st==='toTable') && s.cust;
+    if(showCarry){
+      const src='assets/tea/'+MENU[s.cust.m].id+'.webp';
+      if(s.carrySrc!==src){ s.carrySrc=src; s.carry.src=src; }
+      if(!s.carryOn){ s.carryOn=true; s.carry.style.display='block'; }
+    } else if(s.carryOn){ s.carryOn=false; s.carry.style.display='none'; s.carrySrc=''; }
+    if(s.st==='brewing'){
+      if(s.ring.style.display!=='block') s.ring.style.display='block';
+      const p=Math.max(0,Math.min(1,1-s.brew/Math.max(0.001,s.brewTot)));
+      s.rf.style.strokeDashoffset=(94.25*(1-p)).toFixed(1);
+    } else if(s.ring.style.display!=='none') s.ring.style.display='none';
+  }
+  /* coins */
+  for(const k of coins){
+    let x, y;
+    if(k.st==='fly'){
+      const t=k.t;
+      x=bgX(k.bx0+(k.bx1-k.bx0)*t); y=bgY(k.by0+(k.by1-k.by0)*t)-Math.sin(Math.PI*t)*k.arc;
+    } else { x=bgX(k.bx1); y=bgY(k.by1); }
+    k.el.style.transform='translate('+Math.round(x-CS/2)+'px,'+Math.round(y-CS/2)+'px)';
+    k.el.style.zIndex=3000;
+    k.el.classList.toggle('rest', k.st==='rest');
+  }
+}
+
+/* ═════════════ FX ═════════════ */
+const HEART_SVG='<svg viewBox="0 0 24 24"><path d="M12 21.2s-7.3-4.4-9.8-8.9C.4 8.6 2.3 4.7 6 4.7c2.2 0 3.7 1.2 4.5 2.4.8-1.2 2.3-2.4 4.5-2.4 3.7 0 5.6 3.9 4 7.6C19.3 16.8 12 21.2 12 21.2z"/></svg>';
+const STAR_SVG='<svg viewBox="0 0 24 24"><path d="M12 1.5l2.6 7.4 7.9 1.1-5.9 5.3 1.6 7.8L12 19.2 5.8 23.1l1.6-7.8L1.5 10l7.9-1.1z"/></svg>';
+function heartsAt(x, y, n){
+  for(let i=0;i<n;i++){
+    const d=document.createElement('span'); d.className='fxh'; d.innerHTML=HEART_SVG;
+    const sz=Math.round(11+Math.random()*8);
+    d.style.left=(x+(Math.random()*16-8))+'px'; d.style.top=(y+Math.random()*8)+'px';
+    d.style.width=d.style.height=sz+'px';
+    d.style.setProperty('--dx', Math.round(Math.random()*44-22)+'px');
+    d.style.setProperty('--dy', Math.round(-34-Math.random()*34)+'px');
+    d.style.animationDelay=(i*0.06)+'s';
+    fx.appendChild(d); setTimeout(()=>d.remove(), 1250+i*70);
+  }
+}
+function sparkAt(x, y, n){
+  for(let i=0;i<n;i++){
+    const d=document.createElement('span'); d.className='fxp'; d.innerHTML=STAR_SVG;
+    const sz=Math.round(8+Math.random()*9), a=Math.random()*Math.PI*2, r=18+Math.random()*26;
+    d.style.left=x+'px'; d.style.top=y+'px'; d.style.width=d.style.height=sz+'px';
+    d.style.setProperty('--dx', Math.round(Math.cos(a)*r)+'px');
+    d.style.setProperty('--dy', Math.round(Math.sin(a)*r)+'px');
+    fx.appendChild(d); setTimeout(()=>d.remove(), 800);
+  }
+}
+function floatNum(x, y, txt, fast){
+  const d=document.createElement('span'); d.className='fxnum'+(fast?' fast':'');
+  d.textContent=txt; d.style.left=x+'px'; d.style.top=y+'px';
+  fx.appendChild(d); setTimeout(()=>d.remove(), 1100);
+}
+function flyCoinToHud(x, y){
+  const pr=$('#coinPill').getBoundingClientRect(), ar=app.getBoundingClientRect();
+  const txp=pr.left-ar.left+pr.width*0.24, typ=pr.top-ar.top+pr.height/2;
+  const d=document.createElement('img'); d.src='assets/coin_button.webp'; d.className='flycoin'; d.alt='';
+  d.style.left=(x-CS/2)+'px'; d.style.top=(y-CS/2)+'px'; d.style.width=d.style.height=CS+'px';
+  fx.appendChild(d);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    d.style.transform='translate('+(txp-x)+'px,'+(typ-y)+'px) scale(.55)'; d.style.opacity='.15';
+  }));
+  setTimeout(()=>d.remove(), 540);
+}
+
+/* ═════════════ TAPS ═════════════ */
+function onTapStaffEnt(s){
+  s.boostUntil=T+5; sfx('boost');
+  heartsAt(bgX(s.bx), bgY(s.by)-0.62*SC, 4);
+  hideHint();
+}
+function onTapCustEnt(c){
+  if(c.st==='eating'||c.st==='ordered') c.boostUntil=T+4;
+  sfx('tap');
+  heartsAt(bgX(c.bx), bgY(c.by)-0.55*SC, 3);
+  hideHint();
+}
+function onTapTable(k){ const c=tblCust[k]; if(c) onTapCustEnt(c); }
+
+/* ═════════════ AUDIO ═════════════ */
+let AC=null;
+function ensureAudio(){
+  if(!S.sound) return null;
+  try{ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); }catch(e){}
+  return AC;
+}
+function tone(freq,dur,type,vol,when,slide){
+  if(!S.sound) return; const ac=ensureAudio(); if(!ac) return;
+  const t0=ac.currentTime+(when||0), o=ac.createOscillator(), g=ac.createGain();
+  o.type=type||'triangle'; o.frequency.setValueAtTime(freq,t0);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(40,freq+slide),t0+dur);
+  g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vol||0.1,t0+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0+dur+0.03);
+}
+function sfx(name){
+  switch(name){
+    case 'tap': tone(620,.08,'sine',.06,0,-120); break;
+    case 'boost': tone(523,.12,'triangle',.09); tone(784,.16,'triangle',.08,.08); break;
+    case 'order': tone(880,.15,'sine',.07); tone(1175,.2,'sine',.05,.09); break;
+    case 'deliver': tone(659,.11,'triangle',.09); tone(880,.13,'triangle',.09,.08); tone(1318,.18,'triangle',.07,.16); break;
+    case 'coin': tone(1320,.08,'square',.04); tone(1760,.13,'sine',.06,.05); break;
+    case 'coin2': tone(1568,.08,'square',.04); tone(2093,.15,'sine',.06,.05); break;
+    case 'buy': tone(392,.11,'triangle',.09); tone(523,.11,'triangle',.09,.07); tone(659,.18,'triangle',.08,.14); break;
+    case 'levelup': [523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.09,i*.09)); break;
+    case 'err': tone(150,.12,'sawtooth',.05,0,-30); break;
+  }
+}
+
+/* ═════════════ HUD / DOCK / HINT / TOAST ═════════════ */
+function renderHud(){
+  $('#coinNum').textContent=fmt(S.coins);
+  $('#sheetCoins').textContent=fmt(S.coins);
+  $('#rankTxt').textContent='Lv.'+S.rank;
+  const prev=RANK_TH[S.rank-1]||0, nxt=RANK_TH[S.rank];
+  const p=nxt?Math.max(0,Math.min(1,(S.served-prev)/(nxt-prev))):1;
+  $('#rankFill').style.width=(p*100).toFixed(1)+'%';
+  $('#langBtn').textContent=S.lang==='ko'?'EN':'KO';
+  $('#langBtn').setAttribute('aria-label', S.lang==='ko'?'Switch to English':'한국어로 전환');
+  $('#sndBtn').classList.toggle('off', !S.sound);
+  $('#sndOn').style.display=S.sound?'block':'none';
+  $('#sndOff').style.display=S.sound?'none':'block';
+  document.querySelectorAll('#dock .tab .lb').forEach(el=>{ el.textContent=tx().tabs[el.parentElement.dataset.tab]; });
+  if(curTab) scheduleSheetRefresh();
+}
+let toastTOa=0, toastTOb=0;
+function toast(msg, dur){
+  const el=$('#toast'); el.textContent=msg;
+  clearTimeout(toastTOa); clearTimeout(toastTOb);
+  el.classList.remove('hidden');
+  requestAnimationFrame(()=>el.classList.add('show'));
+  toastTOa=setTimeout(()=>{ el.classList.remove('show'); toastTOb=setTimeout(()=>el.classList.add('hidden'),230); }, dur||2400);
+}
+let hintShown=false;
+function showHint(){ if(S.served>0) return; const el=$('#hint'); el.textContent=tx().hint; el.classList.remove('hidden'); hintShown=true; hintT=14; }
+function hideHint(){ if(!hintShown) return; hintShown=false; hintT=0; $('#hint').classList.add('hidden'); }
+
+function setLang(l){
+  S.lang=l==='en'?'en':'ko';
+  document.documentElement.lang=S.lang;
+  renderHud();
+  if(hintShown) $('#hint').textContent=tx().hint;
+  if(curTab) renderSheet(false);
+  save();
+}
+
+function updateDots(){
+  const c=S.coins; let k=false, st=false, ex=false;
+  MENU.forEach((m,i)=>{
+    const s2=S.menu[i];
+    if(!s2.unlocked){ if(c>=m.unlock) k=true; }
+    else if(s2.lvl<MENU_MAX){ if(c>=upCostMenu(i)) k=true; }
+  });
+  STAFF_IDS.forEach(id=>{
+    const lv=S.staff[id]||0;
+    if(lv<1){ if(c>=STAFF_CFG[id].hire) st=true; }
+    else if(lv<STAFF_MAX){ if(c>=upCostStaff(id)) st=true; }
+  });
+  const tc=tableCost(); if(tc && c>=tc) ex=true;
+  BUFFS.forEach(b=>{ if(!S.buffs[b.id] && c>=b.cost) ex=true; });
+  const set=(tab,on)=>{ const d=document.querySelector('#dock .tab[data-tab="'+tab+'"] .dot'); if(d) d.classList.toggle('on',on); };
+  set('kitchen',k); set('staff',st); set('expand',ex);
+}
+
+/* ═════════════ SHEET ═════════════ */
+let curTab=null, resetArmed=false, resetTO=0, sheetRaf=0;
+function syncTabs(){ document.querySelectorAll('#dock .tab').forEach(b=>b.classList.toggle('active', b.dataset.tab===curTab)); }
+function openTab(tab){
+  if(curTab===tab){ closeSheet(); return; }
+  curTab=tab; resetArmed=false; clearTimeout(resetTO);
+  $('#sheetTitle').textContent=tx().titles[tab];
+  renderSheet(true);
+  const sh=$('#sheet'), sc=$('#scrim');
+  sh.classList.remove('hidden'); sc.classList.remove('hidden');
+  void sh.offsetWidth;
+  sh.classList.add('in'); sc.classList.add('show');
+  syncTabs(); sfx('tap');
+}
+function closeSheet(){
+  curTab=null; resetArmed=false; clearTimeout(resetTO);
+  $('#sheet').classList.remove('in'); $('#scrim').classList.remove('show');
+  setTimeout(()=>{ if(!curTab){ $('#sheet').classList.add('hidden'); $('#scrim').classList.add('hidden'); } }, 220);
+  syncTabs();
+}
+function scheduleSheetRefresh(){
+  if(!curTab || sheetRaf) return;
+  sheetRaf=requestAnimationFrame(()=>{ sheetRaf=0; if(curTab) renderSheet(false); });
+}
+const svgIcon=s=>s; /* shorthand */
+
+function mkRow(iconHtml, nameHtml, subHtml, btnLabel, btnCls, disabled, onClick){
+  const row=document.createElement('div'); row.className='row';
+  row.innerHTML='<div class="row-ic">'+iconHtml+'</div><div class="row-txt"><b>'+nameHtml+'</b><span>'+subHtml+'</span></div>';
+  const bt=document.createElement('button'); bt.className='buybtn '+btnCls+(disabled?' dis':''); bt.innerHTML=btnLabel;
+  bt.addEventListener('click', ev=>{ ev.stopPropagation(); if(disabled){ sfx('err'); bt.classList.remove('shake'); void bt.offsetWidth; bt.classList.add('shake'); } else onClick(); });
+  row.appendChild(bt);
+  return row;
+}
+
+function renderSheet(resetScroll){
+  const body=$('#sheetBody'); if(!curTab) return;
+  const ST0=$('#sheetTitle'); if(ST0) ST0.textContent=tx().titles[curTab];
+  const keep=resetScroll?0:body.scrollTop;
+  body.innerHTML='';
+  const T0=tx(), c=S.coins;
+
+  if(curTab==='kitchen'){
+    MENU.forEach((m,i)=>{
+      const st=S.menu[i];
+      const ic='<img src="assets/tea/'+m.id+'.webp" alt="" draggable="false">';
+      if(!st.unlocked){
+        const cost=m.unlock, dis=c<cost;
+        const row=mkRow(ic, nm(m), T0.menuLocked(fmt(priceAt(i))), T0.unlock(fmt(cost)), dis?'leather':'emerald', dis, ()=>buyMenu(i));
+        row.classList.add('locked'); body.appendChild(row);
+      } else {
+        const lv=st.lvl;
+        const name=nm(m)+'<em class="lvchip">'+T0.lv(lv)+'</em>';
+        const sub=T0.menuSub(fmt(priceAt(i)), prepAt(i).toFixed(1));
+        if(lv>=MENU_MAX){
+          body.appendChild(mkRow(ic, name, sub, T0.maxed, 'leather', true, ()=>{}));
+        } else {
+          const cost=upCostMenu(i), dis=c<cost;
+          body.appendChild(mkRow(ic, name, sub, T0.up(fmt(cost)), dis?'leather':'emerald', dis, ()=>buyMenu(i)));
+        }
+      }
+    });
+  } else if(curTab==='staff'){
+    STAFF_IDS.forEach(id=>{
+      const lv=S.staff[id]||0, cfg=STAFF_CFG[id];
+      const ic='<img src="assets/chars/'+id+'.webp" alt="" draggable="false">';
+      const spd=fx2(staffSpeed(id));
+      if(lv<1){
+        const dis=c<cfg.hire;
+        body.appendChild(mkRow(ic, nm(CHAR[id]), T0.staffSub(nm(CHAR[id].role), spd), T0.hire(fmt(cfg.hire)), dis?'leather':'emerald', dis, ()=>buyStaff(id)));
+      } else if(lv>=STAFF_MAX){
+        const name=nm(CHAR[id])+'<em class="lvchip">'+T0.lv(lv)+'</em>';
+        body.appendChild(mkRow(ic, name, T0.staffOwned(lv, spd), T0.maxed, 'leather', true, ()=>{}));
+      } else {
+        const name=nm(CHAR[id])+'<em class="lvchip">'+T0.lv(lv)+'</em>';
+        const cost=upCostStaff(id), dis=c<cost;
+        body.appendChild(mkRow(ic, name, T0.staffOwned(lv, spd), T0.up(fmt(cost)), dis?'leather':'emerald', dis, ()=>buyStaff(id)));
+      }
+    });
+  } else if(curTab==='expand'){
+    /* tables */
+    {
+      const tc=tableCost();
+      const ic='<img src="assets/table.webp" alt="" draggable="false">';
+      if(tc){
+        const dis=c<tc;
+        body.appendChild(mkRow(ic, T0.tableName, T0.tableSub(S.tables, S.tables+2), T0.extend(fmt(tc)), dis?'leather':'gold', dis, ()=>buyTable()));
+      } else {
+        body.appendChild(mkRow(ic, T0.tableName, T0.tableMax, T0.owned, 'leather', true, ()=>{}));
+      }
+    }
+    /* decor buffs */
+    BUFFS.forEach(b=>{
+      const owned=!!S.buffs[b.id];
+      const ic='<img class="ph" src="'+BUFF_IMG[b.id]+'" alt="" draggable="false">';
+      const sub=S.lang==='ko'?b.dko:b.den;
+      if(owned) body.appendChild(mkRow(ic, nm(b), sub, T0.owned, 'leather', true, ()=>{}));
+      else { const dis=c<b.cost; body.appendChild(mkRow(ic, nm(b), sub, T0.install(fmt(b.cost)), dis?'leather':'gold', dis, ()=>buyBuff(b.id))); }
+    });
+    /* reset */
+    {
+      const row=mkRow(svgIcon(RESET_SVG), T0.reset, T0.resetSub, resetArmed?T0.resetConfirm:T0.reset, 'leather', false, ()=>{
+        if(!resetArmed){ resetArmed=true; clearTimeout(resetTO); resetTO=setTimeout(()=>{ resetArmed=false; renderSheet(false); }, 3200); renderSheet(false); }
+        else doReset();
+      });
+      row.classList.add('resetrow');
+      body.appendChild(row);
+    }
+  }
+  body.scrollTop=keep;
+}
+
+/* ═════════════ PURCHASES ═════════════ */
+function afterBuy(){ save(); renderHud(); updateDots(); if(curTab) renderSheet(false); }
+function buyMenu(i){
+  const st=S.menu[i];
+  if(!st.unlocked){
+    const cost=MENU[i].unlock; if(S.coins<cost) return;
+    S.coins-=cost; S.menu[i]={unlocked:true,lvl:1}; sfx('buy');
+    toast(tx().newMenu(nm(MENU[i])));
+  } else if(st.lvl<MENU_MAX){
+    const cost=upCostMenu(i); if(S.coins<cost) return;
+    S.coins-=cost; st.lvl++; sfx('buy');
+  } else return;
+  afterBuy();
+}
+function buyStaff(id){
+  const lv=S.staff[id]||0, cfg=STAFF_CFG[id];
+  if(lv<1){
+    if(S.coins<cfg.hire) return;
+    S.coins-=cfg.hire;
+    const idx=hiredCount(); S.staff[id]=1;
+    const ent=mkStaffEnt(id, idx); ent.bx=ent.brewAt.bx; ent.by=ent.brewAt.by; ent.st='return'; staffEnts.push(ent);
+    sfx('buy'); toast(tx().newStaff(nm(CHAR[id])));
+    sparkAt(bgX(ent.brewAt.bx), bgY(ent.brewAt.by)-0.5*SC, 8);
+  } else if(lv<STAFF_MAX){
+    const cost=upCostStaff(id); if(S.coins<cost) return;
+    S.coins-=cost; S.staff[id]++; sfx('buy');
+  } else return;
+  afterBuy();
+}
+function buyTable(){
+  const tc=tableCost(); if(!tc || S.coins<tc) return;
+  S.coins-=tc; S.tables=Math.min(6,S.tables+2); sfx('buy');
+  toast(tx().newTables(S.tables));
+  /* sparkle on newly opened tables */
+  for(let k=S.tables-2;k<S.tables;k++) sparkAt(bgX(SLOTS[k][0]), bgY(SLOTS[k][1])-6, 6);
+  afterBuy();
+}
+function buyBuff(id){
+  const b=BUFFS.find(x=>x.id===id); if(!b || S.buffs[id]) return;
+  if(S.coins<b.cost) return;
+  S.coins-=b.cost; S.buffs[id]=true; applyBuffs(); sfx('buy');
+  toast(tx().buffOn(nm(b)));
+  const pts={chandelier:[48,5.5],showcase:[70,30],curtain:[47,17]}[id];
+  sparkAt(bgX(pts[0]), bgY(pts[1]), 10);
+  afterBuy();
+}
+function applyBuffs(){
+  [['glow-chandelier','chandelier'],['glow-showcase','showcase'],['glow-curtain','curtain']].forEach(pair=>{
+    const el=document.getElementById(pair[0]); if(el) el.classList.toggle('on', !!S.buffs[pair[1]]);
+  });
+}
+function doReset(){
+  try{ localStorage.removeItem(KEY); }catch(e){}
+  S=freshState(); firstRun=true; T=0;
+  lastPicked=[]; spawnTimer=0.5;
+  rebuildWorld(); renderHud(); closeSheet(); hideHint(); showHint();
+  toast(tx().resetDone);
+}
+
+/* ═════════════ EVENTS ═════════════ */
+$('#langBtn').addEventListener('click', ev=>{ ev.stopPropagation(); setLang(S.lang==='ko'?'en':'ko'); ensureAudio(); sfx('tap'); });
+$('#sndBtn').addEventListener('click', ev=>{ ev.stopPropagation(); S.sound=!S.sound; if(S.sound){ ensureAudio(); sfx('tap'); } renderHud(); save(); });
+$('#sheetClose').addEventListener('click', ev=>{ ev.stopPropagation(); closeSheet(); });
+$('#scrim').addEventListener('pointerdown', ev=>{ ev.stopPropagation(); closeSheet(); });
+document.querySelectorAll('#dock .tab').forEach(b=> b.addEventListener('click', ev=>{ ev.stopPropagation(); ensureAudio(); openTab(b.dataset.tab); }));
+document.addEventListener('pointerdown', ()=>{ ensureAudio(); }, {passive:true});
+$('#app').addEventListener('pointerdown', ev=>{ if(ev.target===$('#bg')||ev.target===$('#vig')||ev.target===room) hideHint(); });
+window.addEventListener('resize', ()=>{ layout(); render(); });
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) save(); else lastFr=performance.now(); });
+window.addEventListener('pagehide', save);
+
+/* ═════════════ BOOT ═════════════ */
+load();
+document.documentElement.lang=S.lang;
+layout(); buildTables(); buildStaff(); applyBuffs(); renderHud(); syncTabs(); updateDots();
+if(!firstRun){ const t=tx(); /* welcome-back handled in load() */ }
+if(S.served===0){ showHint(); }
+spawnTimer=0.4;
+
+let lastFr=performance.now();
+function frame(t){
+  const dt=Math.min(0.05,(t-lastFr)/1000); lastFr=t;
+  if(!document.hidden){ update(dt); render(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ═════════════ DEBUG / TEST API ═════════════ */
+window.TR={
+  get state(){ return S; },
+  version:'tearoom-demo v1',
+  sim(sec){ const n=Math.max(1,Math.round(sec/0.033)); for(let i=0;i<n;i++) update(0.033); render(); },
+  applyState(patch){
+    if(patch.menu) S.menu=patch.menu.map(m=>({unlocked:!!m.unlocked,lvl:+m.lvl||0}));
+    if(patch.staff) S.staff=Object.assign({},S.staff,patch.staff);
+    if(patch.buffs) S.buffs=Object.assign({},S.buffs,patch.buffs);
+    ['coins','served','totalEarned','rate','tables'].forEach(k=>{ if(patch[k]!==undefined) S[k]=+patch[k]; });
+    S.rank=rankOf(S.served);
+    rebuildWorld(); renderHud(); updateDots(); if(curTab) renderSheet(false);
+    save();
+  },
+  openTab(t){ openTab(t); },
+  closeSheet(){ closeSheet(); },
+  setLang(l){ setLang(l); },
+  tapStaff(i){ if(staffEnts[i]) onTapStaffEnt(staffEnts[i]); },
+  tapCust(i){ if(custEnts[i]) onTapCustEnt(custEnts[i]); },
+  collectAll(){ coins.slice().forEach(k=>collectCoin(k,false)); },
+  snapshot(){
+    return {
+      coins:S.coins, served:S.served, rank:S.rank, tables:S.tables, lang:S.lang,
+      staff:staffEnts.map(s=>({id:s.id, st:s.st, bx:+s.bx.toFixed(1), by:+s.by.toFixed(1), boost:+(s.boostUntil-T).toFixed(1), carry:!!s.carryOn})),
+      cust:custEnts.map(c=>({id:c.id, st:c.st, slot:c.slot, m:c.m, bx:+c.bx.toFixed(1), by:+c.by.toFixed(1), claimed:c.claimed})),
+      coinsOnFloor:coins.map(k=>({st:k.st, v:k.v, bx:+k.bx1.toFixed(1), by:+k.by1.toFixed(1)})),
+      T:+T.toFixed(1)
+    };
+  }
+};
+})();
+</script>
+</body>
+</html>
