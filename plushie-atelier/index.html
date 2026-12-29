@@ -1187,14 +1187,14 @@ const BUBBLE_LINES = {
   lobby_greet: ['어서 와잉! 오늘은 뭐 할 거양?', '공방 로비야~ 골라골라!', '만나서 반가워잉!'],
   care: ['쓰다듬어 주면 기분 좋아잉!', '간식도 먹고 싶어!'],
 };
-function say(kind, text){
+function say(kind, text, dur){
   if (!G.settings.bubbleOn) return;
   if (!text) {
     const arr = BUBBLE_LINES[kind] || [];
     if (!arr.length) return;
     text = arr[Math.floor(Math.random() * arr.length)];
   }
-  G.bubble = { text: text, t0: G.now, dur: 2.3 };
+  G.bubble = { text: text, t0: G.now, dur: dur || 2.3 };
 }
 /* v3: 양피지 말풍선 = 실제 크래프트 아트 bubble_parchment.png (절차 도형 완전 제거)
    실측(ui_v3_meta): safe=[0.0786,0.1364,0.9204,0.8704] · tail_tip=[0.1861,1.0101] · aspect=1.6919 */
@@ -1566,7 +1566,7 @@ function startFromTitle(){
   syncVideos();
   startBgm();
   sfxPress('cloth');
-  say('lobby_greet');
+  say('lobby_greet', null, 4.2);
 }
 
 
@@ -2004,7 +2004,7 @@ function drawWorkshop(){
   // v3: 홈(로비)으로 돌아가기 — 언제든 메인 로비 허브로
   drawExtraOrVector('home', 'btn_extra_back', 'back', 986, 378, 100, {
     label: '로비', labelSize: 22, labelDy: -6,
-    onClick: function () { press('home'); sfxTap(); G.screen = 'lobby'; G.overlay = null; syncVideos(); say('lobby_greet'); }
+    onClick: function () { press('home'); sfxTap(); G.screen = 'lobby'; G.overlay = null; syncVideos(); say('lobby_greet', null, 4.2); }
   });
 
   // ---- character ----
