@@ -218,6 +218,20 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
 .s-buy.done{background:#2e1a0c;border-color:#5a3418;color:#8f7658;}
 
 .shop-note{margin-top:auto;padding:8px 4px 2px;text-align:center;font-size:9.8px;color:#d9c09a;text-shadow:0 1px 2px #000;letter-spacing:.1px;}
+/* ───────── v14: 본편 공유 황동 단추 태그 · 주문 완료 축하 · 새 손님 등장 ───────── */
+.pill .sh-tag{font-size:7.5px;font-weight:800;color:#2a1404;background:linear-gradient(180deg,#ffe08a,#e2a63e);border-radius:99px;padding:1.5px 4px;line-height:1;letter-spacing:-.1px;flex:none;box-shadow:0 1px 0 #0006;}
+#pillButtons{cursor:pointer;}
+.pill.bump{animation:pillBump .6s ease;}
+@keyframes pillBump{0%{transform:scale(1)}35%{transform:scale(1.12);border-color:#ffe08a;box-shadow:0 0 14px #ffd15c99}100%{transform:scale(1)}}
+#fxTop{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:130;}
+.stardust{position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;}
+.star-bit{position:absolute;width:14px;height:14px;background:linear-gradient(180deg,#FFF8DC,#FFC64A);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 0 5px #ffd15c);}
+.order-glow{position:absolute;border-radius:50%;background:radial-gradient(circle, rgba(255,236,170,.9) 0%, rgba(255,200,90,.38) 42%, rgba(255,200,90,0) 70%);transform:translate(-50%,-50%);pointer-events:none;}
+.o-card.enter{animation:oEnter .5s cubic-bezier(.2,1.15,.4,1);}
+@keyframes oEnter{0%{opacity:0;transform:translateY(16px) scale(.88);box-shadow:0 0 24px #ffe08ab0}55%{opacity:1;transform:translateY(-3px) scale(1.035);box-shadow:0 0 16px #ffe08a80}100%{opacity:1;transform:none}}
+.o-card.enter .o-portrait{animation:portraitPop .5s cubic-bezier(.2,1.4,.4,1);}
+@keyframes portraitPop{0%{transform:scale(.4) rotate(-10deg)}60%{transform:scale(1.12)}100%{transform:none}}
+
 /* ───────── toasts / modal / drag ───────── */
 #toasts{position:absolute;left:0;right:0;bottom:140px;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:150;padding:0 12px;}
 .toast{max-width:100%;padding:6px 13px;border-radius:99px;background:rgba(24,12,5,.93);border:1px solid #c99444;color:#FFEFC8;font-size:11.5px;font-weight:700;box-shadow:0 4px 12px #000a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:toastIn .2s ease;}
@@ -265,7 +279,7 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
       <svg viewBox="0 0 24 24"><path d="M13.2 2 4.8 13.4h5.6L9 22l8.4-11.7h-5.6L13.2 2z" fill="#ffd15c" stroke="#7a4a10" stroke-width="1"/></svg>
       <span class="num" id="hudEnergy">100/100</span>
     </div>
-    <div class="pill" id="pillButtons"><img src="assets/cut/button_2.png" alt=""><span class="num" id="hudButtons">80</span></div>
+    <div class="pill" id="pillButtons" role="button" tabindex="0" aria-label="황동 단추 — 본편과 공유"><img src="assets/cut/button_2.png" alt=""><span class="num" id="hudButtons">80</span><span class="sh-tag" id="hudSharedTag">공유</span></div>
     <div class="pill" id="pillStars">
       <svg viewBox="0 0 24 24"><path d="M12 2.4l2.95 6.1 6.7.9-4.9 4.7 1.2 6.7L12 17.5l-5.95 3.3 1.2-6.7-4.9-4.7 6.7-.9L12 2.4z" fill="#ffd15c" stroke="#7a4a10" stroke-width="1"/></svg>
       <span class="num" id="hudStars">2</span>
@@ -306,7 +320,7 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
       <div class="cx-bar"><i id="cxBar"></i></div>
       <div id="cxBody"></div>
       <div class="cx-tip"><b>꿀팁</b> 같은 재료 2개를 겹치면 다음 단계! · 6단계 2개를 합치면 전설 보너스 <em>황동 단추 +300 · 별 토큰 +2</em></div>
-      <div class="cx-foot"><span>모은 아이템과 발견 기록은 자동 저장됩니다</span><button id="resetBtn" class="ghost-btn">↺ 데모 초기화</button></div>
+      <div class="cx-foot"><span>모은 아이템과 발견 기록은 자동 저장됩니다</span><button id="resetBtn" class="ghost-btn">↺ 보드 새로 시작</button></div>
     </section>
 
     <!-- 상점 뷰 -->
@@ -327,7 +341,7 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
           </div>
         </div>
         <div id="shopList" style="display:flex;flex-direction:column;gap:8px;"></div>
-        <div class="shop-note">데모 상점 · 실제 결제 없음 — 주문 납품과 교환으로 모은 재화만 사용해요</div>
+        <div class="shop-note">게임 재화 전용 상점 · 실결제 없이 체험해요 — 모은 황동 단추는 본편과 함께 써요</div>
       </div>
     </section>
   </main>
@@ -347,6 +361,7 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
     </button>
   </nav>
 
+  <div id="fxTop"></div>
   <div id="toasts"></div>
   <div id="modal"><div class="m-card" id="modalCard"></div></div>
 </div>
@@ -372,6 +387,15 @@ const CHARS = [
   { id:'odd',  name:'오드', img:'../assets/characters/textures/ch01_front.webp' },
   { id:'bram', name:'브램', img:'../assets/characters/evolutions/bram_s1.webp' },
   { id:'zero', name:'제로', img:'../assets/characters/evolutions/zero_s3.webp' },
+  // v14: STITCHED NO.0 신규 8종도 랜덤 손님으로 주문 — 본편 실물 아트 재사용
+  { id:'silva', name:'실비',  img:'../assets/characters/stitched_8/stitched_silva.webp' },
+  { id:'rosy',  name:'로지',  img:'../assets/characters/stitched_8/stitched_pinko.webp' },
+  { id:'lynx',  name:'린스',  img:'../assets/characters/stitched_8/stitched_lynx.webp' },
+  { id:'nox',   name:'녹스',  img:'../assets/characters/stitched_8/stitched_noct.webp' },
+  { id:'sola',  name:'쏠라',  img:'../assets/characters/stitched_8/stitched_zest.webp' },
+  { id:'moss',  name:'모스',  img:'../assets/characters/stitched_8/stitched_moss.webp' },
+  { id:'ruby',  name:'루비',  img:'../assets/characters/stitched_8/stitched_pop.webp' },
+  { id:'mist',  name:'미스트', img:'../assets/characters/stitched_8/stitched_mist.webp' },
 ];
 const ORDER_BTN = [0, 30, 45, 65, 90, 120, 160];
 const SELL_VAL  = [0, 8, 14, 24, 40, 65, 110];
@@ -385,16 +409,52 @@ const SHOP = [
   { key:'potion', img:'shop_potion',tag:'에너지', title:'에너지 포션',        desc:'에너지 +50 즉시 회복',                 btn:'coin', price:60 },
   { key:'ticket', img:'shop_ticket',tag:'가챠',   title:'가챠 티켓 선물상자', desc:'가챠 티켓 +1 · 2~4단계 희귀 아이템 뽑기', btn:'coin', price:120 },
   { key:'boost',  img:'gen_sewing_basket', tag:'부스트', title:'생성기 부스트', desc:'다음 12회 스폰이 100% 2단계 행운 드롭', btn:'coin', price:150 },
-  { key:'chest',  img:'shop_chest', tag:'데모',   title:'스타터 보물상자',     desc:'황동 단추 +80 · 티켓 +1 · 희귀 3단계 3종', btn:'free' },
+  { key:'chest',  img:'shop_chest', tag:'1회 무료', title:'스타터 보물상자',     desc:'황동 단추 +80 · 티켓 +1 · 희귀 3단계 3종', btn:'free' },
 ];
 
 // ───────── 상태 ─────────
 const SAVE_KEY = 'plushie_atelier_merge_v1';
+// ───────── v14: 본편과 공유하는 황동 단추 지갑 ─────────
+// 본편(index.html) 세이브: localStorage 'plushie_atelier_v2' → { cur: { coin: 황동 단추, star, thread, ticket }, ... }
+// merge-demo 의 황동 단추 증감은 모두 chgButtons(delta) 를 거쳐 본편 세이브의 cur.coin 에 안전하게 반영된다.
+const MAIN_SAVE_KEY = 'plushie_atelier_v2';
+function readMainSave(){
+  try{
+    const raw = localStorage.getItem(MAIN_SAVE_KEY);
+    if(!raw) return null;
+    const s = JSON.parse(raw);
+    if(!s || typeof s !== 'object' || Array.isArray(s)) return null;
+    return s;
+  }catch(e){ return null; }
+}
+function sharedCoin(){
+  const s = readMainSave();
+  if(s && s.cur && typeof s.cur === 'object' && typeof s.cur.coin === 'number' && isFinite(s.cur.coin)) return Math.max(0, Math.round(s.cur.coin));
+  return null;
+}
+function writeSharedCoin(v){
+  v = Math.max(0, Math.round(v));
+  const s = readMainSave() || {};
+  if(!s.cur || typeof s.cur !== 'object' || Array.isArray(s.cur)) s.cur = {};
+  s.cur.coin = v;
+  try{ localStorage.setItem(MAIN_SAVE_KEY, JSON.stringify(s)); return true; }catch(e){ return false; }
+}
+function chgButtons(delta){
+  state.buttons = Math.max(0, Math.round(state.buttons + (delta||0)));
+  writeSharedCoin(state.buttons);
+  return state.buttons;
+}
 let state = null;
 
 function meta(id){ const p = id.split('_'); const lv = +p[1]; return { id, chain:p[0], level:lv, name: CHAINS[p[0]].items[lv-1] }; }
 function parseId(id){ const p = id.split('_'); return { chain:p[0], level:+p[1] }; }
 function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function pickGuestChar(){
+  // 지금 주문서에 없는 손님 중에서 우선 뽑아 3슬롯이 겹치지 않게 (11종 전원 후보)
+  const used = (state && Array.isArray(state.orders)) ? state.orders.filter(o=> o && o.char != null).map(o=> o.char % CHARS.length) : [];
+  const pool = CHARS.map((_,i)=> i).filter(i=> used.indexOf(i) < 0);
+  return pick(pool.length ? pool : CHARS.map((_,i)=> i));
+}
 
 let uidSeq = 1;
 function makeOrder(force){
@@ -405,7 +465,7 @@ function makeOrder(force){
   const buttons = ORDER_BTN[level];
   const stars = level>=4 ? 2 : 1;
   const energy = (level>=3 && Math.random()<0.35) ? 5+level : 0;
-  const char = (force && force.char != null) ? force.char : Math.floor(Math.random()*CHARS.length);
+  const char = (force && force.char != null) ? force.char % CHARS.length : pickGuestChar();
   return { uid: uidSeq++, char, chain, level, id: chain+'_'+level, r:{ buttons, stars, energy } };
 }
 
@@ -424,18 +484,28 @@ function defaultState(){
   return st;
 }
 function loadState(){
+  let st;
   try{
     const raw = localStorage.getItem(SAVE_KEY);
-    if(!raw) return defaultState();
-    const s = JSON.parse(raw);
-    if(!s || s.v!==1 || !Array.isArray(s.cells) || s.cells.length!==30) return defaultState();
-    const d = defaultState();
-    const st = Object.assign(d, s);
-    if(!Array.isArray(st.orders) || st.orders.length!==3) st.orders = d.orders;
-    uidSeq = Math.max(0, ...st.orders.map(o=>o.uid||0)) + 1;
-    st.uidSeq = uidSeq;
-    return st;
-  }catch(e){ return defaultState(); }
+    if(!raw){ st = defaultState(); }
+    else {
+      const s = JSON.parse(raw);
+      if(!s || s.v!==1 || !Array.isArray(s.cells) || s.cells.length!==30){ st = defaultState(); }
+      else {
+        const d = defaultState();
+        st = Object.assign(d, s);
+        if(!Array.isArray(st.orders) || st.orders.length!==3){ st.orders = d.orders; }
+        // v14: 저장된 손님 인덱스가 11종 범위를 벗어나지 않게 보정
+        st.orders = st.orders.map(o=> o ? Object.assign(o, { char: (o.char|0) % CHARS.length }) : o);
+        uidSeq = Math.max(0, ...st.orders.map(o=>o.uid||0)) + 1;
+        st.uidSeq = uidSeq;
+      }
+    }
+  }catch(e){ st = defaultState(); }
+  // v14: 본편 세이브가 있으면 황동 단추 잔액은 항상 본편(cur.coin)이 기준
+  const sc = sharedCoin();
+  if(sc !== null) st.buttons = sc;
+  return st;
 }
 function save(){ try{ state.uidSeq = uidSeq; localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){} }
 
@@ -547,9 +617,19 @@ function sfxPop(){
   noise({dur:.025, vol:.05, hp:1500});
 }
 function sfxOrder(){
-  [659.25, 783.99, 1046.5, 1318.5].forEach((f,i)=> tone(f, {t:i*.075, dur:.55, type:'sine', vol:.15}));
-  tone(329.63, {t:.07, dur:.6, type:'triangle', vol:.05});
+  // v14: 따뜻한 주문 완료 차임 — 오르골 아르페지오 + 부드러운 패드 + 별가루 반짝임
+  const seq = [523.25, 659.25, 783.99, 1046.5];
+  seq.forEach((f,i)=>{
+    tone(f, {t:i*.082, dur:.78, type:'sine', vol:.17});
+    tone(f*2, {t:i*.082+.01, dur:.22, type:'triangle', vol:.05});
+  });
+  tone(261.63, {t:.02, dur:1.15, type:'triangle', vol:.075});   // 따뜻한 저음 패드
+  tone(392.00, {t:.12, dur:1.0, type:'sine', vol:.05});
+  tone(1567.98, {t:.32, dur:.5, type:'sine', vol:.06});          // 별가루 반짝임
+  noise({t:.28, dur:.28, vol:.035, hp:5200});
+  [659.25, 783.99, 1046.5].forEach(f=> tone(f, {t:.46, dur:1.15, type:'sine', vol:.055}));
 }
+function sfxNewGuest(){ tone(783.99, {dur:.12, type:'sine', vol:.055}); tone(1046.5, {t:.07, dur:.22, type:'sine', vol:.055}); }
 function sfxUnlock(){
   [880, 1174.7, 1568].forEach((f,i)=> tone(f, {t:i*.055, dur:.35, type:'sine', vol:.12}));
   noise({dur:.12, vol:.07, hp:4200});
@@ -560,6 +640,67 @@ function sfxChest(){
   [523.25, 659.25, 783.99, 1046.5].forEach(f=> tone(f, {t:.44, dur:1.2, type:'sine', vol:.06}));
   noise({dur:.3, vol:.07, hp:4000});
 }
+// ───────── v14: 주문 완료 축하 — 금빛 별가루 버스트 + '주문 완료!' + HUD 펄스 ─────────
+const fxTopEl = $('#fxTop');
+function topBurstAt(x, y, o={}){
+  const { dots=22, stars=7, dist=110, sizes=[4,10], colors=['#FFE08A','#FFC64A','#FFF6D0','#FFB93E','#FFE9B0'] } = o;
+  const g = document.createElement('span'); g.className = 'order-glow';
+  g.style.cssText = `left:${x}px;top:${y}px;width:${dist*1.6}px;height:${dist*1.6}px`;
+  fxTopEl.appendChild(g);
+  g.animate([
+    { transform:'translate(-50%,-50%) scale(.2)', opacity:.95 },
+    { transform:'translate(-50%,-50%) scale(1.15)', opacity:0 }
+  ], { duration:420, easing:'ease-out' }).onfinish = ()=> g.remove();
+  for(let i=0;i<dots;i++){
+    const s = document.createElement('span'); s.className = 'stardust';
+    const ang = (Math.PI*2*i)/dots + Math.random()*0.6;
+    const d = dist*(0.35 + Math.random()*0.85);
+    const dx = Math.cos(ang)*d, dy = Math.sin(ang)*d*0.9 - 18;
+    const sz = sizes[0] + Math.random()*(sizes[1]-sizes[0]);
+    const col = colors[i % colors.length];
+    s.style.cssText = `left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;background:${col};box-shadow:0 0 8px ${col}`;
+    fxTopEl.appendChild(s);
+    s.animate([
+      { transform:'translate(-50%,-50%) scale(1)', opacity:1 },
+      { transform:`translate(calc(-50% + ${dx*.65}px), calc(-50% + ${dy*.7}px)) scale(1.1)`, opacity:.95, offset:.45 },
+      { transform:`translate(calc(-50% + ${dx}px), calc(-50% + ${dy+26}px)) scale(.1)`, opacity:0 }
+    ], { duration:620 + Math.random()*320, easing:'cubic-bezier(.16,.7,.3,1)' }).onfinish = ()=> s.remove();
+  }
+  for(let i=0;i<stars;i++){
+    const st = document.createElement('span'); st.className = 'star-bit';
+    const ang = -Math.PI*0.92 + Math.random()*Math.PI*0.84;   // 위쪽으로 흩날림
+    const d = dist*(0.55 + Math.random()*0.9);
+    const dx = Math.cos(ang)*d, dy = Math.sin(ang)*d - 10;
+    const rot = Math.random()*220 - 110;
+    const sz = 9 + Math.random()*9;
+    st.style.cssText = `left:${x}px;top:${y}px;width:${sz}px;height:${sz}px`;
+    fxTopEl.appendChild(st);
+    st.animate([
+      { transform:'translate(-50%,-50%) scale(.3) rotate(0deg)', opacity:0 },
+      { transform:`translate(calc(-50% + ${dx*.7}px), calc(-50% + ${dy*.8}px)) scale(1.15) rotate(${rot*.6}deg)`, opacity:1, offset:.4 },
+      { transform:`translate(calc(-50% + ${dx}px), calc(-50% + ${dy+34}px)) scale(.5) rotate(${rot}deg)`, opacity:0 }
+    ], { duration:760 + Math.random()*340, easing:'cubic-bezier(.2,.65,.3,1)' }).onfinish = ()=> st.remove();
+  }
+}
+function orderCelebrate(slot){
+  const card = ordersEl.querySelector(`.o-card[data-slot="${slot}"]`);
+  const ar = app.getBoundingClientRect();
+  let cx = ar.width/2, cy = 120;
+  if(card){ const r = card.getBoundingClientRect(); cx = r.left - ar.left + r.width/2; cy = r.top - ar.top + r.height*0.42; }
+  topBurstAt(cx, cy, { dots:24, stars:8, dist:120 });
+  setTimeout(()=>{ topBurstAt(cx + (Math.random()*60-30), cy + 26, { dots:12, stars:4, dist:82 }); }, 120);   // 2단 버스트
+  const tag = document.createElement('div'); tag.className = 'floater'; tag.textContent = '주문 완료!';
+  tag.style.cssText = `left:${cx}px;top:${cy-10}px;font-size:15px;z-index:131;position:absolute;`;
+  fxTopEl.appendChild(tag);
+  tag.animate([
+    { transform:'translate(-50%,-50%) scale(.6)', opacity:0 },
+    { transform:'translate(-50%,-110%) scale(1.14)', opacity:1, offset:.32 },
+    { transform:'translate(-50%,-210%) scale(1)', opacity:0 }
+  ], { duration:980, easing:'ease-out' }).onfinish = ()=> tag.remove();
+  const pill = $('#pillButtons');
+  if(pill){ pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump'); setTimeout(()=> pill.classList.remove('bump'), 620); }
+}
+
 function sfxError(){ tone(150, {dur:.15, type:'triangle', vol:.14, freqEnd:105}); }
 function sfxClick(){ tone(780, {dur:.04, type:'sine', vol:.05}); }
 
@@ -641,7 +782,7 @@ let lastRenderedOrdersKey = '';
 function ordersKey(){
   return state.orders.map(o=> o ? `${o.uid}:${o.id}:${hasItem(o.id)?1:0}` : '-').join('|');
 }
-function renderOrders(force){
+function renderOrders(force, enterSlot){
   const key = ordersKey();
   if(!force && key === lastRenderedOrdersKey) return;
   lastRenderedOrdersKey = key;
@@ -656,7 +797,7 @@ function renderOrders(force){
     rw += `<span class="rw">${STAR_SVG}+${o.r.stars}</span>`;
     if(o.r.energy) rw += `<span class="rw">${BOLT_SVG}+${o.r.energy}</span>`;
     html += `<div class="o-card${ready?' ready':''}" data-slot="${i}">
-      <div class="o-top"><img class="o-portrait" src="${ch.img}" alt=""><span class="o-name">${ch.name}</span></div>
+      <div class="o-top"><img class="o-portrait" src="${ch.img}" alt="${ch.name}"><span class="o-name">${ch.name}</span></div>
       <div class="o-mid">
         <div class="o-icon"><img src="assets/cut/${o.id}.png" alt=""></div>
         <div class="o-info"><div class="o-item">${m.name}</div><div class="o-reward">${rw}</div></div>
@@ -665,6 +806,10 @@ function renderOrders(force){
     </div>`;
   }
   ordersEl.innerHTML = html;
+  if(enterSlot != null){
+    const el = ordersEl.querySelector(`.o-card[data-slot="${enterSlot}"]`);
+    if(el){ el.classList.add('enter'); setTimeout(()=> el.classList.remove('enter'), 640); }
+  }
 }
 function hasItem(id){
   return state.cells.some(c=> c && !c.locked && !c.arriving && c.id === id);
@@ -744,7 +889,7 @@ function renderShop(){
     let extra = '';
     if(it.key === 'ticket' && state.tickets > 0) extra = `<span class="se">보유 ${state.tickets}장 — 위 ‘뽑기’로 사용!</span>`;
     if(it.key === 'boost' && state.boost > 0) extra = `<span class="se">부스트 진행 중: 다음 ${state.boost}회 행운 스폰</span>`;
-    if(it.key === 'chest' && !state.chestOpened) extra = `<span class="se">데모 1회 무료 개봉!</span>`;
+    if(it.key === 'chest' && !state.chestOpened) extra = `<span class="se">첫 개봉 1회 무료!</span>`;
     html += `<div class="s-card" data-key="${it.key}">
       <div class="s-ic"><img src="assets/cut/${it.img}.png" alt=""><span class="s-ic-tag">${it.tag}</span></div>
       <div class="s-tx"><b>${it.title}</b><span class="sd">${it.desc}</span>${extra}</div>
@@ -756,17 +901,17 @@ function renderShop(){
 function shopBuy(key){
   if(key === 'pouch'){
     if(state.stars < 1) return noFunds('별 토큰');
-    state.stars -= 1; state.buttons += 50; toast('단추 주머니 개봉! 황동 단추 +50'); sfxCoin();
+    state.stars -= 1; chgButtons(50); toast('단추 주머니 개봉! 황동 단추 +50 (본편과 공유!)'); sfxCoin();
   } else if(key === 'potion'){
     if(state.buttons < 60) return noFunds('황동 단추');
     if(state.energy >= state.energyMax) return toast('에너지가 이미 가득 찼어요!');
-    state.buttons -= 60; state.energy = Math.min(state.energyMax, state.energy + 50); toast('에너지 포션! 에너지 +50'); sfxCoin();
+    chgButtons(-60); state.energy = Math.min(state.energyMax, state.energy + 50); toast('에너지 포션! 에너지 +50 (황동 단추 −60)'); sfxCoin();
   } else if(key === 'ticket'){
     if(state.buttons < 120) return noFunds('황동 단추');
-    state.buttons -= 120; state.tickets += 1; toast('가챠 티켓 +1 — 위 ‘뽑기’를 눌러요!'); sfxCoin();
+    chgButtons(-120); state.tickets += 1; toast('가챠 티켓 +1 — 위 ‘뽑기’를 눌러요! (황동 단추 −120)'); sfxCoin();
   } else if(key === 'boost'){
     if(state.buttons < 150) return noFunds('황동 단추');
-    state.buttons -= 150; state.boost += 12; toast('생성기 부스트 ON! 다음 12회 2단계 행운 드롭'); sfxOrder();
+    chgButtons(-150); state.boost += 12; toast('생성기 부스트 ON! 다음 12회 2단계 행운 드롭 (황동 단추 −150)'); sfxOrder();
   } else if(key === 'chest'){
     if(state.chestOpened) return;
     openChest();
@@ -824,7 +969,7 @@ const chestRare = ['button_3','doll_3','tea_3'];
 function openChest(){
   if(state.chestOpened) return;
   state.chestOpened = true;
-  state.buttons += 80; state.tickets += 1;
+  chgButtons(80); state.tickets += 1;
   const placed = [];
   chestRare.forEach(id=>{
     const idx = placeItemInEmpty(id);
@@ -999,14 +1144,14 @@ function doMerge(from, to){
   state.selected = null; noteAction();
   if(a.level >= 6){
     state.cells[from] = null; state.cells[to] = null;
-    state.buttons += 300; state.stars += 2; state.ordersDone = state.ordersDone;
+    chgButtons(300); state.stars += 2; state.ordersDone = state.ordersDone;
     hitstop(); shakeBoard();
     renderBoard(); renderHud(); renderInfoBar();
     const p = cellCenter(to);
     burstAt(p.x, p.y, { n:26, dist:96, size:11 });
     addFloat(p.x, p.y+4, '+300', '#FFE9A8');
     sfxMaster();
-    toast('전설 완성! 황동 단추 +300 · 별 토큰 +2');
+    toast('전설 완성! 황동 단추 +300 (본편과 공유!) · 별 토큰 +2');
     save(); return;
   }
   const nl = a.level + 1;
@@ -1034,7 +1179,7 @@ function mergeUnlock(from, to){
   state.selected = null; noteAction();
   state.cells[from] = null;
   state.cells[to] = { id: nid, chain: a.chain, level: nl, locked: false };
-  state.buttons += 15;
+  chgButtons(15);
   state.energy = Math.min(state.energyMax, state.energy + 5);
   hitstop(); shakeBoard();
   renderBoard(); renderHud(); renderInfoBar();
@@ -1044,7 +1189,7 @@ function mergeUnlock(from, to){
   addFloat(p.x, p.y + 14, '+15', '#FFE9A8');
   sfxUnlock();
   doPop(to);
-  toast('거미줄 해제! 황동 단추 +15 · 에너지 +5');
+  toast('거미줄 해제! 황동 단추 +15 (본편과 공유!) · 에너지 +5');
   discover(nid);
   save();
 }
@@ -1056,25 +1201,29 @@ function deliver(slot){
   for(let i=0;i<30;i++){ const c = state.cells[i]; if(c && !c.locked && !c.arriving && c.id === o.id){ idx = i; break; } }
   if(idx < 0) return;
   state.cells[idx] = null; state.selected = null;
-  state.buttons += o.r.buttons; state.stars += o.r.stars;
+  const gained = o.r.buttons;
+  chgButtons(gained);                       // v14: 황동 단추 → 본편 세이브 cur.coin 에도 반영
+  state.stars += o.r.stars;
   if(o.r.energy) state.energy = Math.min(state.energyMax, state.energy + o.r.energy);
   state.ordersDone += 1;
   noteAction();
   renderHud(); renderBoard(); renderInfoBar();
   const p = cellCenter(idx);
-  burstAt(p.x, p.y, { n:22, dist:88, size:10 });
-  addFloat(p.x, p.y, `+${o.r.buttons}`, '#FFE9A8');
+  burstAt(p.x, p.y, { n:24, dist:92, size:10 });
+  addFloat(p.x, p.y, `+${gained}`, '#FFE9A8');
   const card = ordersEl.querySelector(`.o-card[data-slot="${slot}"]`);
   if(card) card.classList.add('delivered');
-  sfxOrder();
   const ch = CHARS[o.char % CHARS.length];
-  toast(`${ch.name} 주문 납품! 황동 단추 +${o.r.buttons} · 별 토큰 +${o.r.stars}${o.r.energy?` · 에너지 +${o.r.energy}`:''}`);
+  sfxOrder();
+  orderCelebrate(slot);
+  toast(`${ch.name} 주문 납품! 황동 단추 +${gained} (본편과 공유!) · 별 토큰 +${o.r.stars}${o.r.energy?` · 에너지 +${o.r.energy}`:''}`);
   save();
   setTimeout(()=>{
     state.orders[slot] = makeOrder();
-    renderOrders(true);
+    renderOrders(true, slot);                // v14: 새 손님 주문서 부드러운 등장
+    sfxNewGuest();
     save();
-  }, 360);
+  }, 380);
 }
 ordersEl.addEventListener('click', (e)=>{
   const btn = e.target.closest('.o-btn.go'); if(!btn) return;
@@ -1135,9 +1284,9 @@ infobarEl.addEventListener('click', (e)=>{
   const idx = state.selected; const c = state.cells[idx]; if(!c) return;
   const m = meta(c.id); const v = SELL_VAL[m.level];
   state.cells[idx] = null; state.selected = null;
-  state.buttons += v;
+  chgButtons(v);
   noteAction(); renderHud(); renderBoard(); renderOrders(); sfxCoin();
-  toast(`${m.name} 판매! 황동 단추 +${v}`);
+  toast(`${m.name} 판매! 황동 단추 +${v} (본편과 공유!)`);
   save();
 });
 
@@ -1169,14 +1318,22 @@ $('#shopList').addEventListener('click', (e)=>{
 modalEl.addEventListener('click', (e)=>{
   if(e.target === modalEl || e.target.closest('#modalClose')) closeModal();
 });
+$('#pillButtons').addEventListener('click', ()=>{
+  toast(`황동 단추 ${state.buttons}개 — 본편과 함께 쓰는 재화예요!`); sfxClick();
+});
 $('#resetBtn').addEventListener('click', ()=>{
-  if(confirm('데모를 처음 상태로 되돌릴까요? (모은 아이템·도감 기록이 지워집니다)')){
-    try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
-    state = defaultState(); lastRenderedOrdersKey = '';
-    renderAll(); renderSoundBtn(); coachEl.classList.toggle('hidden', state.tutorialDone);
-    switchTab('board');
+  if(confirm('보드를 처음 상태로 되돌릴까요? (모은 아이템·도감 기록이 지워지고, 본편과 함께 쓰는 황동 단추는 그대로 남아요)')){
+    resetBoard();
   }
 });
+function resetBoard(){
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  state = defaultState(); lastRenderedOrdersKey = '';
+  const sc = sharedCoin(); if(sc !== null) state.buttons = sc;   // v14: 공유 황동 단추는 그대로 유지 (본편 세이브는 건드리지 않음)
+  renderAll(); renderSoundBtn(); coachEl.classList.toggle('hidden', state.tutorialDone);
+  switchTab('board');
+  save();
+}
 
 // ───────── 에너지 자연 회복 & 힌트 타이머 ─────────
 function tick(){
@@ -1204,10 +1361,10 @@ init();
 
 // 테스트/검수용 핸들러
 window.PA = {
-  get state(){ return state; }, CHAINS, CHARS, SHOP,
+  get state(){ return state; }, CHAINS, CHARS, SHOP, MAIN_SAVE_KEY,
   spawn: spawnFromGenerator, deliver, shopBuy, drawGacha, switchTab,
-  cellCenter, meta,
-  reset(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} state = defaultState(); lastRenderedOrdersKey=''; renderAll(); }
+  cellCenter, meta, makeOrder, sharedCoin, chgButtons, readMainSave, resetBoard,
+  reset(){ resetBoard(); }
 };
 </script>
 </body>
