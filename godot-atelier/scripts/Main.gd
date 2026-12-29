@@ -69,7 +69,7 @@ func change_view(name: String, arg = null) -> void:
 			v = PuzzleView.new()
 		_:
 			v = LobbyView.new()
-	v.main = self
+	v.set("main", self)
 	if arg != null:
 		v.set("view_arg", arg)
 	current_view = v
