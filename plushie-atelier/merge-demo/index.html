@@ -294,6 +294,47 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
 .cx-ms-btn.on{border-color:#e8b65a;background:linear-gradient(180deg,#f3c56d,#b5762c);color:#2a1204;box-shadow:0 2px 0 #6d4316;cursor:pointer;}
 .cx-ms-btn.got{border-color:#7a4a24;background:#23130a;color:#bfe9c9;cursor:default;}
 
+/* ───────── v18: 전설(Lv.6) 완성 축하 배너 · 리본 꽃잎 파티클 · 마스터 장인 배지 ───────── */
+.petal{position:absolute;border-radius:72% 28% 70% 30%;pointer-events:none;transform-origin:center;filter:drop-shadow(0 1px 2px #0006);}
+.ring.rose{border-color:#F0A6A0;box-shadow:0 0 12px #d9647f, inset 0 0 6px #f4c7b0;}
+.legend-overlay{position:absolute;inset:0;z-index:160;display:none;align-items:center;justify-content:center;padding:20px;
+  background:radial-gradient(circle at 50% 46%, rgba(64,16,28,.30) 0%, rgba(10,5,3,.66) 80%);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);cursor:pointer;}
+.legend-overlay.show{display:flex;}
+.legend-card{position:relative;width:100%;max-width:290px;border-radius:22px;padding:14px 16px 13px;text-align:center;overflow:hidden;
+  background:linear-gradient(165deg,#6b1930 0%,#441022 40%,#2a1408 100%);
+  border:2px solid #f3c56d;box-shadow:0 18px 44px #000d, 0 0 0 1px #7a2440, inset 0 1px 0 #ffe6b066, 0 0 28px #f1be6248;
+  animation:lgPop .34s cubic-bezier(.2,1.5,.4,1);}
+@keyframes lgPop{0%{transform:scale(.78) translateY(8px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+.legend-card::before{content:'';position:absolute;inset:5px;border-radius:17px;border:1px solid rgba(255,224,150,.34);pointer-events:none;}
+.lg-shine{position:absolute;left:-45%;top:-60%;width:42%;height:220%;transform:rotate(18deg);pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,236,180,.22),transparent);animation:lgShine 1.45s ease-out .08s both;}
+@keyframes lgShine{0%{left:-45%}100%{left:125%}}
+.lg-crown{position:relative;font-size:15px;line-height:1;color:#ffd76a;text-shadow:0 0 10px #ffc64a;}
+.lg-kicker{position:relative;font-family:'NanumMyeongjo',Georgia,serif;font-size:22px;font-weight:800;letter-spacing:1px;color:#FFE7A8;
+  text-shadow:0 2px 0 #5a1224, 0 0 14px #ffc64a;margin-top:2px;line-height:1.2;}
+.lg-icon{position:relative;width:104px;height:104px;margin:8px auto 7px;border-radius:18px;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 42%, #86273f 0%, #3a101d 78%);border:1.5px solid #e8b65a;
+  box-shadow:inset 0 0 16px #ffd15c3a, 0 0 18px #f1be6233;}
+.lg-icon img{width:92%;height:92%;object-fit:contain;filter:drop-shadow(0 5px 4px #000a);}
+.lg-chain{position:relative;display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.4px;color:#3a1b04;
+  background:linear-gradient(180deg,#ffe9a8,#e8a63a);border:1px solid #fff3c4;border-radius:99px;padding:2px 10px;line-height:1.3;}
+.lg-name{position:relative;font-family:'NanumMyeongjo',Georgia,serif;font-size:17px;font-weight:800;color:#FFF4DE;margin-top:6px;line-height:1.25;word-break:keep-all;}
+.lg-sub{position:relative;font-size:10.5px;color:#f2d4a0;font-weight:700;margin-top:4px;line-height:1.3;}
+.lg-close{position:relative;margin-top:11px;width:100%;height:36px;border-radius:11px;border:1.5px solid #e8b65a;
+  background:linear-gradient(180deg,#f3c56d,#b5762c);color:#2a1204;font-weight:800;font-size:12.5px;box-shadow:0 2px 0 #6d4316;cursor:pointer;}
+.lg-close:active{transform:translateY(1px);}
+@media (max-height:700px){
+  .legend-card{padding:11px 15px 11px;}
+  .lg-kicker{font-size:20px;}
+  .lg-icon{width:86px;height:86px;margin:6px auto 5px;}
+  .lg-name{font-size:15.5px;}
+  .lg-close{height:34px;margin-top:9px;}
+}
+.master-badge{display:none;flex:none;align-items:center;justify-content:center;height:26px;margin:5px 2px 0;border-radius:99px;border:1.5px solid #fff1c4;
+  background:linear-gradient(180deg,#ffe08a,#e2a63e);color:#3a1b04;font-size:11px;font-weight:800;letter-spacing:.1px;white-space:nowrap;
+  box-shadow:0 2px 8px #0007, 0 0 12px #f1be6255;}
+.master-badge.on{display:flex;}
+
 /* ───────── toasts / modal / drag ───────── */
 #toasts{position:absolute;left:0;right:0;bottom:140px;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:150;padding:0 12px;}
 .toast{max-width:100%;padding:6px 13px;border-radius:99px;background:rgba(24,12,5,.93);border:1px solid #c99444;color:#FFEFC8;font-size:11.5px;font-weight:700;box-shadow:0 4px 12px #000a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:toastIn .2s ease;}
@@ -385,6 +426,7 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
     <section id="view-codex" class="view">
       <div class="cx-head"><h2>도감</h2><div class="cx-cnt"><b id="cxFound">0</b> / 24 발견</div></div>
       <div class="cx-sub">4개 체인 · 24종 컬렉션 — 처음 얻는 순간 기록돼요</div>
+      <div id="masterBadge" class="master-badge">마스터 장인 ✦ 주문 단추 +15%</div>
       <div class="cx-bar"><i id="cxBar"></i></div>
       <div id="cxMs"></div>
       <div id="cxBody"></div>
@@ -443,6 +485,18 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
     </button>
   </nav>
 
+  <div id="legendOverlay" class="legend-overlay" role="dialog" aria-modal="true" aria-label="전설 완성" aria-hidden="true">
+    <div class="legend-card" id="legendCard">
+      <i class="lg-shine"></i>
+      <div class="lg-crown">✦</div>
+      <div class="lg-kicker" id="lgOpen">전설 완성!</div>
+      <div class="lg-icon"><img id="lgIcon" src="assets/cut/button_6.png" alt=""></div>
+      <div class="lg-chain" id="lgChain">단추 보석</div>
+      <div class="lg-name" id="lgName">왕관 호박석 메달</div>
+      <div class="lg-sub" id="lgSub">황동 단추 +300 · 별 토큰 +2</div>
+      <button class="lg-close" id="lgClose" type="button">탭해서 닫기</button>
+    </div>
+  </div>
   <div id="fxTop"></div>
   <div id="toasts"></div>
   <div id="modal"><div class="m-card" id="modalCard"></div></div>
@@ -557,6 +611,11 @@ function chgButtons(delta){
   writeSharedCoin(state.buttons);
   return state.buttons;
 }
+// ───────── v18: 도감 24/24 마스터 장인 — 손님 주문 황동 단추 +15% 영구 보너스 ─────────
+const MASTER_BONUS = 1.15;
+const LEGEND_MS = 3200;        // 전설 완성 배너 자동 닫힘
+function isMaster(){ return !!state && Object.keys(state.discovered).length >= TOTAL_CODEX; }
+function orderButtons(o){ return isMaster() ? Math.round(o.r.buttons * MASTER_BONUS) : o.r.buttons; }
 let state = null;
 
 function meta(id){ const p = id.split('_'); const lv = +p[1]; return { id, chain:p[0], level:lv, name: CHAINS[p[0]].items[lv-1] }; }
@@ -734,6 +793,23 @@ function sfxMaster(){
   [523.25, 659.25, 783.99].forEach(f=> tone(f, {t:.38, dur:1.1, type:'sine', vol:.07}));
   noise({dur:.25, vol:.06, hp:5000});
 }
+// ───────── v18: 전설 완성 팡파르(화음 4음 아르페지오) · 실크 리본함 전용 높은 톤 ─────────
+function sfxLegend(){
+  const arp = [523.25, 659.25, 783.99, 1046.5];          // C5 → E5 → G5 → C6
+  arp.forEach((f,i)=> tone(f, {t:i*.085, dur:1.15, type:'sine', vol:.17}));
+  arp.forEach((f,i)=> tone(f*2, {t:i*.085+.012, dur:.28, type:'triangle', vol:.035}));
+  [261.63, 329.63, 392.00, 523.25].forEach(f=> tone(f, {t:.36, dur:1.5, type:'sine', vol:.055}));   // 따뜻한 4화음 패드
+  tone(1318.5, {t:.42, dur:.6, type:'sine', vol:.05});
+  tone(2093.0, {t:.5, dur:.55, type:'sine', vol:.032});
+  noise({t:.34, dur:.42, vol:.045, hp:4800});
+}
+function sfxRibbonPop(){
+  // 반짇고리 sfxPop(560→250)보다 살짝 높은 톤의 실크 팝 + 작은 반짝임
+  tone(880, {dur:.08, type:'sine', vol:.11, freqEnd:520});
+  tone(1318.5, {t:.025, dur:.13, type:'triangle', vol:.055});
+  noise({dur:.03, vol:.05, hp:3400});
+  tone(1760, {t:.055, dur:.18, type:'sine', vol:.035});
+}
 function sfxPop(){
   tone(560, {dur:.09, type:'sine', vol:.12, freqEnd:250});
   noise({dur:.025, vol:.05, hp:1500});
@@ -859,6 +935,34 @@ function burstAt(x, y, o={}){
     ], { duration:340, easing:'ease-out' }).onfinish = ()=> r.remove();
   }
 }
+// ───────── v18: 실크 리본함 전용 — 버건디·로즈골드 리본 꽃잎 파티클 ─────────
+const PETAL_COLORS = ['#8E1F3A','#B03A5B','#D9647F','#E8A08C','#F4C7B0','#C78A62'];
+function petalBurstAt(x, y, o={}){
+  const { n=12, dist=62 } = o;
+  for(let i=0;i<n;i++){
+    const p = document.createElement('span'); p.className = 'petal';
+    const ang = (Math.PI*2*i)/n + Math.random()*0.6;
+    const d = dist*(0.4 + Math.random()*0.75);
+    const dx = Math.cos(ang)*d, dy = Math.sin(ang)*d*0.85 - 8;
+    const w = 8 + Math.random()*6, h = w*(0.55 + Math.random()*0.35);
+    const col = PETAL_COLORS[i % PETAL_COLORS.length];
+    const rot = Math.round(Math.random()*360);
+    p.style.cssText = `left:${x}px;top:${y}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;background:${col};box-shadow:0 0 6px ${col}aa;transform:translate(-50%,-50%) rotate(${rot}deg);`;
+    fxEl.appendChild(p);
+    p.animate([
+      { transform:`translate(-50%,-50%) rotate(${rot}deg) scale(1)`, opacity:1 },
+      { transform:`translate(calc(-50% + ${dx*.6}px), calc(-50% + ${dy*.65}px)) rotate(${rot+120}deg) scale(1.1)`, opacity:.95, offset:.45 },
+      { transform:`translate(calc(-50% + ${dx}px), calc(-50% + ${dy+30}px)) rotate(${rot+260}deg) scale(.35)`, opacity:0 }
+    ], { duration: 640 + Math.random()*260, easing:'cubic-bezier(.2,.7,.3,1)' }).onfinish = ()=> p.remove();
+  }
+  const r = document.createElement('span'); r.className = 'ring rose';
+  r.style.left = x+'px'; r.style.top = y+'px';
+  fxEl.appendChild(r);
+  r.animate([
+    { transform:'translate(0,0) scale(.25)', opacity:.95 },
+    { transform:'translate(0,0) scale(1.45)', opacity:0 }
+  ], { duration:380, easing:'ease-out' }).onfinish = ()=> r.remove();
+}
 function addFloat(x, y, text, color){
   const f = document.createElement('div'); f.className = 'floater'; f.textContent = text;
   if(color) f.style.color = color;
@@ -906,7 +1010,7 @@ function renderHud(){
 
 let lastRenderedOrdersKey = '';
 function ordersKey(){
-  return state.orders.map(o=> o ? `${o.uid}:${o.id}:${hasItem(o.id)?1:0}` : '-').join('|');
+  return (isMaster()? 'M|' : '') + state.orders.map(o=> o ? `${o.uid}:${o.id}:${hasItem(o.id)?1:0}` : '-').join('|');
 }
 function renderOrders(force, enterSlot){
   const key = ordersKey();
@@ -919,7 +1023,7 @@ function renderOrders(force, enterSlot){
     const ch = CHARS[o.char % CHARS.length];
     const m = meta(o.id);
     const ready = hasItem(o.id);
-    let rw = `<span class="rw"><img src="assets/cut/button_2.png" alt="">+${o.r.buttons}</span>`;
+    let rw = `<span class="rw"><img src="assets/cut/button_2.png" alt="">+${orderButtons(o)}</span>`;
     rw += `<span class="rw">${STAR_SVG}+${o.r.stars}</span>`;
     if(o.r.energy) rw += `<span class="rw">${BOLT_SVG}+${o.r.energy}</span>`;
     html += `<div class="o-card${ready?' ready':''}" data-slot="${i}">
@@ -977,6 +1081,7 @@ function renderCodex(){
   const found = Object.keys(state.discovered).length;
   $('#cxFound').textContent = found;
   $('#cxBar').style.width = (found/TOTAL_CODEX*100)+'%';
+  const mb = $('#masterBadge'); if(mb) mb.classList.toggle('on', found >= TOTAL_CODEX);   // v18: 24/24 마스터 장인 배지
   $('#cxMs').innerHTML = codexMilestonesHtml(found);
   let html = '';
   CHAIN_KEYS.forEach((ck, ci)=>{
@@ -998,7 +1103,9 @@ function discover(id){
   toast(`도감 등록! ${m.name}`);
   const found = Object.keys(state.discovered).length;
   CODEX_MILESTONES.forEach(mm=>{ if(found === mm.at && !state.codexClaimed[mm.at]) toast(`도감 ${mm.at}종 달성! 달성 보상을 받을 수 있어요`); });
+  if(found === TOTAL_CODEX){ toast('도감 24/24 완성! 마스터 장인 ✦ 주문 단추 +15%'); }
   renderHud(); renderCodex();
+  if(found >= TOTAL_CODEX) renderOrders(true);   // v18: 마스터 보너스 주문 카드 보상 표기 갱신
 }
 
 // ───────── 상점 ─────────
@@ -1276,6 +1383,7 @@ function registerCombo(idx){
   return bonus;
 }
 function showComboBadge(label, bonus){
+  if(legendActive) return;   // v18: 전설 완성 배너가 떠 있으면 콤보 배지는 양보
   fxTopEl.querySelectorAll('.combo-badge').forEach(e=> e.remove());
   const el = document.createElement('div');
   el.className = 'combo-badge';
@@ -1296,6 +1404,37 @@ function sfxCombo(n){
   tone(base*1.5, {t:.06, dur:.15, type:'sine', vol:.12});
   tone(base*2, {t:.11, dur:.2, type:'sine', vol:.07});
 }
+// ───────── v18: 전설(Lv.6) 완성 축하 배너 (4체인 공통 · 3.2초 자동 닫힘 · 탭 즉시 닫힘) ─────────
+let legendTimer = null, legendActive = false, legendShown = 0;
+function showLegendBanner(id, opts={}){
+  const ov = $('#legendOverlay'); if(!ov) return;
+  const parts = id.split('_'); const ch = CHAINS[parts[0]]; if(!ch) return;
+  const m = meta(id);
+  const icon = $('#lgIcon'), chainEl = $('#lgChain'), nameEl = $('#lgName'), subEl = $('#lgSub'), openEl = $('#lgOpen');
+  if(icon){ icon.src = `assets/cut/${id}.png`; icon.alt = m.name; }
+  if(chainEl) chainEl.textContent = ch.name;
+  if(nameEl) nameEl.textContent = m.name;
+  if(openEl) openEl.textContent = '전설 완성!';
+  if(subEl) subEl.textContent = opts.bonus ? '전설 보너스! 황동 단추 +300 · 별 토큰 +2' : `Lv.${m.level} 전설 탄생 · 황동 단추 +300 · 별 토큰 +2`;
+  ov.dataset.chain = m.chain; ov.dataset.bonus = opts.bonus ? '1' : '0';
+  ov.classList.add('show'); ov.setAttribute('aria-hidden', 'false');
+  legendActive = true; legendShown++;
+  // 전설 배너가 콤보 배지보다 우선 — 떠 있는 콤보 배지는 정리
+  fxTopEl.querySelectorAll('.combo-badge').forEach(e=> e.remove());
+  const card = $('#legendCard');
+  if(card){ card.style.animation = 'none'; void card.offsetWidth; card.style.animation = ''; }
+  const ar = app.getBoundingClientRect();
+  topBurstAt(ar.width/2, ar.height*0.40, { dots:16, stars:6, dist:118 });
+  clearTimeout(legendTimer);
+  legendTimer = setTimeout(hideLegendBanner, LEGEND_MS);
+}
+function hideLegendBanner(){
+  const ov = $('#legendOverlay'); if(!ov){ legendActive = false; return; }
+  clearTimeout(legendTimer); legendTimer = null;
+  ov.classList.remove('show'); ov.setAttribute('aria-hidden', 'true');
+  legendActive = false;
+}
+$('#legendOverlay').addEventListener('click', ()=> hideLegendBanner());
 $('#view-missions').addEventListener('click', (e)=>{
   const btn = e.target.closest('[data-claim]'); if(!btn || btn.disabled) return;
   claimMissionReward(btn.dataset.claim);
@@ -1441,17 +1580,19 @@ function doMerge(from, to){
   const a = state.cells[from];
   state.selected = null; noteAction();
   if(a.level >= 6){
+    const lid = a.id || (a.chain + '_6');
     state.cells[from] = null; state.cells[to] = null;
-    chgButtons(300); state.stars += 2; state.ordersDone = state.ordersDone;
+    chgButtons(300); state.stars += 2;
     hitstop(); shakeBoard();
     renderBoard(); renderHud(); renderInfoBar();
     const p = cellCenter(to);
     burstAt(p.x, p.y, { n:26, dist:96, size:11 });
     addFloat(p.x, p.y+4, '+300', '#FFE9A8');
-    sfxMaster();
+    sfxLegend();
     toast('전설 완성! 황동 단추 +300 (본편과 공유!) · 별 토큰 +2');
     addMissionProgress('merges', 1);
     registerCombo(to);
+    showLegendBanner(lid, { bonus:true });   // v18: Lv.6+Lv.6 전설 보너스 배너
     save(); return;
   }
   const nl = a.level + 1;
@@ -1465,12 +1606,13 @@ function doMerge(from, to){
   const p = cellCenter(to);
   burstAt(p.x, p.y, { n:18, dist:78, size:9 });
   addFloat(p.x, p.y+2, `Lv.${nl}`, '#FFEFB8');
-  sfxMerge(nl);
+  if(nl === 6) sfxLegend(); else sfxMerge(nl);   // v18: Lv.6 완성은 4음 화음 팡파르
   doPop(to);
   discover(nid);
   if(nl === 6) setTimeout(()=> burstAt(p.x, p.y, { n:14, dist:104, size:10 }), 140);
   addMissionProgress('merges', 1);
   registerCombo(to);
+  if(nl === 6) showLegendBanner(nid);            // v18: 전설(Lv.6) 완성 축하 배너
   save();
 }
 
@@ -1505,7 +1647,7 @@ function deliver(slot){
   for(let i=0;i<30;i++){ const c = state.cells[i]; if(c && !c.locked && !c.arriving && c.id === o.id){ idx = i; break; } }
   if(idx < 0) return;
   state.cells[idx] = null; state.selected = null;
-  const gained = o.r.buttons;
+  const gained = orderButtons(o);        // v18: 도감 24/24 마스터 장인 → 주문 보상 +15% (반올림)
   chgButtons(gained);                       // v14: 황동 단추 → 본편 세이브 cur.coin 에도 반영
   state.stars += o.r.stars;
   if(o.r.energy) state.energy = Math.min(state.energyMax, state.energy + o.r.energy);
@@ -1561,9 +1703,13 @@ function spawnFromGenerator(kind){
   flyToCell(idx, id, ()=>{
     if(state.cells[idx] === c) c.arriving = false;
     renderBoard(); doPop(idx); discover(id); save();
-    if(lucky){ const p = cellCenter(idx); addFloat(p.x, p.y - 8, '행운!', '#FFE08A'); }
+    const p = cellCenter(idx);
+    // v18: 생성기별 손맛 차별화 — 반짇고리 금빛 파티클 · 실크 리본함 버건디·로즈골드 꽃잎
+    if(gen.key === 'ribbon') petalBurstAt(p.x, p.y, { n:14, dist:66 });
+    else burstAt(p.x, p.y, { n:10, dist:52, size:7 });
+    if(lucky){ addFloat(p.x, p.y - 8, '행운!', '#FFE08A'); }
   }, srcBtn);
-  sfxPop();
+  if(gen.key === 'ribbon') sfxRibbonPop(); else sfxPop();
   if(!state.tutorialDone){ state.tutorialDone = true; coachEl.classList.add('hidden'); }
   save();
 }
@@ -1680,11 +1826,13 @@ window.PA = {
   get state(){ return state; }, CHAINS, CHAIN_KEYS, CHARS, SHOP, MAIN_SAVE_KEY,
   GENERATORS, GEN_KEYS, TOTAL_CODEX, rollOrderLevel,
   MISSIONS, CODEX_MILESTONES, DAILY_BONUS, COMBO_WINDOW_MS,
+  MASTER_BONUS, LEGEND_MS, PETAL_COLORS, isMaster, orderButtons, showLegendBanner, hideLegendBanner,
   spawn: spawnFromGenerator, deliver, shopBuy, drawGacha, switchTab,
   cellCenter, meta, makeOrder, sharedCoin, chgButtons, readMainSave, resetBoard,
   claimMissionReward, claimCodexMilestone, ensureDaily, renderMissions, renderCodex,
   doMerge, mergeUnlock, renderBoard, renderAll,
   get combo(){ return { count: comboCount, lastTs: lastComboTs }; },
+  get legend(){ return { active: legendActive, shown: legendShown }; },
   reset(){ resetBoard(); }
 };
 </script>
