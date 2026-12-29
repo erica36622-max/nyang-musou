@@ -1,0 +1,134 @@
+[
+ {
+  "index": 0,
+  "id": "odd",
+  "ko": "오드",
+  "en": "ODD",
+  "tag": {
+   "ko": "호박×보라 오드아이, 레드 타탄 케이프 조끼의 말썽꾸러기",
+   "en": "Amber-violet odd-eyed troublemaker in a tartan cape vest"
+  },
+  "color": "#c98a2e",
+  "file": "assets/chars/odd.png"
+ },
+ {
+  "index": 1,
+  "id": "zero",
+  "ko": "제로",
+  "en": "NO.0",
+  "tag": {
+   "ko": "금 간 뼈 뿔과 진홍 눈동자 — STITCHED NO.0의 시크릿",
+   "en": "Cracked bone horn & crimson eyes — the secret of STITCHED NO.0"
+  },
+  "color": "#b3122e",
+  "file": "assets/chars/zero.png"
+ },
+ {
+  "index": 2,
+  "id": "bram",
+  "ko": "브램",
+  "en": "BRAM",
+  "tag": {
+   "ko": "모카 브레이드 헤어에 우편 가방을 멘 다람쥐 봉제사",
+   "en": "Mocha braided yarn hair and a leather mail satchel"
+  },
+  "color": "#b9793c",
+  "file": "assets/chars/bram.png"
+ },
+ {
+  "index": 3,
+  "id": "mist",
+  "ko": "미스트",
+  "en": "MIST",
+  "tag": {
+   "ko": "아이스블루 젤리 헤어와 얼음 수정 외뿔",
+   "en": "Ice-blue jelly hair with a frosted crystal horn"
+  },
+  "color": "#9fd0ee",
+  "file": "assets/chars/mist.png"
+ },
+ {
+  "index": 4,
+  "id": "ruby",
+  "ko": "루비",
+  "en": "RUBY",
+  "tag": {
+   "ko": "버건디 트윈테일에 박쥐고양이 귀, 하트 뿔 2개",
+   "en": "Burgundy twin-tails, bat-cat ears, twin heart horns"
+  },
+  "color": "#9c1430",
+  "file": "assets/chars/ruby.png"
+ },
+ {
+  "index": 5,
+  "id": "moss",
+  "ko": "모스",
+  "en": "MOSS",
+  "tag": {
+   "ko": "세이지 그린 히메컷에 새싹 뿔, 정원사 앞치마",
+   "en": "Sage-green hime cut with sprout horns and gardener apron"
+  },
+  "color": "#6f9445",
+  "file": "assets/chars/moss.png"
+ },
+ {
+  "index": 6,
+  "id": "sola",
+  "ko": "쏠라",
+  "en": "SOLA",
+  "tag": {
+   "ko": "버터 블론드 곱슬머리와 호박빛 뿔",
+   "en": "Butter-blonde curls and amber horns"
+  },
+  "color": "#e7b243",
+  "file": "assets/chars/sola.png"
+ },
+ {
+  "index": 7,
+  "id": "nox",
+  "ko": "녹스",
+  "en": "NOX",
+  "tag": {
+   "ko": "미드나잇 네이비 망토와 앤틱 황동 랜턴",
+   "en": "Midnight-navy cloak and an antique brass lantern"
+  },
+  "color": "#3c4c9c",
+  "file": "assets/chars/nox.png"
+ },
+ {
+  "index": 8,
+  "id": "lynx",
+  "ko": "린스",
+  "en": "LYNX",
+  "tag": {
+   "ko": "스라소니 귀·금 이어커프·앤틱 황동 방울",
+   "en": "Lynx tufts, gold ear cuff and a brass bell"
+  },
+  "color": "#9a6a34",
+  "file": "assets/chars/lynx.png"
+ },
+ {
+  "index": 9,
+  "id": "rosy",
+  "ko": "로지",
+  "en": "ROSY",
+  "tag": {
+   "ko": "핑크 퍼지 헤어에 혀 빼꼼, 스트라이프 멜빵 롬퍼",
+   "en": "Pink fluffy hair, tongue-out grin, striped romper"
+  },
+  "color": "#ee7fa6",
+  "file": "assets/chars/rosy.png"
+ },
+ {
+  "index": 10,
+  "id": "silva",
+  "ko": "실비",
+  "en": "SYLVIE",
+  "tag": {
+   "ko": "실버 화이트 울프컷, 금실로 꿰매 주는 수선공",
+   "en": "Silver-white wolf cut, mends with golden thread"
+  },
+  "color": "#cfd3dc",
+  "file": "assets/chars/silva.png"
+ }
+]
