@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Plushie Atelier: Stitch &amp; Merge — 봉제 인형 머지 공방</title>
+<style>
+:root{
+  --bg:#1a0d06; --panel:#2a1408; --panel2:#3a1d0c; --line:#7a4a24; --line2:#b07a3a;
+  --cream:#FFF4DE; --muted:#d6bd97; --gold:#F1BE62; --gold2:#FFE0A3;
+  --green:#7DE39A; --greenD:#2f9c56; --red:#ef6a5a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;background:#0d0704;color:var(--cream);
+  font-family:'NanumSquareRound','NanumSquare','Noto Sans CJK KR','NanumBarunGothic',-apple-system,'Apple SD Gothic Neo',sans-serif;}
+body{display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+img{-webkit-user-drag:none;user-drag:none;}
+button{font-family:inherit;color:inherit;}
+
+#app{position:relative;width:100%;max-width:412px;height:100vh;height:100dvh;max-height:920px;display:flex;flex-direction:column;overflow:hidden;
+  background:radial-gradient(120% 70% at 50% 0%, #47230d 0%, #241106 46%, #150a04 100%);touch-action:manipulation;}
+@media(min-width:440px){ #app{border-radius:28px;box-shadow:0 30px 80px #000c, 0 0 0 1px #6b4220;} }
+
+/* ───────── header ───────── */
+#topbar{flex:none;height:32px;display:flex;align-items:center;justify-content:space-between;padding:2px 10px 0;}
+.brand{display:flex;align-items:center;gap:6px;min-width:0;}
+.brand-ic{width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 1px 2px #000a);}
+.brand-tx{display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden;}
+.brand-tx b{font-family:'NanumMyeongjo',Georgia,'Times New Roman',serif;font-size:15px;letter-spacing:.2px;color:var(--gold2);text-shadow:0 1px 2px #000;}
+.brand-tx span{font-size:9px;color:var(--muted);letter-spacing:.2px;overflow:hidden;text-overflow:ellipsis;}
+.icon-btn{flex:none;width:28px;height:26px;border-radius:8px;border:1px solid #7a4a24;background:#2e1608;display:flex;align-items:center;justify-content:center;padding:0;}
+.icon-btn svg{width:16px;height:16px;}
+.icon-btn.off{opacity:.5;}
+
+/* ───────── HUD ───────── */
+#hud{flex:none;display:flex;gap:5px;margin:3px 8px 0;height:32px;}
+.pill{flex:1 1 0;min-width:0;height:32px;border-radius:99px;border:1px solid #7a4a24;background:linear-gradient(180deg,#3a1d0c,#26120a);
+  display:flex;align-items:center;justify-content:center;gap:4px;font-size:12.5px;font-weight:800;color:var(--cream);position:relative;overflow:hidden;white-space:nowrap;padding:0 6px;}
+.pill svg{width:15px;height:15px;flex:none;}
+.pill img{width:18px;height:18px;object-fit:contain;flex:none;}
+.pill .num{position:relative;z-index:1;letter-spacing:.1px;}
+.pill.energy{flex:1.35 1 0;background:linear-gradient(180deg,#3c2410,#26140a);}
+.pill .efill{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#b9791f55,#ffd15c66);z-index:0;transition:width .25s;}
+.pill .efill.low{background:linear-gradient(90deg,#8a2a2066,#e46a5a66);}
+.pill.full{border-color:#d9a44a;box-shadow:0 0 8px #f1be6233;}
+
+/* ───────── main / views ───────── */
+#main{position:relative;flex:1;min-height:0;}
+.view{position:absolute;inset:0;display:none;flex-direction:column;}
+.view.active{display:flex;}
+
+/* ───────── board view : orders ───────── */
+#view-board{padding:5px 8px 2px;}
+#orders{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.o-card{position:relative;height:112px;border-radius:13px;padding:5px 6px 5px;display:flex;flex-direction:column;overflow:hidden;
+  background:linear-gradient(180deg,#3d1f0d 0%,#28130a 100%);border:1.5px solid #7a4a24;box-shadow:0 2px 0 #0d0603, inset 0 1px 0 #ffd9a01f;transition:border-color .2s, box-shadow .2s;}
+.o-card.ready{border-color:#8df0a6;box-shadow:0 0 12px #6ce08a66, inset 0 0 12px #6ce08a26;}
+.o-card.delivered{animation:oDeliver .38s ease forwards;}
+@keyframes oDeliver{0%{transform:scale(1);opacity:1} 40%{transform:scale(1.06);box-shadow:0 0 20px #ffe08ac0} 100%{transform:scale(.9);opacity:0}}
+.o-top{display:flex;align-items:center;gap:4px;height:28px;flex:none;}
+.o-portrait{width:27px;height:27px;border-radius:50%;object-fit:cover;border:1.8px solid #d9a44a;background:#3a1d0d;flex:none;}
+.o-name{font-size:10.5px;color:var(--gold2);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.o-mid{display:flex;align-items:center;gap:5px;flex:1;min-height:0;padding-top:1px;}
+.o-icon{width:40px;height:40px;flex:none;border-radius:10px;background:radial-gradient(circle at 50% 42%, #5a3014, #2a1408);border:1px solid #7a4a24;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.o-icon img{width:94%;height:94%;object-fit:contain;}
+.o-card.ready .o-icon{border-color:#ffd76a;box-shadow:0 0 9px #ffd76a99;}
+.o-info{flex:1;min-width:0;}
+.o-item{font-size:9.6px;line-height:1.12;color:var(--cream);font-weight:700;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.o-reward{display:flex;flex-wrap:wrap;align-items:center;gap:1px 5px;margin-top:2px;font-size:10px;font-weight:800;color:#FFE2A0;line-height:1;}
+.rw{display:inline-flex;align-items:center;gap:1.5px;white-space:nowrap;}
+.rw img{width:11px;height:11px;object-fit:contain;}
+.rw svg{width:10px;height:10px;}
+.o-btn{flex:none;margin-top:2px;height:24px;border-radius:8px;border:none;font-family:inherit;font-size:10.5px;font-weight:700;
+  background:#38200f;color:#a98a66;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:3px;width:100%;}
+.o-card.ready .o-btn{pointer-events:auto;background:linear-gradient(180deg,#a6f3b2,#3cae62);color:#0b2412;font-size:12.5px;font-weight:800;
+  box-shadow:0 0 12px #7ce792aa, inset 0 1px 0 #d8ffe0;animation:btnPulse .75s ease-in-out infinite alternate;cursor:pointer;}
+@keyframes btnPulse{from{filter:brightness(1)} to{filter:brightness(1.18) drop-shadow(0 0 6px #9ef7b0)}}
+
+/* ───────── board ───────── */
+#boardWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 0;}
+#board{position:relative;width:100%;max-width:374px;aspect-ratio:928/1113;border-radius:16px;touch-action:none;
+  filter:drop-shadow(0 6px 8px rgba(0,0,0,.55));}
+#boardBg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;border-radius:16px;pointer-events:none;}
+#board.shake{animation:boardShake .18s linear;}
+@keyframes boardShake{0%{transform:translate(0,0)} 25%{transform:translate(-2px,1px)} 50%{transform:translate(2px,-1px)} 75%{transform:translate(-1px,-1px)} 100%{transform:translate(0,0)}}
+#cells{position:absolute;inset:0;}
+.cell{position:absolute;border-radius:10px;display:flex;align-items:center;justify-content:center;touch-action:none;}
+.cell .item-img{width:92%;height:92%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 2.5px rgba(0,0,0,.55));transition:opacity .1s;}
+.cell.drag-src .item-img{opacity:.22;}
+.cell.selected{background:rgba(255,214,130,.13);box-shadow:inset 0 0 0 2px var(--gold);border-radius:12px;}
+.cell.over{background:rgba(125,227,154,.22);box-shadow:inset 0 0 0 2.5px var(--green);border-radius:12px;}
+.cell.over-bad{background:rgba(239,106,90,.2);box-shadow:inset 0 0 0 2.5px var(--red);border-radius:12px;}
+.cell.hint .item-img{animation:twinkle 1.05s ease-in-out infinite;}
+@keyframes twinkle{0%,100%{filter:drop-shadow(0 3px 2.5px rgba(0,0,0,.55)) brightness(1)} 50%{filter:drop-shadow(0 0 9px #ffe08a) brightness(1.28)}}
+.cell.pop .item-img{animation:popBounce .44s cubic-bezier(.3,1.5,.5,1);}
+@keyframes popBounce{0%{transform:scale(.4) rotate(-9deg)} 55%{transform:scale(1.2) rotate(3deg)} 78%{transform:scale(.93)} 100%{transform:scale(1)}}
+.cell.bad{animation:badShake .26s linear;}
+@keyframes badShake{0%,100%{transform:translateX(0)} 25%{transform:translateX(-3px)} 75%{transform:translateX(3px)}}
+.item-img.dim{filter:drop-shadow(0 3px 2px rgba(0,0,0,.55)) brightness(.7) saturate(.78);}
+.web{position:absolute;inset:0;pointer-events:none;}
+.web svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 2px rgba(0,0,0,.75));}
+.lockbadge{position:absolute;right:4%;bottom:4%;width:26%;max-width:20px;aspect-ratio:1;border-radius:50%;background:#2a1408;border:1px solid #e8b65a;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px #000a;}
+.lockbadge svg{width:64%;height:64%;}
+
+#fx{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:5;}
+.spark{position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;}
+.ring{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:3px solid #FFE08A;pointer-events:none;box-shadow:0 0 10px #ffd15c;}
+.floater{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:14px;color:#FFEBAD;text-shadow:0 1px 3px #000, 0 0 8px #ffb93888;pointer-events:none;white-space:nowrap;z-index:6;}
+.flyer{position:absolute;left:0;top:0;width:58px;height:58px;object-fit:contain;pointer-events:none;will-change:transform;filter:drop-shadow(0 4px 3px rgba(0,0,0,.5));z-index:6;}
+#coach{position:absolute;left:50%;top:5px;transform:translateX(-50%);z-index:7;white-space:nowrap;font-size:11px;font-weight:700;color:#FFE9BD;
+  background:rgba(22,11,5,.86);border:1px solid #a8703a;border-radius:99px;padding:4px 12px;pointer-events:none;box-shadow:0 2px 8px #0008;animation:coachFloat 1.6s ease-in-out infinite alternate;}
+@keyframes coachFloat{from{transform:translateX(-50%) translateY(0)} to{transform:translateX(-50%) translateY(2px)}}
+#coach.hidden{display:none;}
+
+/* hitstop 40ms */
+body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !important;transition:none !important;}
+
+/* ───────── generator bar ───────── */
+#genbar{flex:none;height:76px;display:flex;align-items:center;gap:9px;padding:0 2px 4px;}
+#genBtn{position:relative;flex:none;width:70px;height:70px;border-radius:18px;border:2px solid #c98d46;padding:0;cursor:pointer;
+  background:radial-gradient(circle at 50% 38%, #6d3b17 0%, #3a1c0a 70%, #2a1206 100%);box-shadow:0 3px 0 #6d4316, 0 0 0 2px #2a1408, inset 0 1px 0 #ffd9a055;display:flex;align-items:center;justify-content:center;}
+#genBtn:active{transform:translateY(2px) scale(.97);box-shadow:0 1px 0 #6d4316, 0 0 0 2px #2a1408;}
+#genBtn img{width:88%;height:88%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 2px #0009);}
+#genBtn .gen-ring{position:absolute;inset:-5px;border-radius:22px;border:2px solid #ffd76a;opacity:0;pointer-events:none;animation:genRing 1.9s ease-out infinite;}
+@keyframes genRing{0%{transform:scale(.94);opacity:.85} 70%{transform:scale(1.01);opacity:0} 100%{transform:scale(1.01);opacity:0}}
+#genBtn.empty{filter:grayscale(.6) brightness(.78);}
+#genBtn.empty .gen-ring{animation:none;opacity:0;}
+.gen-cost{position:absolute;right:-5px;bottom:-5px;height:22px;padding:0 6px;border-radius:99px;background:#20100a;border:1.5px solid #f1be62;display:flex;align-items:center;gap:2px;font-size:11.5px;font-weight:800;color:#FFE0A3;pointer-events:none;box-shadow:0 2px 4px #000a;}
+.gen-cost svg{width:11px;height:11px;}
+.boost-badge{position:absolute;left:-5px;top:-6px;height:20px;padding:0 5px;border-radius:99px;background:linear-gradient(180deg,#ffe08a,#e29a34);border:1.5px solid #fff1c4;font-size:10.5px;font-weight:800;color:#3a1b04;display:none;align-items:center;pointer-events:none;box-shadow:0 2px 4px #000a;}
+#genBtn.boost .boost-badge{display:flex;}
+.gen-cap{position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);font-size:8.5px;color:#e9c88f;letter-spacing:.2px;pointer-events:none;text-shadow:0 1px 1px #000;}
+
+#infobar{flex:1;min-width:0;height:70px;border-radius:14px;border:1.5px solid #7a4a24;background:linear-gradient(180deg,#301709,#221008);display:flex;align-items:center;padding:0 8px;gap:8px;overflow:hidden;}
+.ib-empty{font-size:11.5px;line-height:1.35;color:var(--muted);font-weight:700;word-break:keep-all;}
+.ib-empty b{color:var(--gold2);}
+.ib-item{display:flex;align-items:center;gap:8px;width:100%;min-width:0;}
+.ib-ic{width:46px;height:46px;flex:none;border-radius:10px;background:radial-gradient(circle at 50% 42%, #5a3014, #2a1408);border:1px solid #7a4a24;display:flex;align-items:center;justify-content:center;}
+.ib-ic img{width:94%;height:94%;object-fit:contain;}
+.ib-tx{flex:1;min-width:0;}
+.ib-tx b{display:block;font-size:12px;color:var(--cream);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ib-tx span{display:block;font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sell-btn{flex:none;height:34px;padding:0 9px;border-radius:10px;border:1.5px solid #e8b65a;background:linear-gradient(180deg,#f3c56d,#b5762c);color:#2a1204;font-weight:800;font-size:11.5px;display:flex;align-items:center;gap:3px;box-shadow:0 2px 0 #6d4316;cursor:pointer;}
+.sell-btn img{width:14px;height:14px;object-fit:contain;}
+.sell-btn:active{transform:translateY(1px);}
+
+/* ───────── tabbar ───────── */
+#tabs{flex:none;height:56px;display:flex;align-items:stretch;gap:4px;padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,#1c0d06,#120803);border-top:1px solid #5a3418;}
+.tab{flex:1;border-radius:13px 13px 10px 10px;border:1px solid transparent;background:transparent;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px;font-weight:800;color:#a98a66;cursor:pointer;position:relative;}
+.tab svg{width:19px;height:19px;flex:none;}
+.tab.active{background:linear-gradient(180deg,#4a2510,#2c1408);border-color:#b07a3a;color:var(--gold2);box-shadow:0 -2px 10px #f1be6222, inset 0 1px 0 #ffd9a03a;}
+.tab em{font-style:normal;font-size:10px;font-weight:800;background:#3d1f0d;border:1px solid #8a5a2c;color:#FFE0A3;border-radius:99px;padding:1px 5px;line-height:1.2;}
+
+/* ───────── codex view ───────── */
+#view-codex{padding:6px 10px 4px;overflow-y:auto;background:radial-gradient(120% 55% at 50% 0%, #4a2410 0%, #241106 52%, #170b05 100%);}
+.cx-head{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 0;}
+.cx-head h2{font-family:'NanumMyeongjo',Georgia,serif;font-size:20px;margin:0;color:var(--gold2);letter-spacing:.3px;}
+.cx-head .cx-cnt{font-size:13px;font-weight:800;color:var(--cream);}
+.cx-head .cx-cnt b{color:var(--gold);font-size:15px;}
+.cx-sub{font-size:10.5px;color:var(--muted);padding:2px 2px 0;}
+.cx-bar{height:8px;border-radius:99px;background:#3a2210;margin:6px 2px 8px;overflow:hidden;border:1px solid #6b4220;}
+.cx-bar i{display:block;height:100%;background:linear-gradient(90deg,#f3c56d,#ffe9a8);border-radius:99px;transition:width .3s;}
+.cx-chain{background:rgba(40,20,9,.78);border:1.5px solid #6e4522;border-radius:14px;padding:6px 7px 7px;margin:0 0 7px;box-shadow:inset 0 1px 0 #ffd9a014;}
+.cx-chain-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;padding:0 2px;}
+.cx-chain-head b{font-size:12.5px;color:var(--gold);letter-spacing:.2px;}
+.cx-chain-head span{font-size:10.5px;color:var(--muted);font-weight:700;}
+.cx-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;}
+.cx-tile{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;}
+.cx-img{width:100%;aspect-ratio:1;border-radius:10px;background:radial-gradient(circle at 50% 42%, #5a3014 0%, #2c1408 80%);border:1px solid #6b4220;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.cx-tile.on .cx-img{border-color:#c99444;box-shadow:inset 0 0 8px #e8a54a3a;}
+.cx-img img{width:92%;height:92%;object-fit:contain;}
+.cx-tile:not(.on) .cx-img img{filter:brightness(0) opacity(.4);}
+.cx-tile b{font-size:8.6px;font-weight:700;line-height:1.1;color:var(--cream);text-align:center;word-break:keep-all;height:19px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;width:100%;}
+.cx-tile:not(.on) b{color:#8f7658;}
+.cx-tip{margin:2px 0 6px;padding:7px 9px;border-radius:12px;border:1px dashed #8a5a2c;background:rgba(40,20,9,.55);font-size:10px;line-height:1.4;color:var(--muted);word-break:keep-all;}
+.cx-tip b{color:var(--gold);margin-right:4px;}
+.cx-tip em{font-style:normal;color:#bfe9c9;font-weight:700;}
+.cx-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px 2px;}
+.cx-foot span{font-size:9.5px;color:#a98a66;}
+.ghost-btn{flex:none;height:30px;padding:0 10px;border-radius:9px;border:1px solid #7a4a24;background:#2a1408;color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;}
+
+/* ───────── shop view ───────── */
+#view-shop{background:#140a05;}
+.shop-bg{position:absolute;inset:0;background:url('assets/shop_bg.jpg') center 38%/cover no-repeat;}
+.shop-shade{position:absolute;inset:0;background:linear-gradient(180deg, rgba(16,8,4,.78) 0%, rgba(16,8,4,.5) 22%, rgba(16,8,4,.74) 58%, rgba(12,6,3,.95) 100%);}
+.shop-content{position:relative;z-index:1;height:100%;overflow-y:auto;padding:8px 10px 8px;display:flex;flex-direction:column;gap:7px;}
+.shop-title{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px;}
+.shop-title h2{font-family:'NanumMyeongjo',Georgia,serif;font-size:20px;margin:0;color:var(--gold2);text-shadow:0 1px 4px #000;letter-spacing:.3px;}
+.shop-title span{font-size:10px;color:#ecd4a8;text-shadow:0 1px 2px #000;}
+.shop-status{display:flex;gap:6px;}
+.chip{flex:1;min-width:0;height:34px;border-radius:11px;background:rgba(30,15,7,.86);border:1px solid #8a5a2c;display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;font-weight:800;color:var(--cream);white-space:nowrap;padding:0 6px;}
+.chip svg{width:14px;height:14px;flex:none;}
+.chip b{color:var(--gold);font-size:12.5px;}
+.chip .mini-btn{height:24px;padding:0 8px;border-radius:8px;border:none;background:linear-gradient(180deg,#a6f3b2,#3cae62);color:#0b2412;font-size:11px;font-weight:800;cursor:pointer;}
+.chip .mini-btn:disabled{background:#412917;color:#8f7658;cursor:default;}
+.s-card{display:flex;align-items:center;gap:9px;padding:8px 8px;border-radius:14px;min-height:90px;
+  background:linear-gradient(180deg, rgba(60,30,13,.95), rgba(34,17,8,.95));border:1.5px solid #8a5a2c;box-shadow:0 2px 0 #0d0603, inset 0 1px 0 #ffd9a018;}
+.s-ic{width:66px;height:66px;flex:none;border-radius:13px;background:radial-gradient(circle at 50% 44%, #6a3a18, #2a1408);border:1px solid #a8703a;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+.s-ic img{width:94%;height:94%;object-fit:contain;filter:drop-shadow(0 2px 2px #0008);}
+.s-ic .s-ic-tag{position:absolute;left:0;right:0;bottom:0;font-size:8px;font-weight:800;text-align:center;background:rgba(24,12,5,.85);color:#FFE0A3;letter-spacing:.2px;line-height:1.4;}
+.s-tx{flex:1;min-width:0;}
+.s-tx b{display:block;font-size:14px;color:var(--gold2);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.s-tx .sd{display:block;font-size:10.6px;color:var(--muted);line-height:1.3;margin-top:2px;word-break:keep-all;}
+.s-tx .se{display:block;font-size:10.4px;color:#bfe9c9;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.s-buy{flex:none;height:40px;min-width:82px;max-width:94px;padding:0 7px;border-radius:10px;border:1.5px solid #e8b65a;background:linear-gradient(180deg,#f3c56d,#b5762c);color:#2a1204;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;gap:3px;box-shadow:0 2px 0 #6d4316;cursor:pointer;white-space:nowrap;}
+.s-buy img{width:15px;height:15px;object-fit:contain;}
+.s-buy svg{width:13px;height:13px;}
+.s-buy:active{transform:translateY(1px);}
+.s-buy:disabled{filter:grayscale(.65) brightness(.72);box-shadow:none;cursor:default;}
+.s-buy.free{background:linear-gradient(180deg,#a6f3b2,#3cae62);border-color:#c0f5c9;}
+.s-buy.done{background:#2e1a0c;border-color:#5a3418;color:#8f7658;}
+
+.shop-note{margin-top:auto;padding:8px 4px 2px;text-align:center;font-size:9.8px;color:#d9c09a;text-shadow:0 1px 2px #000;letter-spacing:.1px;}
+/* ───────── toasts / modal / drag ───────── */
+#toasts{position:absolute;left:0;right:0;bottom:140px;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:150;padding:0 12px;}
+.toast{max-width:100%;padding:6px 13px;border-radius:99px;background:rgba(24,12,5,.93);border:1px solid #c99444;color:#FFEFC8;font-size:11.5px;font-weight:700;box-shadow:0 4px 12px #000a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:toastIn .2s ease;}
+@keyframes toastIn{from{transform:translateY(8px);opacity:0} to{transform:translateY(0);opacity:1}}
+.toast.out{opacity:0;transform:translateY(-6px);transition:all .25s;}
+
+#dragLayer{position:fixed;inset:0;pointer-events:none;z-index:500;}
+.drag-ghost{position:fixed;left:0;top:0;width:66px;height:66px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 8px 6px rgba(0,0,0,.6)) brightness(1.08);will-change:transform;}
+
+#modal{position:absolute;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(10,5,2,.74);backdrop-filter:blur(2px);padding:20px;}
+#modal.show{display:flex;}
+.m-card{width:100%;max-width:312px;border-radius:20px;border:2px solid #d9a44a;background:linear-gradient(180deg,#4a2510 0%,#2a1408 100%);box-shadow:0 16px 40px #000c, inset 0 1px 0 #ffe0a344;padding:14px 14px 12px;text-align:center;animation:mPop .3s cubic-bezier(.2,1.5,.4,1);}
+@keyframes mPop{from{transform:scale(.82);opacity:0} to{transform:scale(1);opacity:1}}
+.m-card h3{font-family:'NanumMyeongjo',Georgia,serif;margin:0 0 4px;font-size:19px;color:var(--gold2);letter-spacing:.3px;}
+.m-card .m-sub{font-size:10.5px;color:var(--muted);margin-bottom:8px;}
+.m-ic{width:104px;height:104px;object-fit:contain;margin:2px auto 6px;display:block;filter:drop-shadow(0 6px 6px #000a);}
+.m-list{display:flex;flex-direction:column;gap:5px;margin:6px 0 10px;text-align:left;}
+.m-row{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:10px;background:rgba(24,12,5,.6);border:1px solid #7a4a24;font-size:12px;font-weight:800;color:var(--cream);}
+.m-row img{width:26px;height:26px;object-fit:contain;flex:none;}
+.m-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.m-row em{font-style:normal;color:var(--gold);flex:none;}
+.m-btn{width:100%;height:42px;border-radius:12px;border:1.5px solid #e8b65a;background:linear-gradient(180deg,#f3c56d,#b5762c);color:#2a1204;font-weight:800;font-size:14px;box-shadow:0 3px 0 #6d4316;cursor:pointer;}
+.m-btn:active{transform:translateY(1px);}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">
+      <img class="brand-ic" src="assets/cut/button_6.png" alt="">
+      <div class="brand-tx"><b>Plushie Atelier</b><span>Stitch &amp; Merge · 봉제 인형 머지 공방</span></div>
+    </div>
+    <button id="soundBtn" class="icon-btn" aria-label="소리 켜기/끄기"></button>
+  </header>
+
+  <div id="hud">
+    <div class="pill energy" id="pillEnergy">
+      <i class="efill" id="hudEnergyFill"></i>
+      <svg viewBox="0 0 24 24"><path d="M13.2 2 4.8 13.4h5.6L9 22l8.4-11.7h-5.6L13.2 2z" fill="#ffd15c" stroke="#7a4a10" stroke-width="1"/></svg>
+      <span class="num" id="hudEnergy">100/100</span>
+    </div>
+    <div class="pill" id="pillButtons"><img src="assets/cut/button_2.png" alt=""><span class="num" id="hudButtons">80</span></div>
+    <div class="pill" id="pillStars">
+      <svg viewBox="0 0 24 24"><path d="M12 2.4l2.95 6.1 6.7.9-4.9 4.7 1.2 6.7L12 17.5l-5.95 3.3 1.2-6.7-4.9-4.7 6.7-.9L12 2.4z" fill="#ffd15c" stroke="#7a4a10" stroke-width="1"/></svg>
+      <span class="num" id="hudStars">2</span>
+    </div>
+    <div class="pill" id="pillOrders">
+      <svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="18" rx="3" fill="none" stroke="#e9c88f" stroke-width="1.8"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4.5" stroke="#e9c88f" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span class="num" id="hudOrders">0</span>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- 보드 뷰 -->
+    <section id="view-board" class="view active">
+      <div id="orders"></div>
+      <div id="boardWrap">
+        <div id="board">
+          <img id="boardBg" src="assets/merge_board_bg_raw.png" alt="">
+          <div id="cells"></div>
+          <div id="fx"></div>
+          <div id="coach">반짇고리를 탭해 재료를 뽑고, 같은 재료 2개를 겹쳐 합체!</div>
+        </div>
+      </div>
+      <div id="genbar">
+        <button id="genBtn" aria-label="반짇고리 재료 뽑기">
+          <span class="gen-ring"></span>
+          <img src="assets/cut/gen_sewing_basket.png" alt="">
+          <span class="boost-badge" id="boostBadge">×0</span>
+          <span class="gen-cost"><svg viewBox="0 0 24 24"><path d="M13.2 2 4.8 13.4h5.6L9 22l8.4-11.7h-5.6L13.2 2z" fill="#ffd15c"/></svg>1</span>
+        </button>
+        <div id="infobar"></div>
+      </div>
+    </section>
+
+    <!-- 도감 뷰 -->
+    <section id="view-codex" class="view">
+      <div class="cx-head"><h2>도감</h2><div class="cx-cnt"><b id="cxFound">0</b> / 18 발견</div></div>
+      <div class="cx-sub">3개 체인 · 18종 컬렉션 — 처음 얻는 순간 기록돼요</div>
+      <div class="cx-bar"><i id="cxBar"></i></div>
+      <div id="cxBody"></div>
+      <div class="cx-tip"><b>꿀팁</b> 같은 재료 2개를 겹치면 다음 단계! · 6단계 2개를 합치면 전설 보너스 <em>황동 단추 +300 · 별 토큰 +2</em></div>
+      <div class="cx-foot"><span>모은 아이템과 발견 기록은 자동 저장됩니다</span><button id="resetBtn" class="ghost-btn">↺ 데모 초기화</button></div>
+    </section>
+
+    <!-- 상점 뷰 -->
+    <section id="view-shop" class="view">
+      <div class="shop-bg"></div>
+      <div class="shop-shade"></div>
+      <div class="shop-content">
+        <div class="shop-title"><h2>앤틱 상점</h2><span>황동 단추 · 별 토큰으로 교환</span></div>
+        <div class="shop-status">
+          <div class="chip">
+            <svg viewBox="0 0 24 24"><path d="M3 9.5 5 5h14l2 4.5v1.2a3 3 0 0 1-5.3 1.8 3 3 0 0 1-4.7 0 3 3 0 0 1-4.7 0A3 3 0 0 1 3 10.7V9.5z" fill="#e9a45a" stroke="#7a4a10" stroke-width="1.2"/><path d="M5 13v6.5h14V13" fill="none" stroke="#e9a45a" stroke-width="1.6"/></svg>
+            티켓 <b id="sTickets">0</b>
+            <button class="mini-btn" id="gachaBtn">뽑기</button>
+          </div>
+          <div class="chip">
+            <svg viewBox="0 0 24 24"><path d="M13.2 2 4.8 13.4h5.6L9 22l8.4-11.7h-5.6L13.2 2z" fill="#ffd15c" stroke="#7a4a10" stroke-width="1"/></svg>
+            부스트 <b id="sBoost">×0</b>
+          </div>
+        </div>
+        <div id="shopList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="shop-note">데모 상점 · 실제 결제 없음 — 주문 납품과 교환으로 모은 재화만 사용해요</div>
+      </div>
+    </section>
+  </main>
+
+  <nav id="tabs">
+    <button class="tab active" data-tab="board">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17" stroke="currentColor" stroke-width="1.5" opacity=".75"/></svg>
+      보드
+    </button>
+    <button class="tab" data-tab="codex">
+      <svg viewBox="0 0 24 24"><path d="M4 5.2c2.8-.8 5.6-.8 8 .8 2.4-1.6 5.2-1.6 8-.8v13.6c-2.8-.8-5.6-.8-8 .8-2.4-1.6-5.2-1.6-8-.8V5.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 6v13.6" stroke="currentColor" stroke-width="1.6"/></svg>
+      도감 <em id="tabCodexBadge">0/18</em>
+    </button>
+    <button class="tab" data-tab="shop">
+      <svg viewBox="0 0 24 24"><path d="M4 9.5 5.6 4h12.8L20 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4.5 9.5v10h15v-10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 9.5h16" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 13.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      상점
+    </button>
+  </nav>
+
+  <div id="toasts"></div>
+  <div id="modal"><div class="m-card" id="modalCard"></div></div>
+</div>
+<div id="dragLayer"></div>
+
+<script>
+'use strict';
+/* ══════════════════════════════════════════════════════════════════
+   Plushie Atelier: Stitch & Merge — 봉제 인형 머지 공방 (프로토타입)
+   ══════════════════════════════════════════════════════════════════ */
+
+// ───────── 데이터 정의 ─────────
+const CHAINS = {
+  button: { name: '단추 보석', items: [
+    '녹슨 단추','황동 단추','버건디 벨벳 단추','진주 하트 단추','루비 필리그리 브로치','왕관 호박석 메달'] },
+  doll: { name: '인형 키링', items: [
+    '실 조각','버건디 실패','황금 리본 실패','하트 쿠션','반완성 체크 인형','완성 고딕 인형 키링'] },
+  tea: { name: '티타임', items: [
+    '딸기','찻잔','베리 타르트','2단 마카롱 트레이','버건디 로즈 티셋','황금 2단 케이크'] },
+};
+const CHAIN_KEYS = ['button','doll','tea'];
+const CHARS = [
+  { id:'odd',  name:'오드', img:'../assets/characters/textures/ch01_front.webp' },
+  { id:'bram', name:'브램', img:'../assets/characters/evolutions/bram_s1.webp' },
+  { id:'zero', name:'제로', img:'../assets/characters/evolutions/zero_s3.webp' },
+];
+const ORDER_BTN = [0, 30, 45, 65, 90, 120, 160];
+const SELL_VAL  = [0, 8, 14, 24, 40, 65, 110];
+const REGEN_MS = 20000;       // 20초마다 에너지 +1
+const LOCK_SPOTS = [17, 20, 23, 26, 29];          // 잠긴 칸: (3,2),(4,0),(4,3),(5,1),(5,4)
+const LOCK_ITEMS = ['button_1','tea_1','doll_1','button_1','tea_1'];
+const START_ITEMS = [[6,'tea_1'],[8,'doll_1'],[11,'button_1'],[13,'button_1']];
+
+const SHOP = [
+  { key:'pouch',  img:'shop_pouch', tag:'교환',   title:'단추 주머니',        desc:'남는 별 토큰 1개를 황동 단추 50개로 교환', btn:'star' },
+  { key:'potion', img:'shop_potion',tag:'에너지', title:'에너지 포션',        desc:'에너지 +50 즉시 회복',                 btn:'coin', price:60 },
+  { key:'ticket', img:'shop_ticket',tag:'가챠',   title:'가챠 티켓 선물상자', desc:'가챠 티켓 +1 · 2~4단계 희귀 아이템 뽑기', btn:'coin', price:120 },
+  { key:'boost',  img:'gen_sewing_basket', tag:'부스트', title:'생성기 부스트', desc:'다음 12회 스폰이 100% 2단계 행운 드롭', btn:'coin', price:150 },
+  { key:'chest',  img:'shop_chest', tag:'데모',   title:'스타터 보물상자',     desc:'황동 단추 +80 · 티켓 +1 · 희귀 3단계 3종', btn:'free' },
+];
+
+// ───────── 상태 ─────────
+const SAVE_KEY = 'plushie_atelier_merge_v1';
+let state = null;
+
+function meta(id){ const p = id.split('_'); const lv = +p[1]; return { id, chain:p[0], level:lv, name: CHAINS[p[0]].items[lv-1] }; }
+function parseId(id){ const p = id.split('_'); return { chain:p[0], level:+p[1] }; }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+let uidSeq = 1;
+function makeOrder(force){
+  const chain = force ? force.chain : pick(CHAIN_KEYS);
+  let level;
+  if (force) level = force.level;
+  else { const r = Math.random(); level = r<0.38 ? 1 : r<0.68 ? 2 : r<0.86 ? 3 : r<0.96 ? 4 : 5; }
+  const buttons = ORDER_BTN[level];
+  const stars = level>=4 ? 2 : 1;
+  const energy = (level>=3 && Math.random()<0.35) ? 5+level : 0;
+  const char = (force && force.char != null) ? force.char : Math.floor(Math.random()*CHARS.length);
+  return { uid: uidSeq++, char, chain, level, id: chain+'_'+level, r:{ buttons, stars, energy } };
+}
+
+function defaultState(){
+  const cells = Array(30).fill(null);
+  LOCK_SPOTS.forEach((idx,i)=>{ const m = meta(LOCK_ITEMS[i]); cells[idx] = { id:m.id, chain:m.chain, level:m.level, locked:true }; });
+  START_ITEMS.forEach(([idx,id])=>{ const m = meta(id); cells[idx] = { id:m.id, chain:m.chain, level:m.level, locked:false }; });
+  const orders = [ makeOrder({chain:'button',level:2,char:0}), makeOrder({chain:'tea',level:2,char:1}), makeOrder({chain:'doll',level:2,char:2}) ];
+  const st = {
+    v:1, cells, energy:100, energyMax:100, energyTs:Date.now(),
+    buttons:80, stars:2, tickets:0, boost:0, ordersDone:0,
+    discovered:{}, orders, selected:null, chestOpened:false, audioOn:true, tutorialDone:false,
+    uidSeq: uidSeq,
+  };
+  ['tea_1','doll_1','button_1'].forEach(id=>{ st.discovered[id]=1; });
+  return st;
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return defaultState();
+    const s = JSON.parse(raw);
+    if(!s || s.v!==1 || !Array.isArray(s.cells) || s.cells.length!==30) return defaultState();
+    const d = defaultState();
+    const st = Object.assign(d, s);
+    if(!Array.isArray(st.orders) || st.orders.length!==3) st.orders = d.orders;
+    uidSeq = Math.max(0, ...st.orders.map(o=>o.uid||0)) + 1;
+    st.uidSeq = uidSeq;
+    return st;
+  }catch(e){ return defaultState(); }
+}
+function save(){ try{ state.uidSeq = uidSeq; localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){} }
+
+// ───────── DOM refs ─────────
+const $ = (s)=>document.querySelector(s);
+const app = $('#app'), boardEl = $('#board'), cellsEl = $('#cells'), fxEl = $('#fx'), ordersEl = $('#orders');
+const infobarEl = $('#infobar'), genBtn = $('#genBtn'), coachEl = $('#coach');
+const modalEl = $('#modal'), modalCard = $('#modalCard'), toastsEl = $('#toasts'), dragLayer = $('#dragLayer');
+const cellEls = [];
+const GX0 = 48/928*100, GPX = 167/928*100, GW = 163/928*100;
+const GY0 = 57/1113*100, GPY = 167/1113*100, GH = 163/1113*100;
+
+for(let i=0;i<30;i++){
+  const r = Math.floor(i/5), c = i%5;
+  const el = document.createElement('div');
+  el.className = 'cell'; el.dataset.idx = i;
+  el.style.left = (GX0 + c*GPX)+'%'; el.style.top = (GY0 + r*GPY)+'%';
+  el.style.width = GW+'%'; el.style.height = GH+'%';
+  cellsEl.appendChild(el); cellEls.push(el);
+}
+
+// ───────── 아이콘 SVG ─────────
+const WEB_SVG = (()=>{
+  const rays = [4,20,36,52,68,82];
+  const rad = (deg)=>deg*Math.PI/180;
+  const corner = {x:-14, y:-14};
+  let s = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><g fill="none" stroke="rgba(250,242,228,.86)" stroke-width="2" stroke-linecap="round">`;
+  const L = 150;
+  for(const a of rays){ const x=corner.x+Math.cos(rad(a))*L, y=corner.y+Math.sin(rad(a))*L; s += `<line x1="-6" y1="-6" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }
+  for(const rr of [26,46,66,86,106]){
+    for(let k=0;k<rays.length-1;k++){
+      const a1=rad(rays[k]), a2=rad(rays[k+1]), am=rad((rays[k]+rays[k+1])/2);
+      const p1=[corner.x+Math.cos(a1)*rr, corner.y+Math.sin(a1)*rr];
+      const p2=[corner.x+Math.cos(a2)*rr, corner.y+Math.sin(a2)*rr];
+      const ctrl=[corner.x+Math.cos(am)*rr*0.84, corner.y+Math.sin(am)*rr*0.84];
+      s += `<path d="M${p1[0].toFixed(1)},${p1[1].toFixed(1)} Q${ctrl[0].toFixed(1)},${ctrl[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}"/>`;
+    }
+  }
+  s += `</g></svg>`;
+  return s;
+})();
+const LOCK_SVG = `<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#f1be62"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#f1be62" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.6" fill="#3a1d0c"/></svg>`;
+const STAR_SVG = `<svg viewBox="0 0 24 24"><path d="M12 2.4l2.95 6.1 6.7.9-4.9 4.7 1.2 6.7L12 17.5l-5.95 3.3 1.2-6.7-4.9-4.7 6.7-.9L12 2.4z" fill="#ffd15c"/></svg>`;
+const BOLT_SVG = `<svg viewBox="0 0 24 24"><path d="M13.2 2 4.8 13.4h5.6L9 22l8.4-11.7h-5.6L13.2 2z" fill="#ffd15c"/></svg>`;
+const SOUND_ON = `<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L12 18V6L7.6 9.5H4z" fill="#f1be62"/><path d="M15 9a4.2 4.2 0 0 1 0 6M17.6 6.6a7.6 7.6 0 0 1 0 10.8" fill="none" stroke="#f1be62" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const SOUND_OFF = `<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L12 18V6L7.6 9.5H4z" fill="#8f7658"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="#8f7658" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+
+// ───────── 오디오 (Web Audio: 따뜻한 우드 마림바/팝/오르골 화음) ─────────
+let actx = null, masterG = null, noiseBuf = null;
+function ac(){
+  if(!state || !state.audioOn) return null;
+  try{
+    if(!actx){ actx = new (window.AudioContext||window.webkitAudioContext)(); }
+    if(actx.state === 'suspended') actx.resume();
+    if(!masterG){
+      masterG = actx.createGain(); masterG.gain.value = 0.9;
+      const lp = actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 5200;
+      masterG.connect(lp); lp.connect(actx.destination);
+    }
+    return actx;
+  }catch(e){ return null; }
+}
+function tone(freq, o={}){
+  const c = ac(); if(!c) return;
+  const { t=0, dur=.3, type='sine', vol=.16, attack=.006, freqEnd=null } = o;
+  const t0 = c.currentTime + t;
+  const osc = c.createOscillator(), g = c.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, t0);
+  if(freqEnd) osc.frequency.exponentialRampToValueAtTime(Math.max(20,freqEnd), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol), t0 + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g); g.connect(masterG);
+  osc.start(t0); osc.stop(t0 + dur + 0.04);
+}
+function noise(o={}){
+  const c = ac(); if(!c) return;
+  const { t=0, dur=.05, vol=.1, hp=1800 } = o;
+  if(!noiseBuf){ noiseBuf = c.createBuffer(1, c.sampleRate*0.4, c.sampleRate); const d = noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1; }
+  const t0 = c.currentTime + t;
+  const src = c.createBufferSource(); src.buffer = noiseBuf;
+  const f = c.createBiquadFilter(); f.type='highpass'; f.frequency.value = hp;
+  const g = c.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(masterG); src.start(t0); src.stop(t0 + dur + 0.02);
+}
+const MERGE_FREQ = { 2:329.63, 3:392.00, 4:440.00, 5:523.25, 6:587.33 };
+function sfxMerge(level){
+  const f = MERGE_FREQ[level] || 523.25;
+  // 찰칵
+  noise({dur:.035, vol:.13, hp:2600});
+  tone(f*4, {dur:.05, type:'sine', vol:.05});
+  // 펑 (우드 thump)
+  tone(170, {dur:.14, type:'sine', vol:.14, freqEnd:62});
+  // 마림바 :)
+  tone(f, {dur:.36, type:'sine', vol:.2});
+  tone(f*2, {dur:.16, type:'triangle', vol:.055});
+  tone(f*4, {t:.005, dur:.07, type:'sine', vol:.04});
+  // 오르골 화음 (5도 위 + 옥타브)
+  tone(f*1.5, {t:.03, dur:.62, type:'sine', vol:.06});
+  tone(f*2, {t:.05, dur:.5, type:'sine', vol:.04});
+}
+function sfxMaster(){
+  [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f,i)=> tone(f, {t:i*.07, dur:.5, type:'sine', vol:.16}));
+  [523.25, 659.25, 783.99].forEach(f=> tone(f, {t:.38, dur:1.1, type:'sine', vol:.07}));
+  noise({dur:.25, vol:.06, hp:5000});
+}
+function sfxPop(){
+  tone(560, {dur:.09, type:'sine', vol:.12, freqEnd:250});
+  noise({dur:.025, vol:.05, hp:1500});
+}
+function sfxOrder(){
+  [659.25, 783.99, 1046.5, 1318.5].forEach((f,i)=> tone(f, {t:i*.075, dur:.55, type:'sine', vol:.15}));
+  tone(329.63, {t:.07, dur:.6, type:'triangle', vol:.05});
+}
+function sfxUnlock(){
+  [880, 1174.7, 1568].forEach((f,i)=> tone(f, {t:i*.055, dur:.35, type:'sine', vol:.12}));
+  noise({dur:.12, vol:.07, hp:4200});
+}
+function sfxCoin(){ tone(1318.5, {dur:.08, type:'sine', vol:.08}); tone(1760, {t:.055, dur:.16, type:'sine', vol:.08}); }
+function sfxChest(){
+  [392, 523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f,i)=> tone(f, {t:i*.065, dur:.55, type:'sine', vol:.16}));
+  [523.25, 659.25, 783.99, 1046.5].forEach(f=> tone(f, {t:.44, dur:1.2, type:'sine', vol:.06}));
+  noise({dur:.3, vol:.07, hp:4000});
+}
+function sfxError(){ tone(150, {dur:.15, type:'triangle', vol:.14, freqEnd:105}); }
+function sfxClick(){ tone(780, {dur:.04, type:'sine', vol:.05}); }
+
+// ───────── UI 피드백 : 토스트 / 플로팅 / 파티클 ─────────
+function toast(msg){
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; toastsEl.appendChild(t);
+  while(toastsEl.children.length > 2) toastsEl.firstChild.remove();
+  setTimeout(()=>{ t.classList.add('out'); setTimeout(()=>t.remove(), 260); }, 1900);
+}
+function cellCenter(idx){ const el = cellEls[idx]; return { x: el.offsetLeft + el.offsetWidth/2, y: el.offsetTop + el.offsetHeight/2 }; }
+function burstAt(x, y, o={}){
+  const { n=14, dist=70, size=9, colors=['#FFE08A','#FFB93E','#FFF6D0','#F19A3E'], ring=true } = o;
+  for(let i=0;i<n;i++){
+    const s = document.createElement('span'); s.className = 'spark';
+    const ang = (Math.PI*2*i)/n + Math.random()*0.5;
+    const d = dist*(0.45 + Math.random()*0.7);
+    const dx = Math.cos(ang)*d, dy = Math.sin(ang)*d*0.85;
+    const sz = Math.max(4, size*(0.55 + Math.random()*0.75));
+    const col = colors[i % colors.length];
+    s.style.cssText = `left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;background:${col};box-shadow:0 0 7px ${col}`;
+    fxEl.appendChild(s);
+    s.animate([
+      { transform:'translate(-50%,-50%) scale(1)', opacity:1 },
+      { transform:`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.12)`, opacity:0 }
+    ], { duration: 500 + Math.random()*220, easing:'cubic-bezier(.15,.7,.3,1)' }).onfinish = ()=> s.remove();
+  }
+  if(ring){
+    const r = document.createElement('span'); r.className = 'ring';
+    r.style.left = x+'px'; r.style.top = y+'px';
+    fxEl.appendChild(r);
+    r.animate([
+      { transform:'translate(0,0) scale(.25)', opacity:.95 },
+      { transform:'translate(0,0) scale(1.55)', opacity:0 }
+    ], { duration:340, easing:'ease-out' }).onfinish = ()=> r.remove();
+  }
+}
+function addFloat(x, y, text, color){
+  const f = document.createElement('div'); f.className = 'floater'; f.textContent = text;
+  if(color) f.style.color = color;
+  f.style.left = x+'px'; f.style.top = y+'px';
+  fxEl.appendChild(f);
+  f.animate([
+    { transform:'translate(-50%,-50%) scale(.7)', opacity:0 },
+    { transform:'translate(-50%,-88%) scale(1.12)', opacity:1, offset:.3 },
+    { transform:'translate(-50%,-190%) scale(1)', opacity:0 }
+  ], { duration:820, easing:'ease-out' }).onfinish = ()=> f.remove();
+}
+function doPop(idx){
+  const el = cellEls[idx]; if(!el) return;
+  el.classList.add('pop'); setTimeout(()=> el.classList.remove('pop'), 470);
+}
+function hitstop(){
+  document.body.classList.add('hitstop');
+  setTimeout(()=> document.body.classList.remove('hitstop'), 40);
+}
+function shakeBoard(){
+  boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake');
+  setTimeout(()=> boardEl.classList.remove('shake'), 200);
+}
+
+// ───────── 렌더 ─────────
+function renderHud(){
+  $('#hudEnergy').textContent = `${state.energy}/${state.energyMax}`;
+  const fill = $('#hudEnergyFill');
+  fill.style.width = (state.energy/state.energyMax*100)+'%';
+  fill.classList.toggle('low', state.energy <= 15);
+  $('#pillEnergy').classList.toggle('full', state.energy >= state.energyMax);
+  $('#hudButtons').textContent = state.buttons;
+  $('#hudStars').textContent = state.stars;
+  $('#hudOrders').textContent = state.ordersDone;
+  const found = Object.keys(state.discovered).length;
+  $('#tabCodexBadge').textContent = `${found}/18`;
+  genBtn.classList.toggle('empty', state.energy < 1);
+  genBtn.classList.toggle('boost', state.boost > 0);
+  $('#boostBadge').textContent = '×' + state.boost;
+}
+
+let lastRenderedOrdersKey = '';
+function ordersKey(){
+  return state.orders.map(o=> o ? `${o.uid}:${o.id}:${hasItem(o.id)?1:0}` : '-').join('|');
+}
+function renderOrders(force){
+  const key = ordersKey();
+  if(!force && key === lastRenderedOrdersKey) return;
+  lastRenderedOrdersKey = key;
+  let html = '';
+  for(let i=0;i<3;i++){
+    const o = state.orders[i];
+    if(!o){ html += `<div class="o-card" data-slot="${i}"></div>`; continue; }
+    const ch = CHARS[o.char % CHARS.length];
+    const m = meta(o.id);
+    const ready = hasItem(o.id);
+    let rw = `<span class="rw"><img src="assets/cut/button_2.png" alt="">+${o.r.buttons}</span>`;
+    rw += `<span class="rw">${STAR_SVG}+${o.r.stars}</span>`;
+    if(o.r.energy) rw += `<span class="rw">${BOLT_SVG}+${o.r.energy}</span>`;
+    html += `<div class="o-card${ready?' ready':''}" data-slot="${i}">
+      <div class="o-top"><img class="o-portrait" src="${ch.img}" alt=""><span class="o-name">${ch.name}</span></div>
+      <div class="o-mid">
+        <div class="o-icon"><img src="assets/cut/${o.id}.png" alt=""></div>
+        <div class="o-info"><div class="o-item">${m.name}</div><div class="o-reward">${rw}</div></div>
+      </div>
+      <button class="o-btn${ready?' go':''}" type="button">${ready?'납품!':'모으는 중'}</button>
+    </div>`;
+  }
+  ordersEl.innerHTML = html;
+}
+function hasItem(id){
+  return state.cells.some(c=> c && !c.locked && !c.arriving && c.id === id);
+}
+function renderBoard(){
+  for(let i=0;i<30;i++){
+    const el = cellEls[i], c = state.cells[i];
+    el.className = 'cell' + (c && c.locked ? ' locked' : '');
+    if(state.selected === i) el.classList.add('selected');
+    if(!c || c.arriving){ el.innerHTML = ''; continue; }
+    if(c.locked){
+      el.innerHTML = `<img class="item-img dim" src="assets/cut/${c.id}.png" alt="" draggable="false"><div class="web">${WEB_SVG}</div><div class="lockbadge">${LOCK_SVG}</div>`;
+    } else {
+      el.innerHTML = `<img class="item-img" src="assets/cut/${c.id}.png" alt="" draggable="false">`;
+    }
+  }
+  hintCells.forEach(i=> cellEls[i].classList.add('hint'));
+  renderOrders();
+  renderInfoBar();
+}
+function renderInfoBar(){
+  const idx = state.selected;
+  const c = idx!=null ? state.cells[idx] : null;
+  if(!c || c.locked || c.arriving){
+    infobarEl.innerHTML = `<div class="ib-empty"><b>아이템을 탭</b>하면 정보·판매<br>같은 재료를 <b>겹치면 합체!</b></div>`;
+    return;
+  }
+  const m = meta(c.id);
+  infobarEl.innerHTML = `<div class="ib-item">
+    <div class="ib-ic"><img src="assets/cut/${c.id}.png" alt=""></div>
+    <div class="ib-tx"><b>${m.name}</b><span>Lv.${m.level} · ${CHAINS[c.chain].name}</span></div>
+    <button class="sell-btn" id="sellBtn" type="button">판매 <img src="assets/cut/button_2.png" alt="">+${SELL_VAL[m.level]}</button>
+  </div>`;
+}
+function clearSelection(){ if(state.selected!=null){ state.selected = null; renderBoard(); } }
+
+// ───────── 도감 ─────────
+function renderCodex(){
+  const found = Object.keys(state.discovered).length;
+  $('#cxFound').textContent = found;
+  $('#cxBar').style.width = (found/18*100)+'%';
+  let html = '';
+  CHAIN_KEYS.forEach((ck, ci)=>{
+    const ch = CHAINS[ck];
+    const cnt = ch.items.filter((_,i)=> state.discovered[ck+'_'+(i+1)]).length;
+    html += `<div class="cx-chain"><div class="cx-chain-head"><b>${['①','②','③'][ci]} ${ch.name}</b><span>${cnt} / 6</span></div><div class="cx-grid">`;
+    ch.items.forEach((name, i)=>{
+      const id = ck+'_'+(i+1); const on = !!state.discovered[id];
+      html += `<div class="cx-tile${on?' on':''}"><div class="cx-img"><img src="assets/cut/${id}.png" alt=""></div><b>${on?name:'???'}</b></div>`;
+    });
+    html += `</div></div>`;
+  });
+  $('#cxBody').innerHTML = html;
+}
+function discover(id){
+  if(state.discovered[id]) return;
+  state.discovered[id] = 1;
+  const m = meta(id);
+  toast(`도감 등록! ${m.name}`);
+  renderHud(); renderCodex();
+}
+
+// ───────── 상점 ─────────
+function renderShop(){
+  $('#sTickets').textContent = state.tickets;
+  $('#sBoost').textContent = '×' + state.boost;
+  const gb = $('#gachaBtn'); gb.disabled = state.tickets < 1;
+  let html = '';
+  SHOP.forEach(it=>{
+    let btn = '', disabled = '', cls = '';
+    if(it.btn === 'star'){ btn = `${STAR_SVG}${it.price||1}`; disabled = state.stars < (it.price||1) ? 'disabled' : ''; }
+    else if(it.btn === 'coin'){ btn = `<img src="assets/cut/button_2.png" alt="">${it.price}`; disabled = state.buttons < it.price ? 'disabled' : ''; }
+    else if(it.btn === 'free'){
+      if(state.chestOpened){ btn = '개봉 완료'; cls = 'done'; disabled = 'disabled'; }
+      else { btn = '무료 열기'; cls = 'free'; }
+    }
+    let extra = '';
+    if(it.key === 'ticket' && state.tickets > 0) extra = `<span class="se">보유 ${state.tickets}장 — 위 ‘뽑기’로 사용!</span>`;
+    if(it.key === 'boost' && state.boost > 0) extra = `<span class="se">부스트 진행 중: 다음 ${state.boost}회 행운 스폰</span>`;
+    if(it.key === 'chest' && !state.chestOpened) extra = `<span class="se">데모 1회 무료 개봉!</span>`;
+    html += `<div class="s-card" data-key="${it.key}">
+      <div class="s-ic"><img src="assets/cut/${it.img}.png" alt=""><span class="s-ic-tag">${it.tag}</span></div>
+      <div class="s-tx"><b>${it.title}</b><span class="sd">${it.desc}</span>${extra}</div>
+      <button class="s-buy ${cls}" data-buy="${it.key}" type="button" ${disabled}>${btn}</button>
+    </div>`;
+  });
+  $('#shopList').innerHTML = html;
+}
+function shopBuy(key){
+  if(key === 'pouch'){
+    if(state.stars < 1) return noFunds('별 토큰');
+    state.stars -= 1; state.buttons += 50; toast('단추 주머니 개봉! 황동 단추 +50'); sfxCoin();
+  } else if(key === 'potion'){
+    if(state.buttons < 60) return noFunds('황동 단추');
+    if(state.energy >= state.energyMax) return toast('에너지가 이미 가득 찼어요!');
+    state.buttons -= 60; state.energy = Math.min(state.energyMax, state.energy + 50); toast('에너지 포션! 에너지 +50'); sfxCoin();
+  } else if(key === 'ticket'){
+    if(state.buttons < 120) return noFunds('황동 단추');
+    state.buttons -= 120; state.tickets += 1; toast('가챠 티켓 +1 — 위 ‘뽑기’를 눌러요!'); sfxCoin();
+  } else if(key === 'boost'){
+    if(state.buttons < 150) return noFunds('황동 단추');
+    state.buttons -= 150; state.boost += 12; toast('생성기 부스트 ON! 다음 12회 2단계 행운 드롭'); sfxOrder();
+  } else if(key === 'chest'){
+    if(state.chestOpened) return;
+    openChest();
+  }
+  renderAll(); save();
+}
+function noFunds(what){ sfxError(); toast(`${what}이(가) 부족해요!`); }
+
+function placeItemInEmpty(id){
+  const empties = []; state.cells.forEach((c,i)=>{ if(!c) empties.push(i); });
+  if(!empties.length) return -1;
+  const idx = pick(empties); const m = meta(id);
+  state.cells[idx] = { id:m.id, chain:m.chain, level:m.level, locked:false, arriving:true };
+  return idx;
+}
+function landItem(idx, cb){
+  const c = state.cells[idx]; if(!c) { cb && cb(); return; }
+  const m = meta(c.id);
+  const startIdx = -1;
+  // 보드 위 랜덤 쪽에서 포물선 낙하
+  const ex = cellEls[idx].offsetLeft + cellEls[idx].offsetWidth/2, ey = cellEls[idx].offsetTop + cellEls[idx].offsetHeight/2;
+  const sx = ex + (Math.random()*90-45), sy = -40;
+  const img = document.createElement('img'); img.className = 'flyer'; img.src = `assets/cut/${c.id}.png`;
+  fxEl.appendChild(img);
+  const peak = 50 + Math.random()*40;
+  const anim = img.animate([
+    { transform:`translate(${sx-29}px, ${sy-29}px) scale(.6) rotate(-14deg)` },
+    { transform:`translate(${(sx+ex)/2-29}px, ${Math.min(sy,ey)-peak-29}px) scale(1.05) rotate(8deg)`, offset:.62 },
+    { transform:`translate(${ex-29}px, ${ey-29}px) scale(1.05) rotate(0)`, offset:.9 },
+    { transform:`translate(${ex-29}px, ${ey-29}px) scale(1)`, offset:1 }
+  ], { duration:480, easing:'cubic-bezier(.25,.1,.4,1)' });
+  anim.onfinish = ()=>{
+    img.remove();
+    if(state.cells[idx] === c){ c.arriving = false; }
+    renderBoard(); doPop(idx); discover(m.id); save(); cb && cb();
+  };
+}
+
+function drawGacha(){
+  if(state.tickets < 1){ return noFunds('가챠 티켓'); }
+  const empties = []; state.cells.forEach((c,i)=>{ if(!c) empties.push(i); });
+  if(!empties.length){ sfxError(); return toast('보드에 빈 칸이 없어요!'); }
+  state.tickets -= 1;
+  const r = Math.random(); const lvl = r<0.45 ? 2 : r<0.8 ? 3 : 4;
+  const chain = pick(CHAIN_KEYS); const id = chain+'_'+lvl;
+  const idx = pick(empties); const m = meta(id);
+  state.cells[idx] = { id, chain, level:lvl, locked:false, arriving:true };
+  renderAll(); save();
+  landItem(idx, ()=>{ const p = cellCenter(idx); burstAt(p.x, p.y, {n:20, dist:80, size:10}); addFloat(p.x, p.y, '가챠!'); });
+  sfxOrder();
+  toast(`가챠 획득! Lv.${lvl} ${m.name}`);
+}
+
+const chestRare = ['button_3','doll_3','tea_3'];
+function openChest(){
+  if(state.chestOpened) return;
+  state.chestOpened = true;
+  state.buttons += 80; state.tickets += 1;
+  const placed = [];
+  chestRare.forEach(id=>{
+    const idx = placeItemInEmpty(id);
+    if(idx >= 0) placed.push({ idx, id });
+  });
+  sfxChest();
+  const rows = [
+    { img:'assets/cut/button_2.png', txt:'황동 단추', val:'+80' },
+    { img:'assets/cut/shop_ticket.png', txt:'가챠 티켓', val:'+1' },
+    ...placed.map(p=>({ img:`assets/cut/${p.id}.png`, txt:`Lv.3 ${meta(p.id).name}`, val:'획득!' }))
+  ];
+  modalCard.innerHTML = `<h3>스타터 보물상자 개봉!</h3><div class="m-sub">단추 · 티켓 · 희귀 머지 아이템이 쏟아졌어요</div>
+    <img class="m-ic" src="assets/cut/shop_chest.png" alt="">
+    <div class="m-list">${rows.map(r=>`<div class="m-row"><img src="${r.img}" alt=""><span>${r.txt}</span><em>${r.val}</em></div>`).join('')}</div>
+    <button class="m-btn" id="modalClose" type="button">보드에서 확인</button>`;
+  modalEl.classList.add('show');
+  placed.forEach(p=>{ const m = meta(p.id); state.discovered[m.id] = 1; });
+  chestPending = placed;
+  renderAll(); save();
+}
+let chestPending = [];
+function closeModal(){
+  if(!modalEl.classList.contains('show')) return;
+  modalEl.classList.remove('show');
+  if(chestPending.length){
+    const placed = chestPending; chestPending = [];
+    placed.forEach(p=>{ const c = state.cells[p.idx]; if(c) c.arriving = false; });
+    renderAll(); save();
+    switchTab('board');
+    placed.forEach(p=>{ doPop(p.idx); const cc = cellCenter(p.idx); burstAt(cc.x, cc.y, { n:16, dist:70, size:9 }); });
+  }
+}
+
+function renderAll(){
+  renderHud(); renderBoard(); renderOrders(true); renderCodex(); renderShop();
+}
+
+// ───────── 상호작용 : 탭 / 드래그&드롭 ─────────
+let ptr = null, overIdx = -1, fromIdx = -1, dragGhost = null;
+let lastAction = Date.now();
+const hintCells = new Set();
+
+function noteAction(){ lastAction = Date.now(); clearHints(); }
+function clearHints(){ if(hintCells.size){ hintCells.forEach(i=> cellEls[i].classList.remove('hint')); hintCells.clear(); } }
+function checkHints(){
+  if(Date.now() - lastAction < 2000) return;
+  const byId = {};
+  state.cells.forEach((c,i)=>{ if(!c || c.arriving) return; (byId[c.id] = byId[c.id]||[]).push(i); });
+  const next = new Set();
+  for(const id in byId){
+    const arr = byId[id];
+    const unlocked = arr.filter(i=> !state.cells[i].locked);
+    const locked = arr.filter(i=> state.cells[i].locked);
+    if(unlocked.length >= 2){ next.add(unlocked[0]); next.add(unlocked[1]); }
+    else if(unlocked.length >= 1 && locked.length >= 1){ next.add(unlocked[0]); next.add(locked[0]); }
+  }
+  next.forEach(i=>{ if(!hintCells.has(i)){ cellEls[i].classList.add('hint'); hintCells.add(i); } });
+  [...hintCells].forEach(i=>{ if(!next.has(i)){ cellEls[i].classList.remove('hint'); hintCells.delete(i); } });
+}
+
+function cellFromPoint(x, y){
+  const el = document.elementFromPoint(x, y);
+  const c = el && el.closest ? el.closest('.cell') : null;
+  return c ? +c.dataset.idx : -1;
+}
+function targetRelation(a, b){
+  if(!b) return 'move';
+  if(a.id === b.id) return 'merge';
+  return b.locked ? 'bad' : 'swap';
+}
+function moveGhost(x, y){ if(dragGhost) dragGhost.style.transform = `translate(${x}px, ${y}px) translate(-50%,-50%) scale(1.1) rotate(2deg)`; }
+function cleanupDrag(){
+  if(dragGhost){ dragGhost.remove(); dragGhost = null; }
+  document.querySelectorAll('.cell.drag-src').forEach(el=> el.classList.remove('drag-src'));
+  document.querySelectorAll('.cell.over, .cell.over-bad').forEach(el=> el.classList.remove('over','over-bad'));
+  overIdx = -1; fromIdx = -1;
+}
+
+boardEl.addEventListener('pointerdown', (e)=>{
+  const cellEl = e.target.closest('.cell'); if(!cellEl) return;
+  e.preventDefault();
+  ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, idx: +cellEl.dataset.idx, active: false };
+});
+window.addEventListener('pointermove', (e)=>{
+  if(!ptr || e.pointerId !== ptr.id) return;
+  const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y;
+  const it = state.cells[ptr.idx];
+  if(!ptr.active){
+    if(Math.hypot(dx, dy) > 9){
+      if(!it || it.locked || it.arriving){ ptr = null; return; }
+      ptr.active = true; fromIdx = ptr.idx;
+      dragGhost = document.createElement('img'); dragGhost.className = 'drag-ghost';
+      dragGhost.src = `assets/cut/${it.id}.png`; dragGhost.alt = '';
+      dragLayer.appendChild(dragGhost);
+      cellEls[fromIdx].classList.add('drag-src');
+      if(state.selected != null){ state.selected = null; renderBoard(); }
+      noteAction(); sfxClick();
+    } else return;
+  }
+  moveGhost(e.clientX, e.clientY);
+  const t = cellFromPoint(e.clientX, e.clientY);
+  if(t !== overIdx){
+    document.querySelectorAll('.cell.over, .cell.over-bad').forEach(el=> el.classList.remove('over','over-bad'));
+    overIdx = t;
+    if(t >= 0 && t !== fromIdx){
+      const rel = targetRelation(state.cells[fromIdx], state.cells[t]);
+      if(rel === 'merge' || rel === 'move') cellEls[t].classList.add('over');
+      else if(rel === 'bad') cellEls[t].classList.add('over-bad');
+    }
+  }
+});
+window.addEventListener('pointerup', (e)=>{
+  if(!ptr || e.pointerId !== ptr.id) return;
+  const p = ptr; ptr = null;
+  if(p.active){
+    const to = cellFromPoint(e.clientX, e.clientY);
+    const from = p.idx;
+    cleanupDrag();
+    if(to >= 0 && to !== from) resolveDrop(from, to);
+  } else {
+    handleTap(p.idx);
+  }
+});
+window.addEventListener('pointercancel', (e)=>{
+  if(ptr && e.pointerId === ptr.id){ if(ptr.active) cleanupDrag(); ptr = null; }
+});
+boardEl.addEventListener('contextmenu', e=> e.preventDefault());
+
+function handleTap(idx){
+  const it = state.cells[idx];
+  if(!it || it.arriving){
+    if(it && it.arriving) return;
+    if(state.selected != null){ state.selected = null; renderBoard(); }
+    return;
+  }
+  if(it.locked){
+    toast('거미줄에 싸인 재료 — 같은 재료를 끌어다 놓으면 풀려요!');
+    sfxClick(); return;
+  }
+  if(state.selected === idx){ state.selected = null; }
+  else { state.selected = idx; sfxClick(); }
+  noteAction(); renderBoard();
+}
+
+function badDrop(idx){
+  const el = cellEls[idx]; if(!el) return;
+  el.classList.add('bad'); setTimeout(()=> el.classList.remove('bad'), 280);
+  sfxError(); toast('다른 재료예요 — 같은 재료끼리만 합체!');
+}
+
+function resolveDrop(from, to){
+  const a = state.cells[from], b = state.cells[to];
+  if(!a || a.locked || a.arriving) return;
+  if(!b){
+    state.cells[to] = a; state.cells[from] = null; state.selected = null;
+    noteAction(); renderBoard(); renderOrders(); sfxClick(); save(); return;
+  }
+  if(b.arriving) return;
+  if(b.locked){
+    if(a.id === b.id) mergeUnlock(from, to); else badDrop(to);
+    return;
+  }
+  if(a.id === b.id) doMerge(from, to);
+  else {
+    state.cells[to] = a; state.cells[from] = b; state.selected = null;
+    noteAction(); renderBoard(); sfxClick(); save();
+  }
+}
+
+function doMerge(from, to){
+  const a = state.cells[from];
+  state.selected = null; noteAction();
+  if(a.level >= 6){
+    state.cells[from] = null; state.cells[to] = null;
+    state.buttons += 300; state.stars += 2; state.ordersDone = state.ordersDone;
+    hitstop(); shakeBoard();
+    renderBoard(); renderHud(); renderInfoBar();
+    const p = cellCenter(to);
+    burstAt(p.x, p.y, { n:26, dist:96, size:11 });
+    addFloat(p.x, p.y+4, '+300', '#FFE9A8');
+    sfxMaster();
+    toast('전설 완성! 황동 단추 +300 · 별 토큰 +2');
+    save(); return;
+  }
+  const nl = a.level + 1;
+  const nid = a.chain + '_' + nl;
+  const m = meta(nid);
+  const wasLocked = false;
+  state.cells[from] = null;
+  state.cells[to] = { id: nid, chain: a.chain, level: nl, locked: false };
+  hitstop(); shakeBoard();
+  renderBoard(); renderHud(); renderInfoBar();
+  const p = cellCenter(to);
+  burstAt(p.x, p.y, { n:18, dist:78, size:9 });
+  addFloat(p.x, p.y+2, `Lv.${nl}`, '#FFEFB8');
+  sfxMerge(nl);
+  doPop(to);
+  discover(nid);
+  if(nl === 6) setTimeout(()=> burstAt(p.x, p.y, { n:14, dist:104, size:10 }), 140);
+  save();
+}
+
+function mergeUnlock(from, to){
+  const a = state.cells[from];
+  const nl = a.level + 1;
+  const nid = a.chain + '_' + nl;
+  state.selected = null; noteAction();
+  state.cells[from] = null;
+  state.cells[to] = { id: nid, chain: a.chain, level: nl, locked: false };
+  state.buttons += 15;
+  state.energy = Math.min(state.energyMax, state.energy + 5);
+  hitstop(); shakeBoard();
+  renderBoard(); renderHud(); renderInfoBar();
+  const p = cellCenter(to);
+  burstAt(p.x, p.y, { n:20, dist:84, size:9, colors:['#FFFFFF','#F8EFE0','#FFD86B','#E9D9BC'] });
+  addFloat(p.x, p.y - 6, '거미줄 해제!', '#FFFFFF');
+  addFloat(p.x, p.y + 14, '+15', '#FFE9A8');
+  sfxUnlock();
+  doPop(to);
+  toast('거미줄 해제! 황동 단추 +15 · 에너지 +5');
+  discover(nid);
+  save();
+}
+
+// ───────── 주문 납품 ─────────
+function deliver(slot){
+  const o = state.orders[slot]; if(!o) return;
+  let idx = -1;
+  for(let i=0;i<30;i++){ const c = state.cells[i]; if(c && !c.locked && !c.arriving && c.id === o.id){ idx = i; break; } }
+  if(idx < 0) return;
+  state.cells[idx] = null; state.selected = null;
+  state.buttons += o.r.buttons; state.stars += o.r.stars;
+  if(o.r.energy) state.energy = Math.min(state.energyMax, state.energy + o.r.energy);
+  state.ordersDone += 1;
+  noteAction();
+  renderHud(); renderBoard(); renderInfoBar();
+  const p = cellCenter(idx);
+  burstAt(p.x, p.y, { n:22, dist:88, size:10 });
+  addFloat(p.x, p.y, `+${o.r.buttons}`, '#FFE9A8');
+  const card = ordersEl.querySelector(`.o-card[data-slot="${slot}"]`);
+  if(card) card.classList.add('delivered');
+  sfxOrder();
+  const ch = CHARS[o.char % CHARS.length];
+  toast(`${ch.name} 주문 납품! 황동 단추 +${o.r.buttons} · 별 토큰 +${o.r.stars}${o.r.energy?` · 에너지 +${o.r.energy}`:''}`);
+  save();
+  setTimeout(()=>{
+    state.orders[slot] = makeOrder();
+    renderOrders(true);
+    save();
+  }, 360);
+}
+ordersEl.addEventListener('click', (e)=>{
+  const btn = e.target.closest('.o-btn.go'); if(!btn) return;
+  const slot = +btn.closest('.o-card').dataset.slot;
+  deliver(slot);
+});
+
+// ───────── 생성기 ─────────
+let flying = 0;
+function spawnFromGenerator(){
+  noteAction();
+  if(state.energy < 1){ sfxError(); toast('에너지가 부족해요! 포션을 쓰거나 잠시 기다리세요'); return; }
+  const empties = [];
+  state.cells.forEach((c,i)=>{ if(!c) empties.push(i); });
+  if(!empties.length){ sfxError(); toast('보드가 가득 찼어요! 아이템을 판매하거나 합체하세요'); return; }
+  state.energy -= 1;
+  let lvl = 1, lucky = false;
+  if(state.boost > 0){ lvl = 2; lucky = true; state.boost -= 1; }
+  else if(Math.random() < 0.14){ lvl = 2; lucky = true; }
+  const chain = pick(CHAIN_KEYS);
+  const id = chain + '_' + lvl;
+  const idx = pick(empties);
+  const c = { id, chain, level: lvl, locked: false, arriving: true };
+  state.cells[idx] = c;
+  if(state.selected != null) state.selected = null;
+  renderHud(); renderInfoBar(); renderOrders();
+  flyToCell(idx, id, ()=>{
+    if(state.cells[idx] === c) c.arriving = false;
+    renderBoard(); doPop(idx); discover(id); save();
+    if(lucky){ const p = cellCenter(idx); addFloat(p.x, p.y - 8, '행운!', '#FFE08A'); }
+  });
+  sfxPop();
+  if(!state.tutorialDone){ state.tutorialDone = true; coachEl.classList.add('hidden'); }
+  save();
+}
+function flyToCell(idx, id, done){
+  const br = boardEl.getBoundingClientRect(), gr = genBtn.getBoundingClientRect();
+  const sx = gr.left + gr.width/2 - br.left, sy = gr.top + gr.height/2 - br.top;
+  const ex = cellEls[idx].offsetLeft + cellEls[idx].offsetWidth/2, ey = cellEls[idx].offsetTop + cellEls[idx].offsetHeight/2;
+  const img = document.createElement('img'); img.className = 'flyer'; img.src = `assets/cut/${id}.png`; img.alt = '';
+  fxEl.appendChild(img);
+  const dx = ex - sx, dy = ey - sy;
+  const peak = Math.max(46, Math.abs(dy)*0.42 + 34);
+  const anim = img.animate([
+    { transform:`translate(${sx-29}px, ${sy-29}px) scale(.45) rotate(-16deg)` },
+    { transform:`translate(${sx+dx*.5-29}px, ${sy+dy*.28-peak-29}px) scale(1.08) rotate(10deg)`, offset:.56 },
+    { transform:`translate(${sx+dx*.9-29}px, ${sy+dy*.82-peak*.45-29}px) scale(1.02) rotate(0deg)`, offset:.82 },
+    { transform:`translate(${ex-29}px, ${ey-29}px) scale(1.12) rotate(0deg)`, offset:.93 },
+    { transform:`translate(${ex-29}px, ${ey-29}px) scale(1) rotate(0deg)`, offset:1 }
+  ], { duration: 520, easing:'cubic-bezier(.28,.1,.4,1)' });
+  anim.onfinish = ()=>{ img.remove(); done(); };
+}
+genBtn.addEventListener('click', (e)=>{ e.preventDefault(); spawnFromGenerator(); });
+
+// ───────── 판매 ─────────
+infobarEl.addEventListener('click', (e)=>{
+  const btn = e.target.closest('#sellBtn'); if(!btn) return;
+  const idx = state.selected; const c = state.cells[idx]; if(!c) return;
+  const m = meta(c.id); const v = SELL_VAL[m.level];
+  state.cells[idx] = null; state.selected = null;
+  state.buttons += v;
+  noteAction(); renderHud(); renderBoard(); renderOrders(); sfxCoin();
+  toast(`${m.name} 판매! 황동 단추 +${v}`);
+  save();
+});
+
+// ───────── 탭 전환 / 사운드 / 초기화 / 모달 ─────────
+function switchTab(tab){
+  document.querySelectorAll('.tab').forEach(b=> b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.view').forEach(v=> v.classList.toggle('active', v.id === 'view-' + tab));
+  if(tab === 'codex') renderCodex();
+  if(tab === 'shop') renderShop();
+  if(tab === 'board'){ renderHud(); renderBoard(); renderOrders(true); }
+  sfxClick(); noteAction();
+}
+document.querySelectorAll('.tab').forEach(b=> b.addEventListener('click', ()=> switchTab(b.dataset.tab)));
+
+function renderSoundBtn(){
+  const b = $('#soundBtn'); b.innerHTML = state.audioOn ? SOUND_ON : SOUND_OFF;
+  b.classList.toggle('off', !state.audioOn);
+}
+$('#soundBtn').addEventListener('click', ()=>{
+  state.audioOn = !state.audioOn; renderSoundBtn(); save();
+  if(state.audioOn) sfxClick();
+});
+
+$('#gachaBtn').addEventListener('click', ()=>{ drawGacha(); });
+$('#shopList').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.s-buy'); if(!btn || btn.disabled) return;
+  if(e.target.closest('#shopList')) shopBuy(btn.dataset.buy);
+});
+modalEl.addEventListener('click', (e)=>{
+  if(e.target === modalEl || e.target.closest('#modalClose')) closeModal();
+});
+$('#resetBtn').addEventListener('click', ()=>{
+  if(confirm('데모를 처음 상태로 되돌릴까요? (모은 아이템·도감 기록이 지워집니다)')){
+    try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+    state = defaultState(); lastRenderedOrdersKey = '';
+    renderAll(); renderSoundBtn(); coachEl.classList.toggle('hidden', state.tutorialDone);
+    switchTab('board');
+  }
+});
+
+// ───────── 에너지 자연 회복 & 힌트 타이머 ─────────
+function tick(){
+  const now = Date.now(); let changed = false;
+  while(state.energy < state.energyMax && now - state.energyTs >= REGEN_MS){
+    state.energy += 1; state.energyTs += REGEN_MS; changed = true;
+  }
+  if(state.energy >= state.energyMax) state.energyTs = now;
+  if(changed){ renderHud(); save(); }
+  checkHints();
+}
+
+// ───────── 초기화 ─────────
+function init(){
+  state = loadState();
+  coachEl.classList.toggle('hidden', !!state.tutorialDone);
+  document.body.addEventListener('pointerdown', ()=>{ if(state.audioOn) ac(); }, { once:true });
+  renderSoundBtn();
+  renderAll();
+  setInterval(tick, 1000);
+  // 첫 주문 라벨이 바로 뜨도록
+  save();
+}
+init();
+
+// 테스트/검수용 핸들러
+window.PA = {
+  get state(){ return state; }, CHAINS, CHARS, SHOP,
+  spawn: spawnFromGenerator, deliver, shopBuy, drawGacha, switchTab,
+  cellCenter, meta,
+  reset(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} state = defaultState(); lastRenderedOrdersKey=''; renderAll(); }
+};
+</script>
+</body>
+</html>

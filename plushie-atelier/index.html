@@ -528,6 +528,21 @@ const ASSETS = {
   reno_fireplace: 'assets/ui/reno/reno_fireplace.webp',
   reno_gramophone: 'assets/ui/reno/reno_gramophone.webp',
   bg_my_home: 'assets/backgrounds/my_home_room_9x16.webp',
+  // ── v10: STITCHED NO.0 8종 실물 (512×512 RGBA · 발바닥 y=480) ──
+  dyn_CH_04: 'assets/characters/stitched_8/stitched_silva.webp',
+  dyn_CH_05: 'assets/characters/stitched_8/stitched_pinko.webp',
+  dyn_CH_06: 'assets/characters/stitched_8/stitched_lynx.webp',
+  dyn_CH_07: 'assets/characters/stitched_8/stitched_noct.webp',
+  dyn_CH_08: 'assets/characters/stitched_8/stitched_zest.webp',
+  dyn_CH_09: 'assets/characters/stitched_8/stitched_moss.webp',
+  dyn_CH_10: 'assets/characters/stitched_8/stitched_pop.webp',
+  dyn_CH_11: 'assets/characters/stitched_8/stitched_mist.webp',
+  // ── v10: 앤틱 상점 (배경 JPG + 번들 4종 컷) ──
+  shop_bg: 'assets/shop/shop_bg.jpg',
+  shop_pouch: 'assets/shop/shop_pouch.webp',
+  shop_ticket: 'assets/shop/shop_ticket.webp',
+  shop_potion: 'assets/shop/shop_potion.webp',
+  shop_chest: 'assets/shop/shop_chest.webp',
 };
 for (let i = 1; i <= 30; i++) ASSETS['char_' + String(i).padStart(2, '0')] = 'assets/characters/textures/char_' + String(i).padStart(2, '0') + '.webp';
 
@@ -1044,7 +1059,8 @@ function defaultSave(){
     lastSeen: 0,                                            // 마지막 접속 시각 (ms) — 오래 비웠을 때 인사
     // ── v8 ──
     onboardingDone: false,                                  // 첫 오프닝(빈 공방 상자 뽑기) 완료
-    seenGuides: []                                          // 첫 등장 가이드 팝업 본 목록 (중복 방지)
+    seenGuides: [],                                         // 첫 등장 가이드 팝업 본 목록 (중복 방지)
+    shopChest: false                                        // v10: 상점 스타터 무료 보물상자 개봉 여부 (데모 1회)
   };
 }
 function saveState(){
@@ -1058,7 +1074,7 @@ function saveState(){
       dollAff: G.dollAff, evoOwned: G.evoOwned, evoEquip: G.evoEquip, evoCoupon: G.evoCoupon,
       attendance: G.attendance, daily: G.daily,
       stars: G.stars, reno: G.reno, miniTalkDay: G.miniTalkDay, lastSeen: G.lastSeen,
-      onboardingDone: G.onboardingDone, seenGuides: G.seenGuides
+      onboardingDone: G.onboardingDone, seenGuides: G.seenGuides, shopChest: !!G.shopChest
     }));
   } catch (e) {}
 }
@@ -1116,6 +1132,8 @@ function loadState(){
     // ── v8 ──
     if (typeof s.onboardingDone === 'boolean') G.onboardingDone = s.onboardingDone;
     if (Array.isArray(s.seenGuides)) G.seenGuides = s.seenGuides.filter(function (x) { return typeof x === 'string'; });
+    // ── v10 ──
+    if (typeof s.shopChest === 'boolean') G.shopChest = s.shopChest;
   } catch (e) {}
 }
 function resetSave(){
@@ -1130,6 +1148,7 @@ function resetSave(){
   G.attendance = d.attendance; G.daily = d.daily;
   G.stars = d.stars; G.reno = d.reno; G.miniTalkDay = d.miniTalkDay; G.lastSeen = d.lastSeen;
   G.onboardingDone = d.onboardingDone; G.seenGuides = d.seenGuides; G.guide = null; G.guideQueue = [];
+  G.shopChest = d.shopChest;
   try { localStorage.removeItem('onboardingDone'); } catch (e) {}
   G.score = 0; G.fever = false; G.miniTalk = null; G.miniTalkNext = 0; G.miniTalkLast = -1; G.justLost = false;
   saveState();
@@ -1157,7 +1176,9 @@ const G = {
   gearRotT0: -9, restartRotT0: -9, lanternPulseT0: -9,
   press: {},
   box: { phase: 'ready', t: 0, fired: {}, owner: 'CH_01', returnTo: 'workshop', counted: false, dupThread: 0 },
-  showcase: { lockI: -1, lockT0: -9, toast: '', toastT0: -9, detail: null },
+  showcase: { lockI: -1, lockT0: -9, toast: '', toastT0: -9, detail: null, page: 0 },
+  shopChest: false,                 // v10: 상점 스타터 무료 보물상자 개봉 여부 (데모 1회)
+  profileAvPage: 0,                 // v10: 프로필 사진 선택 페이지 (6종씩 2페이지)
   codexFrom: 'showcase',
   particles: [], floats: [],
   bubble: { text: '', t0: -99, dur: 2.2 },
@@ -3310,7 +3331,7 @@ function addAff(xp, dollId){
       if (lv === 5) G.evoCoupon[dollId] = Math.max(G.evoCoupon[dollId] || 0, Date.now() + 24 * 3600 * 1000);   // Lv.5 10% 맛보기 쿠폰 24h
     }
     G.affLv = after; G.affLvT0 = G.now; G.affLvDoll = dollId;
-    toast(CHAR_NAME[dollId] + ' 호감도 Lv.' + after + ' 달성! ' + affRewardName(after));
+    toast(dollName(dollId) + ' 호감도 Lv.' + after + ' 달성! ' + affRewardName(after));
     if (!AUDIO.play('reward_fanfare', 0.7, 0, null, false, 1600)) marimba(523.25, 0.3, 0, 0.3);
   }
   saveState();
@@ -3408,7 +3429,8 @@ const CODEX_ITEMS = (function () {
     { id: 'CH_02', name: '제로 CH_02', rar: 'secret', img: 'zero', owned: 'CH_02' },
     { id: 'CH_03', name: '브램 CH_03', rar: 'epic', img: 'bram', owned: 'CH_03' },
   ];
-  for (let i = 4; i <= 11; i++) out.push({ id: 'CH_' + String(i).padStart(2, '0'), name: '??? CH_' + String(i).padStart(2, '0'), rar: 'secret', img: 'sil', owned: null, unreleased: true });
+  // v10: STITCHED NO.0 8종 풀오픈 — 실제 텍스처(dyn_CH_04~11) · 획득 시 도감 보유 등록
+  for (let i = 4; i <= 11; i++) out.push({ id: 'CH_' + String(i).padStart(2, '0'), name: '??? CH_' + String(i).padStart(2, '0'), rar: 'secret', img: 'dyn_CH_' + String(i).padStart(2, '0'), owned: 'CH_' + String(i).padStart(2, '0') });
   const groups = [['common', 12, '일반'], ['uncommon', 9, '고급'], ['rare', 6, '희귀'], ['epic', 3, '에픽']];
   let n = 0;
   groups.forEach(function (g) { for (let k = 1; k <= g[1]; k++) { n++; out.push({ id: 'G_' + String(n).padStart(2, '0'), name: g[2] + ' ' + String(k).padStart(2, '0'), rar: g[0], img: 'char_' + String(n).padStart(2, '0'), owned: null }); } });
@@ -3443,7 +3465,8 @@ const CHAR_NAME = { CH_01: '오드', CH_02: '제로', CH_03: '브램' };
 /* v9: 확률 단일 상수 — 모든 화면(오프닝 첫 상자·뽑기칸·확률 안내·결과 헤더)이 이 값만 읽는다.
    POOL_RATE = 현재 데모 3종 풀의 실제 추첨 확률(오드 80 · 브램 18 · 제로 2)
    GRADE_RATE_PCT = 수집형 41종 공식 등급 확률표(일반 60 · 고급 20 · 희귀 12 · 에픽 6 · 시크릿 2) */
-const POOL_RATE = { CH_01: 80, CH_02: 2, CH_03: 18 };
+/* v10: STITCHED NO.0 11종 풀 — 오드 72 · 브램 18 · 제로 2 · 신규 시크릿 8종 각 1 = 100 */
+const POOL_RATE = (function () { const o = { CH_01: 72, CH_02: 2, CH_03: 18 }; for (let i = 4; i <= 11; i++) o['CH_' + String(i).padStart(2, '0')] = 1; return o; })();
 const GRADE_RATE_PCT = { common: 60, uncommon: 20, rare: 12, epic: 6, secret: 2 };
 const RATE_PCT = GRADE_RATE_PCT;
 const DOLL_REGISTRY = (function () {
@@ -3455,14 +3478,15 @@ const DOLL_REGISTRY = (function () {
   S('CH_01', '오드', 'ODD', 'common', 'assets/characters/textures/ch01_front.webp', 'assets/ui/frames/box_ch01_closed.webp', true, 2);
   S('CH_02', '제로', 'ZERO', 'secret', 'assets/characters/anim_ch02/ch02_anim_idle.webp', 'assets/ui/boxes/box_ch02_closed.webp', true, 11);
   S('CH_03', '브램', 'BRAM', 'epic', 'assets/ui/boxes/box_ch03_open.webp', 'assets/ui/boxes/box_ch03_closed.webp', true, 10);
-  S('CH_04', '실비', 'SYLVIE', 'secret', null, null, false, 1);
-  S('CH_05', '로지', 'ROSY', 'secret', null, null, false, 3);
-  S('CH_06', '린스', 'LYNX', 'secret', null, null, false, 4);
-  S('CH_07', '녹스', 'NOX', 'secret', null, null, false, 5);
-  S('CH_08', '쏠라', 'SOLA', 'secret', null, null, false, 6);
-  S('CH_09', '모스', 'MOSS', 'secret', null, null, false, 7);
-  S('CH_10', '루비', 'RUBY', 'secret', null, null, false, 8);
-  S('CH_11', '미스트', 'MIST', 'secret', null, null, false, 9);
+  // v10: STITCHED NO.0 8종 풀오픈 — 실제 텍스처(512² RGBA) 등록
+  S('CH_04', '실비', 'SYLVIE', 'secret', 'assets/characters/stitched_8/stitched_silva.webp', null, false, 1);
+  S('CH_05', '로지', 'ROSY', 'secret', 'assets/characters/stitched_8/stitched_pinko.webp', null, false, 3);
+  S('CH_06', '린스', 'LYNX', 'secret', 'assets/characters/stitched_8/stitched_lynx.webp', null, false, 4);
+  S('CH_07', '녹스', 'NOX', 'secret', 'assets/characters/stitched_8/stitched_noct.webp', null, false, 5);
+  S('CH_08', '쏠라', 'SOLA', 'secret', 'assets/characters/stitched_8/stitched_zest.webp', null, false, 6);
+  S('CH_09', '모스', 'MOSS', 'secret', 'assets/characters/stitched_8/stitched_moss.webp', null, false, 7);
+  S('CH_10', '루비', 'RUBY', 'secret', 'assets/characters/stitched_8/stitched_pop.webp', null, false, 8);
+  S('CH_11', '미스트', 'MIST', 'secret', 'assets/characters/stitched_8/stitched_mist.webp', null, false, 9);
   // ── 기존 텍스처 30종 — 도감 G_01~G_30 과 1:1 (char_01~char_30.png)
   const groups = [['common', '일반', 12], ['uncommon', '고급', 9], ['rare', '희귀', 6], ['epic', '에픽', 3]];
   let n = 0;
@@ -3491,6 +3515,19 @@ function ensureDollArt(id){
   const d = dollInfo(id); if (!d || !d.texturePath || IMG['dyn_' + id]) return;
   try { const im = new Image(); im.onload = function () { IMG['dyn_' + id] = im; }; im.src = d.texturePath; } catch (e) {}
 }
+/* ========================= v10: STITCHED NO.0 11종 풀오픈 헬퍼 ========================= */
+const STITCHED_IDS = ['CH_01', 'CH_02', 'CH_03', 'CH_04', 'CH_05', 'CH_06', 'CH_07', 'CH_08', 'CH_09', 'CH_10', 'CH_11'];
+/* STITCHED 8종 실측 bbox (512² 캔버스 · manifest.json metrics 정규화) */
+const STITCHED_BBOX = {
+  CH_04: [0.176, 0.072, 0.824, 0.941], CH_05: [0.129, 0.072, 0.873, 0.943],
+  CH_06: [0.182, 0.074, 0.818, 0.941], CH_07: [0.168, 0.068, 0.832, 0.938],
+  CH_08: [0.162, 0.066, 0.838, 0.938], CH_09: [0.107, 0.066, 0.893, 0.940],
+  CH_10: [0.080, 0.072, 0.920, 0.941], CH_11: [0.168, 0.066, 0.830, 0.940],
+};
+function dollName(id){ const d = dollInfo(id); return (d && d.name) ? d.name : (CHAR_NAME[id] || String(id)); }
+function dollEn(id){ const d = dollInfo(id); return (d && d.en) ? d.en : (CHAR_EN[id] || ''); }
+function dollRarity(id){ const d = dollInfo(id); return (d && d.rarity) ? d.rarity : (CHAR_RARITY[id] || rarityOf(id)); }
+function isStitched(id){ return STITCHED_IDS.indexOf(id) >= 0; }
 /* DOLL_REGISTRY 를 코드에 연결: 도감 CH_04~CH_11 이름 표시 */
 (function () {
   if (typeof CODEX_ITEMS === 'undefined') return;
@@ -3673,6 +3710,11 @@ const FACE_SRC = {
   CH_01: { key: 'ch01_front', sx: 96, sy: 20, sw: 320, sh: 320 },
   CH_02: { key: 'ch02_anim_idle', sx: 44, sy: 24, sw: 300, sh: 300 },
   CH_03: { key: 'box_ch03_open', sx: 368, sy: 250, sw: 235, sh: 235 },
+  // v10: STITCHED NO.0 8종 — 512² 상단 중앙 얼굴 크롭
+  CH_04: { key: 'dyn_CH_04', sx: 96, sy: 16, sw: 320, sh: 320 }, CH_05: { key: 'dyn_CH_05', sx: 96, sy: 16, sw: 320, sh: 320 },
+  CH_06: { key: 'dyn_CH_06', sx: 96, sy: 16, sw: 320, sh: 320 }, CH_07: { key: 'dyn_CH_07', sx: 96, sy: 16, sw: 320, sh: 320 },
+  CH_08: { key: 'dyn_CH_08', sx: 96, sy: 16, sw: 320, sh: 320 }, CH_09: { key: 'dyn_CH_09', sx: 96, sy: 16, sw: 320, sh: 320 },
+  CH_10: { key: 'dyn_CH_10', sx: 96, sy: 16, sw: 320, sh: 320 }, CH_11: { key: 'dyn_CH_11', sx: 96, sy: 16, sw: 320, sh: 320 },
 };
 function drawAvatarFace(id, cx, cy, r){
   const F = FACE_SRC[id] || FACE_SRC.CH_01; const im = IMG[F.key];
@@ -3835,6 +3877,10 @@ function drawLobby(){
     const k = 0.68 * r.cs;
     drawContactShadow(seat.cx, seat.feetY + 4 * r.cs, 640 * k, 150 * k, 0.55);
     if (im) ctx.drawImage(im, seat.cx - 491.5 * k, seat.feetY - 856 * k, 1024 * k, 1024 * k);
+  } else if (STITCHED_BBOX[av]) {
+    // v10: STITCHED NO.0 8종 — 로비 소파 좌석에 실제 텍스처로 앉힌다 (오드 영상과 같은 착석 구도)
+    drawContactShadow(seat.cx, seat.feetY + 2 * r.cs, 430 * r.cs, 104 * r.cs, 0.66);
+    drawSpriteFit('dyn_' + av, 0, 0, 512, 512, STITCHED_BBOX[av], seat.cx, seat.feetY, 560 * r.cs, 1);
   }
   drawAtelierDecor('lobby');
   lobbyStoryHot();   // v8: 로비 오프닝 스토리 중에는 탭으로 다음 줄 (다른 버튼이 우선)
@@ -3919,29 +3965,35 @@ function drawLobby(){
     label: '2시간 한정', labelSize: 21, labelDy: -4,
     onClick: function () { press('lobby_timer'); openGacha('ticket'); }
   });
-  // ---- 하단 허브 버튼 5종 ----
-  const ny = 1822, ns = 126;
-  drawButtonPng('nav_care', 'btn_lobby_care', 118, ny, ns, {
-    label: '돌보기', labelSize: 22, labelDy: -10,
+  // ---- 하단 허브 버튼 6종 (v10: 상점 추가 — 균등 174px 피치 · 버튼 120px · 겹침 0) ----
+  const ny = 1822, ns = 120;
+  const nx = [105, 279, 453, 627, 801, 975];
+  drawButtonPng('nav_care', 'btn_lobby_care', nx[0], ny, ns, {
+    label: '돌보기', labelSize: 21, labelDy: -10,
     onClick: function () { press('nav_care'); sfxPress('cloth'); openOverlay('care'); }
   });
-  drawExtraOrVector('nav_gacha', 'btn_extra_gacha', 'gacha', 330, ny, ns, {
-    label: '뽑기칸', labelSize: 22, labelDy: -10,
+  drawExtraOrVector('nav_gacha', 'btn_extra_gacha', 'gacha', nx[1], ny, ns, {
+    label: '뽑기칸', labelSize: 21, labelDy: -10,
     onClick: function () { press('nav_gacha'); openGacha('ticket'); }
   });
-  drawButtonPng('nav_showcase', 'btn_codex_book', 542, ny, ns, {
-    label: '진열장·도감', labelSize: 22, labelDy: -10,
-    onClick: function () { press('nav_showcase'); sfxPress('book'); G.screen = 'showcase'; G.overlay = null; G.showcase.lockI = -1; syncVideos(); }
+  drawExtraOrVector('nav_shop', 'btn_extra_shop', 'shop', nx[2], ny, ns, {
+    label: '상점', labelSize: 21, labelDy: -10,
+    onClick: function () { press('nav_shop'); openShop(); }
   });
-  drawButtonPng('nav_rank', 'btn_lobby_rank', 754, ny, ns, {
-    label: '순위표', labelSize: 22, labelDy: -10,
+  if (!G.shopChest) drawNotifyDot(nx[2] + 34, ny - 34, 1);
+  drawButtonPng('nav_showcase', 'btn_codex_book', nx[3], ny, ns, {
+    label: '진열장·도감', labelSize: 20, labelDy: -10,
+    onClick: function () { press('nav_showcase'); sfxPress('book'); G.screen = 'showcase'; G.overlay = null; G.showcase.lockI = -1; G.showcase.page = 0; syncVideos(); }
+  });
+  drawButtonPng('nav_rank', 'btn_lobby_rank', nx[4], ny, ns, {
+    label: '순위표', labelSize: 21, labelDy: -10,
     onClick: function () { press('nav_rank'); sfxTap(); openOverlay('ranking'); }
   });
-  drawExtraOrVector('nav_reno', 'btn_lobby_renovation', 'reno', 966, ny, ns, {
-    label: '공방 꾸미기', labelSize: 19, labelDy: -10,
+  drawExtraOrVector('nav_reno', 'btn_lobby_renovation', 'reno', nx[5], ny, ns, {
+    label: '공방 꾸미기', labelSize: 18, labelDy: -10,
     onClick: function () { press('nav_reno'); sfxPress('cloth'); openReno(); }
   });
-  drawNotifyDot(966 + 36, ny - 38, renoAffordableCount());
+  drawNotifyDot(nx[5] + 34, ny - 36, renoAffordableCount());
   if (G.lobbyStory) drawLobbyStory();   // v8: 오드 3줄 오프닝 스토리 + 스테이지 버튼 스포트라이트
   drawToast();
 }
@@ -4079,25 +4131,27 @@ function drawProfileEditOverlay(){
   txt('탭해서 이름 · 한줄소개를 입력하세요', 450, 528, { size: 17, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
   // 대표 인형 (보유 인형 얼굴 선택 · 로비 파트너)
   txt('대표 인형  (로비에 앉는 파트너 · 프로필 얼굴)', 450, 582, { size: 22, color: '#3d1f0c', shadow: false, font: F_SANS, weight: '700' });
-  const ids = ['CH_01', 'CH_02', 'CH_03'];
-  ids.forEach(function (id, i) {
-    const ax = 300 + i * 150, ay = 652, ar = 44;
+  // v10: STITCHED NO.0 11종 — 6종씩 ◀ ▶ 페이지 (1p CH_01~06 · 2p CH_07~11)
+  const avPage = (G.profileAvPage === 1) ? 1 : 0;
+  const avIds = STITCHED_IDS.slice(avPage * 6, avPage * 6 + 6);
+  avIds.forEach(function (id, i) {
+    const ax = 180 + i * 108, ay = 652, ar = 30;
     const owned = G.owned.indexOf(id) >= 0;
     const sel = G.profile.avatar === id;   // v8: null 이면 아무도 선택되지 않음(빈 테두리)
-    const rk = CHAR_RARITY[id];
+    const rk = dollRarity(id);
     ctx.save(); ctx.globalAlpha *= (owned ? 1 : 0.35);
     drawAvatarFramed(id, rk, ax, ay, ar);
     ctx.restore();
-    if (sel) { ctx.save(); ctx.beginPath(); ctx.arc(ax, ay, ar + 8, 0, Math.PI * 2); ctx.lineWidth = 4; ctx.strokeStyle = '#c9953c'; ctx.shadowColor = 'rgba(232,196,106,0.9)'; ctx.shadowBlur = 14; ctx.stroke(); ctx.restore(); }
-    txt(CHAR_NAME[id] + ' ' + id, ax, ay + ar + 24, { size: 19, color: owned ? (sel ? '#241106' : '#3d1f0c') : '#6b451f', shadow: false, font: F_SANS, weight: '700' });
-    txt(owned ? RARITY[rk].ko : '미보유', ax, ay + ar + 46, { size: 17, color: owned ? '#5a3016' : '#6b451f', shadow: false, font: F_SANS, weight: '700' });
-    if (!owned) drawButtonPng('pe_lock_' + id, 'btn_extra_lock', ax, ay, 54, { noHit: true, alpha: 0.9 });
-    UI_hot('pe_av_' + id, ax - 60, ay - 60, 120, 138, function () {
+    if (sel) { ctx.save(); ctx.beginPath(); ctx.arc(ax, ay, ar + 7, 0, Math.PI * 2); ctx.lineWidth = 4; ctx.strokeStyle = '#c9953c'; ctx.shadowColor = 'rgba(232,196,106,0.9)'; ctx.shadowBlur = 14; ctx.stroke(); ctx.restore(); }
+    txt(dollName(id) + ' ' + id, ax, ay + ar + 22, { size: 18, color: owned ? (sel ? '#241106' : '#3d1f0c') : '#6b451f', shadow: false, font: F_SANS, weight: '700' });
+    if (!owned) drawButtonPng('pe_lock_' + id, 'btn_extra_lock', ax, ay, 38, { noHit: true, alpha: 0.9 });
+    UI_hot('pe_av_' + id, x + (ax - 48) * fs, y + (ay - 48) * fs, 96 * fs, 112 * fs, function () {
       if (!owned) { sfxBad(); toast('뽑기칸에서 만나면 선택할 수 있어요!'); return; }
       G.profile.avatar = id; saveState(); sfxPress('cloth'); syncVideos();
-      if (id === 'CH_01') { say('lobby_greet'); } else if (id === 'CH_02') { setZeroAnim('wave'); say('touch'); }
+      if (id === 'CH_01') { say('lobby_greet'); } else if (id === 'CH_02') { setZeroAnim('wave'); say('touch'); } else say('touch');
     });
   });
+  txt('대표 인형 페이지  ' + (avPage + 1) + ' / 2', 450, 736, { size: 19, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
   // 프로필 테두리 (등급별)
   txt('프로필 테두리  (등급 프레임 · 조건 달성 시 해금)', 450, 784, { size: 21, color: '#3d1f0c', shadow: false, font: F_SANS, weight: '700' });
   RARITY_ORDER.forEach(function (bk, i) {
@@ -4110,16 +4164,19 @@ function drawProfileEditOverlay(){
     if (sel) { ctx.save(); ctx.beginPath(); ctx.arc(bx, by, bs * 0.52, 0, Math.PI * 2); ctx.lineWidth = 4; ctx.strokeStyle = '#c9953c'; ctx.shadowColor = 'rgba(232,196,106,0.9)'; ctx.shadowBlur = 12; ctx.stroke(); ctx.restore(); }
     txt(RARITY[bk].ko, bx, by + bs * 0.5 + 13, { size: 16, color: un ? (sel ? '#241106' : '#3d1f0c') : '#6b451f', shadow: false, font: F_SANS, weight: '700' });
     if (!un) drawButtonPng('pe_block_' + bk, 'btn_extra_lock', bx, by, 36, { noHit: true, alpha: 0.9 });
-    UI_hot('pe_bd_' + bk, bx - 44, by - 44, 88, 110, function () {
+    UI_hot('pe_bd_' + bk, x + (bx - 44) * fs, y + (by - 44) * fs, 88 * fs, 110 * fs, function () {
       if (!un) { sfxBad(); toast(bk === 'uncommon' ? '스테이지 1 클리어 시 해금!' : bk === 'rare' ? '스테이지 3개 클리어 시 해금!' : bk === 'epic' ? '브램(CH_03) 보유 시 해금!' : '제로(CH_02) 보유 시 해금!'); return; }
       G.profile.border = bk; saveState(); sfxTap();
     });
   });
-  txt('내 레벨 Lv.' + profileLevel() + '  ·  최고 STAGE ' + (highestCleared() || '—') + '  ·  보유 ' + G.owned.length + '/3  ·  연승 ' + (G.winStreak || 0), 450, 958, { size: 19, color: '#4a2510', shadow: false, font: F_SANS, weight: '700' });
-  { const avr = rarityOf(G.profile.avatar || 'CH_01'); const av = G.profile.avatar || 'CH_01';
+  txt('내 레벨 Lv.' + profileLevel() + '  ·  최고 STAGE ' + (highestCleared() || '—') + '  ·  보유 ' + G.owned.length + '/11  ·  연승 ' + (G.winStreak || 0), 450, 958, { size: 19, color: '#4a2510', shadow: false, font: F_SANS, weight: '700' });
+  { const avr = dollRarity(G.profile.avatar || 'CH_01'); const av = G.profile.avatar || 'CH_01';
     const extra = (partnerTitle() ? '  ·  칭호 「' + partnerTitle() + '」' : '') + (evoEquipped(av) ? '  ·  진화 ' + evoEquipped(av) + '단' : '');
-    txt('대표 인형 ' + (CHAR_NAME[av] || '오드') + ' (' + RARITY[avr].ko + ')  ·  호감도 Lv.' + dollAffLv(av) + extra, 450, 986, { size: 18, color: '#4a2510', shadow: false, font: F_SANS, weight: '700' }); }
+    txt('대표 인형 ' + dollName(av) + ' (' + RARITY[avr].ko + ')  ·  호감도 Lv.' + dollAffLv(av) + extra, 450, 986, { size: 18, color: '#4a2510', shadow: false, font: F_SANS, weight: '700' }); }
   ctx.restore();
+  // v10: 대표 인형 페이지 화살표 (논리좌표 — 핫 판정 정확)
+  drawActionPill('pe_av_prev', x + 92 * fs, y + 652 * fs, 104 * fs, '◀', { labelSize: 26, font: F_SANS, disabled: avPage === 0, onClick: function () { press('pe_av_prev'); if (G.profileAvPage === 1) { G.profileAvPage = 0; sfxTap(); } } });
+  drawActionPill('pe_av_next', x + 808 * fs, y + 652 * fs, 104 * fs, '▶', { labelSize: 26, font: F_SANS, disabled: avPage === 1, onClick: function () { press('pe_av_next'); if (G.profileAvPage !== 1) { G.profileAvPage = 1; sfxTap(); } } });
   // 텍스트 입력 핫스팟 (DOM input 이 캔버스 위에 뜬다)
   UI_hot('pe_name', x + 200 * fs, y + 316 * fs, 500 * fs, 64 * fs, function () { openTextInput('name'); sfxTap(); });
   UI_hot('pe_bio', x + 200 * fs, y + 424 * fs, 500 * fs, 64 * fs, function () { openTextInput('bio'); sfxTap(); });
@@ -5172,7 +5229,7 @@ function restartStage(){
 }
 
 /* ------------------------------ overlays ---------------------------------- */
-function openOverlay(name){ G.overlay = name; G.overlayT0 = G.now; G.UI.hot.length = 0; if (name === 'settings') G.settingsConfirmT0 = -99; if (name === 'affTree') G.affTreePage = (dollAffLv(G.affTreeDoll || 'CH_01') > 5) ? 1 : 0; if (name === 'codex') { G.codexScroll = 0; G.codexDrag = null; } if (name === 'backup') { G.backupMsg = ''; openBackupDom(); } if (name !== 'backup') closeBackupDom(); syncVideos(); }
+function openOverlay(name){ G.overlay = name; G.overlayT0 = G.now; G.UI.hot.length = 0; if (name === 'profileEdit') G.profileAvPage = (STITCHED_IDS.indexOf(G.profile.avatar) >= 6) ? 1 : 0; if (name === 'settings') G.settingsConfirmT0 = -99; if (name === 'affTree') G.affTreePage = (dollAffLv(G.affTreeDoll || 'CH_01') > 5) ? 1 : 0; if (name === 'codex') { G.codexScroll = 0; G.codexDrag = null; } if (name === 'backup') { G.backupMsg = ''; openBackupDom(); } if (name !== 'backup') closeBackupDom(); syncVideos(); }
 function closeOverlay(){ closeTextInput(); closeOnbNameInput(); closeBackupDom(); if (G.overlay === 'carddemo') { closeCardDemo(); return; } G.overlay = null; G.sliderDrag = false; G.codexDrag = null; syncVideos(); }
 function overlayAnim(){
   const dt = G.now - G.overlayT0;
@@ -5470,6 +5527,121 @@ function drawMailboxOverlay(){
   drawParchmentClose('mail_close', x, y, w, function () { press('mail_close'); sfxTap(); closeOverlay(); });
 }
 
+
+/* ========================= v10: 앤틱 상점 (SHOP) =========================
+   로비 하단 [상점] → 상점 화면. 단추 주머니 · 가챠 티켓 상자 · 금실 엘릭서 · 스타터 무료 보물상자(데모 1회).
+   모두 게임 내 재화로만 교환 · 실결제 없음 (데모 상점 안내 문구 유지). */
+const SHOP_ITEMS = [
+  { key: 'pouch', img: 'shop_pouch', tag: '교환', title: '단추 주머니', desc: '남는 별 토큰 1개를 황동 단추 50개로 바꿔 줘요', eff: '별 토큰 −1  →  황동 단추 +50', pay: { star: 1 }, get: { coin: 50 }, btn: '별 토큰 1개', okMsg: '단추 주머니 개봉! 황동 단추 +50' },
+  { key: 'ticket', img: 'shop_ticket', tag: '가챠', title: '가챠 티켓 상자', desc: '가챠 티켓 1장이 들어 있어요 · 뽑기칸에서 1회 뽑기', eff: '황동 단추 −120  →  가챠 티켓 +1', pay: { coin: 120 }, get: { ticket: 1 }, btn: '단추 120개', okMsg: '가챠 티켓 상자 개봉! 가챠 티켓 +1' },
+  { key: 'potion', img: 'shop_potion', tag: '금실', title: '금실 엘릭서', desc: '반짝이는 금실 한 병 · 진화실 스킨 재화로 써요', eff: '황동 단추 −80  →  금실 +10', pay: { coin: 80 }, get: { thread: 10 }, btn: '단추 80개', okMsg: '금실 엘릭서 개봉! 금실 +10' },
+  { key: 'chest', img: 'shop_chest', tag: '데모', title: '스타터 보물상자', desc: '데모 1회 무료! 단추 · 티켓 · 금실이 한 번에 쏟아져요', eff: '무료 1회  →  황동 단추 +80 · 가챠 티켓 +1 · 금실 +10', pay: null, get: { coin: 80, ticket: 1, thread: 10 }, btn: '무료 열기', okMsg: '스타터 보물상자 개봉! 황동 단추 +80 · 가챠 티켓 +1 · 금실 +10' },
+];
+function shopItem(key){ for (let i = 0; i < SHOP_ITEMS.length; i++) if (SHOP_ITEMS[i].key === key) return SHOP_ITEMS[i]; return null; }
+function shopCanPay(it){
+  if (!it) return false;
+  if (it.key === 'chest') return !G.shopChest;
+  return Object.keys(it.pay).every(function (k) { return G.cur[k] >= it.pay[k]; });
+}
+function shopBuy(key){
+  const it = shopItem(key); if (!it) return false;
+  if (it.key === 'chest' && G.shopChest) { sfxBad(); toast('스타터 보물상자는 이미 개봉했어요 (데모 1회)'); return false; }
+  if (it.pay && !shopCanPay(it)) {
+    sfxBad();
+    const need = Object.keys(it.pay).filter(function (k) { return G.cur[k] < it.pay[k]; })[0];
+    const miss = it.pay[need] - G.cur[need];
+    toast((CUR_META[need] ? CUR_META[need].ko : need) + '이(가) 부족해요! (' + miss + '개 더 필요)');
+    return false;
+  }
+  if (it.key === 'chest') G.shopChest = true;
+  if (it.pay) Object.keys(it.pay).forEach(function (k) { G.cur[k] -= it.pay[k]; });
+  grantCurrency(it.get);
+  saveState();
+  if (!AUDIO.play('mail_claim', 1.0, 0, null, false, 1800)) marimba(523.25, 0.24, 0, 0.22);
+  toast(it.okMsg + '  ·  데모 상점 · 실결제 없음');
+  return true;
+}
+function openShop(){
+  G.screen = 'shop'; G.overlay = null;
+  syncVideos(); sfxPress('cloth');
+}
+function drawShopCard(it, x, y, w, h){
+  const can = shopCanPay(it);
+  const done = (it.key === 'chest' && G.shopChest);
+  const dis = done || !can;
+  ctx.save();
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, 'rgba(64,33,15,0.93)'); g.addColorStop(1, 'rgba(30,15,8,0.95)');
+  rrPath(x, y, w, h, 26); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(176,122,58,0.95)'; ctx.stroke();
+  rrPath(x + 5, y + 5, w - 10, h - 10, 21); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,217,160,0.20)'; ctx.stroke();
+  ctx.restore();
+  // 아이콘 박스
+  const icx = x + 122, icy = y + h / 2;
+  const rg = ctx.createRadialGradient(icx, icy - 12, 8, icx, icy, 112);
+  rg.addColorStop(0, '#6a3a18'); rg.addColorStop(1, '#2a1408');
+  rrFill(icx - 100, icy - 100, 200, 200, 26, rg);
+  ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(168,112,58,0.8)'; rrPath(icx - 100, icy - 100, 200, 200, 26); ctx.stroke(); ctx.restore();
+  const im = IMG[it.img];
+  if (im) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4; ctx.drawImage(im, icx - 88, icy - 94, 176, 176); ctx.restore(); }
+  rrFill(icx - 42, icy + 64, 84, 28, 14, 'rgba(24,12,5,0.88)');
+  txt(it.tag, icx, icy + 79, { size: 18, color: '#FFE0A3', font: F_SANS, weight: '700', shadow: false });
+  // 텍스트
+  const tx = x + 244;
+  txt(it.title, tx, y + 54, { align: 'left', size: 36, color: '#FFE0A3', font: F_SERIF, weight: '700', stroke: 'rgba(18,10,8,0.92)', sw: 6 });
+  const dls = wrapText(it.desc, w - 244 - 268, 21, F_SANS, '700');
+  dls.slice(0, 2).forEach(function (ln, i) { txt(ln, tx, y + 100 + i * 30, { align: 'left', size: 21, color: '#D6BD97', font: F_SANS, weight: '700', shadow: false }); });
+  txtFit(it.eff, tx, y + 176, w - 244 - 300, { align: 'left', size: 23, color: done ? '#9c8a70' : '#BFE9C9', font: F_SANS, weight: '700', shadow: false });
+  const stateTxt = it.key === 'chest' ? (done ? '데모 1회 개봉 완료' : '데모 1회 무료 개봉') : ('보유 ' + (CUR_META[Object.keys(it.pay)[0]] || { ko: '' }).ko + ' ' + G.cur[Object.keys(it.pay)[0]] + '개');
+  txt(stateTxt, tx, y + 214, { align: 'left', size: 20, color: '#E9D2A8', font: F_SANS, weight: '700', shadow: false });
+  // 구매 버튼
+  const bx = x + w - 142, by = y + h / 2;
+  drawActionPill('shop_buy_' + it.key, bx, by, 250, done ? '개봉 완료' : it.btn, {
+    labelSize: 28, disabled: dis,
+    onClick: function () { press('shop_buy_' + it.key); shopBuy(it.key); }
+  });
+}
+function drawShop(){
+  // 배경: 9:16 실사 상점 (cover)
+  const bgim = IMG.shop_bg;
+  const cs = Math.max(VIEW_W / 1080, VIEW_H / 1920);
+  const bw = 1080 * cs, bh = 1920 * cs;
+  if (bgim) ctx.drawImage(bgim, -OFF_X + (VIEW_W - bw) / 2 - G.par.x * V8.PAR_BG, -OFF_Y + (VIEW_H - bh) / 2 - G.par.y * V8.PAR_BG, bw, bh);
+  else { ctx.fillStyle = '#140b07'; ctx.fillRect(-OFF_X, -OFF_Y, VIEW_W, VIEW_H); }
+  // 가독성 그라데이션 (상단 · 하단)
+  let g = ctx.createLinearGradient(0, -OFF_Y, 0, 310);
+  g.addColorStop(0, 'rgba(10,6,4,0.94)'); g.addColorStop(0.6, 'rgba(10,6,4,0.62)'); g.addColorStop(1, 'rgba(10,6,4,0)');
+  ctx.fillStyle = g; ctx.fillRect(-OFF_X, -OFF_Y, VIEW_W, 310 + OFF_Y);
+  g = ctx.createLinearGradient(0, 1330, 0, 1920 + OFF_Y);
+  g.addColorStop(0, 'rgba(10,6,4,0)'); g.addColorStop(0.3, 'rgba(10,6,4,0.74)'); g.addColorStop(1, 'rgba(10,6,4,0.97)');
+  ctx.fillStyle = g; ctx.fillRect(-OFF_X, 1330, VIEW_W, 590 + OFF_Y);
+
+  // 상단 바: 재화 HUD + 로비로 + 제목
+  drawCurrencyBar({ w: 700 });
+  drawExtraOrVector('shop_back', 'btn_extra_back', 'back', 944, 62, 96, { label: '로비로', labelSize: 20, labelDy: -2, onClick: function () { press('shop_back'); sfxTap(); goLobby(); } });
+  txt('앤틱 상점', 540, 198, { size: 54, color: '#f6d996', stroke: 'rgba(18,10,12,0.94)', sw: 10, font: F_SERIF, weight: '700' });
+  txt('ANTIQUE SHOP  ·  데모 상점 · 실결제 없음', 540, 248, { size: 21, color: '#E3BE7E', stroke: 'rgba(18,10,12,0.92)', sw: 6, font: F_SANS, weight: '700' });
+
+  // 상품 카드 4종
+  const cx0 = 48, cw = 984, chh = 252, gap = 22, y0 = 292;
+  SHOP_ITEMS.forEach(function (it, i) { drawShopCard(it, cx0, y0 + i * (chh + gap), cw, chh); });
+
+  // 하단 안내 패널
+  const iy = y0 + 4 * (chh + gap) + 4;   // 1374
+  const px = 60, pw = 960, ph = 264;
+  ctx.save(); rrPath(px, iy, pw, ph, 22); ctx.fillStyle = 'rgba(18,10,6,0.68)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(176,122,58,0.55)'; ctx.stroke(); ctx.restore();
+  txt('상점 이용 안내', px + 34, iy + 40, { align: 'left', size: 27, color: '#FFE0A3', font: F_SERIF, weight: '700', stroke: 'rgba(18,10,12,0.92)', sw: 6 });
+  const notes = [
+    '· 별 토큰 1개  →  황동 단추 50개   (뽑기 1회는 단추 350개)',
+    '· 황동 단추 120개  →  가챠 티켓 1장   (뽑기칸 1회 · 10연뽑은 티켓 10장)',
+    '· 황동 단추 80개  →  금실 10개   (진화실 스킨 · 장식 해금 재화)',
+  ];
+  notes.forEach(function (s, i) { txt(s, px + 34, iy + 92 + i * 44, { align: 'left', size: 22, color: '#EAD6B4', stroke: 'rgba(18,10,12,0.9)', sw: 5, font: F_SANS, weight: '700' }); });
+  txt('데모 상점 · 실제 결제 없음 — 게임에서 모은 재화로만 교환해요', 540, iy + ph - 32, { size: 21, color: '#C9B48E', stroke: 'rgba(18,10,12,0.9)', sw: 5, font: F_SANS, weight: '700' });
+
+  drawToast(1790);
+}
+
 /* ------------------------------ gacha screen ------------------------------- */
 function openGacha(from){
   G.screen = 'gacha'; G.overlay = null;
@@ -5534,12 +5706,12 @@ function doTenPull(){
   const gains = [];
   let thread = 0;
   results.forEach(function (o) {
-    if (G.owned.indexOf(o) < 0) { G.owned.push(o); gains.push(CHAR_NAME[o]); }
-    else thread += (o === 'CH_02' ? 15 : (o === 'CH_03' ? 10 : 5));
+    if (G.owned.indexOf(o) < 0) { G.owned.push(o); gains.push(dollName(o)); }
+    else thread += (dollRarity(o) === 'secret' ? 15 : (dollRarity(o) === 'epic' ? 10 : 5));
   });
   G.cur.thread += thread;
   G.tenResults = results; G.tenGains = gains; G.tenThread = thread;
-  if (gains.length) G.pendingWelcome = gains.indexOf('제로') >= 0 ? 'CH_02' : 'CH_03';
+  if (gains.length) G.pendingWelcome = results.indexOf('CH_02') >= 0 ? 'CH_02' : (results.indexOf('CH_03') >= 0 ? 'CH_03' : null);
   saveState();
   openOverlay('tenpull');
   if (AUDIO.play('gacha_secret_reveal', 0.8, 0, null, false, 3600)) AUDIO.duckPulse(900);
@@ -5585,11 +5757,13 @@ function drawGacha(){
   txt('등급 확률 (수집형 41종 기준)', 450, 792, { size: 18, color: '#E8C9A0', shadow: false, font: F_SANS, weight: '700' });
   // 현재 데모 풀 + 첫 뽑기 확정 안내
   const ownedZero = G.owned.includes('CH_02'), ownedBram = G.owned.includes('CH_03');
-  txt('현재 데모 풀  ·  오드(일반) ' + POOL_RATE.CH_01 + '%  ·  브램(에픽) ' + POOL_RATE.CH_03 + '%  ·  제로(시크릿) ' + POOL_RATE.CH_02 + '%', 450, 852, { size: 20, color: '#FFE7C0', shadow: false, font: F_SANS, weight: '700' });
-  const line2 = !ownedZero ? '첫 뽑기 확정: 시크릿 제로(CH_02)!' : (ownedBram ? '보유: 오드 · 제로 · 브램  ·  중복은 금실로 교환' : '브램(CH_03 · 에픽)을 뽑을 수 있어요');
-  txt(line2, 450, 884, { size: 19, color: '#EAC7A0', shadow: false, font: F_SANS, weight: '700' });
-  txt('티켓 1장  또는  황동 단추 ' + GACHA_COST_COIN + '개로 1회 뽑기', 450, 924, { size: 21, color: '#FFE7B4', shadow: false, font: F_SANS, weight: '700' });
-  txt('천장: 시크릿까지 ' + (10 - (G.pity || 0)) + '회  ·  첫 뽑기 시크릿 확정', 450, 958, { size: 18, color: '#F0CFA0', shadow: false, font: F_SANS, weight: '700' });
+  const stOwnedN = STITCHED_IDS.filter(function (id) { return G.owned.indexOf(id) >= 0; }).length;
+  txt('현재 데모 풀 11종  ·  오드(일반) ' + POOL_RATE.CH_01 + '%  ·  브램(에픽) ' + POOL_RATE.CH_03 + '%', 450, 848, { size: 20, color: '#FFE7C0', shadow: false, font: F_SANS, weight: '700' });
+  txt('시크릿 9종  ·  제로 ' + POOL_RATE.CH_02 + '%  ·  실비·로지·린스·녹스·쏠라·모스·루비·미스트  각 ' + POOL_RATE.CH_04 + '%', 450, 876, { size: 17, color: '#FFE7C0', shadow: false, font: F_SANS, weight: '700' });
+  const line2 = !ownedZero ? '첫 뽑기 확정: 시크릿 제로(CH_02)!' : ('STITCHED NO.0 보유 ' + stOwnedN + ' / 11  ·  중복은 금실로 교환');
+  txt(line2, 450, 904, { size: 18, color: '#EAC7A0', shadow: false, font: F_SANS, weight: '700' });
+  txt('티켓 1장  또는  황동 단추 ' + GACHA_COST_COIN + '개로 1회 뽑기', 450, 938, { size: 20, color: '#FFE7B4', shadow: false, font: F_SANS, weight: '700' });
+  txt('천장: 시크릿까지 ' + (10 - (G.pity || 0)) + '회  ·  첫 뽑기 시크릿 확정', 450, 966, { size: 18, color: '#F0CFA0', shadow: false, font: F_SANS, weight: '700' });
   ctx.restore();
 
   // 뽑기 버튼 2종: 벨벳 액션 플라크 (터치 즉시 뽑기)
@@ -5667,10 +5841,10 @@ function onBoxDone(){
   if (!was) {
     G.owned.push(b.owner);
     G.pendingWelcome = b.owner;
+  } else if (dollRarity(b.owner) === 'secret') {
+    G.cur.thread += 15; b.dupThread = 15;   // 시크릿(제로·STITCHED 8종) 중복 → 금실 +15
   } else if (b.owner === 'CH_03') {
     G.cur.thread += 10; b.dupThread = 10;   // 브램(에픽) 중복 → 금실 +10
-  } else if (b.owner === 'CH_02') {
-    G.cur.thread += 15; b.dupThread = 15;   // 제로(시크릿) 중복 → 금실 +15
   } else if (b.returnTo === 'gacha') {
     G.cur.thread += 5; b.dupThread = 5;     // 오드(일반) 중복 → 금실 +5
   }
@@ -5716,12 +5890,12 @@ function updateBox(dt){
 function drawBoxScreen(){
   const b = G.box;
   const owner = b.owner;
-  const rar = CHAR_RARITY[owner] || rarityOf(owner);
+  const rar = dollRarity(owner);
   const R = RARITY[rar];
   const isZero = owner === 'CH_02';
   const isBram = owner === 'CH_03';
   const isOddCine = (owner === 'CH_01');
-  const nm = CHAR_NAME[owner] || '오드';
+  const nm = dollName(owner);
   const dinfo = (typeof dollInfo === 'function' ? dollInfo(owner) : null);
   const pct = (dinfo && dinfo.ratePct != null) ? dinfo.ratePct : (RATE_PCT[rar] != null ? RATE_PCT[rar] : 0);
   // ── v9 헤더(도형 0% · 전부 정중앙 정렬): 리본 배너 → [등급 배지 + 보석 + SECRET] → 확률 줄 → 명패 ──
@@ -5750,9 +5924,9 @@ function drawBoxScreen(){
     ctx.drawImage(IMG.plate_nameplate, 540 - pw / 2, py - ph / 2, pw, ph); ctx.restore();
     const gsz = ph * 0.40;
     if (IMG['gem_' + rar]) drawImg('gem_' + rar, 540 - pw / 2 + pw * 0.20 + gsz * 0.62, py, gsz, gsz, {});
-    txtFit(nm + ' · ' + (CHAR_EN[owner] || ''), 540 + pw * 0.085, py + 2, pw * 0.50, { size: 38, color: R.tint, font: F_SERIF, weight: '700', stroke: 'rgba(24,10,8,0.94)', sw: 8 });
+    txtFit(nm + ' · ' + dollEn(owner), 540 + pw * 0.085, py + 2, pw * 0.50, { size: 38, color: R.tint, font: F_SERIF, weight: '700', stroke: 'rgba(24,10,8,0.94)', sw: 8 });
   } else {
-    txt(nm + ' · ' + CHAR_EN[owner] + '  (' + owner + ')', 540, 454, { size: 40, color: R.tint, font: F_SERIF, weight: '700', stroke: 'rgba(14,8,10,0.94)', sw: 8 });
+    txt(nm + ' · ' + dollEn(owner) + '  (' + owner + ')', 540, 454, { size: 40, color: R.tint, font: F_SERIF, weight: '700', stroke: 'rgba(14,8,10,0.94)', sw: 8 });
   }
 
   const t = b.phase === 'ready' ? -1 : (b.phase === 'anim' ? b.t : 3.05);
@@ -5802,6 +5976,10 @@ function drawBoxScreen(){
   ctx.save(); ctx.globalAlpha *= openA;
   const openImg = isBram ? IMG.box_ch03_open : (isZero ? IMG.box_ch02_open : IMG.box_ch01_open);
   if (openImg) ctx.drawImage(openImg, -boxSize / 2, -boxSize / 2, boxSize, boxSize);
+  // v10: STITCHED NO.0 8종 — 상자 안 오드 아트 위에 실제 텍스처를 크게 덮어 '새 인형이 열린 상자에서 튀어나오는' 연출
+  if (STITCHED_BBOX[owner] && openA > 0.01) {
+    drawSpriteFit('dyn_' + owner, 0, 0, 512, 512, STITCHED_BBOX[owner], 0, 132, 432, 1);
+  }
   ctx.restore();
   ctx.restore();
 
@@ -5843,19 +6021,20 @@ function drawBoxScreen(){
   if (nameA > 0 && !b.onboarding) {
     ctx.save(); ctx.globalAlpha = nameA;
     // v9: [등급 배지 + 이름] 한 줄 정중앙 → 설명 2줄 정중앙 (배지-텍스트 간격 20px+ · 겹침 0)
-    const nmLine = nm + '  ' + CHAR_EN[owner] + '  ·  ' + owner;
+    const nmLine = nm + '  ' + dollEn(owner) + '  ·  ' + owner;
     ctx.save(); ctx.font = '700 46px ' + F_SERIF; const nmW = Math.min(ctx.measureText(nmLine).width, 700); ctx.restore();
     const rowW = 92 + 22 + nmW;
     const sx = 540 - rowW / 2;
     drawRarityEmblem(sx + 46, 1290, rar, 92, { sparkle: rar === 'secret' });
     txtFit(nmLine, sx + 92 + 22 + nmW / 2, 1292, 700, { size: 46, color: R.tint, stroke: 'rgba(40,14,10,0.92)', sw: 10, font: F_SERIF, weight: '700' });
     let line2;
-    if (isZero) line2 = (b.isNew ? '시크릿 등급  ·  ' + nm + '를 획득했어요!' : '시크릿 등급  ·  이미 보유 중  ·  금실 +' + (b.dupThread || 15) + '개');
+    if (isZero) line2 = (b.isNew ? '시크릿 등급  ·  제로를 획득했어요!' : '시크릿 등급  ·  이미 보유 중  ·  금실 +' + (b.dupThread || 15) + '개');
     else if (isBram) line2 = (b.isNew ? '에픽 등급  ·  브램을 획득했어요!' : '에픽 등급  ·  이미 보유 중  ·  금실 +' + (b.dupThread || 10) + '개');
+    else if (rar === 'secret') line2 = (b.isNew ? '시크릿 등급  ·  ' + nm + '를 획득했어요!' : '시크릿 등급  ·  이미 보유 중  ·  금실 +' + (b.dupThread || 15) + '개');
     else if (b.returnTo === 'gacha') line2 = '일반 등급  ·  이미 보유 중  ·  금실 ' + (b.dupThread || 5) + '개로 바꿨어요!';
     else line2 = '일반 등급  ·  오드를 획득했어요!';
     txtFit(line2, 540, 1356, 820, { size: 30, color: '#FFF0D0', stroke: 'rgba(14,8,10,0.92)', sw: 8, font: F_SANS, weight: '700' });
-    if (isZero || isBram) txtFit(b.isNew ? '진열장 · 도감에 영구 등록되었어요' : '중복은 금실로 바꿨어요', 540, 1402, 760, { size: 26, color: '#F0DCB4', stroke: 'rgba(14,8,10,0.92)', sw: 7, font: F_SANS, weight: '700' });
+    if (rar === 'secret' || rar === 'epic') txtFit(b.isNew ? '진열장 · 도감에 영구 등록되었어요' : '중복은 금실로 바꿨어요', 540, 1402, 760, { size: 26, color: '#F0DCB4', stroke: 'rgba(14,8,10,0.92)', sw: 7, font: F_SANS, weight: '700' });
     ctx.restore();
     if (b.phase === 'done' && Math.random() < 0.10 && G.particles.length < 60) {
       G.particles.push({ k: 'star', x: cx + rnd(-220, 220), y: cy + rnd(-20, 120), vx: rnd(-20, 20), vy: rnd(-90, -30), g: -12, rot: rnd(-1, 1), vr: rnd(-2, 2), life: rnd(0.8, 1.6), max: 1.6, size: rnd(30, 76), add: true });
@@ -5896,7 +6075,7 @@ function drawBoxScreen(){
     drawButtonPng('box_showcase', 'btn_codex_book', 540, 1714, 180, { label: '진열장', labelSize: 26, onClick: function () { press('box_showcase'); sfxPress('book'); G.screen = 'showcase'; G.overlay = null; G.showcase.lockI = -1; syncVideos(); } });
     drawExtraOrVector('box_next', 'btn_extra_next', 'next', 810, 1714, 180, {
       label: '다음', labelSize: 26,
-      onClick: function () { press('box_next'); sfxTap(); if (b.owner === 'CH_02' || b.owner === 'CH_03') { G.screen = 'showcase'; G.overlay = null; G.showcase.lockI = -1; } else { G.screen = 'gacha'; G.overlay = null; } syncVideos(); }
+      onClick: function () { press('box_next'); sfxTap(); if (b.owner !== 'CH_01' && isStitched(b.owner)) { G.screen = 'showcase'; G.overlay = null; G.showcase.lockI = -1; G.showcase.page = (b.owner >= 'CH_07') ? 1 : 0; } else { G.screen = 'gacha'; G.overlay = null; } syncVideos(); }
     });
   }
 }
@@ -5951,19 +6130,23 @@ function drawShowcase(){
   ctx.restore();
 
   const sh = G.showcase;
+  const pg = (sh.page === 1) ? 1 : 0;
   const ownedZero = G.owned.includes('CH_02');
   const ownedBram = G.owned.includes('CH_03');
   const st = G.now - sh.lockT0;
   const shakeK = (st >= 0 && st < 0.25) ? Math.sin((st / 0.25) * Math.PI * 5) * 3 * (1 - st / 0.25) : 0;
+  // v10: STITCHED NO.0 11종 — 1페이지 CH_01~06(오드·브램·제로는 배경 아트 그대로) / 2페이지 CH_07~11 + 준비 칸
+  const PAGE_DOLLS = pg === 0 ? ['CH_01', 'CH_03', 'CH_02', 'CH_04', 'CH_05', 'CH_06'] : ['CH_07', 'CH_08', 'CH_09', 'CH_10', 'CH_11', null];
 
   SC_CELLS.forEach(function (cell, idx) {
     const cx = cell.x + cell.w / 2, cy = cell.y + cell.h / 2;
     const wiggling = (sh.lockI === idx) ? shakeK : 0;
-    if (cell.kind === 'odd') {
+    const cellDoll = PAGE_DOLLS[idx];
+    if (pg === 0 && cell.kind === 'odd') {
       // 소유: 배경 아트의 오드 그대로 + 일반 등급 배지/명패
       drawRarityEmblem(cell.x + 58, cell.y + 64, 'common', 74, { glow: false });
       drawNamePlate(cx, cell.y + cell.h - 36, '오드 · CH_01', 'common');
-    } else if (cell.kind === 'zero') {
+    } else if (pg === 0 && cell.kind === 'zero') {
       if (ownedZero) {
         // v3: 어두운 사각형 배경 제거 — 배경 아트의 제로가 벨벳 진열 칸에 그대로 앉아 있고 금빛 스파클만 띄운다
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -5985,7 +6168,7 @@ function drawShowcase(){
         txt('시크릿 · 제로', cx, cell.y + cell.h * 0.42 + 140, { size: 24, color: 'rgba(227,190,126,0.9)', font: F_SANS, weight: '700', stroke: 'rgba(14,8,10,0.9)', sw: 5 });
         drawNamePlate(cx, cell.y + cell.h - 36, '제로 · CH_02  ·  미해금', null, { alpha: 0.85 });
       }
-    } else if (cell.kind === 'bram') {
+    } else if (pg === 0 && cell.kind === 'bram') {
       // v4: 2번 칸 보라머리 인형이 열린 상자 뒤로 비치지 않게 — 버진디 벨벳 알코브 커버를 먼저 깔아준다
       drawAlcoveCover(cell);
       if (ownedBram) {
@@ -6007,26 +6190,46 @@ function drawShowcase(){
         txt('에픽 · 브램', cx, cell.y + cell.h * 0.42 + 128, { size: 23, color: 'rgba(233,209,247,0.92)', font: F_SANS, weight: '700', stroke: 'rgba(14,8,10,0.9)', sw: 5 });
         drawNamePlate(cx, cell.y + cell.h - 36, '???  ·  미공개', null, { alpha: 0.85 });
       }
+    } else if (cellDoll) {
+      // v10: STITCHED NO.0 8종 — 벨벳 알코브 커버 위에 실제 텍스처로 진열 (미보유 칸은 자물쇠)
+      drawAlcoveCover(cell);
+      const ownedS = G.owned.indexOf(cellDoll) >= 0;
+      if (ownedS) {
+        const bb = STITCHED_BBOX[cellDoll] || [0.1, 0.06, 0.9, 0.94];
+        drawContactShadow(cx, cell.y + cell.h - 98, cell.w * 0.50, cell.h * 0.075, 0.62);
+        drawSpriteFit('dyn_' + cellDoll, 0, 0, 512, 512, bb, cx, cell.y + cell.h - 92, cell.h - 176, 1);
+        drawRarityEmblem(cell.x + 58, cell.y + 64, 'secret', 76, {});
+        drawNamePlate(cx, cell.y + cell.h - 36, dollName(cellDoll) + ' · ' + cellDoll, 'secret');
+      } else {
+        ctx.save();
+        rrPath(cell.x + 6, cell.y + 6, cell.w - 12, cell.h - 12, 24); ctx.clip();
+        ctx.fillStyle = 'rgba(12,8,8,0.62)'; ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
+        ctx.restore();
+        drawExtraOrVector('sc_lock_' + idx, 'btn_extra_lock', 'lock', cx + wiggling, cell.y + cell.h * 0.44, 104, { shadow: false, alpha: 0.92, onClick: null, noHit: true });
+        txt('뽑기칸에서 만나기', cx, cell.y + cell.h * 0.44 + 86, { size: 28, color: '#f0d8a4', stroke: 'rgba(14,8,10,0.92)', sw: 7, font: F_SERIF, weight: '700' });
+        txt('시크릿 · ' + dollName(cellDoll), cx, cell.y + cell.h * 0.44 + 126, { size: 23, color: 'rgba(255,233,166,0.92)', font: F_SANS, weight: '700', stroke: 'rgba(14,8,10,0.9)', sw: 5 });
+        drawNamePlate(cx, cell.y + cell.h - 36, '??? · ' + cellDoll, null, { alpha: 0.85 });
+      }
     } else {
-      // 미공개 잠금 칸 — 배경 아트 위 장막 + 자물쇠
+      // 2페이지 6번째 칸 — 다음 시리즈 준비 중
+      drawAlcoveCover(cell);
       ctx.save();
       rrPath(cell.x + 6, cell.y + 6, cell.w - 12, cell.h - 12, 24); ctx.clip();
-      ctx.fillStyle = 'rgba(12,8,8,0.52)'; ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
+      ctx.fillStyle = 'rgba(12,8,8,0.62)'; ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
       ctx.restore();
-      drawExtraOrVector('sc_lock_' + idx, 'btn_extra_lock', 'lock', cx + wiggling, cell.y + cell.h * 0.46, 84, { shadow: false, alpha: 0.92, onClick: null, noHit: true });
+      drawExtraOrVector('sc_lock_' + idx, 'btn_extra_lock', 'lock', cx + wiggling, cell.y + cell.h * 0.44, 84, { shadow: false, alpha: 0.9, onClick: null, noHit: true });
+      txt('다음 시리즈 준비 중', cx, cell.y + cell.h * 0.44 + 72, { size: 26, color: '#f0d8a4', stroke: 'rgba(14,8,10,0.92)', sw: 7, font: F_SERIF, weight: '700' });
       drawNamePlate(cx, cell.y + cell.h - 36, '???  ·  미공개', null, { alpha: 0.85 });
     }
-    (function (c, i) {
+    (function (c, i, dId) {
       UI_hot('sc_cell_' + i, c.x, c.y, c.w, c.h, function () {
-        if (c.kind === 'odd') { G.showcase.detail = 'CH_01'; openOverlay('detail'); sfxSelect(); return; }
-        if (c.kind === 'zero' && ownedZero) { G.showcase.detail = 'CH_02'; openOverlay('detail'); sfxSelect(); return; }
-        if (c.kind === 'bram' && ownedBram) { G.showcase.detail = 'CH_03'; openOverlay('detail'); sfxSelect(); return; }
+        if (dId && G.owned.indexOf(dId) >= 0) { G.showcase.detail = dId; openOverlay('detail'); sfxSelect(); return; }
         G.showcase.lockI = i; G.showcase.lockT0 = G.now;
-        G.showcase.toast = (c.kind === 'zero') ? '뽑기칸에서 만날 수 있어요! (티켓 1장 · 단추 ' + GACHA_COST_COIN + '개)' : (c.kind === 'bram' ? '뽑기칸에서 뽑으면 만날 수 있어요! (에픽 6%)' : '아직 만나지 못한 인형이에요');
+        G.showcase.toast = (dId === 'CH_02' || (dId && dId >= 'CH_04')) ? '뽑기칸에서 만날 수 있어요! (티켓 1장 · 단추 ' + GACHA_COST_COIN + '개)' : (dId === 'CH_03' ? '뽑기칸에서 뽑으면 만날 수 있어요! (에픽 6%)' : '아직 만나지 못한 인형이에요');
         G.showcase.toastT0 = G.now;
         sfxBad();
       });
-    })(cell, idx);
+    })(cell, idx, cellDoll);
   });
 
   // top bar: currency HUD + close + codex + title
@@ -6044,8 +6247,11 @@ function drawShowcase(){
     drawToastRibbon(sh.toast, 540, 1983, 780, a);
   }
 
-  // count label
-  txt('진열 ' + (1 + (ownedZero ? 1 : 0) + (ownedBram ? 1 : 0)) + ' / 6 칸', 540, 1872, { size: 28, color: '#f0d8a4', stroke: 'rgba(18,10,12,0.92)', sw: 8, font: F_SANS, weight: '700' });
+  // v10: 페이지 전환 + 보유 카운트 (STITCHED NO.0 11종)
+  const ownedAll = STITCHED_IDS.filter(function (id) { return G.owned.indexOf(id) >= 0; }).length;
+  drawActionPill('sc_prev', 270, 1876, 132, '◀', { labelSize: 30, font: F_SANS, disabled: pg === 0, onClick: function () { press('sc_prev'); if (G.showcase.page === 1) { G.showcase.page = 0; sfxTap(); } } });
+  drawActionPill('sc_next', 810, 1876, 132, '▶', { labelSize: 30, font: F_SANS, disabled: pg === 1, onClick: function () { press('sc_next'); if (G.showcase.page !== 1) { G.showcase.page = 1; sfxTap(); } } });
+  txt('진열 ' + ownedAll + ' / 11  ·  ' + (pg + 1) + ' / 2', 540, 1876, { size: 26, color: '#f0d8a4', stroke: 'rgba(18,10,12,0.92)', sw: 8, font: F_SANS, weight: '700' });
 }
 
 /* detail overlay (진열장 → 인형 상세 · 돌보기 · 3D 카드) — popup_parchment 프레임 + 등급 배지 */
@@ -6057,8 +6263,8 @@ function drawDetailOverlay(){
   const w = 840, h = w * 1200 / 900, x = (VW - w) / 2, y = (VH - h) / 2 - (1 - a.e) * 60;
   const fs = w / 900;
   ctx.save(); ctx.globalAlpha = a.k; ctx.drawImage(im, x, y, w, h); ctx.restore();
-  const rar = CHAR_RARITY[id] || rarityOf(id); const R = RARITY[rar];
-  const nm = CHAR_NAME[id] || '오드'; const en = CHAR_EN[id] || 'ODD';
+  const rar = dollRarity(id); const R = RARITY[rar];
+  const nm = dollName(id); const en = dollEn(id) || 'ODD';
   ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
   txtFit(nm + ' ' + en + ' · ' + id, 450, 222, 400, { size: 36, color: '#241106', shadow: false, font: F_SERIF, weight: '700' });
   if (evoEquipped(id)) txt('진화 ' + evoEquipped(id) + '단 착용 · ' + EVO_INFO[id]['name' + evoEquipped(id)], 450, 258, { size: 20, color: '#8a3a1a', shadow: false, font: F_SANS, weight: '700' });
@@ -6098,10 +6304,18 @@ function drawDetailOverlay(){
       const kb = 0.34;
       ctx.drawImage(imb, 450 - 491.5 * kb, 700 - 441 * kb, 1024 * kb, 1024 * kb);
     }
+  } else if (STITCHED_BBOX[id]) {
+    // v10: STITCHED NO.0 8종 상세 — 실제 전신 텍스처 + 시크릿 등급 정보
+    txtFit('STITCHED NO.0  ·  신작 시크릿', 622, 356, 248, { size: 24, color: '#2e1508', shadow: false, font: F_SANS, weight: '700' });
+    txtFit('전신 512px 실사 아트', 622, 394, 248, { size: 20, color: '#3d1f0c', shadow: false, font: F_SANS, weight: '600' });
+    txtFit('뽑기칸 시크릿 등급  ·  확률 ' + (dollInfo(id) ? dollInfo(id).ratePct : 1) + '%', 622, 428, 248, { size: 20, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
+    txtFit('진열장 · 도감에 영구 등록', 622, 462, 248, { size: 20, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
+    drawContactShadow(450, 812, 200, 34, 0.26);
+    drawSpriteFit('dyn_' + id, 0, 0, 512, 512, STITCHED_BBOX[id], 450, 812, 330, 1);
   }
   ctx.restore();
   // 하단 액션 (3D 카드 보기 · 돌보기) — 실제 벨벳 액션 플라크
-  drawActionPill('detail_card3d', x + 290 * fs, y + 934 * fs, 260, '3D 카드 보기', { labelSize: 30, onClick: function () { press('detail_card3d'); sfxPress('glass'); G.cardReturnTo = null; openCardDemo(id); } });
+  drawActionPill('detail_card3d', x + 290 * fs, y + 934 * fs, 260, STITCHED_BBOX[id] ? '도감 보기' : '3D 카드 보기', { labelSize: 30, onClick: function () { press('detail_card3d'); sfxPress('glass'); if (STITCHED_BBOX[id]) { openOverlay('codex'); } else { G.cardReturnTo = null; openCardDemo(id); } } });
   drawActionPill('detail_care', x + 600 * fs, y + 934 * fs, 250, '돌보기', { labelSize: 34, onClick: function () { press('detail_care'); sfxPress('cloth'); G.careDoll = id; openOverlay('care'); } });
   drawParchmentClose('detail_close', x, y, w, function () { press('detail_close'); sfxTap(); closeOverlay(); });
 }
@@ -6288,10 +6502,10 @@ function carePet(p, kind, dollId){
   return { gained: gained, capped: capped };
 }
 function drawCareOverlay(){
-  let dId = (G.careDoll && CHAR_NAME[G.careDoll]) ? G.careDoll : (G.profile.avatar || 'CH_01');
+  let dId = (G.careDoll && isStitched(G.careDoll)) ? G.careDoll : (G.profile.avatar || 'CH_01');
   if (G.owned.indexOf(dId) < 0 && dId !== 'CH_01') dId = 'CH_01';
   G.careDoll = dId;
-  const nm = CHAR_NAME[dId] || '오드';
+  const nm = dollName(dId);
   const xp = dollAffXp(dId), lv = affLevel(xp);
   ctx.save(); ctx.fillStyle = '#120b09'; ctx.fillRect(-OFF_X, -OFF_Y, VIEW_W, VIEW_H); ctx.restore();
   if (dId === 'CH_01') {
@@ -6310,8 +6524,12 @@ function drawCareOverlay(){
     rg.addColorStop(0, 'rgba(255,214,140,0.20)'); rg.addColorStop(1, 'rgba(255,214,140,0)');
     ctx.fillStyle = rg; ctx.fillRect(0, 200, 1080, 1400);
     drawContactShadow(cx, feetY + 4, 520, 110, 0.70);
-    const b = EVO_INFO[dId].base;
-    drawSpriteFit(b.key, b.sx, b.sy, b.sw, b.sh, b.bbox, cx, feetY, Hd, 1);
+    if (EVO_INFO[dId]) {
+      const b = EVO_INFO[dId].base;
+      drawSpriteFit(b.key, b.sx, b.sy, b.sw, b.sh, b.bbox, cx, feetY, Hd, 1);
+    } else if (STITCHED_BBOX[dId]) {
+      drawSpriteFit('dyn_' + dId, 0, 0, 512, 512, STITCHED_BBOX[dId], cx, feetY, Hd, 1);
+    }
   }
   const botY = VIEW_H - OFF_Y;
   let g = ctx.createLinearGradient(0, botY - 420, 0, botY);
@@ -6349,7 +6567,7 @@ function drawCareOverlay(){
     const k = (G.now - G.affLvT0) / 2.2;
     const a = k < 0.15 ? k / 0.15 : (k > 0.75 ? (1 - k) / 0.25 : 1);
     const lvD = G.affLvDoll || dId;
-    txt((CHAR_NAME[lvD] || '오드') + ' 호감도 Lv.' + G.affLv + ' 달성!  ' + affRewardName(G.affLv), 540, 1080, { size: 30, color: '#FFF0B8', stroke: 'rgba(80,30,8,0.95)', sw: 9, font: F_SERIF, weight: '700', alpha: a });
+    txt(dollName(lvD) + ' 호감도 Lv.' + G.affLv + ' 달성!  ' + affRewardName(G.affLv), 540, 1080, { size: 30, color: '#FFF0B8', stroke: 'rgba(80,30,8,0.95)', sw: 9, font: F_SERIF, weight: '700', alpha: a });
   }
 
   UI_hot('care_tap', -OFF_X, -OFF_Y, VIEW_W, VIEW_H, function (p) { carePet(p, 'pet', dId); });
@@ -6384,14 +6602,14 @@ function drawAffTreeOverlay(){
   const w = 880, h = w * 1200 / 900, x = (VW - w) / 2, y = (VH - h) / 2 - (1 - a.e) * 60;
   const fs = w / 900;
   ctx.save(); ctx.globalAlpha = a.k; ctx.drawImage(im, x, y, w, h); ctx.restore();
-  const dId = (G.affTreeDoll && CHAR_NAME[G.affTreeDoll]) ? G.affTreeDoll : (G.profile.avatar || 'CH_01');
+  const dId = (G.affTreeDoll && isStitched(G.affTreeDoll)) ? G.affTreeDoll : (G.profile.avatar || 'CH_01');
   const lv = dollAffLv(dId);
   const page = G.affTreePage === 1 ? 1 : 0;
   ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
   // v7 가독성 개편: 10줄을 5줄×2페이지로 나눠 이름 25 / 유료 20 / 줄 높이 86
   txt('호감도 보상 트리', 450, 222, { size: 40, color: '#241106', shadow: false, font: F_SERIF, weight: '700' });
   txt('Lv.1~10  ·  무료 = 미끼 / 유료 = 핵심 보상', 450, 326, { size: 19, color: '#4a2510', shadow: false, font: F_SANS, weight: '700' });
-  txt('내 레벨 Lv.' + profileLevel() + '과 별개  ·  ' + CHAR_NAME[dId] + ' 하트 호감도 Lv.' + lv, 450, 354, { size: 18, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
+  txt('내 레벨 Lv.' + profileLevel() + '과 별개  ·  ' + dollName(dId) + ' 하트 호감도 Lv.' + lv, 450, 354, { size: 18, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
   // 페이지 탭 (Lv.1~5 / Lv.6~10)
   [0, 1].forEach(function (pg) {
     const cx = 300 + pg * 300, cy = 406, active = page === pg;
@@ -6963,11 +7181,20 @@ const CODEX_BBOX = {
   char_22: [0.133, 0.068, 0.859, 0.951], char_23: [0.158, 0.076, 0.852, 0.949], char_24: [0.156, 0.07, 0.844, 0.953],
   char_25: [0.148, 0.072, 0.85, 0.947], char_26: [0.137, 0.072, 0.869, 0.953], char_27: [0.129, 0.072, 0.871, 0.947],
   char_28: [0.166, 0.074, 0.84, 0.953], char_29: [0.15, 0.074, 0.854, 0.955], char_30: [0.109, 0.076, 0.891, 0.953],
+  // v10: STITCHED NO.0 8종 (manifest 실측)
+  dyn_CH_04: [0.176, 0.072, 0.824, 0.941], dyn_CH_05: [0.129, 0.072, 0.873, 0.943], dyn_CH_06: [0.182, 0.074, 0.818, 0.941],
+  dyn_CH_07: [0.168, 0.068, 0.832, 0.938], dyn_CH_08: [0.162, 0.066, 0.838, 0.938], dyn_CH_09: [0.107, 0.066, 0.893, 0.940],
+  dyn_CH_10: [0.080, 0.072, 0.920, 0.941], dyn_CH_11: [0.168, 0.066, 0.830, 0.940],
 };
 const CODEX_SRC = {
   ch01: { key: 'ch01_front', sx: 0, sy: 0, sw: 512, sh: 512 },
   zero: { key: 'ch02_anim_idle', sx: 0, sy: 0, sw: 376, sh: 448 },
   bram: { key: 'char_bram', sx: 0, sy: 0, sw: 512, sh: 512 },
+  // v10: STITCHED NO.0 8종 실제 텍스처
+  dyn_CH_04: { key: 'dyn_CH_04', sx: 0, sy: 0, sw: 512, sh: 512 }, dyn_CH_05: { key: 'dyn_CH_05', sx: 0, sy: 0, sw: 512, sh: 512 },
+  dyn_CH_06: { key: 'dyn_CH_06', sx: 0, sy: 0, sw: 512, sh: 512 }, dyn_CH_07: { key: 'dyn_CH_07', sx: 0, sy: 0, sw: 512, sh: 512 },
+  dyn_CH_08: { key: 'dyn_CH_08', sx: 0, sy: 0, sw: 512, sh: 512 }, dyn_CH_09: { key: 'dyn_CH_09', sx: 0, sy: 0, sw: 512, sh: 512 },
+  dyn_CH_10: { key: 'dyn_CH_10', sx: 0, sy: 0, sw: 512, sh: 512 }, dyn_CH_11: { key: 'dyn_CH_11', sx: 0, sy: 0, sw: 512, sh: 512 },
 };
 function drawPortraitFit(src, cx, baseY, hTarget, alpha){
   const im = IMG[src.key]; if (!im) return false;
@@ -7255,12 +7482,13 @@ function drawRatesOverlay(){
     '· 천장: 10회 안에 시크릿 1마리 확정  (현재 ' + (G.pity || 0) + ' / 10)',
     '· 등급 확률(수집형 41종 기준): 일반 ' + GRADE_RATE_PCT.common + '% · 고급 ' + GRADE_RATE_PCT.uncommon + '%',
     '   희귀 ' + GRADE_RATE_PCT.rare + '% · 에픽 ' + GRADE_RATE_PCT.epic + '% · 시크릿 ' + GRADE_RATE_PCT.secret + '%',
-    '· 데모 뽑기 풀은 오드·브램·제로 3종, 중복은 금실로 교환돼요.',
-    '   (오드 +5 · 브램 +10 · 제로 +15)',
+    '· 데모 풀 11종(STITCHED NO.0): 오드 ' + POOL_RATE.CH_01 + '% · 브램 ' + POOL_RATE.CH_03 + '% · 제로 ' + POOL_RATE.CH_02 + '%',
+    '   실비·로지·린스·녹스·쏠라·모스·루비·미스트 각 ' + POOL_RATE.CH_04 + '%',
+    '· 중복은 금실로 교환돼요 (오드 +5 · 브램 +10 · 시크릿 +15)',
     '· 위 확률은 실제 추첨 로직과 동일하며 실결제는 없어요.',
   ];
   notes.forEach(function (s, i) {
-    txt(s, 172, 622 + i * 38, { align: 'left', size: 20, color: i === 7 ? '#8f2420' : '#3A1C0A', shadow: false, font: F_SANS, weight: '700' });
+    txt(s, 172, 622 + i * 37, { align: 'left', size: i === 5 || i === 6 ? 19 : 20, color: i === 8 ? '#8f2420' : '#3A1C0A', shadow: false, font: F_SANS, weight: '700' });
   });
   txt('데모 · 실결제 없음', 450, 966, { size: 20, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
   ctx.restore();
@@ -7282,9 +7510,9 @@ function drawTenPullOverlay(){
   res.forEach(function (id, i) {
     const c = i % 5, r = Math.floor(i / 5);
     const cx = 190 + c * 130, cy = 422 + r * 186;
-    const rk = CHAR_RARITY[id] || rarityOf(id);
+    const rk = dollRarity(id);
     drawAvatarFramed(id, rk, cx, cy, 36);
-    txt(CHAR_NAME[id] + ' ' + id, cx, cy + 64, { size: 20, color: '#2e1508', shadow: false, font: F_SANS, weight: '700' });
+    txt(dollName(id) + ' ' + id, cx, cy + 64, { size: 20, color: '#2e1508', shadow: false, font: F_SANS, weight: '700' });
     txt(RARITY[rk].ko, cx, cy + 88, { size: 18, color: '#4a2510', shadow: false, font: F_SANS, weight: '700' });
   });
   txtFit(G.tenGains.length ? ('신규 획득: ' + G.tenGains.join(', ')) : '신규 획득 없음', 450, 776, 600, { size: 26, color: '#2a1206', shadow: false, font: F_SERIF, weight: '700' });
@@ -7321,7 +7549,7 @@ canvas.addEventListener('pointerdown', function (ev) {
     const geo = codexGeo();
     if (p[1] >= geo.vy0 && p[1] <= geo.vy1) {
       const ci = codexItemAt(p[0], p[1]);
-      const hitOwned = (ci && ci.owned && (ci.owned === 'CH_01' || ci.owned === 'CH_02' || ci.owned === 'CH_03') && G.owned.indexOf(ci.owned) >= 0) ? ci.owned : null;
+      const hitOwned = (ci && ci.owned && isStitched(ci.owned) && G.owned.indexOf(ci.owned) >= 0) ? ci.owned : null;
       G.codexDrag = { y: p[1], s: G.codexScroll, moved: false, hit: hitOwned };
     }
   }
@@ -7425,7 +7653,7 @@ function update(dt){
   updateZeroAnim();
   updateParticles(dt);
   moteAcc += dt;
-  if (moteAcc > 0.55 && (G.screen === 'workshop' || G.screen === 'showcase' || G.screen === 'gacha' || G.screen === 'lobby' || G.screen === 'stages') && !G.overlay) {
+  if (moteAcc > 0.55 && (G.screen === 'workshop' || G.screen === 'showcase' || G.screen === 'gacha' || G.screen === 'lobby' || G.screen === 'stages' || G.screen === 'shop') && !G.overlay) {
     moteAcc = 0; ambientMote();
     if (G.particles.length > 80) G.particles.shift();
   }
@@ -7504,6 +7732,7 @@ function draw(){
   else if (G.screen === 'box') drawMediaCover('workshop', 'bg_workshop', 0.35, pbgx, pbgy);
   else if (G.screen === 'gacha') drawMediaCover('workshop', 'bg_workshop', 0.58, pbgx, pbgy);
   else if (G.screen === 'showcase') { ctx.fillStyle = '#140d0b'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
+  else if (G.screen === 'shop') { ctx.fillStyle = '#140b07'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
   else if (G.screen === 'firstbox') drawFirstBoxBg(0);   // v8: 빈 공방 실사 배경(empty_atelier_box_bg) / 키프레임·영상
   else if (G.screen === 'onbStory') drawFirstBoxBg(0.44);   // v8: 이름 입력 후 3줄 오프닝 스토리 배경
   else if (G.screen === 'myhome') drawMyHomeBg(pbgx, pbgy);   // v8: 나만의 홈 전용 실사 방 배경
@@ -7520,6 +7749,7 @@ function draw(){
   else if (G.screen === 'box') drawBoxScreen();
   else if (G.screen === 'gacha') drawGacha();
   else if (G.screen === 'showcase') drawShowcase();
+  else if (G.screen === 'shop') drawShop();   // v10: 앤틱 상점
   else if (G.screen === 'firstbox') drawFirstBox();   // v8: 첫 시작 빈 공방 상자 오프닝
   else if (G.screen === 'onbStory') drawOnbStory();   // v8: 이름 입력 후 3줄 오프닝 스토리
   else if (G.screen === 'myhome') drawMyHome();   // v8: 나만의 홈 전용 화면
@@ -7673,6 +7903,13 @@ window.__plushie = {
     else if (name === 'detail-ch02') { G.screen = 'showcase'; G.overlay = 'detail'; G.showcase.detail = 'CH_02'; G.overlayT0 = N - 0.6; }
     else if (name === 'care') { G.screen = 'showcase'; G.overlay = 'care'; G.overlayT0 = N - 0.6; }
     else if (name === 'codex') { G.screen = 'showcase'; G.overlay = 'codex'; G.overlayT0 = N - 0.6; }
+    else if (name === 'codex-all') { G.owned = STITCHED_IDS.slice(); G.screen = 'showcase'; G.overlay = 'codex'; G.overlayT0 = N - 0.6; G.codexFilter = 'all'; G.codexScroll = 0; }
+    else if (name === 'shop') { G.screen = 'shop'; G.overlay = null; }
+    else if (name === 'showcase-p2') { G.screen = 'showcase'; G.overlay = null; G.showcase.lockI = -1; G.showcase.page = 1; }
+    else if (name === 'showcase-all') { G.owned = STITCHED_IDS.slice(); G.screen = 'showcase'; G.overlay = null; G.showcase.lockI = -1; G.showcase.page = 0; }
+    else if (name === 'showcase-all-p2') { G.owned = STITCHED_IDS.slice(); G.screen = 'showcase'; G.overlay = null; G.showcase.lockI = -1; G.showcase.page = 1; }
+    else if (/^detail-ch(0[4-9]|1[01])$/.test(name)) { G.screen = 'showcase'; G.overlay = 'detail'; G.showcase.detail = 'CH_' + name.slice(9); G.overlayT0 = N - 0.6; }
+    else if (/^box-ch(0[4-9]|1[01])-done$/.test(name)) { G.screen = 'box'; G.overlay = null; G.box = { phase: 'done', t: 3.05, fired: {}, owner: 'CH_' + name.slice(6, 8), returnTo: 'gacha', counted: true, dupThread: 0, isNew: true }; }
     else if (name === 'box-ch01-done') { G.screen = 'box'; G.overlay = null; G.box = { phase: 'done', t: 3.05, fired: {}, owner: 'CH_01', returnTo: 'gacha', counted: true, dupThread: 5 }; }
     else if (name === 'box-ch02-done') { G.screen = 'box'; G.overlay = null; G.box = { phase: 'done', t: 3.05, fired: {}, owner: 'CH_02', returnTo: 'gacha', counted: true, dupThread: 0 }; }
     else if (name === 'box-ch02-anim') { G.screen = 'box'; G.overlay = null; G.box = { phase: 'anim', t: 1.3, fired: {}, owner: 'CH_02', returnTo: 'gacha', counted: false, dupThread: 0 }; }
@@ -7732,6 +7969,21 @@ window.__plushie = {
   setDaily: function (o) { ensureDaily(); Object.keys(o || {}).forEach(function (k) { if (k === 'claimed') G.daily.claimed = o.claimed.slice(); else if (typeof o[k] === 'number') G.daily[k] = o[k]; }); saveState(); return G.daily; },
   setAttend: function (day, last) { G.attendance = { last: last || dateStr(-1), day: day == null ? 1 : day, total: day || 1 }; saveState(); return G.attendance; },
   vo: function () { return { evoDoll: G.evoDoll, evoStage: G.evoStage, evoOwned: G.evoOwned, evoEquip: G.evoEquip, evoCoupon: G.evoCoupon, dollAff: G.dollAff, profileLevel: profileLevel(), attendance: G.attendance, daily: G.daily, muted: G.settings.muted, codexScroll: G.codexScroll, codexMax: codexMaxScroll() }; },
+  /* ===== v10 검증 훅 ===== */
+  v10: function () {
+    const st = STITCHED_IDS.map(function (id) { const d = dollInfo(id); return { id: id, name: d ? d.name : null, en: d ? d.en : null, rarity: d ? d.rarity : null, rate: d ? d.ratePct : null, tex: d ? d.texturePath : null, img: (id === 'CH_01' || id === 'CH_02' || id === 'CH_03') ? true : !!IMG['dyn_' + id], owned: G.owned.indexOf(id) >= 0 }; });
+    return {
+      stitched: st,
+      pool: POOL_RATE, poolSum: Object.keys(POOL_RATE).reduce(function (s, k) { return s + POOL_RATE[k]; }, 0),
+      codex: CODEX_ITEMS.slice(0, 11).map(function (it) { const src = CODEX_SRC[it.img]; return { id: it.id, img: it.img, srcKey: src ? src.key : null, has: !!(src && IMG[src.key]), owned: it.owned, unreleased: !!it.unreleased }; }),
+      faceSrc: STITCHED_IDS.map(function (id) { return { id: id, has: !!(FACE_SRC[id] && IMG[FACE_SRC[id].key]) }; }),
+      shop: { bg: !!IMG.shop_bg, items: SHOP_ITEMS.map(function (it) { return { key: it.key, img: it.img, hasImg: !!IMG[it.img], can: shopCanPay(it) }; }), chest: !!G.shopChest },
+      showcase: { page: G.showcase.page || 0, cells: (G.showcase.page === 1 ? ['CH_07', 'CH_08', 'CH_09', 'CH_10', 'CH_11', null] : ['CH_01', 'CH_03', 'CH_02', 'CH_04', 'CH_05', 'CH_06']) },
+      toast: G.toast, shopToastAt: +G.toastT0.toFixed(2),
+    };
+  },
+  shopBuy: function (key) { return shopBuy(key); },
+  shopOpen: function () { openShop(); return G.screen; },
   /* ===== v9 검증 훅 ===== */
   stageChapter: function (c) { if (c) { G.stageChapter = clamp(c | 0, 1, 5); } return stageChapterNow(); },
   setPassPage: function (p) { G.passPage = p ? 1 : 0; return G.passPage; },
