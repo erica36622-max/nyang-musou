@@ -153,11 +153,14 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
 .sell-btn:active{transform:translateY(1px);}
 
 /* ───────── tabbar ───────── */
-#tabs{flex:none;height:56px;display:flex;align-items:stretch;gap:4px;padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,#1c0d06,#120803);border-top:1px solid #5a3418;}
-.tab{flex:1;border-radius:13px 13px 10px 10px;border:1px solid transparent;background:transparent;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px;font-weight:800;color:#a98a66;cursor:pointer;position:relative;}
-.tab svg{width:19px;height:19px;flex:none;}
+/* v16: 하단 탭 4개(보드·미션·도감·상점) — 높이 56px 유지로 보드 레이아웃 무영향 */
+#tabs{flex:none;height:56px;display:flex;align-items:stretch;gap:3px;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,#1c0d06,#120803);border-top:1px solid #5a3418;}
+.tab{flex:1;min-width:0;border-radius:13px 13px 10px 10px;border:1px solid transparent;background:transparent;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 2px;font-size:11.5px;font-weight:800;color:#a98a66;cursor:pointer;position:relative;white-space:nowrap;}
+.tab svg{width:17px;height:17px;flex:none;}
 .tab.active{background:linear-gradient(180deg,#4a2510,#2c1408);border-color:#b07a3a;color:var(--gold2);box-shadow:0 -2px 10px #f1be6222, inset 0 1px 0 #ffd9a03a;}
-.tab em{font-style:normal;font-size:10px;font-weight:800;background:#3d1f0d;border:1px solid #8a5a2c;color:#FFE0A3;border-radius:99px;padding:1px 5px;line-height:1.2;}
+.tab em{font-style:normal;font-size:9px;font-weight:800;background:#3d1f0d;border:1px solid #8a5a2c;color:#FFE0A3;border-radius:99px;padding:1px 4px;line-height:1.2;}
+.tab .ms-badge{display:none;position:absolute;top:1px;right:4px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:linear-gradient(180deg,#ffe08a,#e29a34);border:1px solid #fff1c4;color:#2a1404;font-size:9.5px;font-weight:800;align-items:center;justify-content:center;line-height:1;box-shadow:0 1px 3px #000a;}
+.tab .ms-badge.on{display:flex;}
 
 /* ───────── codex view ───────── */
 #view-codex{padding:6px 10px 4px;overflow-y:auto;background:radial-gradient(120% 55% at 50% 0%, #4a2410 0%, #241106 52%, #170b05 100%);}
@@ -232,6 +235,59 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
 @keyframes oEnter{0%{opacity:0;transform:translateY(16px) scale(.88);box-shadow:0 0 24px #ffe08ab0}55%{opacity:1;transform:translateY(-3px) scale(1.035);box-shadow:0 0 16px #ffe08a80}100%{opacity:1;transform:none}}
 .o-card.enter .o-portrait{animation:portraitPop .5s cubic-bezier(.2,1.4,.4,1);}
 @keyframes portraitPop{0%{transform:scale(.4) rotate(-10deg)}60%{transform:scale(1.12)}100%{transform:none}}
+
+/* ───────── v16: 일일 미션 뷰 · 연속 합체 콤보 · 도감 달성 보상 ───────── */
+#view-missions{padding:6px 10px 6px;overflow-y:auto;background:radial-gradient(120% 55% at 50% 0%, #4a2410 0%, #241106 52%, #170b05 100%);}
+.ms-head{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 0;flex:none;}
+.ms-head h2{font-family:'NanumMyeongjo',Georgia,serif;font-size:20px;margin:0;color:var(--gold2);letter-spacing:.3px;}
+.ms-head .ms-cnt{font-size:12.5px;font-weight:800;color:var(--cream);}
+.ms-head .ms-cnt b{color:var(--gold);font-size:15px;}
+.ms-sub{font-size:10.5px;color:var(--muted);padding:2px 2px 8px;flex:none;}
+.ms-list{display:flex;flex-direction:column;gap:7px;flex:none;}
+.ms-card{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:14px;border:1.5px solid #6e4522;background:linear-gradient(180deg, rgba(60,30,13,.92), rgba(34,17,8,.92));box-shadow:0 2px 0 #0d0603, inset 0 1px 0 #ffd9a014;min-height:76px;}
+.ms-card.done{border-color:#c99444;box-shadow:0 0 10px #f1be6233, inset 0 1px 0 #ffd9a01f;}
+.ms-ic{width:44px;height:44px;flex:none;border-radius:11px;background:radial-gradient(circle at 50% 44%, #6a3a18, #2a1408);border:1px solid #a8703a;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.ms-ic img{width:88%;height:88%;object-fit:contain;}
+.ms-mid{flex:1;min-width:0;}
+.ms-title{font-size:12.5px;font-weight:800;color:var(--cream);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ms-prog{display:flex;align-items:center;gap:6px;margin-top:3px;}
+.ms-bar{flex:1;height:7px;border-radius:99px;background:#3a2210;border:1px solid #6b4220;overflow:hidden;}
+.ms-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f3c56d,#ffe9a8);transition:width .3s;}
+.ms-pct{font-size:10.5px;font-weight:800;color:var(--gold2);flex:none;min-width:30px;text-align:right;}
+.ms-rw{font-size:10px;font-weight:800;color:#FFE2A0;margin-top:3px;display:flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ms-rw img{width:12px;height:12px;object-fit:contain;}
+.ms-rw svg{width:11px;height:11px;flex:none;}
+.ms-claim{flex:none;height:36px;min-width:64px;padding:0 8px;border-radius:10px;border:1.5px solid #e8b65a;background:linear-gradient(180deg,#f3c56d,#b5762c);color:#2a1204;font-weight:800;font-size:12px;box-shadow:0 2px 0 #6d4316;cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center;}
+.ms-claim:active{transform:translateY(1px);}
+.ms-claim.off{background:#2e1a0c;border-color:#5a3418;color:#a98a66;box-shadow:none;cursor:default;font-size:11px;}
+.ms-claim.got{background:#2e1a0c;border-color:#7a4a24;color:#bfe9c9;box-shadow:none;cursor:default;font-size:11px;}
+#msBonus{margin-top:8px;flex:none;}
+.ms-bonus{display:flex;align-items:center;gap:8px;padding:9px 9px;border-radius:15px;border:1.5px solid #b07a3a;background:linear-gradient(180deg,#5a2e12,#33180a);box-shadow:0 2px 0 #0d0603, inset 0 1px 0 #ffe0a32e;}
+.ms-bonus.ready{border-color:#ffd76a;box-shadow:0 0 14px #f1be6255, inset 0 1px 0 #ffe0a344;}
+.ms-bonus.claimed{filter:saturate(.72) brightness(.86);}
+.ms-bonus .ms-ic{width:46px;height:46px;}
+.ms-bonus .ms-title{color:var(--gold2);font-size:13px;}
+.ms-foot{margin-top:auto;padding:8px 2px 0;font-size:9.5px;color:#a98a66;text-align:center;flex:none;}
+/* 연속 합체 콤보 금빛 배지 */
+.combo-badge{position:absolute;left:50%;top:37%;transform:translate(-50%,-50%);pointer-events:none;z-index:140;text-align:center;white-space:nowrap;}
+.combo-badge b{display:block;font-family:'NanumMyeongjo',Georgia,serif;font-size:28px;font-weight:800;letter-spacing:.5px;color:#FFF3C4;text-shadow:0 2px 0 #7a3d08, 0 0 14px #ffc64a, 0 0 26px #ff9d2e;}
+.combo-badge span{display:inline-block;margin-top:2px;padding:2px 10px;border-radius:99px;font-size:11.5px;font-weight:800;color:#3a1b04;background:linear-gradient(180deg,#ffe9a8,#e8a63a);border:1px solid #fff3c4;box-shadow:0 2px 8px #000a;}
+/* 도감 달성 보상 */
+.cx-ms{background:linear-gradient(180deg, rgba(74,37,16,.92), rgba(42,20,9,.92));border:1.5px solid #b07a3a;border-radius:14px;padding:7px 8px 8px;margin:0 0 8px;box-shadow:inset 0 1px 0 #ffd9a026;}
+.cx-ms-head{display:flex;align-items:center;justify-content:space-between;padding:0 1px 5px;}
+.cx-ms-head b{font-size:11.5px;color:var(--gold2);letter-spacing:.2px;}
+.cx-ms-head span{font-size:10px;color:var(--muted);font-weight:700;}
+.cx-ms-track{position:relative;height:9px;border-radius:99px;background:#3a2210;border:1px solid #6b4220;margin:2px 4px 8px;}
+.cx-ms-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f3c56d,#ffe9a8);transition:width .3s;}
+.cx-ms-mk{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#2a1408;border:1.5px solid #8a5a2c;}
+.cx-ms-mk.on{background:#ffd76a;border-color:#fff3c4;box-shadow:0 0 6px #ffd15c;}
+.cx-ms-row{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+.cx-ms-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:40px;border-radius:10px;border:1.5px solid #5a3418;background:#2e1a0c;color:#8f7658;font-weight:800;font-size:10px;padding:0 2px;cursor:default;line-height:1.15;}
+.cx-ms-btn small{font-size:9px;font-weight:700;}
+.cx-ms-btn .amt{display:inline-flex;align-items:center;gap:2px;font-size:11.5px;color:inherit;}
+.cx-ms-btn .amt img{width:12px;height:12px;object-fit:contain;}
+.cx-ms-btn.on{border-color:#e8b65a;background:linear-gradient(180deg,#f3c56d,#b5762c);color:#2a1204;box-shadow:0 2px 0 #6d4316;cursor:pointer;}
+.cx-ms-btn.got{border-color:#7a4a24;background:#23130a;color:#bfe9c9;cursor:default;}
 
 /* ───────── toasts / modal / drag ───────── */
 #toasts{position:absolute;left:0;right:0;bottom:140px;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:150;padding:0 12px;}
@@ -319,9 +375,19 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
       <div class="cx-head"><h2>도감</h2><div class="cx-cnt"><b id="cxFound">0</b> / 18 발견</div></div>
       <div class="cx-sub">3개 체인 · 18종 컬렉션 — 처음 얻는 순간 기록돼요</div>
       <div class="cx-bar"><i id="cxBar"></i></div>
+      <div id="cxMs"></div>
       <div id="cxBody"></div>
       <div class="cx-tip"><b>꿀팁</b> 같은 재료 2개를 겹치면 다음 단계! · 6단계 2개를 합치면 전설 보너스 <em>황동 단추 +300 · 별 토큰 +2</em></div>
       <div class="cx-foot"><span>모은 아이템과 발견 기록은 자동 저장됩니다</span><button id="resetBtn" class="ghost-btn">↺ 보드 새로 시작</button></div>
+    </section>
+
+    <!-- 일일 미션 뷰 (v16) -->
+    <section id="view-missions" class="view">
+      <div class="ms-head"><h2>일일 미션</h2><div class="ms-cnt"><b id="msDone">0</b> / 3 완료</div></div>
+      <div class="ms-sub">매일 자정에 새로 시작 · 완료한 보상은 직접 받아요</div>
+      <div class="ms-list" id="msList"></div>
+      <div id="msBonus"></div>
+      <div class="ms-foot">보상 황동 단추는 본편과 함께 쓰는 재화에 바로 들어가요</div>
     </section>
 
     <!-- 상점 뷰 -->
@@ -351,6 +417,10 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
     <button class="tab active" data-tab="board">
       <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17" stroke="currentColor" stroke-width="1.5" opacity=".75"/></svg>
       보드
+    </button>
+    <button class="tab" data-tab="missions">
+      <svg viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      미션 <span class="ms-badge" id="tabMissionBadge">0</span>
     </button>
     <button class="tab" data-tab="codex">
       <svg viewBox="0 0 24 24"><path d="M4 5.2c2.8-.8 5.6-.8 8 .8 2.4-1.6 5.2-1.6 8-.8v13.6c-2.8-.8-5.6-.8-8 .8-2.4-1.6-5.2-1.6-8-.8V5.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 6v13.6" stroke="currentColor" stroke-width="1.6"/></svg>
@@ -412,6 +482,25 @@ const SHOP = [
   { key:'boost',  img:'gen_sewing_basket', tag:'부스트', title:'생성기 부스트', desc:'다음 12회 스폰이 100% 2단계 행운 드롭', btn:'coin', price:150 },
   { key:'chest',  img:'shop_chest', tag:'1회 무료', title:'스타터 보물상자',     desc:'황동 단추 +80 · 티켓 +1 · 희귀 3단계 3종', btn:'free' },
 ];
+
+// ───────── v16: 일일 미션 3종 · 일일 완주 보너스 · 도감 달성 보상 · 연속 합체 콤보 ─────────
+const MISSIONS = [
+  { key:'merge', stat:'merges', goal:5,  reward:'coin',   amount:60,  title:'재료 합체 5회',       icon:'assets/cut/button_3.png' },
+  { key:'order', stat:'orders', goal:2,  reward:'coin',   amount:120, title:'손님 주문 2건 완료',  icon:'assets/cut/shop_ticket.png' },
+  { key:'spawn', stat:'spawns', goal:10, reward:'energy', amount:30,  title:'반짇고리 10회 탭',    icon:'assets/cut/gen_sewing_basket.png' },
+];
+const DAILY_BONUS = 200;
+const CODEX_MILESTONES = [ { at:6, reward:100 }, { at:12, reward:250 }, { at:18, reward:500 } ];
+const COMBO_WINDOW_MS = 3000;
+const COMBO_BONUS = { 2:2, 3:4, 4:6 };
+function todayStr(){
+  const d = new Date();
+  const p = (n)=> (n<10?'0':'')+n;
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+}
+function defaultMissions(){
+  return { date: todayStr(), merges:0, orders:0, spawns:0, claimed:{}, bonusClaimed:false };
+}
 
 // ───────── 상태 ─────────
 const SAVE_KEY = 'plushie_atelier_merge_v1';
@@ -480,6 +569,7 @@ function defaultState(){
     buttons:80, stars:2, tickets:0, boost:0, ordersDone:0,
     discovered:{}, orders, selected:null, chestOpened:false, audioOn:true, tutorialDone:false,
     uidSeq: uidSeq,
+    missions: defaultMissions(), codexClaimed:{},
   };
   ['tea_1','doll_1','button_1'].forEach(id=>{ st.discovered[id]=1; });
   return st;
@@ -498,6 +588,10 @@ function loadState(){
         if(!Array.isArray(st.orders) || st.orders.length!==3){ st.orders = d.orders; }
         // v14: 저장된 손님 인덱스가 11종 범위를 벗어나지 않게 보정
         st.orders = st.orders.map(o=> o ? Object.assign(o, { char: (o.char|0) % CHARS.length }) : o);
+        // v16: 일일 미션·도감 보상 필드 보정 (구버전 저장 포함)
+        if(!st.missions || typeof st.missions !== 'object' || Array.isArray(st.missions) || typeof st.missions.date !== 'string') st.missions = defaultMissions();
+        if(!st.missions.claimed || typeof st.missions.claimed !== 'object' || Array.isArray(st.missions.claimed)) st.missions.claimed = {};
+        if(!st.codexClaimed || typeof st.codexClaimed !== 'object' || Array.isArray(st.codexClaimed)) st.codexClaimed = {};
         uidSeq = Math.max(0, ...st.orders.map(o=>o.uid||0)) + 1;
         st.uidSeq = uidSeq;
       }
@@ -852,6 +946,7 @@ function renderCodex(){
   const found = Object.keys(state.discovered).length;
   $('#cxFound').textContent = found;
   $('#cxBar').style.width = (found/18*100)+'%';
+  $('#cxMs').innerHTML = codexMilestonesHtml(found);
   let html = '';
   CHAIN_KEYS.forEach((ck, ci)=>{
     const ch = CHAINS[ck];
@@ -870,6 +965,8 @@ function discover(id){
   state.discovered[id] = 1;
   const m = meta(id);
   toast(`도감 등록! ${m.name}`);
+  const found = Object.keys(state.discovered).length;
+  CODEX_MILESTONES.forEach(mm=>{ if(found === mm.at && !state.codexClaimed[mm.at]) toast(`도감 ${mm.at}종 달성! 달성 보상을 받을 수 있어요`); });
   renderHud(); renderCodex();
 }
 
@@ -1005,8 +1102,177 @@ function closeModal(){
 }
 
 function renderAll(){
-  renderHud(); renderBoard(); renderOrders(true); renderCodex(); renderShop();
+  renderHud(); renderBoard(); renderOrders(true); renderCodex(); renderShop(); renderMissions();
 }
+
+// ───────── v16: 일일 미션 · 도감 달성 보상 · 연속 합체 콤보 ─────────
+function ensureDaily(){
+  if(!state || !state.missions || state.missions.date !== todayStr()){
+    state.missions = defaultMissions();
+    return true;
+  }
+  return false;
+}
+function allMissionsDone(ms){
+  return MISSIONS.every(m=> (ms[m.stat]||0) >= m.goal);
+}
+function missionClaimableCount(){
+  ensureDaily();
+  const ms = state.missions; let c = 0;
+  MISSIONS.forEach(m=>{ if((ms[m.stat]||0) >= m.goal && !ms.claimed[m.key]) c++; });
+  if(allMissionsDone(ms) && !ms.bonusClaimed) c++;
+  return c;
+}
+function updateMissionBadge(){
+  const el = $('#tabMissionBadge'); if(!el) return;
+  const c = missionClaimableCount();
+  el.textContent = c;
+  el.classList.toggle('on', c > 0);
+}
+function renderMissions(){
+  ensureDaily();
+  const ms = state.missions;
+  let done = 0, html = '';
+  MISSIONS.forEach(m=>{
+    const cur = Math.min(m.goal, ms[m.stat]||0);
+    const complete = cur >= m.goal;
+    if(complete) done++;
+    const claimed = !!ms.claimed[m.key];
+    const pct = Math.round(cur/m.goal*100);
+    const rwIcon = m.reward === 'coin' ? '<img src="assets/cut/button_2.png" alt="">' : BOLT_SVG;
+    const rwTxt = m.reward === 'coin' ? `황동 단추 +${m.amount}` : `에너지 +${m.amount}`;
+    let btn;
+    if(claimed) btn = `<button class="ms-claim got" type="button" disabled>받음</button>`;
+    else if(complete) btn = `<button class="ms-claim" type="button" data-claim="${m.key}">받기</button>`;
+    else btn = `<button class="ms-claim off" type="button" disabled>${cur}/${m.goal}</button>`;
+    html += `<div class="ms-card${complete?' done':''}" data-mkey="${m.key}">
+      <div class="ms-ic"><img src="${m.icon}" alt=""></div>
+      <div class="ms-mid">
+        <div class="ms-title">${m.title}</div>
+        <div class="ms-prog"><div class="ms-bar"><i style="width:${pct}%"></i></div><span class="ms-pct">${cur}/${m.goal}</span></div>
+        <div class="ms-rw">${rwIcon}${rwTxt}</div>
+      </div>
+      ${btn}
+    </div>`;
+  });
+  $('#msList').innerHTML = html;
+  $('#msDone').textContent = done;
+  const allDone = done >= MISSIONS.length;
+  const bClaimed = !!ms.bonusClaimed;
+  const bBtn = bClaimed ? `<button class="ms-claim got" type="button" disabled>받음</button>`
+    : allDone ? `<button class="ms-claim" type="button" data-claim="bonus">받기</button>`
+    : `<button class="ms-claim off" type="button" disabled>${done}/3</button>`;
+  $('#msBonus').innerHTML = `<div class="ms-bonus${allDone && !bClaimed ? ' ready' : ''}${bClaimed ? ' claimed' : ''}">
+      <div class="ms-ic"><img src="assets/cut/shop_chest.png" alt=""></div>
+      <div class="ms-mid">
+        <div class="ms-title">일일 완주 보너스</div>
+        <div class="ms-rw"><img src="assets/cut/button_2.png" alt="">황동 단추 +${DAILY_BONUS}${allDone ? '' : ` · 미션 ${done}/3 완료`}</div>
+      </div>
+      ${bBtn}
+    </div>`;
+  updateMissionBadge();
+}
+function addMissionProgress(stat, n){
+  ensureDaily();
+  const ms = state.missions;
+  ms[stat] = Math.min(999, (ms[stat]||0) + (n==null?1:n));
+  renderMissions();
+  save();
+}
+function claimMissionReward(key){
+  ensureDaily();
+  const ms = state.missions;
+  if(key === 'bonus'){
+    if(ms.bonusClaimed || !allMissionsDone(ms)) return;
+    ms.bonusClaimed = true;
+    chgButtons(DAILY_BONUS);
+    sfxOrder();
+    toast(`일일 완주 보너스! 황동 단추 +${DAILY_BONUS} (본편과 공유!)`);
+    renderHud(); renderMissions(); save();
+    return;
+  }
+  const m = MISSIONS.find(x=> x.key === key);
+  if(!m || ms.claimed[key]) return;
+  if((ms[m.stat]||0) < m.goal) return;
+  ms.claimed[key] = true;
+  if(m.reward === 'coin'){
+    chgButtons(m.amount);
+    toast(`${m.title} 완료! 황동 단추 +${m.amount} (본편과 공유!)`);
+  } else {
+    state.energy = Math.min(state.energyMax, state.energy + m.amount);
+    toast(`${m.title} 완료! 에너지 +${m.amount}`);
+  }
+  sfxCoin();
+  renderHud(); renderMissions(); save();
+}
+function codexMilestonesHtml(found){
+  let h = `<div class="cx-ms"><div class="cx-ms-head"><b>도감 달성 보상</b><span>${found} / 18 수집</span></div>
+    <div class="cx-ms-track"><i style="width:${Math.min(100, found/18*100)}%"></i>`;
+  CODEX_MILESTONES.forEach(mm=>{ h += `<span class="cx-ms-mk${found >= mm.at ? ' on' : ''}" style="left:${(mm.at/18*100).toFixed(2)}%"></span>`; });
+  h += `</div><div class="cx-ms-row">`;
+  CODEX_MILESTONES.forEach(mm=>{
+    const reach = found >= mm.at, got = !!state.codexClaimed[mm.at];
+    const cls = got ? 'got' : (reach ? 'on' : '');
+    h += `<button class="cx-ms-btn ${cls}" type="button" data-ms="${mm.at}" ${(!reach || got) ? 'disabled' : ''}><small>${got ? '받음 ✓' : `${mm.at}종 달성`}</small><span class="amt"><img src="assets/cut/button_2.png" alt="">+${mm.reward}</span></button>`;
+  });
+  return h + `</div></div>`;
+}
+function claimCodexMilestone(at){
+  const mm = CODEX_MILESTONES.find(x=> x.at === at); if(!mm) return;
+  const found = Object.keys(state.discovered).length;
+  if(found < mm.at || state.codexClaimed[mm.at]) return;
+  state.codexClaimed[mm.at] = 1;
+  chgButtons(mm.reward);
+  sfxOrder();
+  toast(`도감 ${mm.at}종 달성 보상! 황동 단추 +${mm.reward} (본편과 공유!)`);
+  renderHud(); renderCodex(); save();
+}
+// 연속 합체 콤보 (3초 안에 다시 합치면 2콤보 → 4콤보+ 까지)
+let comboCount = 0, lastComboTs = 0;
+function registerCombo(idx){
+  const now = Date.now();
+  comboCount = (lastComboTs && now - lastComboTs <= COMBO_WINDOW_MS) ? comboCount + 1 : 1;
+  lastComboTs = now;
+  if(comboCount < 2) return 0;
+  const bonus = COMBO_BONUS[Math.min(comboCount, 4)];
+  const label = comboCount >= 4 ? '4콤보+!' : comboCount + '콤보!';
+  chgButtons(bonus);
+  showComboBadge(label, bonus);
+  sfxCombo(comboCount);
+  const c = (idx != null) ? cellCenter(idx) : null;
+  if(c) addFloat(c.x + 32, c.y + 4, `+${bonus}`, '#FFE08A');
+  renderHud();
+  return bonus;
+}
+function showComboBadge(label, bonus){
+  fxTopEl.querySelectorAll('.combo-badge').forEach(e=> e.remove());
+  const el = document.createElement('div');
+  el.className = 'combo-badge';
+  el.innerHTML = `<b>${label}</b><span>황동 단추 +${bonus}</span>`;
+  fxTopEl.appendChild(el);
+  el.animate([
+    { transform:'translate(-50%,-50%) scale(.45)', opacity:0 },
+    { transform:'translate(-50%,-58%) scale(1.18)', opacity:1, offset:.28 },
+    { transform:'translate(-50%,-62%) scale(1)', opacity:1, offset:.62 },
+    { transform:'translate(-50%,-86%) scale(.94)', opacity:0 }
+  ], { duration:980, easing:'cubic-bezier(.2,1.3,.4,1)' }).onfinish = ()=> el.remove();
+}
+function sfxCombo(n){
+  // 짧은 상승 음정 — 콤보가 올라갈수록 반음씩 높아진다
+  const k = Math.max(2, Math.min(n, 6));
+  const base = 659.25 * Math.pow(2, (k - 2) / 12);
+  tone(base, {dur:.11, type:'triangle', vol:.15});
+  tone(base*1.5, {t:.06, dur:.15, type:'sine', vol:.12});
+  tone(base*2, {t:.11, dur:.2, type:'sine', vol:.07});
+}
+$('#view-missions').addEventListener('click', (e)=>{
+  const btn = e.target.closest('[data-claim]'); if(!btn || btn.disabled) return;
+  claimMissionReward(btn.dataset.claim);
+});
+$('#cxMs').addEventListener('click', (e)=>{
+  const btn = e.target.closest('[data-ms]'); if(!btn || btn.disabled) return;
+  claimCodexMilestone(+btn.dataset.ms);
+});
 
 // ───────── 상호작용 : 탭 / 드래그&드롭 ─────────
 let ptr = null, overIdx = -1, fromIdx = -1, dragGhost = null;
@@ -1153,6 +1419,8 @@ function doMerge(from, to){
     addFloat(p.x, p.y+4, '+300', '#FFE9A8');
     sfxMaster();
     toast('전설 완성! 황동 단추 +300 (본편과 공유!) · 별 토큰 +2');
+    addMissionProgress('merges', 1);
+    registerCombo(to);
     save(); return;
   }
   const nl = a.level + 1;
@@ -1170,6 +1438,8 @@ function doMerge(from, to){
   doPop(to);
   discover(nid);
   if(nl === 6) setTimeout(()=> burstAt(p.x, p.y, { n:14, dist:104, size:10 }), 140);
+  addMissionProgress('merges', 1);
+  registerCombo(to);
   save();
 }
 
@@ -1192,6 +1462,8 @@ function mergeUnlock(from, to){
   doPop(to);
   toast('거미줄 해제! 황동 단추 +15 (본편과 공유!) · 에너지 +5');
   discover(nid);
+  addMissionProgress('merges', 1);
+  registerCombo(to);
   save();
 }
 
@@ -1218,6 +1490,7 @@ function deliver(slot){
   sfxOrder();
   orderCelebrate(slot);
   toast(`${ch.name} 주문 납품! 황동 단추 +${gained} (본편과 공유!) · 별 토큰 +${o.r.stars}${o.r.energy?` · 에너지 +${o.r.energy}`:''}`);
+  addMissionProgress('orders', 1);
   save();
   setTimeout(()=>{
     state.orders[slot] = makeOrder();
@@ -1250,6 +1523,7 @@ function spawnFromGenerator(){
   const c = { id, chain, level: lvl, locked: false, arriving: true };
   state.cells[idx] = c;
   if(state.selected != null) state.selected = null;
+  addMissionProgress('spawns', 1);
   renderHud(); renderInfoBar(); renderOrders();
   flyToCell(idx, id, ()=>{
     if(state.cells[idx] === c) c.arriving = false;
@@ -1297,6 +1571,7 @@ function switchTab(tab){
   document.querySelectorAll('.view').forEach(v=> v.classList.toggle('active', v.id === 'view-' + tab));
   if(tab === 'codex') renderCodex();
   if(tab === 'shop') renderShop();
+  if(tab === 'missions') renderMissions();
   if(tab === 'board'){ renderHud(); renderBoard(); renderOrders(true); }
   sfxClick(); noteAction();
 }
@@ -1330,6 +1605,7 @@ $('#resetBtn').addEventListener('click', ()=>{
 function resetBoard(){
   try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
   state = defaultState(); lastRenderedOrdersKey = '';
+  comboCount = 0; lastComboTs = 0;
   const sc = sharedCoin(); if(sc !== null) state.buttons = sc;   // v14: 공유 황동 단추는 그대로 유지 (본편 세이브는 건드리지 않음)
   renderAll(); renderSoundBtn(); coachEl.classList.toggle('hidden', state.tutorialDone);
   switchTab('board');
@@ -1344,12 +1620,17 @@ function tick(){
   }
   if(state.energy >= state.energyMax) state.energyTs = now;
   if(changed){ renderHud(); save(); }
+  if(state.missions && state.missions.date !== todayStr()){
+    state.missions = defaultMissions();
+    renderMissions(); toast('자정이 지나 새 일일 미션이 도착했어요!'); save();
+  }
   checkHints();
 }
 
 // ───────── 초기화 ─────────
 function init(){
   state = loadState();
+  if(!state.missions || state.missions.date !== todayStr()) state.missions = defaultMissions();
   coachEl.classList.toggle('hidden', !!state.tutorialDone);
   document.body.addEventListener('pointerdown', ()=>{ if(state.audioOn) ac(); }, { once:true });
   renderSoundBtn();
@@ -1363,8 +1644,12 @@ init();
 // 테스트/검수용 핸들러
 window.PA = {
   get state(){ return state; }, CHAINS, CHARS, SHOP, MAIN_SAVE_KEY,
+  MISSIONS, CODEX_MILESTONES, DAILY_BONUS, COMBO_WINDOW_MS,
   spawn: spawnFromGenerator, deliver, shopBuy, drawGacha, switchTab,
   cellCenter, meta, makeOrder, sharedCoin, chgButtons, readMainSave, resetBoard,
+  claimMissionReward, claimCodexMilestone, ensureDaily, renderMissions, renderCodex,
+  doMerge, mergeUnlock, renderBoard, renderAll,
+  get combo(){ return { count: comboCount, lastTs: lastComboTs }; },
   reset(){ resetBoard(); }
 };
 </script>
