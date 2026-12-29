@@ -3,53 +3,121 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-<title>Plushie Atelier · Museum 3D Collector Card (ODD)</title>
+<title>Plushie Atelier · Museum 3D Collector Card (STITCHED NO.0)</title>
 <link rel="stylesheet" href="../assets/fonts/fonts.css" />
 <style>
   :root {
     --rx: 0deg; --ry: 0deg; --ry-raw: 0; --rx-raw: 0;
     --mx: 50%; --my: 50%; --hx: 50%; --hy: 50%;
     --filter-skin: none;
-    --edge: #9b6c24; --edge-hi: #f6d98f;
-    --glow: rgba(244, 196, 108, 0.38);
+    --filter-doll: none;
+    --edge: #9b6c24; --edge-hi: #f6d98f; --rim: #d8b263;
+    --glow: rgba(244, 196, 108, 0.40);
+    --aura: rgba(255, 200, 120, 0.24);
+    --spark: #ffd97a;
+    --char-glow: rgba(255, 204, 116, 0.26);
+    --tab-from: #c99742; --tab-to: #7a4e16; --tab-rim: #ffe8a3;
+    --plate-ink: #2c1605; --plate-hi: rgba(255, 232, 175, 0.65); --plate-en: #4b2b0d;
+    --chip-bg: rgba(24, 5, 10, 0.88); --chip-ink: #ffe8ad; --chip-line: rgba(235, 198, 120, 0.72);
+    --lore-line: rgba(232, 198, 120, 0.55);
   }
+  /* v4 컬러 스킨(버건디/블랙골드/로즈골드) — 인형 색조 위에 합성 */
   body.skin-blackgold {
     --filter-skin: saturate(0.28) brightness(0.84) sepia(0.55) contrast(1.12);
-    --edge: #7b5816; --edge-hi: #ffe699;
-    --glow: rgba(255, 206, 80, 0.48);
   }
   body.skin-rosequartz {
     --filter-skin: hue-rotate(-14deg) saturate(0.86) brightness(1.08);
-    --edge: #a36873; --edge-hi: #ffe4e8;
-    --glow: rgba(255, 185, 208, 0.48);
+  }
+  /* v7 인형별 액센트 — 오드(버건디·호박 보라) / 제로(크림슨·실버 옵시디언) / 브램(가을 금·에메랄드 체스트넛) */
+  body.doll-odd {
+    --filter-doll: none;
+    --edge: #9b6c24; --edge-hi: #f6d98f; --rim: #d8b263;
+    --glow: rgba(244, 196, 108, 0.42);
+    --aura: rgba(255, 198, 112, 0.26);
+    --spark: #ffd97a;
+    --char-glow: rgba(255, 204, 116, 0.28);
+    --tab-from: #c99742; --tab-to: #7a4e16; --tab-rim: #ffe8a3;
+    --plate-ink: #2c1605; --plate-hi: rgba(255, 232, 175, 0.65); --plate-en: #4b2b0d;
+    --chip-bg: rgba(24, 5, 10, 0.88); --chip-ink: #ffe8ad; --chip-line: rgba(235, 198, 120, 0.72);
+  }
+  body.doll-zero {
+    --filter-doll: hue-rotate(-16deg) saturate(1.26) brightness(0.72) contrast(1.14);
+    --edge: #6f4f58; --edge-hi: #eadbe0; --rim: #d7b6bd;
+    --glow: rgba(255, 72, 96, 0.46);
+    --aura: rgba(255, 64, 92, 0.26);
+    --spark: #ffd0d9;
+    --char-glow: rgba(255, 90, 110, 0.34);
+    --tab-from: #b0263b; --tab-to: #340815; --tab-rim: #ffd6dc;
+    --plate-ink: #2b0912; --plate-hi: rgba(255, 214, 220, 0.55); --plate-en: #4a1420;
+    --chip-bg: rgba(20, 3, 8, 0.92); --chip-ink: #ffd9df; --chip-line: rgba(232, 176, 188, 0.74);
+    --lore-line: rgba(232, 176, 188, 0.56);
+  }
+  body.doll-bram {
+    --filter-doll: hue-rotate(28deg) saturate(0.94) brightness(1.07) sepia(0.16) contrast(1.02);
+    --edge: #8f6f2c; --edge-hi: #f3e2a6; --rim: #e0c07c;
+    --glow: rgba(236, 186, 96, 0.44);
+    --aura: rgba(178, 220, 140, 0.24);
+    --spark: #f4e2a5;
+    --char-glow: rgba(190, 226, 150, 0.30);
+    --tab-from: #b8862f; --tab-to: #2f5a3d; --tab-rim: #ffeeb8;
+    --plate-ink: #2c1a05; --plate-hi: rgba(255, 238, 188, 0.65); --plate-en: #4a2c0c;
+    --chip-bg: rgba(20, 9, 4, 0.90); --chip-ink: #ffeab8; --chip-line: rgba(226, 196, 120, 0.74);
+    --lore-line: rgba(226, 200, 126, 0.56);
   }
 
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html, body {
     margin: 0; height: 100%; overflow: hidden;
     background: radial-gradient(circle at 50% 38%, #261411 0%, #0e0706 66%, #050303 100%);
     color: #f3dfc1;
-    font-family: 'Pretendard', 'MaruBuri', system-ui, sans-serif;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 16px;
+    font-family: 'Pretendard Variable', 'Pretendard', 'MaruBuri', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: 8px 10px 6px;
   }
+  body.doll-zero { background: radial-gradient(circle at 50% 38%, #22070d 0%, #0c0407 64%, #040203 100%); }
+  body.doll-bram { background: radial-gradient(circle at 50% 38%, #22160b 0%, #0d0805 66%, #050303 100%); }
 
-  .header { text-align: center; margin-bottom: 14px; }
-  .header .kicker { font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: #d7b272; }
+  .header { text-align: center; margin-bottom: 5px; line-height: 1.1; }
+  .header .kicker { font-size: 8.5px; letter-spacing: 0.24em; text-transform: uppercase; color: #d7b272; font-weight: 700; }
   .header h1 {
-    margin: 4px 0 2px; font-size: 19px; font-weight: 700;
+    margin: 2px 0 1px; font-size: 17px; font-weight: 700;
     font-family: 'Cinzel Decorative', 'Playfair Display', serif;
     color: #f7e4bc; text-shadow: 0 2px 10px rgba(0,0,0,0.7);
   }
-  .header p { margin: 0; font-size: 12px; color: #c7b095; }
+  .header p { margin: 0; font-size: 10.5px; color: #c7b095; }
+
+  /* ---- 인형 스위처 탭 ---- */
+  .doll-tabs {
+    display: flex; gap: 5px; padding: 3px; margin: 3px 0 5px;
+    border-radius: 999px; border: 1px solid rgba(244,214,146,0.35);
+    background: rgba(22, 11, 10, 0.72);
+  }
+  .tab {
+    display: inline-flex; align-items: center; gap: 5px;
+    border: 1px solid transparent; background: transparent; color: #cdb694;
+    padding: 5px 13px; border-radius: 999px; font: 700 11.5px 'Pretendard Variable', sans-serif;
+    cursor: pointer; letter-spacing: 0.02em;
+  }
+  .tab i { width: 7px; height: 7px; border-radius: 50%; background: #6b5540; display: inline-block; }
+  .tab[data-doll="CH_01"] i { background: #d8a24a; }
+  .tab[data-doll="CH_02"] i { background: #d6283f; }
+  .tab[data-doll="CH_03"] i { background: #7fae6a; }
+  .tab.active {
+    color: #fff8e6; border-color: var(--tab-rim);
+    background: linear-gradient(135deg, var(--tab-from), var(--tab-to));
+    box-shadow: 0 0 12px var(--glow), inset 0 1px 0 rgba(255,255,255,0.22);
+  }
+  .tab.active i { background: #fff6da; box-shadow: 0 0 6px #fff1c4; }
 
   .stage {
     perspective: 920px;
-    width: min(308px, 82vw);
+    width: min(330px, 86vw, calc((100vh - 250px) / 1.5));
     aspect-ratio: 2 / 3;
     position: relative;
     touch-action: none;
     cursor: grab;
+    flex: 0 0 auto;
   }
   .flip-wrap {
     width: 100%; height: 100%; position: relative;
@@ -68,7 +136,7 @@
   /* 5-layer real card gold-foil thickness */
   .slab {
     position: absolute; inset: 0; border-radius: 17px;
-    background: linear-gradient(160deg, var(--edge-hi), var(--edge) 45%, #56370d);
+    background: linear-gradient(160deg, var(--edge-hi), var(--edge) 45%, #2c1c08);
     pointer-events: none;
   }
   .slab.s1 { transform: translateZ(-2px); }
@@ -84,12 +152,12 @@
   }
   .face.front {
     transform: translateZ(0px);
-    box-shadow: 0 0 34px var(--glow), inset 0 0 0 2px #d8b263;
+    box-shadow: 0 0 34px var(--glow), inset 0 0 0 2px var(--rim);
   }
   .face.back {
     transform: rotateY(180deg) translateZ(10px);
     overflow: hidden; background: #2b080f;
-    box-shadow: 0 0 34px var(--glow), inset 0 0 0 2px #d8b263;
+    box-shadow: 0 0 34px var(--glow), inset 0 0 0 2px var(--rim);
   }
 
   .art-clip {
@@ -97,27 +165,62 @@
   }
   .front-art, .back-art {
     position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
-    filter: var(--filter-skin);
+    filter: var(--filter-skin) var(--filter-doll);
   }
   /* Layer 1 (DEEP): Velvet arched niche background moves slowly */
   .front-art {
     transform: scale(1.10) translate(calc(var(--ry-raw) * -14px), calc(var(--rx-raw) * 10px));
   }
+  /* v7 인형별 색조 오버레이 — 앞면 아치 창 안쪽 + 뒷면 전체 */
+  .art-tint { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+  body.doll-zero .front-tint {
+    opacity: 1;
+    background:
+      radial-gradient(64% 42% at 50% 43%, rgba(255, 74, 98, 0.20), rgba(255, 74, 98, 0) 72%),
+      linear-gradient(180deg, rgba(6, 5, 12, 0.52) 0%, rgba(18, 3, 9, 0.22) 42%, rgba(6, 3, 8, 0.56) 100%);
+  }
+  body.doll-bram .front-tint {
+    opacity: 1;
+    background:
+      radial-gradient(64% 42% at 50% 43%, rgba(255, 210, 120, 0.22), rgba(255, 210, 120, 0) 72%),
+      linear-gradient(148deg, rgba(28, 92, 62, 0.30) 0%, rgba(28, 92, 62, 0) 44%, rgba(104, 62, 20, 0.24) 100%);
+  }
+  .back-tint { z-index: 3; }
+  body.doll-zero .back-tint {
+    opacity: 1;
+    background:
+      radial-gradient(70% 46% at 50% 46%, rgba(255, 60, 86, 0.16), rgba(255, 60, 86, 0) 70%),
+      linear-gradient(180deg, rgba(4, 4, 10, 0.62), rgba(10, 2, 6, 0.50));
+  }
+  body.doll-bram .back-tint {
+    opacity: 1;
+    background:
+      radial-gradient(70% 46% at 50% 46%, rgba(255, 206, 110, 0.16), rgba(255, 206, 110, 0) 70%),
+      linear-gradient(152deg, rgba(22, 78, 52, 0.36), rgba(30, 20, 8, 0.30) 62%, rgba(96, 58, 20, 0.28));
+  }
+
   /* Layer 2 (MID-FRONT): Embossed gold frame cutout pops forward casting inner depth shadow! */
   .frame-cutout {
     position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
     border-radius: 17px;
-    filter: var(--filter-skin) drop-shadow(0 0 12px rgba(0,0,0,0.85)) drop-shadow(0 12px 18px rgba(0,0,0,0.7));
+    filter: var(--filter-skin) var(--filter-doll) drop-shadow(0 0 12px rgba(0,0,0,0.85)) drop-shadow(0 12px 18px rgba(0,0,0,0.7));
     transform: translateZ(20px) translate(calc(var(--ry-raw) * 5px), calc(var(--rx-raw) * -4px));
     pointer-events: none;
   }
 
-  /* Subtle gold-foil sheen ONLY on the velvet/frame BEHIND ODD */
+  /* Subtle gold-foil sheen ONLY on the velvet/frame BEHIND the doll */
   .foil-behind {
     position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(124deg, transparent 18%, rgba(255,222,140,0.22) 38%, rgba(255,155,195,0.14) 50%, rgba(140,224,255,0.14) 62%, transparent 82%);
     background-size: 250% 250%; background-position: var(--hx) var(--hy);
     mix-blend-mode: screen;
+  }
+  /* 인형별 액센트 오라 — 아치 창 안쪽 뒤에서 은은하게 */
+  .niche-aura {
+    position: absolute; left: 50%; top: 47%;
+    width: 92%; height: 66%; transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, var(--aura), transparent 74%);
+    pointer-events: none;
   }
 
   /* Ground contact shadow inside the arched niche */
@@ -131,7 +234,7 @@
     pointer-events: none;
   }
 
-  /* ODD floating 3D in front of the candlelit arch — 100% crisp vivid original colors! */
+  /* Doll floating 3D in front of the candlelit arch — 100% crisp vivid original colors! */
   .char-pop {
     position: absolute; left: 50%; top: 53%;
     width: 78%; height: 54%;
@@ -141,7 +244,7 @@
   }
   .char-pop img {
     max-width: 100%; max-height: 100%; object-fit: contain;
-    filter: contrast(1.03) saturate(1.05) drop-shadow(0 12px 14px rgba(10,1,3,0.62)) drop-shadow(0 0 12px rgba(255,204,116,0.22));
+    filter: contrast(1.03) saturate(1.05) drop-shadow(0 12px 14px rgba(10,1,3,0.62)) drop-shadow(0 0 12px var(--char-glow));
   }
 
   /* Engraved text cleanly centered inside the artwork's bottom brass nameplate (ABOVE raised frame!) */
@@ -154,24 +257,24 @@
   .plate-text .ko {
     font-family: 'MaruBuri', 'Playfair Display', serif;
     font-size: 12px; font-weight: 700; letter-spacing: 0.14em;
-    color: #2c1605;
-    text-shadow: 0 1px 0 rgba(255,232,175,0.65);
+    color: var(--plate-ink);
+    text-shadow: 0 1px 0 var(--plate-hi);
     line-height: 1.05;
   }
   .plate-text .en {
     font-family: 'Cinzel Decorative', serif;
     font-size: 6px; letter-spacing: 0.16em;
-    color: #4b2b0d; margin-top: 1px;
+    color: var(--plate-en); margin-top: 1px;
   }
 
   /* Serial stamp cleanly framed on dark arch top (ABOVE raised frame!) */
   .serial-top {
     position: absolute; top: 3.1%; left: 50%; transform: translateX(-50%) translateZ(34px) translate(calc(var(--ry-raw) * 5px), calc(var(--rx-raw) * -4px));
     padding: 2px 10px; border-radius: 999px;
-    background: rgba(24, 5, 10, 0.88);
-    border: 1px solid rgba(235, 198, 120, 0.72);
+    background: var(--chip-bg);
+    border: 1px solid var(--chip-line);
     font-size: 8px; font-weight: 700; letter-spacing: 0.16em;
-    color: #ffe8ad; text-shadow: 0 1px 2px rgba(0,0,0,0.95);
+    color: var(--chip-ink); text-shadow: 0 1px 2px rgba(0,0,0,0.95);
     pointer-events: none; white-space: nowrap;
   }
 
@@ -181,44 +284,165 @@
   }
   .spark-front i {
     position: absolute; width: 4px; height: 4px; border-radius: 50%;
-    background: radial-gradient(circle, #fff7d4 0%, rgba(255,212,115,0.45) 60%, transparent 100%);
-    box-shadow: 0 0 8px #ffd97a;
+    background: radial-gradient(circle, #fff7d4 0%, var(--spark) 55%, transparent 100%);
+    box-shadow: 0 0 8px var(--spark);
+    animation: twinkle 2.6s ease-in-out infinite;
   }
+  .spark-front i:nth-child(2n) { animation-delay: -1.1s; }
+  .spark-front i:nth-child(3n) { animation-delay: -0.5s; }
+  @keyframes twinkle { 0%, 100% { opacity: 0.45; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.25); } }
 
+  /* ========================= BACK SIDE — 서사 패널 ========================= */
+  .back-art { filter: var(--filter-skin) var(--filter-doll) brightness(0.94); }
   .back-sheen {
-    position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(125deg, transparent 22%, rgba(255,232,168,0.28) 46%, rgba(255,255,255,0.16) 52%, transparent 72%);
+    position: absolute; inset: 0; pointer-events: none; z-index: 4;
+    background: linear-gradient(125deg, transparent 22%, rgba(255,232,168,0.24) 46%, rgba(255,255,255,0.13) 52%, transparent 72%);
     background-size: 240% 240%; background-position: var(--hx) var(--hy);
     mix-blend-mode: soft-light;
   }
-  .back-serial {
-    position: absolute; bottom: 13px; left: 50%; transform: translateX(-50%);
-    padding: 2px 10px; border-radius: 999px;
-    font-size: 9px; font-weight: 700; letter-spacing: 0.16em;
-    color: #ffe8ad; background: rgba(24,5,10,0.72);
-    border: 1px solid rgba(235,198,120,0.55);
+  .lore {
+    position: absolute; z-index: 5;
+    inset: 5.4% 7.6% 5.4% 7.6%;
+    border-radius: 11px;
+    padding: 11px 12px 8px;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    background:
+      radial-gradient(120% 70% at 50% 0%, rgba(96, 20, 34, 0.34), rgba(96, 20, 34, 0) 62%),
+      linear-gradient(180deg, rgba(26, 5, 11, 0.90) 0%, rgba(15, 3, 7, 0.93) 52%, rgba(24, 5, 10, 0.92) 100%);
+    box-shadow:
+      inset 0 0 0 1.4px var(--lore-line),
+      inset 0 0 0 4px rgba(20, 4, 8, 0.55),
+      inset 0 0 22px rgba(0, 0, 0, 0.62),
+      0 4px 14px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
   }
+  .lore::before {
+    content: ''; position: absolute; inset: 5px; border-radius: 8px;
+    border: 1px dashed rgba(232, 198, 120, 0.30); pointer-events: none;
+  }
+  .lore-top {
+    display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: nowrap;
+    margin-top: 1px;
+  }
+  .edition {
+    font-family: 'Cinzel Decorative', 'Playfair Display', serif;
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.15em;
+    color: #1c080c; background: linear-gradient(135deg, var(--edge-hi), var(--edge));
+    padding: 2.5px 8px; border-radius: 999px; white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.35);
+  }
+  .rar {
+    font-family: 'Cinzel Decorative', serif; font-size: 8.5px; font-weight: 700;
+    letter-spacing: 0.14em; color: var(--chip-ink); opacity: 0.92; white-space: nowrap;
+  }
+  .lore-title {
+    margin-top: 8px;
+    font-family: 'MaruBuri', 'Playfair Display', serif;
+    font-size: 29px; font-weight: 700; letter-spacing: 0.16em; line-height: 1.06;
+    color: #ffe9b8;
+    text-shadow: 0 1px 0 rgba(60, 26, 6, 0.9), 0 2px 10px rgba(0, 0, 0, 0.75);
+  }
+  .lore-en {
+    margin-top: 3px;
+    font-family: 'Cinzel Decorative', 'Playfair Display', serif;
+    font-size: 8.5px; letter-spacing: 0.22em; color: #d8b982; font-weight: 700;
+  }
+  .lore-tag {
+    margin: 8px 0 0; padding: 0 2px;
+    font-family: 'MaruBuri', serif; font-size: 12px; font-weight: 700; line-height: 1.52;
+    color: #f6dcae; letter-spacing: -0.01em;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+  }
+  .lore-rule {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    width: 90%; margin: 8px 0 7px; color: #cfa863; font-size: 7px; line-height: 1;
+  }
+  .lore-rule::before, .lore-rule::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(214, 176, 104, 0.75), transparent);
+  }
+  .lore-story {
+    margin: 0; padding: 0 1px;
+    font-family: 'MaruBuri', serif; font-size: 12px; font-weight: 400; line-height: 1.62;
+    color: #f0e2c8; letter-spacing: -0.012em; word-break: keep-all;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  }
+  .lore-story b { color: #ffe3a6; font-weight: 700; }
+  .lore-traits {
+    list-style: none; margin: 9px 0 0; padding: 0; width: 100%;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .lore-traits li {
+    display: flex; align-items: baseline; gap: 6px; text-align: left;
+    padding: 5px 6px; border-radius: 6px;
+    background: linear-gradient(90deg, rgba(236, 200, 126, 0.12), rgba(236, 200, 126, 0.03));
+    box-shadow: inset 0 0 0 1px rgba(226, 190, 120, 0.16);
+  }
+  .lore-traits b {
+    flex: 0 0 auto; font-family: 'Pretendard Variable', sans-serif; font-weight: 700;
+    font-size: 9px; letter-spacing: 0.06em; color: #1c080c;
+    background: linear-gradient(135deg, var(--edge-hi), var(--edge));
+    padding: 2px 5px; border-radius: 4px; white-space: nowrap;
+    line-height: 1.15;
+  }
+  .lore-traits span {
+    font-family: 'MaruBuri', serif; font-size: 10.6px; font-weight: 700; line-height: 1.34;
+    color: #f2e3c4; letter-spacing: -0.01em; word-break: keep-all;
+  }
+  .flip-cue {
+    margin-top: auto; padding-top: 6px;
+    font-family: 'Pretendard Variable', sans-serif; font-size: 9.5px; font-weight: 700;
+    letter-spacing: 0.1em; color: #d9b982; opacity: 0.92;
+  }
+  .flip-cue::before { content: '↻ '; }
 
-  .controls { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
+  .controls {
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    margin-top: 24px;
+  }
+  .flip-row { display: flex; gap: 6px; align-items: center; }
   button.ctrl {
     border: 1px solid rgba(244,214,146,0.58);
     background: rgba(34,18,16,0.9); color: #f3dfc1;
-    padding: 8px 13px; border-radius: 999px;
-    font-size: 12px; font-weight: 600; cursor: pointer;
+    padding: 7px 16px; border-radius: 999px;
+    font: 700 12px 'Pretendard Variable', sans-serif; cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.45);
   }
-  button.ctrl.active {
-    background: linear-gradient(135deg, #c99742, #7a4e16);
-    color: #fff8e6; border-color: #ffe8a3;
+  button.ctrl:active { transform: translateY(1px) scale(0.985); }
+  button.flip-btn {
+    background: linear-gradient(135deg, var(--tab-from), var(--tab-to));
+    color: #fff8e6; border-color: var(--tab-rim);
+    box-shadow: 0 0 14px var(--glow), 0 3px 10px rgba(0,0,0,0.5);
   }
-  .hint { margin-top: 9px; font-size: 11px; color: #a99278; }
+  .skin-row { display: flex; gap: 5px; align-items: center; }
+  .skin-label { font-size: 9px; letter-spacing: 0.14em; color: #9c876c; font-weight: 700; }
+  button.chip {
+    border: 1px solid rgba(244,214,146,0.32);
+    background: rgba(26,14,12,0.82); color: #b9a588;
+    padding: 3px 9px; border-radius: 999px;
+    font: 700 9.5px 'Pretendard Variable', sans-serif; cursor: pointer;
+  }
+  button.chip.active { color: #fff4d8; border-color: var(--tab-rim); background: rgba(64, 34, 22, 0.92); }
+  .hint { margin-top: 4px; font-size: 10px; color: #a99278; text-align: center; }
+  @media (max-height: 700px) {
+    .header p { display: none; }
+    .stage { width: min(330px, 86vw, calc((100vh - 226px) / 1.5)); }
+    .hint { display: none; }
+  }
 </style>
 </head>
-<body>
+<body class="doll-odd">
   <div class="header">
-    <div class="kicker">Plushie Atelier · Museum Edition</div>
+    <div class="kicker">STITCHED NO.0 · MUSEUM EDITION</div>
     <h1>Collector's Card</h1>
-    <p>앞·뒷면 100% 실물 아틀리에 세트 · 탭하면 뒤집혀요!</p>
+    <p>3D 홀로그램 컬렉터스 카드 · 탭하면 뒤집혀요!</p>
   </div>
+
+  <nav class="doll-tabs" id="dollTabs" aria-label="인형 선택">
+    <button class="tab active" data-doll="CH_01" type="button"><i></i>오드</button>
+    <button class="tab" data-doll="CH_02" type="button"><i></i>제로</button>
+    <button class="tab" data-doll="CH_03" type="button"><i></i>브램</button>
+  </nav>
 
   <div class="stage" id="stage">
     <div class="flip-wrap" id="flipWrap">
@@ -233,52 +457,114 @@
         <div class="face front">
           <div class="art-clip">
             <img class="front-art" src="./card_front_art.png" alt="Front Frame BG" />
+            <div class="art-tint front-tint"></div>
             <div class="foil-behind"></div>
+            <div class="niche-aura"></div>
             <div class="niche-shadow"></div>
           </div>
           <!-- Raised gold embossed border frame creating deep recessed window box! -->
           <img class="frame-cutout" src="./card_front_frame_cutout.png" alt="Raised Gold Frame" />
-          <div class="char-pop"><img src="../assets/characters/textures/ch01_front.png" alt="ODD" /></div>
-          <div class="spark-front">
+          <div class="char-pop"><img id="charImg" src="./char_odd.png" alt="오드" /></div>
+          <div class="spark-front" id="sparks">
             <i style="left:28%;top:32%"></i>
             <i style="left:72%;top:29%"></i>
             <i style="left:24%;top:62%;width:3px;height:3px"></i>
             <i style="left:76%;top:58%;width:3px;height:3px"></i>
+            <i style="left:60%;top:22%;width:3px;height:3px"></i>
+            <i style="left:41%;top:68%;width:3px;height:3px"></i>
           </div>
-          <div class="serial-top">SECRET · NO.001 / 100</div>
+          <div class="serial-top" id="serialTop">NO.001 / 100</div>
           <div class="plate-text">
-            <div class="ko">오 드</div>
-            <div class="en">ODD · CH_01</div>
+            <div class="ko" id="plateKo">오 드</div>
+            <div class="en" id="plateEn">ODD · CH_01</div>
           </div>
         </div>
 
         <!-- BACK -->
         <div class="face back">
           <img class="back-art" src="./card_back_art.png" alt="Card Back" />
+          <div class="art-tint back-tint"></div>
+          <div class="lore" id="lorePanel">
+            <div class="lore-top">
+              <span class="edition" id="loreEdition">NO.001 / 100</span>
+              <span class="rar" id="loreRar">STITCHED NO.0</span>
+            </div>
+            <div class="lore-title" id="loreKo">오 드</div>
+            <div class="lore-en" id="loreEn">ODD · CH_01</div>
+            <p class="lore-tag" id="loreTag"></p>
+            <div class="lore-rule">◆</div>
+            <p class="lore-story" id="loreStory"></p>
+            <ul class="lore-traits">
+              <li><b>성격</b><span id="trait0"></span></li>
+              <li><b>좋아하는 것</b><span id="trait1"></span></li>
+              <li><b>탄생 이야기</b><span id="trait2"></span></li>
+            </ul>
+            <div class="flip-cue">탭해서 앞면 보기</div>
+          </div>
           <div class="back-sheen"></div>
-          <div class="back-serial">ODD · NO.001 / 100</div>
         </div>
       </div>
     </div>
   </div>
 
   <div class="controls">
-    <button class="ctrl active" data-skin="burgundy">버건디</button>
-    <button class="ctrl" data-skin="blackgold">블랙골드</button>
-    <button class="ctrl" data-skin="rosequartz">로즈골드</button>
-    <button class="ctrl" id="flipBtn">뒷면 보기 ↻</button>
+    <div class="flip-row">
+      <button class="ctrl flip-btn" id="flipBtn" type="button"><span id="flipLabel">뒷면 보기</span> ↻</button>
+    </div>
+    <div class="skin-row">
+      <span class="skin-label">컬러</span>
+      <button class="chip active" data-skin="burgundy" type="button">버건디</button>
+      <button class="chip" data-skin="blackgold" type="button">블랙골드</button>
+      <button class="chip" data-skin="rosequartz" type="button">로즈골드</button>
+    </div>
   </div>
-  <div class="hint">기울이면 오드가 아치 쇼윈도 앞으로 둥둥 튀어나와요!</div>
+  <div class="hint" id="hint">기울이면 오드가 아치 쇼윈도 앞으로 둥둥 튀어나와요!</div>
 
 <script>
+/* ---- v7 collector card: 오드(CH_01) · 제로(CH_02) · 브램(CH_03) 서사 카드 ---- */
+const DOLLS = {
+  CH_01: {
+    key: 'CH_01', cls: 'doll-odd', ko: '오 드', en: 'ODD · CH_01', alt: '오드',
+    img: './char_odd.png',
+    serial: 'NO.001 / 100', edition: 'NO.001 / 100', rar: 'STITCHED NO.0',
+    hint: '기울이면 오드가 아치 쇼윈도 앞으로 둥둥 튀어나와요!',
+    tag: '“한쪽 눈은 지금, 한쪽 눈은 3초 뒤 — 그래도 길은 늘 반대로.”',
+    story: '두 눈이 서로 다른 색이라 세상을 두 겹으로 본다. 왼쪽 눈으로는 지금을, 오른쪽 눈으로는 3초 뒤를 본다더니 정작 길은 매번 반대로 간다. 넘어져 콧등에 반창고를 붙이고 나서야 「이쪽이 맞는 길이었네」 하고 웃는, STITCHED NO.0 공방 대표 길치.',
+    traits: ['호기심 많은 낙천가 · 공방 대표 길치', '레드 타탄 체크 · 황동 회중시계', '호박빛과 보라빛, 두 겹의 눈을 가진 공방의 첫 인형']
+  },
+  CH_02: {
+    key: 'CH_02', cls: 'doll-zero', ko: '제 로', en: 'ZERO · CH_02', alt: '제로',
+    img: './char_zero.png',
+    serial: 'SECRET · NO.000 / 72', edition: 'NO.000 / 72', rar: 'SECRET · 1/72',
+    hint: '기울이면 제로가 아치 쇼윈도 앞으로 둥둥 튀어나와요!',
+    tag: '“아직 재단선이 남았다는 건, 아직 만들어지는 중이라는 거다.”',
+    story: 'STITCHED NO.0 공방이 어둠에 잠긴 밤, 아무도 부르지 않았는데도 가장 먼저 스스로 걸어 나오는 0호. 재단사들이 버린 줄자와 가위, 헤진 검은 천을 모아 스스로를 꿰매었다. 하얀 재단선은 아직 완성되지 않았다는 표시이고, 금 간 뿔을 붉은 실로 꿰맨 건 아픈 곳을 숨기지 않고 달고 다니겠다는 뜻이다.',
+    traits: ['조용하고 단단한 0호 · 스스로 꿰매는 아이', '줄자 · 금가위 · 빨간 리본', '버린 줄자와 헤진 검은 천을 모아 스스로를 꿰맨 SECRET 0호']
+  },
+  CH_03: {
+    key: 'CH_03', cls: 'doll-bram', ko: '브 램', en: 'BRAM · CH_03', alt: '브램',
+    img: './char_bram.png',
+    serial: 'NO.003 / 100', edition: 'NO.003 / 100', rar: 'EPIC · STITCHED NO.0',
+    hint: '기울이면 브램이 아치 쇼윈도 앞으로 둥둥 튀어나와요!',
+    tag: '“전하지 못한 말은 편지로 써라. 오늘의 한 줄이 내일의 누군가를 찾아간다.”',
+    story: '마을과 숲을 오가며 편지를 나르는 배달 도깨비. 주소를 절반쯤 잊어도 발이 알아서 찾아가는 기특한 택배원이다. 다람쥐처럼 부푼 가슴 주머니에는 말 못 한 사람들의 편지가 한 통씩 숨겨져 있다.',
+    traits: ['느긋하고 다정한 배달 도깨비', '오트밀 케이블 니트 · 가죽 우편 가방', '말 못 한 편지를 품고 숲을 오가는 다람쥐 귀 배달꾼']
+  }
+};
+const DOLL_ALIAS = { ch_01: 'CH_01', 'ch01': 'CH_01', odd: 'CH_01', '오드': 'CH_01',
+  ch_02: 'CH_02', 'ch02': 'CH_02', zero: 'CH_02', '제로': 'CH_02',
+  ch_03: 'CH_03', 'ch03': 'CH_03', bram: 'CH_03', '브램': 'CH_03' };
+
 const stage = document.getElementById('stage');
 const flipWrap = document.getElementById('flipWrap');
 const root = document.documentElement;
+const $ = (id) => document.getElementById(id);
 let dragging = false, moved = false, startX = 0, startY = 0;
+let curDoll = 'CH_01';
 
 function setTilt(nx, ny) {
-  root.style.setProperty('--ry', (nx * 24).toFixed(2) + 'deg');
-  root.style.setProperty('--rx', (-ny * 18).toFixed(2) + 'deg');
+  root.style.setProperty('--ry', (nx * 20).toFixed(2) + 'deg');
+  root.style.setProperty('--rx', (-ny * 14).toFixed(2) + 'deg');
   root.style.setProperty('--ry-raw', nx.toFixed(3));
   root.style.setProperty('--rx-raw', ny.toFixed(3));
   root.style.setProperty('--mx', (50 + nx * 44).toFixed(1) + '%');
@@ -291,7 +577,7 @@ let idleT = 0, lastInteract = 0;
 function idleLoop() {
   if (!dragging && performance.now() - lastInteract > 2200) {
     idleT += 0.016;
-    setTilt(Math.sin(idleT * 1.1) * 0.44, Math.cos(idleT * 0.85) * 0.25);
+    setTilt(Math.sin(idleT * 1.1) * 0.40, Math.cos(idleT * 0.85) * 0.22);
   }
   requestAnimationFrame(idleLoop);
 }
@@ -310,23 +596,82 @@ window.addEventListener('pointermove', (e) => {
   if (dragging && (Math.abs(e.clientX - startX) > 6 || Math.abs(e.clientY - startY) > 6)) moved = true;
   if (dragging || e.pointerType === 'mouse') pointerMove(e.clientX, e.clientY);
 });
-window.addEventListener('pointerup', () => { if (dragging && !moved) flipWrap.classList.toggle('flipped'); dragging = false; });
+window.addEventListener('pointerup', () => { if (dragging && !moved) toggleFlip(); dragging = false; });
 stage.addEventListener('pointerleave', () => { if (!dragging) setTilt(0, 0); });
 
-document.querySelectorAll('button.ctrl[data-skin]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('button.ctrl[data-skin]').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    document.body.className = btn.dataset.skin === 'burgundy' ? '' : 'skin-' + btn.dataset.skin;
-    lastInteract = performance.now();
-  });
+function setDoll(id, opts) {
+  opts = opts || {};
+  const D = DOLLS[id] || DOLLS.CH_01;
+  curDoll = D.key;
+  document.body.classList.remove('doll-odd', 'doll-zero', 'doll-bram');
+  document.body.classList.add(D.cls);
+  $('charImg').src = D.img; $('charImg').alt = D.alt;
+  $('serialTop').textContent = D.serial;
+  $('plateKo').textContent = D.ko;
+  $('plateEn').textContent = D.en;
+  $('loreEdition').textContent = D.edition;
+  $('loreRar').textContent = D.rar;
+  $('loreKo').textContent = D.ko;
+  $('loreEn').textContent = D.en;
+  $('loreTag').textContent = D.tag;
+  $('loreStory').textContent = D.story;
+  $('trait0').textContent = D.traits[0];
+  $('trait1').textContent = D.traits[1];
+  $('trait2').textContent = D.traits[2];
+  $('hint').textContent = D.hint;
+  document.title = 'Plushie Atelier · ' + D.alt + ' 3D Collector Card';
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.doll === D.key));
+  if (!opts.silent) {
+    try {
+      const qs = new URLSearchParams(location.search);
+      qs.set('doll', D.key);
+      history.replaceState(null, '', location.pathname + '?' + qs.toString());
+    } catch (e) {}
+  }
+  lastInteract = performance.now();
+}
+
+function toggleFlip(force) {
+  const on = (force == null) ? !flipWrap.classList.contains('flipped') : !!force;
+  flipWrap.classList.toggle('flipped', on);
+  $('flipLabel').textContent = on ? '앞면 보기' : '뒷면 보기';
+  lastInteract = performance.now();
+}
+function setSkin(skin) {
+  document.body.classList.remove('skin-blackgold', 'skin-rosequartz');
+  if (skin === 'blackgold') document.body.classList.add('skin-blackgold');
+  else if (skin === 'rosequartz') document.body.classList.add('skin-rosequartz');
+  document.querySelectorAll('button.chip[data-skin]').forEach((b) => b.classList.toggle('active', b.dataset.skin === (skin || 'burgundy')));
+}
+
+document.querySelectorAll('.tab').forEach((btn) => {
+  btn.addEventListener('click', () => setDoll(btn.dataset.doll));
 });
-document.getElementById('flipBtn').addEventListener('click', () => flipWrap.classList.toggle('flipped'));
+document.querySelectorAll('button.chip[data-skin]').forEach((btn) => {
+  btn.addEventListener('click', () => { setSkin(btn.dataset.skin); lastInteract = performance.now(); });
+});
+$('flipBtn').addEventListener('click', () => toggleFlip());
 
 const qs = new URLSearchParams(location.search);
-if (qs.get('skin')) { const b = document.querySelector(`button[data-skin="${qs.get('skin')}"]`); if (b) b.click(); }
-if (qs.get('tx') || qs.get('ty')) { lastInteract = performance.now() + 999999; setTilt(parseFloat(qs.get('tx')||'0'), parseFloat(qs.get('ty')||'0')); }
-if (qs.get('flip') === '1') { flipWrap.classList.add('flipped'); }
+const qDoll = (qs.get('doll') || '').trim();
+if (qDoll) {
+  const up = qDoll.toUpperCase().replace('-', '_');
+  setDoll(DOLLS[up] ? up : (DOLL_ALIAS[qDoll.toLowerCase()] || DOLL_ALIAS[qDoll] || 'CH_01'), { silent: true });
+} else {
+  setDoll('CH_01', { silent: true });
+}
+if (qs.get('skin')) setSkin(qs.get('skin'));
+if (qs.get('tx') || qs.get('ty')) { lastInteract = performance.now() + 999999; setTilt(parseFloat(qs.get('tx') || '0'), parseFloat(qs.get('ty') || '0')); }
+if (qs.get('flip') === '1') toggleFlip(true);
+
+/* 테스트/검증용 읽기 전용 훅 */
+window.__card = {
+  state: function () {
+    return { doll: curDoll, flipped: flipWrap.classList.contains('flipped'), skin: document.body.className, title: document.title };
+  },
+  setDoll: function (id) { setDoll(id); return curDoll; },
+  flip: function (v) { toggleFlip(v); return flipWrap.classList.contains('flipped'); }
+};
 </script>
 </body>
 </html>
