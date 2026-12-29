@@ -42,6 +42,39 @@ button{font-family:inherit;color:inherit;cursor:pointer;}
 .room-glow.on{opacity:1;animation:glowBreath 3.2s ease-in-out infinite alternate;}
 @keyframes glowBreath{from{opacity:.72}to{opacity:1}}
 
+/* ───────── v2: ambient candle flicker · gold dust · fever veil ───────── */
+#amb{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;}
+.cglow{position:absolute;border-radius:50%;mix-blend-mode:screen;pointer-events:none;opacity:.6;will-change:opacity,transform;
+  background:radial-gradient(closest-side, rgba(255,206,120,.55) 0%, rgba(255,176,80,.26) 42%, rgba(255,176,80,0) 100%);
+  animation:candleFlicker 2.6s ease-in-out infinite alternate;}
+@keyframes candleFlicker{
+  0%{opacity:.4;transform:scale(.97)}
+  17%{opacity:.68;transform:scale(1.02)}
+  31%{opacity:.48;transform:scale(.985)}
+  54%{opacity:.74;transform:scale(1.04)}
+  70%{opacity:.52;transform:scale(.99)}
+  100%{opacity:.66;transform:scale(1.02)}
+}
+#dust{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;}
+.dpart{position:absolute;bottom:-6%;border-radius:50%;opacity:0;will-change:transform,opacity;
+  background:radial-gradient(circle at 35% 30%, #fff7d6 0%, #ffd780 45%, rgba(255,190,90,0) 100%);
+  filter:drop-shadow(0 0 3px rgba(255,215,130,.85));animation:dustRise linear infinite;}
+@keyframes dustRise{
+  0%{transform:translate(0,0);opacity:0}
+  10%{opacity:var(--po,.6)}
+  50%{transform:translate(var(--dx,20px), calc(var(--rise,100vh) * -0.52))}
+  86%{opacity:var(--po,.6)}
+  100%{transform:translate(calc(var(--dx,20px) * -0.4), calc(var(--rise,100vh) * -1));opacity:0}
+}
+#feverveil{position:absolute;inset:0;z-index:3900;pointer-events:none;opacity:0;transition:opacity .5s;mix-blend-mode:screen;
+  box-shadow:inset 0 0 46px rgba(255,196,90,.55);
+  background:radial-gradient(92% 62% at 50% 42%, rgba(255,216,124,.36) 0%, rgba(255,182,72,.18) 45%, rgba(255,170,60,0) 78%),
+             linear-gradient(180deg, rgba(255,198,92,.2) 0%, rgba(255,160,50,.07) 48%, rgba(255,198,92,.22) 100%);}
+#feverveil.on{opacity:1;animation:feverVeilPulse 1.5s ease-in-out infinite alternate;}
+@keyframes feverVeilPulse{from{filter:brightness(.9)}to{filter:brightness(1.1)}}
+#bg{transition:filter .5s;}
+#app.fever #bg{filter:brightness(1.13) saturate(1.16) sepia(.16);}
+
 #room{position:absolute;inset:0;z-index:3;pointer-events:none;}
 #fx{position:absolute;inset:0;z-index:7000;pointer-events:none;overflow:hidden;}
 
@@ -51,8 +84,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;}
 
 /* table */
 .ent.tbl .tbl-img{filter:drop-shadow(0 4px 5px rgba(0,0,0,.55));}
+/* v2: soft white glow under the dessert while a guest is eating */
+.ent.tbl .tglow{position:absolute;left:13%;top:-20%;width:74%;height:72%;border-radius:50%;pointer-events:none;display:none;mix-blend-mode:screen;
+  background:radial-gradient(closest-side, rgba(255,249,228,.62) 0%, rgba(255,238,200,.28) 46%, rgba(255,238,200,0) 100%);
+  filter:blur(1px);animation:tglowPulse 1.4s ease-in-out infinite alternate;}
+.ent.tbl.on .tglow{display:block;}
+@keyframes tglowPulse{from{opacity:.68}to{opacity:1}}
 .ent.tbl .dish{position:absolute;left:26%;top:0.5%;width:48%;height:48%;object-fit:contain;pointer-events:none;display:none;
-  filter:drop-shadow(0 2px 3px rgba(30,12,4,.6));}
+  filter:drop-shadow(0 3px 3px rgba(24,10,3,.78)) drop-shadow(0 0 5px rgba(255,244,214,.5));}
 .ent.tbl .dish.pop{display:block !important;animation:dishPop .34s cubic-bezier(.3,1.6,.5,1);}
 @keyframes dishPop{0%{transform:scale(.3) translateY(-10px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
 
@@ -71,6 +110,24 @@ button{font-family:inherit;color:inherit;cursor:pointer;}
 .ent.cust.eating .sp{animation:munch .4s ease-in-out infinite alternate;}
 .ent.staff:not(.walking) .sp{animation:seatbob 1.6s ease-in-out infinite alternate;}
 .ent.boost .sp{filter:drop-shadow(0 0 6px rgba(255,214,110,.95)) drop-shadow(0 0 14px rgba(255,170,70,.6));}
+/* v2: foot contact shadow (stronger 2.5D grounding) */
+.ent.staff::after,.ent.cust::after{content:'';position:absolute;left:50%;bottom:1.5%;width:64%;height:12%;transform:translateX(-50%);border-radius:50%;pointer-events:none;z-index:-1;
+  background:radial-gradient(closest-side, rgba(0,0,0,.74) 0%, rgba(0,0,0,.44) 46%, rgba(0,0,0,0) 100%);filter:blur(1.2px);}
+.ent.staff.walking::after,.ent.cust.walking::after{width:54%;opacity:.78;}
+/* v2: staff gold star badge — instant staff vs guest read */
+.stbadge{position:absolute;left:50%;bottom:-4%;width:34%;height:36%;transform:translateX(-50%);pointer-events:none;z-index:4;
+  filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.7)) drop-shadow(0 0 5px rgba(255,205,100,.8));animation:badgeGlow 2.2s ease-in-out infinite alternate;}
+@keyframes badgeGlow{
+  from{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.7)) drop-shadow(0 0 3px rgba(255,205,100,.5))}
+  to{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.7)) drop-shadow(0 0 7px rgba(255,224,140,.95))}}
+/* v2: VIP royal guest — halo + golden crown */
+.ent.cust .vhalo{position:absolute;left:50%;top:-6%;width:92%;height:64%;transform:translateX(-50%);border-radius:50%;pointer-events:none;z-index:-1;
+  mix-blend-mode:screen;animation:vhaloPulse 1.5s ease-in-out infinite alternate;
+  background:radial-gradient(closest-side, rgba(255,228,146,.6) 0%, rgba(255,196,80,.26) 52%, rgba(255,196,80,0) 100%);}
+@keyframes vhaloPulse{from{opacity:.62}to{opacity:1}}
+.ent.cust .vcrown{position:absolute;left:50%;top:-19%;width:46%;height:32%;transform:translateX(-50%);pointer-events:none;z-index:3;
+  filter:drop-shadow(0 1px 2px rgba(40,20,0,.7)) drop-shadow(0 0 5px rgba(255,215,110,.95));animation:crownBob 1.9s ease-in-out infinite alternate;}
+@keyframes crownBob{from{transform:translateX(-50%) translateY(0) rotate(-2.5deg)}to{transform:translateX(-50%) translateY(-2px) rotate(2.5deg)}}
 
 /* carried dish + brewing ring */
 .ent .carry{position:absolute;left:17%;top:-31%;width:66%;height:66%;object-fit:contain;pointer-events:none;display:none;
@@ -94,6 +151,10 @@ button{font-family:inherit;color:inherit;cursor:pointer;}
 .bubbox .b-ic{width:29px;height:29px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 1px rgba(70,35,10,.35));}
 .bubbox .b-pr{display:flex;align-items:center;gap:2px;flex:none;line-height:1;color:var(--espresso);font-size:10px;font-weight:700;font-variant-numeric:tabular-nums;}
 .bubbox .b-pr img{width:10px;height:10px;object-fit:contain;}
+.bub .b-vip{position:absolute;right:-8px;top:-7px;display:none;padding:1px 4px;border-radius:99px;font-size:8.5px;font-weight:900;line-height:1.25;letter-spacing:.1px;color:#3a1f08;
+  font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;background:linear-gradient(180deg,#ffe9a4,#f2b545);border:1px solid #8a5210;
+  box-shadow:0 1px 2px rgba(0,0,0,.55),0 0 6px rgba(255,205,100,.8);}
+.bub.vip .b-vip{display:block;}
 
 /* coins */
 .ent.coin img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55));}
@@ -145,7 +206,20 @@ button{font-family:inherit;color:inherit;cursor:pointer;}
   max-width:calc(100% - 26px);pointer-events:none;color:var(--espresso);font-size:10.5px;font-weight:700;line-height:1.25;text-align:center;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;isolation:isolate;
   border:11px solid transparent;border-image:var(--ui-parch) 160 fill / 11px 10px stretch;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));}
-#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 50px);transform:translateX(-50%);z-index:9500;
+/* v2: Golden Tea Time fever gauge (top, right under HUD) */
+#fever{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 47px);transform:translateX(-50%);z-index:8300;pointer-events:none;
+  width:172px;height:20px;display:flex;align-items:center;gap:5px;padding:0 9px 0 6px;border-radius:99px;
+  background:linear-gradient(180deg,#4a2a10,#1f1006);border:1px solid #a06a2c;
+  box-shadow:0 2px 6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,220,150,.32),inset 0 0 6px rgba(0,0,0,.6);}
+#fever .fv-ic{flex:none;font-size:11px;line-height:1;color:#FFD76A;text-shadow:0 0 5px #ffb13c;}
+#fever .fv-track{position:relative;flex:1;min-width:18px;height:7px;border-radius:99px;background:#120a04;box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,210,140,.18);overflow:hidden;}
+#fever .fv-fill{position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:99px;background:linear-gradient(90deg,#b86a1c,#ffcf5c 55%,#fff0b0);transition:width .25s;}
+#fever .fv-txt{flex:none;font-size:9.5px;font-weight:800;letter-spacing:.2px;line-height:1;color:#FFE2A6;font-variant-numeric:tabular-nums;text-shadow:0 1px 1px #000;white-space:nowrap;}
+#fever.on{border-color:#ffe29a;box-shadow:0 0 11px rgba(255,196,90,.9),inset 0 0 8px rgba(255,190,80,.5);animation:feverGlow .7s ease-in-out infinite alternate;}
+#fever.on .fv-ic{color:#fff3c4;text-shadow:0 0 7px #ffcf5c;}
+#fever.on .fv-fill{background:linear-gradient(90deg,#ff9d2e,#ffe27a 55%,#fffbe0);box-shadow:0 0 8px #ffc64a;}
+@keyframes feverGlow{from{filter:brightness(1)}to{filter:brightness(1.2)}}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 73px);transform:translateX(-50%);z-index:9500;
   max-width:calc(100% - 22px);pointer-events:none;color:var(--cream);font-size:12px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   isolation:isolate;border:12px solid transparent;border-image:var(--ui-wood) 110 fill / 12px 12px stretch;
   filter:drop-shadow(0 4px 8px rgba(0,0,0,.55));opacity:0;transition:opacity .2s;}
@@ -183,6 +257,12 @@ button{font-family:inherit;color:inherit;cursor:pointer;}
 .row-txt b{font-size:12.5px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .row-txt span{font-size:10px;font-weight:700;font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;color:#5c3a20;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .row-txt .lvchip{font-style:normal;font-size:9.5px;color:#8a3a12;font-weight:800;margin-left:5px;letter-spacing:.1px;}
+/* v2: daily goals row */
+.row-txt .gbar{display:block;height:4px;border-radius:99px;background:rgba(70,36,12,.28);margin-top:3px;overflow:hidden;}
+.row-txt .gbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#b06a18,#f2b84a);}
+.row.goalrow.claimed .row-txt b{color:#6b5330;}
+.row.goalrow.claimed .row-txt .gbar i{background:linear-gradient(90deg,#3d8a53,#86d482);}
+.goal-note{text-align:center;font-size:10px;font-weight:700;color:#E8D4AE;opacity:.85;padding:1px 0 3px;text-shadow:0 1px 1px #000a;}
 .buybtn{position:relative;isolation:isolate;flex:none;min-width:74px;height:32px;padding:0 11px;border:none;background:none;font-size:11.5px;font-weight:700;color:#F6FFF2;
   white-space:nowrap;text-shadow:0 1px 1px #0b3a1e;display:flex;align-items:center;justify-content:center;}
 .buybtn::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border:9px solid transparent;border-image:var(--ui-emerald) 72 fill / 9px 11px stretch;}
@@ -215,10 +295,13 @@ button{font-family:inherit;color:inherit;cursor:pointer;}
 <div id="app">
   <div id="bg"></div>
   <div id="vig"></div>
+  <div id="amb"></div>
   <div id="glow-chandelier" class="room-glow"></div>
   <div id="glow-showcase" class="room-glow"></div>
   <div id="glow-curtain" class="room-glow"></div>
   <div id="room"></div>
+  <div id="dust"></div>
+  <div id="feverveil"></div>
   <div id="fx"></div>
 
   <div id="hud">
@@ -231,6 +314,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;}
     </button>
   </div>
 
+  <div id="fever" aria-hidden="true"><span class="fv-ic">✦</span><span class="fv-track"><i class="fv-fill" id="feverFill"></i></span><span class="fv-txt" id="feverTxt">FEVER 0%</span></div>
   <div id="hint" class="hidden"></div>
   <div id="toast" class="hidden"></div>
   <div id="scrim" class="hidden"></div>
@@ -258,6 +342,10 @@ button{font-family:inherit;color:inherit;cursor:pointer;}
     <button class="tab" data-tab="expand" aria-label="Expand">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.5 12 4.6l8.5 6.9"/><path d="M5.8 10v8.6a.9.9 0 0 0 .9.9h10.6a.9.9 0 0 0 .9-.9V10"/><path d="M10 19.5v-4.4h4v4.4"/></svg>
       <span class="lb">확장</span><i class="dot"></i>
+    </button>
+    <button class="tab" data-tab="goals" aria-label="Goals">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6.5h10M9.5 12h10M9.5 17.5h10"/><path d="M4.2 6.3l1.2 1.3 2-2.2M4.2 11.8l1.2 1.3 2-2.2M4.2 17.3l1.2 1.3 2-2.2"/></svg>
+      <span class="lb">목표</span><i class="dot"></i>
     </button>
   </div>
 </div>
@@ -308,16 +396,47 @@ const RANK_BONUS=[0,20,40,80,150,260,420,650,1000,1500];
 /* room layout in background-% (bg 9:16) */
 const SLOTS=[[26.5,56.5],[73.5,56.5],[26.5,67.5],[73.5,67.5],[26.5,78.5],[73.5,78.5]];
 const PICKUP={bx:59,by:49.5};
-const BREW=[{bx:54.2,by:48.1},{bx:57.0,by:48.1},{bx:59.8,by:48.1},{bx:55.6,by:49.9},{bx:58.4,by:49.9},{bx:61.2,by:49.9}];
+/* v2: brew spots spread along the counter front (was 6 stacked in 54–61%) */
+const BREW=[{bx:54.4,by:49.2},{bx:60.6,by:48.8},{bx:66.8,by:49.0},{bx:73.0,by:49.4},{bx:79.2,by:50.0},{bx:85.0,by:50.6}];
 const DOOR={bx:10.5,by:43.5};
 const ENTER={bx:-6,by:41.5};
-const IDLES=[{bx:40.5,by:51.6},{bx:46.5,by:50.0},{bx:50.5,by:48.6},{bx:66.5,by:48.4},{bx:73,by:49.8},{bx:80,by:51.2}];
+/* v2: staff idle spots spread wide between counter and open floor — opaque sprite boxes never overlap (375×667: 2.6px+ gaps, 390×844: 12px+) */
+const IDLES=[{bx:42.07,by:52.1},{bx:54.36,by:49.4},{bx:66.56,by:51.6},{bx:29.58,by:50.0},{bx:17.08,by:52.3},{bx:80.17,by:49.7}];
 const SPAWN_BASE=2.4, COIN_TIME=2.6, WALK=0.215, UP_MENU=1.18, UP_PREP=1.06, UP_STAFF=1.12;
+/* v2: Golden Tea Time Fever · VIP Royal Guest · Daily Goals · perspective depth */
+const FEVER_SERVE=12.5, FEVER_TIME=12; let VIP_CHANCE=0.16;
+const DEPTH={top:42,bottom:82,min:0.88,max:1.04};
+const depthScale=by=>{ const t=Math.max(0,Math.min(1,(by-DEPTH.top)/(DEPTH.bottom-DEPTH.top))); return DEPTH.min+(DEPTH.max-DEPTH.min)*t; };
+/* v2: always-on candle / brass-lamp flicker glows (bg % coords) */
+const AMB=[
+  {x:50,y:5.5,w:74,h:20,d:2.9,dl:-0.2},
+  {x:26.5,y:25.5,w:22,h:13,d:2.3,dl:-0.9},
+  {x:51,y:18.6,w:22,h:13,d:3.1,dl:-1.6},
+  {x:77,y:14.6,w:20,h:12,d:2.7,dl:-0.5},
+  {x:80.5,y:20.6,w:26,h:15,d:2.1,dl:-1.2},
+  {x:72.5,y:31.2,w:26,h:12,d:3.7,dl:-2.4}
+];
+const GOALS=[{id:'serve',n:15,reward:120},{id:'cheer',n:5,reward:60},{id:'upgrade',n:2,reward:100}];
+const GOAL_KEYS={serve:'served',cheer:'cheer',upgrade:'upgrade'};
+const GOAL_ICONS={
+ serve:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12v3.5A4.5 4.5 0 0 1 11.5 18h-3A4.5 4.5 0 0 1 4 13.5V10z"/><path d="M16 11.2h1.8a2.4 2.4 0 0 1 0 4.8H16"/><path d="M7.5 7.2c0-1.1.9-1.5.9-2.6M11 7.2c0-1.1.9-1.5.9-2.6"/></svg>',
+ cheer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7-4.2-9.3-8.5C.9 8.5 2.7 4.8 6.3 4.8c2.1 0 3.6 1.2 4.4 2.3.8-1.1 2.3-2.3 4.4-2.3 3.6 0 5.4 3.7 3.6 7.2C19 16.3 12 20.5 12 20.5z"/></svg>',
+ upgrade:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l2.2 4.6 5 .8-3.6 3.5.9 5-4.5-2.4L7.5 18l.9-5L4.8 9.4l5-.8z"/><path d="M12 21.2v-2.6"/></svg>'
+};
+const CROWN_SVG='<svg class="vcrown" viewBox="0 0 34 24" aria-hidden="true"><path d="M4.2 19.8L2.2 7.2l7.8 4.9L17 2.2l7 9.9 7.8-4.9-2 12.6z" fill="#FFD86B" stroke="#7e4a10" stroke-width="1.4" stroke-linejoin="round"/><circle cx="17" cy="15.4" r="2.1" fill="#e0464e"/><circle cx="10" cy="16" r="1.45" fill="#58b4e8"/><circle cx="24" cy="16" r="1.45" fill="#58b4e8"/><rect x="3.8" y="19.2" width="26.4" height="3" rx="1.4" fill="#f0b23c" stroke="#7e4a10" stroke-width=".9"/></svg>';
+const BADGE_SVG='<svg class="stbadge" viewBox="0 0 28 30" aria-hidden="true"><path d="M8.4 18.6l-2.6 8.8 5.4-2 2.8 3.2 2.8-3.2 5.4 2-2.6-8.8z" fill="#b06a1e" stroke="#5c3210" stroke-width="1.1" stroke-linejoin="round"/><circle cx="14" cy="11.6" r="10.2" fill="#f4bd4a" stroke="#6e3f0e" stroke-width="1.3"/><circle cx="14" cy="11.6" r="7.9" fill="#ffd979"/><path d="M14 5.6l1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-1.9-3.6 1.9.7-4.1-3-2.9 4.1-.6z" fill="#fff8dc" stroke="#a86a18" stroke-width=".7" stroke-linejoin="round"/></svg>';
 
 const TXT={
  ko:{
-  tabs:{kitchen:'주방',staff:'스태프',expand:'확장'},
-  titles:{kitchen:'주방 메뉴',staff:'스태프',expand:'티룸 확장'},
+  tabs:{kitchen:'주방',staff:'스태프',expand:'확장',goals:'목표'},
+  titles:{kitchen:'주방 메뉴',staff:'스태프',expand:'티룸 확장',goals:'오늘의 목표'},
+  feverPct:n=>`FEVER ${n}%`, feverNow:s2=>`FEVER ×2 · ${s2}s`,
+  feverStart:()=>'황금 티타임 FEVER! 12초 동안 이동·조리·단추 ×2', feverEnd:()=>'피버 타임 종료',
+  vipIn:'👑 왕실 손님이 방문했어요! 팁 ×3',
+  goalName:{serve:'서빙 15회',cheer:'응원 탭 5회',upgrade:'메뉴·스태프 강화 2회'},
+  goalSub:(p,n,r)=>`진행 ${p}/${n} · 보상 단추 ${r}`,
+  goalClaim:'받기', goalWait:'진행 중', goalClaimed:'완료 ✓', goalNote:'매일 자정에 초기화돼요',
+  goalDone:(nm2,r)=>`${nm2} 완료! 단추 +${r}`,
   unlock:n=>'해금 '+n, up:n=>'강화 '+n, hire:n=>'고용 '+n, install:n=>'설치 '+n, extend:n=>'확장 '+n,
   owned:'설치됨 ✓', maxed:'최대', tableMax:'테이블 6석 · 가득 찼어요', lv:n=>'Lv.'+n,
   menuSub:(p,s)=>`단가 ${p} · 조리 ${s}초`, menuLocked:p=>`잠긴 메뉴 · 단가 ${p}`,
@@ -331,8 +450,15 @@ const TXT={
   resetSub:'모든 진행이 사라져요'
  },
  en:{
-  tabs:{kitchen:'Kitchen',staff:'Staff',expand:'Expand'},
-  titles:{kitchen:'Tea Room Menu',staff:'Staff',expand:'Expand the Tea Room'},
+  tabs:{kitchen:'Kitchen',staff:'Staff',expand:'Expand',goals:'Goals'},
+  titles:{kitchen:'Tea Room Menu',staff:'Staff',expand:'Expand the Tea Room',goals:'Daily Goals'},
+  feverPct:n=>`FEVER ${n}%`, feverNow:s2=>`FEVER ×2 · ${s2}s`,
+  feverStart:()=>'Golden Tea Time FEVER! ×2 move · brew · buttons for 12s', feverEnd:()=>'Fever time over',
+  vipIn:'👑 A Royal Guest arrived! ×3 tips',
+  goalName:{serve:'Serve 15 times',cheer:'Cheer taps ×5',upgrade:'Upgrade menu/staff ×2'},
+  goalSub:(p,n,r)=>`${p}/${n} · Reward ${r} buttons`,
+  goalClaim:'Claim', goalWait:'In progress', goalClaimed:'Done ✓', goalNote:'Resets every midnight',
+  goalDone:(nm2,r)=>`${nm2} done! +${r} buttons`,
   unlock:n=>'Unlock '+n, up:n=>'Upgrade '+n, hire:n=>'Hire '+n, install:n=>'Install '+n, extend:n=>'Expand '+n,
   owned:'Installed ✓', maxed:'MAX', tableMax:'6 tables · fully seated', lv:n=>'Lv.'+n,
   menuSub:(p,s)=>`Price ${p} · Brew ${s}s`, menuLocked:p=>`Locked · Price ${p}`,
@@ -353,11 +479,14 @@ const fx2=x=>{const v=Math.round(x*100)/100; return v.toFixed(2).replace(/0$/,''
 
 /* ═════════════ STATE ═════════════ */
 function rankOf(served){ let r=1; for(let i=0;i<RANK_TH.length;i++) if(served>=RANK_TH[i]) r=i+1; return r; }
+function todayKey(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function freshGoals(){ return {day:todayKey(),served:0,cheer:0,upgrade:0,claimed:[false,false,false]}; }
 function freshState(){
   return {v:1,lang:'ko',sound:true,coins:0,served:0,rank:1,totalEarned:0,rate:0,lastTs:Date.now(),
     menu:MENU.map((m,i)=> i<2?{unlocked:true,lvl:1}:{unlocked:false,lvl:0}),
     staff:{odd:1,bram:1,silva:0,rosy:0,lynx:0,zero:0},
-    tables:2, buffs:{chandelier:false,showcase:false,curtain:false}};
+    tables:2, buffs:{chandelier:false,showcase:false,curtain:false},
+    fever:0, goals:freshGoals()};
 }
 let S=freshState(), firstRun=false;
 function load(){
@@ -372,6 +501,13 @@ function load(){
     S.buffs=Object.assign({},f.buffs,p.buffs||{});
     S.tables=[2,4,6].includes(+p.tables)?+p.tables:2;
     S.lang=p.lang==='en'?'en':'ko'; S.sound=p.sound!==false;
+    /* v2: old v1 saves get default fever / goals (new fields) */
+    S.fever=Math.max(0,Math.min(100,+p.fever||0));
+    const pg=(p.goals && typeof p.goals==='object')?p.goals:null;
+    S.goals={day:(pg&&typeof pg.day==='string')?pg.day:'',
+      served:Math.max(0,Math.floor(+(pg&&pg.served)||0)), cheer:Math.max(0,Math.floor(+(pg&&pg.cheer)||0)), upgrade:Math.max(0,Math.floor(+(pg&&pg.upgrade)||0)),
+      claimed:[0,1,2].map(i=> !!(pg&&pg.claimed&&pg.claimed[i]))};
+    if(S.goals.day!==todayKey()) S.goals=freshGoals();
     ['coins','served','totalEarned','rate'].forEach(k=> S[k]=Math.max(0,+S[k]||0));
     S.served=Math.floor(S.served); S.rank=rankOf(S.served);
     const el=(Date.now()-(+p.lastTs||Date.now()))/1000;
@@ -382,6 +518,10 @@ function load(){
   }catch(e){ firstRun=true; S=freshState(); }
 }
 function save(){ S.lastTs=Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+/* v2: daily goals helpers */
+function ensureGoalDay(){ const t=todayKey(); if(!S.goals || S.goals.day!==t || !Array.isArray(S.goals.claimed)){ S.goals=freshGoals(); if(curTab==='goals') scheduleSheetRefresh(); } }
+function goalProg(g){ return Math.max(0, Math.floor(S.goals[GOAL_KEYS[g.id]]||0)); }
+function addGoal(key){ ensureGoalDay(); S.goals[key]=Math.min(999,(S.goals[key]||0)+1); updateDots(); if(curTab==='goals') scheduleSheetRefresh(); }
 
 function priceAt(i){ const st=S.menu[i]; return Math.round(MENU[i].price*Math.pow(UP_MENU, Math.max(0,(st?st.lvl:1)-1))); }
 function prepAt(i){ const st=S.menu[i]; return MENU[i].prep/Math.pow(UP_PREP, Math.max(0,(st?st.lvl:1)-1)); }
@@ -411,6 +551,27 @@ function layout(){
   placeGlow('glow-chandelier',48,5.5,78,24);
   placeGlow('glow-showcase',70,30,30,13);
   placeGlow('glow-curtain',47,17,46,15);
+  AMB.forEach((a,i)=> placeGlow('amb'+i, a.x, a.y, a.w, a.h));
+  const dk=document.getElementById('dust'); if(dk) dk.style.setProperty('--rise', Math.round(H*1.08)+'px');
+}
+function buildAmb(){
+  const wrap=$('#amb'); if(!wrap) return;
+  AMB.forEach((a,i)=>{ const d=document.createElement('div'); d.className='cglow'; d.id='amb'+i;
+    d.style.animationDuration=a.d+'s'; d.style.animationDelay=a.dl+'s'; wrap.appendChild(d); });
+}
+function buildDust(){
+  const dk=$('#dust'); if(!dk) return; dk.innerHTML='';
+  for(let i=0;i<16;i++){
+    const s2=document.createElement('i'); s2.className='dpart';
+    const sz=(2+Math.random()*3.2).toFixed(1);
+    s2.style.width=sz+'px'; s2.style.height=sz+'px';
+    s2.style.left=(Math.random()*96+2).toFixed(1)+'%';
+    s2.style.animationDuration=(13+Math.random()*13).toFixed(1)+'s';
+    s2.style.animationDelay=(-Math.random()*24).toFixed(1)+'s';
+    s2.style.setProperty('--dx', Math.round(Math.random()*70-35)+'px');
+    s2.style.setProperty('--po', (0.35+Math.random()*0.5).toFixed(2));
+    dk.appendChild(s2);
+  }
 }
 function seatOf(k){ const s=SLOTS[k]; return {bx:s[0], by:s[1]+(0.02*ST)/BG.h*100}; }
 function standOf(k){ const s=SLOTS[k]; return {bx:s[0]+(s[0]<50?12:-12), by:s[1]+1.2}; }
@@ -423,7 +584,7 @@ function buildTables(){
   tblEls.forEach(e=>e.remove()); tblEls=[];
   for(let k=0;k<6;k++){
     const el=document.createElement('div'); el.className='ent tbl';
-    el.innerHTML='<img class="sp tbl-img" src="assets/table.webp" alt="" draggable="false"><img class="dish" alt="" draggable="false">';
+    el.innerHTML='<img class="sp tbl-img" src="assets/table.webp" alt="" draggable="false"><span class="tglow"></span><img class="dish" alt="" draggable="false">';
     el.addEventListener('pointerdown', ev=>{ ev.stopPropagation(); onTapTable(k); });
     room.appendChild(el); tblEls.push(el);
     el._dish=el.querySelector('.dish'); el._on=false;
@@ -434,7 +595,7 @@ function mkStaffEnt(id, idx){
   const el=document.createElement('div'); el.className='ent staff';
   el.innerHTML='<img class="sp" alt="" draggable="false" src="assets/chars/'+id+'.webp">'+
     '<img class="carry" alt="" draggable="false">'+
-    '<svg class="ring" viewBox="0 0 36 36"><circle class="rb" cx="18" cy="18" r="15"/><circle class="rf" cx="18" cy="18" r="15"/></svg>';
+    '<svg class="ring" viewBox="0 0 36 36"><circle class="rb" cx="18" cy="18" r="15"/><circle class="rf" cx="18" cy="18" r="15"/></svg>'+BADGE_SVG;
   room.appendChild(el);
   const ent={id, el, sp:el.querySelector('.sp'), carry:el.querySelector('.carry'), ring:el.querySelector('.ring'), rf:el.querySelector('.rf'),
     bx:IDLES[idx%IDLES.length].bx, by:IDLES[idx%IDLES.length].by, idle:IDLES[idx%IDLES.length], brewAt:BREW[idx%BREW.length],
@@ -450,21 +611,23 @@ function buildStaff(){
 }
 function hiredCount(){ return STAFF_IDS.filter(id=>(S.staff[id]||0)>=1).length; }
 
-function spawnCustomer(slot){
+function spawnCustomer(slot, forceVip){
   let pool=Object.keys(CHAR).filter(id=>id!=='odd'&&id!=='bram' && !(S.staff[id]>=1));
   let pool2=pool.filter(id=>lastPicked.indexOf(id)<0);
   if(pool2.length) pool=pool2;
   const id=pool[Math.floor(Math.random()*pool.length)];
   lastPicked.push(id); if(lastPicked.length>3) lastPicked.shift();
-
-  const el=document.createElement('div'); el.className='ent cust';
-  el.innerHTML='<img class="sp" alt="" draggable="false" src="assets/chars/'+id+'.webp">';
+  /* v2: VIP royal guest (crown + halo, x3 tip, KO/EN toast) */
+  const vip = forceVip===true || (forceVip!==false && Math.random()<VIP_CHANCE);
+  const el=document.createElement('div'); el.className='ent cust'+(vip?' vip':'');
+  el.innerHTML='<img class="sp" alt="" draggable="false" src="assets/chars/'+id+'.webp">'+(vip?'<span class="vhalo"></span>'+CROWN_SVG:'');
   const bub=document.createElement('div'); bub.className='bub'; bub.style.display='none';
-  bub.innerHTML='<div class="bubbox"><img class="b-ic" alt="" draggable="false"><div class="b-pr"><img src="assets/coin_button.webp" alt=""><span></span></div></div>';
+  bub.innerHTML='<div class="bubbox"><img class="b-ic" alt="" draggable="false"><div class="b-pr"><img src="assets/coin_button.webp" alt=""><span></span></div></div><span class="b-vip">×3</span>';
   room.appendChild(el); room.appendChild(bub);
   const c={id, el, sp:el.querySelector('.sp'), bub, bubIc:bub.querySelector('.b-ic'), bubPr:bub.querySelector('.b-pr span'),
     bx:ENTER.bx, by:ENTER.by, slot, path:[DOOR, seatOf(slot)], st:'enter', wait:0, m:-1, price:0, eatLeft:0, boostUntil:0,
-    dir:1, heartT:0, claimed:false, orderAt:0};
+    dir:1, heartT:0, claimed:false, orderAt:0, vip};
+  if(vip){ sfx('vip'); setTimeout(()=>toast(tx().vipIn), 120); }
   el._cust=c;
   el.addEventListener('pointerdown', ev=>{ ev.stopPropagation(); onTapCustEnt(c); });
   custEnts.push(c); tblCust[slot]=c;
@@ -478,6 +641,7 @@ function showBubble(c){
   const m=MENU[c.m];
   c.bubIc.src='assets/tea/'+m.id+'.webp';
   c.bubPr.textContent=fmt(c.price);
+  c.bub.classList.toggle('vip', !!c.vip);
   c.bub.style.display='block';
 }
 function hideBubble(c){ c.bub.style.display='none'; }
@@ -515,9 +679,16 @@ function pickMenu(){
 
 /* ═════════════ SIM ═════════════ */
 let T=0, spawnTimer=0.5, saveT=0, rateAcc=0, rateT=0, dotsT=0, hintT=0;
+let feverEnd=0;
+function feverOn(){ return T<feverEnd; }
 
 function update(dt){
   T+=dt;
+  /* v2: fever countdown / gauge drain */
+  if(feverEnd>0){
+    if(T>=feverEnd){ feverEnd=0; S.fever=0; toast(tx().feverEnd()); }
+    else S.fever=Math.max(0,100*(feverEnd-T)/FEVER_TIME);
+  }
   /* spawn guests */
   spawnTimer-=dt;
   if(spawnTimer<=0){
@@ -556,7 +727,7 @@ function update(dt){
   }
   /* staff: state machine */
   for(const s of staffEnts){
-    const sp=staffSpeed(s.id)*(T<s.boostUntil?2:1);
+    const sp=staffSpeed(s.id)*(T<s.boostUntil?2:1)*(feverOn()?2:1);
     if(s.st==='toCounter'){
       if(followPoint(s, s.brewAt, WALK*BG.h*sp, dt)){
         s.st='brewing';
@@ -582,7 +753,7 @@ function update(dt){
   }
   /* housekeeping */
   saveT+=dt; if(saveT>=2){ saveT=0; save(); }
-  dotsT+=dt; if(dotsT>=0.4){ dotsT=0; updateDots(); }
+  dotsT+=dt; if(dotsT>=0.4){ dotsT=0; ensureGoalDay(); updateDots(); }
   rateT+=dt; if(rateT>=1){ S.rate=S.rate*0.6+(rateAcc/rateT)*0.4; rateAcc=0; rateT=0; }
   if(hintT>0){ hintT-=dt; if(hintT<=0) hideHint(); }
 }
@@ -596,13 +767,23 @@ function deliver(s, c){
   s.cust=null; s.st='return'; s.dir=(bgX(s.idle.bx)-bgX(s.bx))<0?-1:1;
   sfx('deliver');
   sparkAt(bgX(SLOTS[c.slot][0]), bgY(SLOTS[c.slot][1])-4, 5);
+  /* v2: every serve charges the Golden Tea Time fever gauge; 100% -> 12s x2 */
+  if(!feverOn()){
+    S.fever=Math.min(100, S.fever + FEVER_SERVE);
+    if(S.fever>=100){
+      S.fever=100; feverEnd=T+FEVER_TIME; sfx('fever'); toast(tx().feverStart());
+      sparkAt(W*0.5, H*0.42, 16);
+    }
+  }
 }
 
 function finishEating(c){
   const slot=c.slot, s5=SLOTS[slot];
   tblEls[slot]._on=false;
   heartsAt(bgX(c.bx), bgY(c.by)-0.66*SC, 4);
-  const total=Math.round(priceAt(c.m)*(S.buffs.curtain?1.2:1));
+  /* v2: VIP x3 tip · fever x2 income */
+  const total=Math.round(priceAt(c.m)*(S.buffs.curtain?1.2:1)*(c.vip?3:1)*(feverOn()?2:1));
+  if(c.vip) sparkAt(bgX(c.bx), bgY(c.by)-0.62*SC, 12);
   const n=total>=120?3:(total>=30?2:1);
   const base=Math.floor(total/n); const rem=total-base*n;
   for(let i=0;i<n;i++){
@@ -613,6 +794,7 @@ function finishEating(c){
     el._coin=k; coins.push(k);
   }
   S.served++; S.totalEarned+=total; sfx('coin');
+  ensureGoalDay(); S.goals.served=Math.min(999,(S.goals.served||0)+1);
   const nr=rankOf(S.served);
   if(nr>S.rank){
     S.rank=nr; const b=RANK_BONUS[nr-1]||0;
@@ -661,6 +843,7 @@ function render(){
     el.style.width=el.style.height=ST+'px';
     el.style.transform='translate('+Math.round(x-ST/2)+'px,'+Math.round(y-0.235*ST)+'px)';
     el.style.zIndex=Math.round(y);
+    el.classList.toggle('on', !!el._on);
     const d=el._dish;
     if(el._on){
       if(!d._shown){ d._shown=true; d.style.display='block'; d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop'); }
@@ -670,8 +853,9 @@ function render(){
   /* customers */
   for(const c of custEnts){
     const x=bgX(c.bx), y=bgY(c.by), el=c.el;
-    el.style.width=el.style.height=SC+'px';
-    el.style.transform='translate('+Math.round(x-SC/2)+'px,'+Math.round(y-0.97*SC)+'px)';
+    const cs=SC*depthScale(c.by);
+    el.style.width=el.style.height=cs+'px';
+    el.style.transform='translate('+Math.round(x-cs/2)+'px,'+Math.round(y-0.97*cs)+'px)';
     /* 좌석에 앉은 손님은 테이블 뒤(낮은 z) — 테이블·디저트가 앞에 보이게 */
     const behind = c.by <= SLOTS[c.slot][1] + 9;
     el.style.zIndex = Math.round(y) - (behind ? 14 : 0);
@@ -683,14 +867,15 @@ function render(){
     el.style.setProperty('--fx', c.dir<0?-1:1);
     if(c.st==='ordered'){
       if(c.bub.style.display==='none') c.bub.style.display='block';
-      c.bub.style.transform='translate('+Math.round(x-29)+'px,'+Math.round(y-0.97*SC-73)+'px)';
+      c.bub.style.transform='translate('+Math.round(x-29)+'px,'+Math.round(y-0.97*cs-73)+'px)';
     } else if(c.bub.style.display!=='none') c.bub.style.display='none';
   }
   /* staff */
   for(const s of staffEnts){
     const x=bgX(s.bx), y=bgY(s.by), el=s.el;
-    el.style.width=el.style.height=SC+'px';
-    el.style.transform='translate('+Math.round(x-SC/2)+'px,'+Math.round(y-0.97*SC)+'px)';
+    const ss=SC*depthScale(s.by);
+    el.style.width=el.style.height=ss+'px';
+    el.style.transform='translate('+Math.round(x-ss/2)+'px,'+Math.round(y-0.97*ss)+'px)';
     el.style.zIndex=Math.round(y);
     const moving=(s.st==='toCounter'||s.st==='toTable'||s.st==='return');
     el.classList.toggle('walking', moving);
@@ -720,6 +905,18 @@ function render(){
     k.el.style.zIndex=3000;
     k.el.classList.toggle('rest', k.st==='rest');
   }
+  updateFeverUI();
+}
+/* v2: fever gauge + golden lighting DOM sync */
+let fvUI={on:null,fill:-1,txt:''};
+function updateFeverUI(){
+  const el=$('#fever'); if(!el) return;
+  const on=feverOn();
+  const w=Math.round(on?Math.max(0,Math.min(1,(feverEnd-T)/FEVER_TIME))*100:Math.max(0,Math.min(100,S.fever)));
+  const txt=on?tx().feverNow(Math.max(0,feverEnd-T).toFixed(1)):tx().feverPct(Math.round(S.fever));
+  if(fvUI.on!==on){ fvUI.on=on; el.classList.toggle('on',on); $('#feverveil').classList.toggle('on',on); app.classList.toggle('fever',on); }
+  if(fvUI.fill!==w){ fvUI.fill=w; $('#feverFill').style.width=w+'%'; }
+  if(fvUI.txt!==txt){ fvUI.txt=txt; $('#feverTxt').textContent=txt; }
 }
 
 /* ═════════════ FX ═════════════ */
@@ -768,12 +965,14 @@ function flyCoinToHud(x, y){
 function onTapStaffEnt(s){
   s.boostUntil=T+5; sfx('boost');
   heartsAt(bgX(s.bx), bgY(s.by)-0.62*SC, 4);
+  addGoal('cheer');
   hideHint();
 }
 function onTapCustEnt(c){
   if(c.st==='eating'||c.st==='ordered') c.boostUntil=T+4;
   sfx('tap');
   heartsAt(bgX(c.bx), bgY(c.by)-0.55*SC, 3);
+  addGoal('cheer');
   hideHint();
 }
 function onTapTable(k){ const c=tblCust[k]; if(c) onTapCustEnt(c); }
@@ -804,6 +1003,8 @@ function sfx(name){
     case 'buy': tone(392,.11,'triangle',.09); tone(523,.11,'triangle',.09,.07); tone(659,.18,'triangle',.08,.14); break;
     case 'levelup': [523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.09,i*.09)); break;
     case 'err': tone(150,.12,'sawtooth',.05,0,-30); break;
+    case 'fever': [784,988,1175,1568].forEach((f,i)=>tone(f,.2,'triangle',.09,i*.08)); tone(2093,.3,'sine',.05,.36); break;
+    case 'vip': [659,880,1047,1319].forEach((f,i)=>tone(f,.17,'sine',.06,i*.07)); break;
   }
 }
 
@@ -858,8 +1059,9 @@ function updateDots(){
   });
   const tc=tableCost(); if(tc && c>=tc) ex=true;
   BUFFS.forEach(b=>{ if(!S.buffs[b.id] && c>=b.cost) ex=true; });
+  let gl=false; GOALS.forEach((g,i)=>{ if(S.goals && !S.goals.claimed[i] && (S.goals[GOAL_KEYS[g.id]]||0)>=g.n) gl=true; });
   const set=(tab,on)=>{ const d=document.querySelector('#dock .tab[data-tab="'+tab+'"] .dot'); if(d) d.classList.toggle('on',on); };
-  set('kitchen',k); set('staff',st); set('expand',ex);
+  set('kitchen',k); set('staff',st); set('expand',ex); set('goals',gl);
 }
 
 /* ═════════════ SHEET ═════════════ */
@@ -895,6 +1097,28 @@ function mkRow(iconHtml, nameHtml, subHtml, btnLabel, btnCls, disabled, onClick)
   bt.addEventListener('click', ev=>{ ev.stopPropagation(); if(disabled){ sfx('err'); bt.classList.remove('shake'); void bt.offsetWidth; bt.classList.add('shake'); } else onClick(); });
   row.appendChild(bt);
   return row;
+}
+/* v2: daily goal row (btn_gold_pearl claim button) */
+function mkGoalRow(i, g, prog, claimed, done){
+  const T0=tx();
+  const row=document.createElement('div'); row.className='row goalrow'+(claimed?' claimed':'');
+  const pct=Math.min(100,Math.round(prog/g.n*100));
+  row.innerHTML='<div class="row-ic">'+GOAL_ICONS[g.id]+'</div><div class="row-txt"><b>'+T0.goalName[g.id]+'</b><span>'+T0.goalSub(Math.min(prog,g.n), g.n, fmt(g.reward))+'</span><i class="gbar"><i style="width:'+pct+'%"></i></i></div>';
+  const bt=document.createElement('button');
+  bt.className='buybtn '+(claimed?'leather dis':(done?'gold':'leather dis'));
+  bt.textContent=claimed?T0.goalClaimed:(done?T0.goalClaim:T0.goalWait);
+  bt.addEventListener('click', ev=>{ ev.stopPropagation(); if(claimed||!done){ sfx('err'); bt.classList.remove('shake'); void bt.offsetWidth; bt.classList.add('shake'); return; } claimGoal(i); });
+  row.appendChild(bt);
+  return row;
+}
+function claimGoal(i){
+  const g=GOALS[i]; if(!g) return;
+  ensureGoalDay();
+  if(S.goals.claimed[i] || goalProg(g)<g.n) return;
+  S.goals.claimed[i]=true; S.coins+=g.reward; S.totalEarned+=g.reward;
+  sfx('buy'); toast(tx().goalDone(tx().goalName[g.id], fmt(g.reward)));
+  sparkAt(W*0.5, H*0.42, 10);
+  save(); renderHud(); updateDots(); renderSheet(false);
 }
 
 function renderSheet(resetScroll){
@@ -970,6 +1194,13 @@ function renderSheet(resetScroll){
       row.classList.add('resetrow');
       body.appendChild(row);
     }
+  } else if(curTab==='goals'){
+    ensureGoalDay();
+    GOALS.forEach((g,i)=>{
+      const prog=goalProg(g), claimed=!!S.goals.claimed[i], done=prog>=g.n;
+      body.appendChild(mkGoalRow(i, g, prog, claimed, done));
+    });
+    const note=document.createElement('div'); note.className='goal-note'; note.textContent=T0.goalNote; body.appendChild(note);
   }
   body.scrollTop=keep;
 }
@@ -986,6 +1217,7 @@ function buyMenu(i){
     const cost=upCostMenu(i); if(S.coins<cost) return;
     S.coins-=cost; st.lvl++; sfx('buy');
   } else return;
+  addGoal('upgrade');
   afterBuy();
 }
 function buyStaff(id){
@@ -1001,6 +1233,7 @@ function buyStaff(id){
     const cost=upCostStaff(id); if(S.coins<cost) return;
     S.coins-=cost; S.staff[id]++; sfx('buy');
   } else return;
+  addGoal('upgrade');
   afterBuy();
 }
 function buyTable(){
@@ -1027,7 +1260,7 @@ function applyBuffs(){
 }
 function doReset(){
   try{ localStorage.removeItem(KEY); }catch(e){}
-  S=freshState(); firstRun=true; T=0;
+  S=freshState(); firstRun=true; T=0; feverEnd=0;
   lastPicked=[]; spawnTimer=0.5;
   rebuildWorld(); renderHud(); closeSheet(); hideHint(); showHint();
   toast(tx().resetDone);
@@ -1048,6 +1281,7 @@ window.addEventListener('pagehide', save);
 /* ═════════════ BOOT ═════════════ */
 load();
 document.documentElement.lang=S.lang;
+buildAmb(); buildDust();
 layout(); buildTables(); buildStaff(); applyBuffs(); renderHud(); syncTabs(); updateDots();
 if(!firstRun){ const t=tx(); /* welcome-back handled in load() */ }
 if(S.served===0){ showHint(); }
@@ -1064,13 +1298,19 @@ requestAnimationFrame(frame);
 /* ═════════════ DEBUG / TEST API ═════════════ */
 window.TR={
   get state(){ return S; },
-  version:'tearoom-demo v1',
+  version:'tearoom-demo v2',
+  today(){ return todayKey(); },
   sim(sec){ const n=Math.max(1,Math.round(sec/0.033)); for(let i=0;i<n;i++) update(0.033); render(); },
   applyState(patch){
     if(patch.menu) S.menu=patch.menu.map(m=>({unlocked:!!m.unlocked,lvl:+m.lvl||0}));
     if(patch.staff) S.staff=Object.assign({},S.staff,patch.staff);
     if(patch.buffs) S.buffs=Object.assign({},S.buffs,patch.buffs);
     ['coins','served','totalEarned','rate','tables'].forEach(k=>{ if(patch[k]!==undefined) S[k]=+patch[k]; });
+    feverEnd=0; S.fever=patch.fever!==undefined?Math.max(0,Math.min(100,+patch.fever||0)):0;
+    if(patch.goals){ const pg=patch.goals;
+      S.goals={day:pg.day||todayKey(), served:Math.max(0,Math.floor(+pg.served||0)), cheer:Math.max(0,Math.floor(+pg.cheer||0)), upgrade:Math.max(0,Math.floor(+pg.upgrade||0)),
+        claimed:[0,1,2].map(i=> !!(pg.claimed&&pg.claimed[i]))};
+    }
     S.rank=rankOf(S.served);
     rebuildWorld(); renderHud(); updateDots(); if(curTab) renderSheet(false);
     save();
@@ -1081,11 +1321,17 @@ window.TR={
   tapStaff(i){ if(staffEnts[i]) onTapStaffEnt(staffEnts[i]); },
   tapCust(i){ if(custEnts[i]) onTapCustEnt(custEnts[i]); },
   collectAll(){ coins.slice().forEach(k=>collectCoin(k,false)); },
+  triggerFever(){ if(!feverOn()){ S.fever=100; feverEnd=T+FEVER_TIME; sfx('fever'); toast(tx().feverStart()); } render(); return feverOn(); },
+  spawnVip(){ const free=[]; for(let k=0;k<S.tables;k++) if(!tblCust[k]) free.push(k); if(!free.length) return false; spawnCustomer(free[0], true); render(); return true; },
+  claimGoal(i){ claimGoal(i); },
+  setVipChance(v){ VIP_CHANCE=Math.max(0,Math.min(1,+v||0)); },
   snapshot(){
     return {
       coins:S.coins, served:S.served, rank:S.rank, tables:S.tables, lang:S.lang,
+      fever:{charge:Math.round(S.fever), on:feverOn(), left:+Math.max(0,feverEnd-T).toFixed(1)},
+      goals:{day:S.goals.day, served:S.goals.served, cheer:S.goals.cheer, upgrade:S.goals.upgrade, claimed:S.goals.claimed.slice()},
       staff:staffEnts.map(s=>({id:s.id, st:s.st, bx:+s.bx.toFixed(1), by:+s.by.toFixed(1), boost:+(s.boostUntil-T).toFixed(1), carry:!!s.carryOn})),
-      cust:custEnts.map(c=>({id:c.id, st:c.st, slot:c.slot, m:c.m, bx:+c.bx.toFixed(1), by:+c.by.toFixed(1), claimed:c.claimed})),
+      cust:custEnts.map(c=>({id:c.id, st:c.st, slot:c.slot, m:c.m, price:c.price, bx:+c.bx.toFixed(1), by:+c.by.toFixed(1), claimed:c.claimed, vip:!!c.vip})),
       coinsOnFloor:coins.map(k=>({st:k.st, v:k.v, bx:+k.bx1.toFixed(1), by:+k.by1.toFixed(1)})),
       T:+T.toFixed(1)
     };
