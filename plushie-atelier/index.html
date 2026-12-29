@@ -909,7 +909,7 @@ function startClear(cells){
     center.x += BX + (c + 0.5) * CELL; center.y += BY + (r + 0.5) * CELL;
     G.goals.forEach(g => { if (g.t === cd.t) g.got = Math.min(g.need + 9, g.got + 1); });
     const x = BX + (c + 0.5) * CELL, y = BY + (r + 0.5) * CELL;
-    spawnBurst(x, y, cd.t, G.combo);
+    spawnBurst(x, y, cd.t, G.combo, idx === 0);
     sfxMatch(cd.t, idx, G.combo);
   });
   center.x /= cells.length; center.y /= cells.length;
@@ -994,11 +994,11 @@ function evaluateStage(){
 
 /* ------------------------------ particles -------------------------------- */
 const FX_BURST = ['fx_real_fabric_burst', 'fx_real_fabric_burst', 'fx_real_ribbon_swirl', 'fx_real_glass_shards', 'fx_real_stitch_flash', 'fx_real_fabric_burst'];
-function spawnBurst(x, y, itemType, combo){
-  // v3: 실사 VFX(검정 배경 → lighter 합성으로 배경이 그대로 사라짐) 1장 + 스타/실 파티클
+function spawnBurst(x, y, itemType, combo, doFx){
+  // v3: 실사 VFX(검정 배경 → lighter 합성으로 배경이 그대로 사라짐) — 매치당 1장(첫 셀)만, 작게·은은하게
   const fk = FX_BURST[itemType] || 'fx_real_fabric_burst';
-  if (IMG[fk]) G.particles.push({ k: 'fximg', img: fk, x: x, y: y, vx: 0, vy: -10, g: 0, rot: rnd(-0.25, 0.25), vr: rnd(-0.5, 0.5), life: 0.5 + Math.min(0.25, combo * 0.06), max: 0.5 + Math.min(0.25, combo * 0.06), size: 230 + Math.min(120, combo * 26), add: true });
-  if (combo >= 2 && IMG.fx_v2_stitch_flash) G.particles.push({ k: 'fximg', img: 'fx_v2_stitch_flash', x: x, y: y, vx: 0, vy: 0, g: 0, rot: rnd(-0.4, 0.4), vr: rnd(-1, 1), life: 0.45, max: 0.45, size: 180 + combo * 14, add: true });
+  if (doFx && IMG[fk]) G.particles.push({ k: 'fximg', img: fk, x: x, y: y, vx: 0, vy: -10, g: 0, rot: rnd(-0.25, 0.25), vr: rnd(-0.5, 0.5), life: 0.42 + Math.min(0.2, combo * 0.05), max: 0.42 + Math.min(0.2, combo * 0.05), size: 170 + Math.min(80, combo * 20), add: true });
+  if (doFx && combo >= 2 && IMG.fx_v2_stitch_flash) G.particles.push({ k: 'fximg', img: 'fx_v2_stitch_flash', x: x, y: y, vx: 0, vy: 0, g: 0, rot: rnd(-0.4, 0.4), vr: rnd(-1, 1), life: 0.42, max: 0.42, size: 150 + combo * 12, add: true });
   const n = 5 + Math.min(6, combo * 2);
   for (let i = 0; i < n; i++) {
     const a = rnd(0, Math.PI * 2), sp = rnd(40, 190);
