@@ -84,8 +84,9 @@ button{font-family:inherit;color:inherit;}
 @keyframes btnPulse{from{filter:brightness(1)} to{filter:brightness(1.18) drop-shadow(0 0 6px #9ef7b0)}}
 
 /* ───────── board ───────── */
-#boardWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 0;}
-#board{position:relative;width:100%;max-width:374px;aspect-ratio:928/1113;border-radius:16px;touch-action:none;
+#boardWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 0;overflow:hidden;}
+/* v15: 보드가 #boardWrap 높이를 넘어 주문카드·반짇고리 바를 덮지 않게 — 높이에 맞춰 비율 그대로 축소(390은 기존 374px 유지) */
+#board{position:relative;height:100%;width:auto;max-width:100%;max-height:calc(374px * 1113 / 928);aspect-ratio:928/1113;border-radius:16px;touch-action:none;flex:0 0 auto;
   filter:drop-shadow(0 6px 8px rgba(0,0,0,.55));}
 #boardBg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;border-radius:16px;pointer-events:none;}
 #board.shake{animation:boardShake .18s linear;}

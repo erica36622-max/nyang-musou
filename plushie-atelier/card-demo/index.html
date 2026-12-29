@@ -449,6 +449,21 @@
     .header p { display: none; }
     .stage { width: min(330px, 86vw, calc((100vh - 226px) / 1.5)); }
     .hint { display: none; }
+    /* v15: 375×667 — 카드가 294px 로 줄어도 lore 3종(오드·제로·브램)이 '탄생 이야기' 끝줄 + '↻ 탭해서 앞면 보기'까지 한 화면에 들어오게 컴팩트화 */
+    .lore { padding: 7px 9px 5px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .lore-top { gap: 5px; margin-top: 0; }
+    .edition { font-size: 8.4px; padding: 2px 7px; }
+    .rar { font-size: 7.6px; }
+    .lore-title { margin-top: 5px; font-size: 24px; }
+    .lore-en { margin-top: 1px; font-size: 7.6px; }
+    .lore-tag { margin-top: 5px; font-size: 10.4px; line-height: 1.44; }
+    .lore-rule { margin: 5px 0 4px; }
+    .lore-story { font-size: 10.4px; line-height: 1.5; }
+    .lore-traits { margin-top: 6px; gap: 3px; }
+    .lore-traits li { padding: 3px 5px; }
+    .lore-traits b { font-size: 8.2px; padding: 1.5px 4px; }
+    .lore-traits span { font-size: 9.4px; line-height: 1.3; }
+    .flip-cue { padding-top: 4px; font-size: 9px; }
   }
 </style>
 </head>

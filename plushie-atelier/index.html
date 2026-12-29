@@ -4205,7 +4205,9 @@ function drawRankingOverlay(){
     txt('STAGE ' + (r.stage || '—') + ' · 수집 ' + r.count + '종', 258, ry + 18, { align: 'left', size: 19, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
     txt(String(r.score), 726, ry, { align: 'right', size: 30, color: r.me ? '#2a1206' : '#2e1508', shadow: false, font: F_SANS, weight: '700' });
   });
-  txt('예시 점수로 만든 순위표 미리보기예요 · 실제 시즌 랭킹은 다음 업데이트에 열려요', 450, 992, { size: 17, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
+  // v15: 한 줄(≈765px)이 양피지 내곽을 넘던 문구 → 2줄로 나눠 내곽 안쪽에 안착
+  txt('예시 점수로 만든 순위표 미리보기예요', 450, 960, { size: 17, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
+  txt('실제 시즌 랭킹은 다음 업데이트에 열려요', 450, 988, { size: 17, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
   ctx.restore();
   drawParchmentClose('rank_close', x, y, w, function () { press('rank_close'); sfxTap(); closeOverlay(); });
 }
@@ -4243,7 +4245,7 @@ function drawProfileEditOverlay(){
     drawAvatarFramed(id, rk, ax, ay, ar);
     ctx.restore();
     if (sel) { ctx.save(); ctx.beginPath(); ctx.arc(ax, ay, ar + 7, 0, Math.PI * 2); ctx.lineWidth = 4; ctx.strokeStyle = '#c9953c'; ctx.shadowColor = 'rgba(232,196,106,0.9)'; ctx.shadowBlur = 14; ctx.stroke(); ctx.restore(); }
-    txt(dollName(id) + ' ' + id, ax, ay + ar + 22, { size: 18, color: owned ? (sel ? '#241106' : '#3d1f0c') : '#6b451f', shadow: false, font: F_SANS, weight: '700' });
+    txt(dollName(id), ax, ay + ar + 22, { size: 19, color: owned ? (sel ? '#241106' : '#3d1f0c') : '#6b451f', shadow: false, font: F_SANS, weight: '700' });   // v15: id 를 빼 이름만 — ◀ ▶ 버튼·옆 이름표와 겹침 0
     if (!owned) drawButtonPng('pe_lock_' + id, 'btn_extra_lock', ax, ay, 38, { noHit: true, alpha: 0.9 });
     UI_hot('pe_av_' + id, x + (ax - 48) * fs, y + (ay - 48) * fs, 96 * fs, 112 * fs, function () {
       if (!owned) { sfxBad(); toast('뽑기칸에서 만나면 선택할 수 있어요!'); return; }
@@ -4455,7 +4457,7 @@ function openOnbNameInput(){
   closeOnbNameInput();
   const el = document.createElement('input');
   el.id = 'onbNameInput'; el.type = 'text'; el.maxLength = 10; el.value = G.onbName || '';
-  el.setAttribute('placeholder', '이름을 입력해 주세요 (최대 10자)'); el.setAttribute('autocomplete', 'off');
+  el.setAttribute('placeholder', '이름을 입력해 주세요');   // v15: 인풋 실폭(190~197px)에 맞게 축약 — 최대 10자는 아래 안내줄에 표기 el.setAttribute('autocomplete', 'off');
   // 파치먼트 팝업(880×1173 logical) 안 입력칸 영역(팝업 단위 560×104 · 중심 450,604)에 DOM input 을 딱 맞춤
   const w = 880, h = w * 1200 / 900, x = (VW - w) / 2, y = (VH - h) / 2, fs = w / 900;
   const lw = 560 * fs, lh = 104 * fs, lx = x + 450 * fs, ly = y + 604 * fs;
@@ -5508,7 +5510,7 @@ function drawSettingsOverlay(){
   ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
   txt('설정', 450, 206, { size: 42, color: INK, shadow: false, font: F_SERIF, weight: '700' });
   // v9: 5줄 행간 압축(66px) · 토글 x 606(104px) → 우상단 닫기 ✕(771,285 · 716~826)와 비겹침
-  const rowY = [302, 368, 434, 500, 566];
+  const rowY = [320, 382, 444, 506, 568];   // v15: 첫 줄이 명패 하단(~300)과 겹치지 않게 320부터 · 간격 62 로 압축(마지막 줄 위치 유지)
   const toggleS = 104, toggleX = 606;
   txt('배경음악 (BGM)', 194, rowY[0], { align: 'left', size: 26, color: INK_BODY, shadow: false, font: F_SANS, weight: '700' });
   txt('BGM 볼륨', 194, rowY[1], { align: 'left', size: 26, color: INK_BODY, shadow: false, font: F_SANS, weight: '700' });
@@ -6367,7 +6369,7 @@ function drawDetailOverlay(){
   const nm = dollName(id); const en = dollEn(id) || 'ODD';
   ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
   txtFit(nm + ' ' + en + ' · ' + id, 450, 222, 400, { size: 36, color: '#241106', shadow: false, font: F_SERIF, weight: '700' });
-  if (evoEquipped(id)) txt('진화 ' + evoEquipped(id) + '단 착용 · ' + EVO_INFO[id]['name' + evoEquipped(id)], 450, 258, { size: 20, color: '#8a3a1a', shadow: false, font: F_SANS, weight: '700' });
+  if (evoEquipped(id)) txt('진화 ' + evoEquipped(id) + '단 착용 · ' + EVO_INFO[id]['name' + evoEquipped(id)], 450, 324, { size: 20, color: '#8a3a1a', shadow: false, font: F_SANS, weight: '700' });   // v15: 명패 금테(~282)·점선 내곽(~297) 아래로 내려 겹침 0
   drawRarityEmblem(250, 400, rar, 138, { sparkle: rar === 'secret' });
   txt(R.ko + ' 등급', 250, 492, { size: 26, color: '#2a1206', shadow: false, font: F_SERIF, weight: '700' });
   txt(R.en, 250, 522, { size: 17, color: '#5a3016', shadow: false, font: F_DISPLAY, weight: '700' });
@@ -6632,12 +6634,19 @@ function drawCareOverlay(){
   const nm = dollName(dId);
   const xp = dollAffXp(dId), lv = affLevel(xp);
   const reactOdd = dId === 'CH_01';   // v12: 오드는 발 y=1455·H 968 로 살짝 올려 발밑 ~ 버튼 줄 여백 확보
+  // v15: 짧은 화면(16:9·VIEW_H≈1921)에서도 하단 인형 선택 줄·◀▶·n/4 가 화면 안에 들어오게 bottom-anchor + 구간 압축
+  const cBotY = VIEW_H - OFF_Y;
+  const cArrowY = cBotY - 74;                    // 390×844 → 2054.5 · 375×667 → 1847.5 (하단 여백 ~48)
+  const cDollY = cArrowY - 86;                   // 390 → 1968.5 · 375 → 1761.5
+  const cBtnY = Math.min(1690, cDollY - 177);    // 케어 버튼 줄 — 버튼 라벨(cy+119)이 인형 이름판과 겹치지 않게 위로 클램프
+  const cTop = 410, cBot0 = 1597;                // 기준(390) 캐릭터 구간: 안내줄 아래 ~ 버튼 윗단
+  const cK = Math.max(0.70, Math.min(1, ((cBtnY - 93) - cTop) / (cBot0 - cTop)));   // 390 → 1 · 375 → ≈0.911
   ctx.save(); ctx.fillStyle = '#120b09'; ctx.fillRect(-OFF_X, -OFF_Y, VIEW_W, VIEW_H); ctx.restore();
   if (dId === 'CH_01') {
     if (!G.careAnim.name) careAnimStart('listen');   // v11: 첫 진입에도 스트립이 바로 보이게 (이전엔 탭 전까지 빈 화면)
     // v9: 오드 돌보기 = 13종 6프레임 스트립(384² · feet_y 376 · 균일 스케일) — 공방 배경 위에 큼직하게
     drawBgLogical('bg_workshop', 0.58);
-    const cx = 540, feetY = 1455, Hd = 968;   // v12: 발밑(1455) ~ 원형 버튼 줄(1597) 사이에 리액션 대사 자리 확보
+    const cx = 540, feetY = cTop + (1455 - cTop) * cK, Hd = 968 * cK;   // v15: 짧은 화면선 cK 로 압축(390 은 그대로 1455·968)
     const rg = ctx.createRadialGradient(cx, feetY - Hd * 0.45, 30, cx, feetY - Hd * 0.45, 640);
     rg.addColorStop(0, 'rgba(255,214,140,0.20)'); rg.addColorStop(1, 'rgba(255,214,140,0)');
     ctx.fillStyle = rg; ctx.fillRect(0, 200, 1080, 1500);
@@ -6645,7 +6654,7 @@ function drawCareOverlay(){
     drawCareAnimOdd(cx, feetY, Hd);
   } else {
     drawBgLogical('bg_workshop', 0.58);
-    const cx = 540, feetY = 1420, Hd = 800;
+    const cx = 540, feetY = cTop + (1420 - cTop) * cK, Hd = 800 * cK;
     const rg = ctx.createRadialGradient(cx, feetY - Hd * 0.45, 30, cx, feetY - Hd * 0.45, 560);
     rg.addColorStop(0, 'rgba(255,214,140,0.20)'); rg.addColorStop(1, 'rgba(255,214,140,0)');
     ctx.fillStyle = rg; ctx.fillRect(0, 200, 1080, 1400);
@@ -6705,9 +6714,9 @@ function drawCareOverlay(){
 
   // v12: 돌보기 리액션 대사 — 캐릭터 몸통이 아니라 '캐릭터 발 아래 ~ 하단 원형 버튼 줄 위' 여백에 표시
   //   오드(CH_01): 발 1455 → 여백 142px / 그 외: 발 1420 → 여백 177px · 11종 전부 겹침 0
-  const rY1 = reactOdd ? 1505 : 1487;      // 반응 대사
-  const rY2 = reactOdd ? 1554 : 1542;      // XP / 한도 · 안내
-  const rS1 = reactOdd ? 38 : 42, rS2 = reactOdd ? 23 : 26;
+  const rY1 = cTop + ((reactOdd ? 1505 : 1487) - cTop) * cK;      // 반응 대사
+  const rY2 = cTop + ((reactOdd ? 1554 : 1542) - cTop) * cK;      // XP / 한도 · 안내
+  const rS1 = (reactOdd ? 38 : 42) * cK, rS2 = (reactOdd ? 23 : 26) * cK;
   const pt = G.now - G.petT0;
   if (pt >= 0 && pt < 1.5 && G.petLine) {
     const k = pt / 1.5;
@@ -6740,7 +6749,7 @@ function drawCareOverlay(){
 
   UI_hot('care_tap', -OFF_X, -OFF_Y, VIEW_W, VIEW_H, function (p) { carePet(p, 'pet', dId); });
   // 4종 케어 버튼 (빗 / 마카롱 / 진화실 / 호감도 보상표)
-  const by = 1690, bs = 186;
+  const by = cBtnY, bs = 186;
   drawButtonPng('care_pet', 'btn_care_pet', 150, by, bs, { label: '빗질 +10', labelSize: 23, labelDy: 2, onClick: function (p) { press('care_pet'); carePet(p, 'pet', dId); if (dId === 'CH_01') careAnimRequest('brush'); } });
   drawButtonPng('care_snack', 'btn_care_snack', 408, by, bs, { label: '간식(20) +25', labelSize: 23, labelDy: 2, onClick: function (p) {
     press('care_snack');
@@ -6755,20 +6764,20 @@ function drawCareOverlay(){
     const cx = 540 + (i - (pageIds.length - 1) / 2) * 325;
     const owned = G.owned.indexOf(id) >= 0 || id === 'CH_01';
     const sel = id === dId;
-    if (sel) drawSelectRing(cx, 1952, 300, 88, 44);
-    drawNamePlate(cx, 1952, dollName(id) + ' · ' + (owned ? ('Lv.' + dollAffLv(id)) : '미보유'), owned ? dollRarity(id) : null, { alpha: sel ? 1 : (owned ? 0.78 : 0.5) });
-    UI_hot('care_doll_' + id, cx - 150, 1952 - 44, 300, 88, function () {
+    if (sel) drawSelectRing(cx, cDollY, 300, 88, 44);
+    drawNamePlate(cx, cDollY, dollName(id) + ' · ' + (owned ? ('Lv.' + dollAffLv(id)) : '미보유'), owned ? dollRarity(id) : null, { alpha: sel ? 1 : (owned ? 0.78 : 0.5) });
+    UI_hot('care_doll_' + id, cx - 150, cDollY - 44, 300, 88, function () {
       if (!owned) { press('care_doll_' + id); sfxBad(); toast(dollName(id) + '는 아직 만나지 못했어요 — 뽑기칸에서 만나면 돌볼 수 있어요!'); return; }
       G.careDoll = id; press('care_doll_' + id); sfxTap();
     });
   });
-  // 페이지 화살표 ◀ ▶ + 쪽수 (이름판 1952 아래 y=2044 · 핫 겹침 0 · 누르면 그 페이지 첫 보유 인형으로 바로 전환)
-  drawActionPill('care_prev', 392, 2044, 92, '◀', { labelSize: 26, font: F_SANS, disabled: cpg <= 0, onClick: function () { press('care_prev'); if ((G.carePage || 0) > 0) careSetPage((G.carePage || 0) - 1); } });
-  drawActionPill('care_next', 688, 2044, 92, '▶', { labelSize: 26, font: F_SANS, disabled: cpg >= CARE_PAGES - 1, onClick: function () { press('care_next'); if ((G.carePage || 0) < CARE_PAGES - 1) careSetPage((G.carePage || 0) + 1); } });
-  txt('돌보기 인형 ' + (cpg + 1) + ' / ' + CARE_PAGES, 540, 2045, { size: 23, color: '#FFE7AE', stroke: 'rgba(18,10,12,0.94)', sw: 7, font: F_SANS, weight: '700' });
+  // 페이지 화살표 ◀ ▶ + 쪽수 (v15: 이름판·화살표 모두 bottom-anchor — 짧은 화면에서도 화면 안 · 핫 겹침 0)
+  drawActionPill('care_prev', 392, cArrowY, 92, '◀', { labelSize: 26, font: F_SANS, disabled: cpg <= 0, onClick: function () { press('care_prev'); if ((G.carePage || 0) > 0) careSetPage((G.carePage || 0) - 1); } });
+  drawActionPill('care_next', 688, cArrowY, 92, '▶', { labelSize: 26, font: F_SANS, disabled: cpg >= CARE_PAGES - 1, onClick: function () { press('care_next'); if ((G.carePage || 0) < CARE_PAGES - 1) careSetPage((G.carePage || 0) + 1); } });
+  txt('돌보기 인형 ' + (cpg + 1) + ' / ' + CARE_PAGES, 540, cArrowY + 1, { size: 23, color: '#FFE7AE', stroke: 'rgba(18,10,12,0.94)', sw: 7, font: F_SANS, weight: '700' });
   drawCloseButton('care_close', 984, 90, 104, function () { press('care_close'); sfxTap(); closeOverlay(); });
   // v12: 돌보기에서는 리본 토스트도 버튼 줄을 가리지 않게 발밑 여백(좁은 폭 720)에 표시
-  drawToast(reactOdd ? 1516 : 1508, 720);
+  drawToast(reactOdd ? rY1 + 11 : rY1 + 21, 720);
 }
 
 /* ========================= v5: 호감도 Lv.1~10 보상 트리 (BM 분리 확정표) ========================= */
@@ -6916,7 +6925,11 @@ function drawEvolutionOverlay(){
   drawToastRibbon(CHAR_NAME[id] + ' · ' + nameSt, 540, topY + 508, 800, 1);
 
   // 무대: 진화실 분수대(벨벳 원형 페데스탈) 위에 인형
-  const cx = 540, feetY = Math.round(r.y + 0.716 * r.h), Hd = Math.round(r.h * 0.415);
+  // v15: 짧은 화면(VIEW_H≈1921)에서 컨셉 리본 ↔ '✦ 착용 중 ✦' 리본 충돌·하단 게이지 잘림 방지 — topY/botY 한 기준으로 클램프
+  const ribbonGap = 78;                           // 착용 리본 높이(~68) + 여유
+  const footBand = 587;                           // 발 아래: 설명·상태·버튼(±130)·하단 안내·게이지(±41)·여백
+  const stageTop = topY + 588;                    // 컨셉 리본(topY+508 · 높이 ~144 → 하단 topY+580) 바로 아래
+  const cx = 540, feetY = Math.round(Math.min(r.y + 0.716 * r.h, botY - footBand)), Hd = Math.round(Math.min(r.h * 0.415, feetY - stageTop - ribbonGap));
   const auraC = st === 3 ? 'rgba(255,170,210,' : (st === 2 ? 'rgba(255,214,140,' : 'rgba(255,224,180,');
   const rg = ctx.createRadialGradient(cx, feetY - Hd * 0.45, 30, cx, feetY - Hd * 0.45, Hd * 0.66);
   rg.addColorStop(0, auraC + (st === 3 ? 0.36 : 0.22) + ')'); rg.addColorStop(1, auraC + '0)');
@@ -7618,7 +7631,7 @@ function drawPassOverlay(){
   txt('VIP', 184, 816, { size: 17, color: '#FFE7B0', shadow: false, font: F_DISPLAY, weight: '700' });
   for (let col = 0; col < 5; col++) {
     const i = pg * 5 + col;                       // 티어 인덱스 0~9
-    const cx = 282 + col * 116;
+    const cx = 258 + col * 110;   // v15: 5번째 열이 우측 내부 패널(≈762) 안쪽으로 들어오게 간격·폭 축소
     const tier = PASS_TIERS[i];
     const unlocked = hi >= tier;
     txt('ST ' + tier, cx, 590, { size: 21, color: unlocked ? '#FFF0CC' : '#D8BC98', stroke: 'rgba(30,8,8,0.85)', sw: 4, shadow: false, font: F_SANS, weight: '700' });
@@ -7627,7 +7640,7 @@ function drawPassOverlay(){
       const claimed = claimedArr.indexOf(i) >= 0;
       const canClaim = unlocked && ownedLine && !claimed;
       const imP = IMG.plate_nameplate;
-      const pw = 108, ph = pw / 3.0703;
+      const pw = 104, ph = pw / 3.0703;
       ctx.save(); ctx.globalAlpha *= (unlocked && ownedLine ? 1 : 0.50);
       if (imP) ctx.drawImage(imP, cx - pw / 2, py - ph / 2, pw, ph);
       ctx.restore();
@@ -7721,7 +7734,7 @@ function drawTenPullOverlay(){
   const res = G.tenResults || [];
   res.forEach(function (id, i) {
     const c = i % 5, r = Math.floor(i / 5);
-    const cx = 190 + c * 130, cy = 422 + r * 186;
+    const cx = 210 + c * 120, cy = 422 + r * 186;   // v15: 좌우 끝 열 이름표가 점선 내곽 안쪽으로 오게 간격·중심 조정(159..741)
     const rk = dollRarity(id);
     drawAvatarFramed(id, rk, cx, cy, 36);
     txt(dollName(id) + ' ' + id, cx, cy + 64, { size: 20, color: '#2e1508', shadow: false, font: F_SANS, weight: '700' });
@@ -7986,7 +7999,7 @@ function draw(){
     else if (G.overlay === 'pass') drawPassOverlay();
     else if (G.overlay === 'rates') drawRatesOverlay();
     else if (G.overlay === 'tenpull') drawTenPullOverlay();
-    else if (G.overlay === 'skin') drawSkinOverlay();
+    else if (G.overlay === 'skin') drawSkinOverlay();   // v15: stub 구현(아래) — 미정의 호출 방어
     else if (G.overlay === 'evolution') drawEvolutionOverlay();
     else if (G.overlay === 'affTree') drawAffTreeOverlay();
     else if (G.overlay === 'daily') drawDailyOverlay();
@@ -8007,12 +8020,27 @@ function draw(){
   }
   drawTransFade();   // v8: 화면 전환 골드-버건디 페이드 220ms
 }
+/* v15: 'skin' 오버레이 방어용 stub — 일반 UI 에서는 열리지 않지만(디버그 go('skin') 전용) 호출돼도 안전하게 안내 + 닫기 */
+function drawSkinOverlay(){
+  const a = overlayAnim();
+  scrim(0.76 * a.k);
+  ctx.save(); ctx.globalAlpha *= a.k;
+  txt('프리미엄 스킨', 540, 860, { size: 46, color: '#F6D996', stroke: 'rgba(18,10,12,0.95)', sw: 9, font: F_SERIF, weight: '700' });
+  txt('스킨 체험 화면은 준비 중이에요 · 진화실에서 3단 진화를 먼저 만나 보세요', 540, 936, { size: 26, color: '#F0D8A4', stroke: 'rgba(18,10,12,0.92)', sw: 7, font: F_SANS, weight: '700' });
+  ctx.restore();
+  drawActionPill('skin_close', 540, 1050, 300, '닫기', { labelSize: 32, onClick: function () { press('skin_close'); sfxTap(); closeOverlay(); } });
+}
 function loop(){
-  const t = now();
-  const dt = Math.min(0.05, t - lastT);
-  lastT = t;
-  update(dt);
-  draw();
+  // v15: update/draw 예외가 나도 rAF 체인은 절대 끊지 않는다
+  try {
+    const t = now();
+    const dt = Math.min(0.05, t - lastT);
+    lastT = t;
+    update(dt);
+    draw();
+  } catch (e) {
+    if (!loop._errT || now() - loop._errT > 2) { loop._errT = now(); try { console.warn('[loop] guarded error:', e && e.message ? e.message : e); } catch (e2) {} }
+  }
   requestAnimationFrame(loop);
 }
 
