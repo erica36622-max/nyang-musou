@@ -5207,9 +5207,9 @@ function drawRenoOverlay(){
   ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
   // v7 가독성 개편: 제목 42 · 짧은 부제 20 · 4줄 카드 130높이(이름 31 / 설명 22 / 비용 23 / 버튼 190폭)
   txt('공방 꾸미기', 450, 222, { size: 42, color: '#3a1e08', shadow: false, font: F_SERIF, weight: '700' });
-  txt('별 토큰으로 업그레이드  ·  보유 ' + G.cur.star + '  ·  완료 ' + G.reno.filter(function (v) { return v >= 1; }).length + '/4', 450, 314, { size: 20, color: '#7d5238', shadow: false, font: F_SANS, weight: '700' });
+  txt('별 토큰으로 업그레이드  ·  보유 ' + G.cur.star + '  ·  완료 ' + G.reno.filter(function (v) { return v >= 1; }).length + '/4', 450, 324, { size: 20, color: '#7d5238', shadow: false, font: F_SANS, weight: '700' });
   RENO_ITEMS.forEach(function (it, i) {
-    const top = 340 + i * 152, ry = top + 65;
+    const top = 350 + i * 150, ry = top + 65;
     const owned = renoOwned(i), on = renoOn(i);
     rrFill(96, top, 708, 130, 16, owned ? 'rgba(232,196,106,0.30)' : 'rgba(120,90,60,0.10)');
     drawImg('token_star', 150, ry, 52, 52, { alpha: owned ? 1 : 0.9 });
@@ -5221,7 +5221,7 @@ function drawRenoOverlay(){
   });
   ctx.restore();
   RENO_ITEMS.forEach(function (it, i) {
-    const top = 340 + i * 152, ry = top + 65;
+    const top = 350 + i * 150, ry = top + 65;
     const owned = renoOwned(i), on = renoOn(i);
     const bx = x + 698 * fs, by = y + ry * fs;
     if (owned) drawMiniSwitch('reno_t_' + i, bx, by, on, function () { press('reno_t_' + i); buyReno(i); });
