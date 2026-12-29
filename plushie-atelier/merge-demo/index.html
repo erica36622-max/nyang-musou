@@ -124,32 +124,37 @@ button{font-family:inherit;color:inherit;}
 body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !important;transition:none !important;}
 
 /* ───────── generator bar ───────── */
-#genbar{flex:none;height:76px;display:flex;align-items:center;gap:9px;padding:0 2px 4px;}
-#genBtn{position:relative;flex:none;width:70px;height:70px;border-radius:18px;border:2px solid #c98d46;padding:0;cursor:pointer;
+/* v17: 생성기 2대(반짇고리 · 실크 리본함) — 66px 로 축소해 인포바 자리 확보, 바 높이 76px 유지(보드 레이아웃 무영향) */
+#genbar{flex:none;height:76px;display:flex;align-items:center;gap:7px;padding:0 2px 4px;}
+.gen-btn{position:relative;flex:none;width:66px;height:66px;border-radius:17px;border:2px solid #c98d46;padding:0;cursor:pointer;
   background:radial-gradient(circle at 50% 38%, #6d3b17 0%, #3a1c0a 70%, #2a1206 100%);box-shadow:0 3px 0 #6d4316, 0 0 0 2px #2a1408, inset 0 1px 0 #ffd9a055;display:flex;align-items:center;justify-content:center;}
-#genBtn:active{transform:translateY(2px) scale(.97);box-shadow:0 1px 0 #6d4316, 0 0 0 2px #2a1408;}
-#genBtn img{width:88%;height:88%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 2px #0009);}
-#genBtn .gen-ring{position:absolute;inset:-5px;border-radius:22px;border:2px solid #ffd76a;opacity:0;pointer-events:none;animation:genRing 1.9s ease-out infinite;}
+.gen-btn:active{transform:translateY(2px) scale(.97);box-shadow:0 1px 0 #6d4316, 0 0 0 2px #2a1408;}
+.gen-btn img{width:88%;height:88%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 2px #0009);}
+.gen-btn .gen-ring{position:absolute;inset:-5px;border-radius:21px;border:2px solid #ffd76a;opacity:0;pointer-events:none;animation:genRing 1.9s ease-out infinite;}
 @keyframes genRing{0%{transform:scale(.94);opacity:.85} 70%{transform:scale(1.01);opacity:0} 100%{transform:scale(1.01);opacity:0}}
-#genBtn.empty{filter:grayscale(.6) brightness(.78);}
-#genBtn.empty .gen-ring{animation:none;opacity:0;}
+.gen-btn.empty{filter:grayscale(.6) brightness(.78);}
+.gen-btn.empty .gen-ring{animation:none;opacity:0;}
+#genRibbonBtn{border-color:#c98d46;}
 .gen-cost{position:absolute;right:-5px;bottom:-5px;height:22px;padding:0 6px;border-radius:99px;background:#20100a;border:1.5px solid #f1be62;display:flex;align-items:center;gap:2px;font-size:11.5px;font-weight:800;color:#FFE0A3;pointer-events:none;box-shadow:0 2px 4px #000a;}
 .gen-cost svg{width:11px;height:11px;}
 .boost-badge{position:absolute;left:-5px;top:-6px;height:20px;padding:0 5px;border-radius:99px;background:linear-gradient(180deg,#ffe08a,#e29a34);border:1.5px solid #fff1c4;font-size:10.5px;font-weight:800;color:#3a1b04;display:none;align-items:center;pointer-events:none;box-shadow:0 2px 4px #000a;}
-#genBtn.boost .boost-badge{display:flex;}
+.gen-btn.boost .boost-badge{display:flex;}
 .gen-cap{position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);font-size:8.5px;color:#e9c88f;letter-spacing:.2px;pointer-events:none;text-shadow:0 1px 1px #000;}
 
-#infobar{flex:1;min-width:0;height:70px;border-radius:14px;border:1.5px solid #7a4a24;background:linear-gradient(180deg,#301709,#221008);display:flex;align-items:center;padding:0 8px;gap:8px;overflow:hidden;}
-.ib-empty{font-size:11.5px;line-height:1.35;color:var(--muted);font-weight:700;word-break:keep-all;}
+/* v17: 생성기 2대분으로 좁아진 인포바 — 아이콘 40px·세로 2줄 판매 버튼으로 압축 */
+#infobar{flex:1;min-width:0;height:70px;border-radius:14px;border:1.5px solid #7a4a24;background:linear-gradient(180deg,#301709,#221008);display:flex;align-items:center;padding:0 6px;gap:6px;overflow:hidden;}
+.ib-empty{font-size:10.8px;line-height:1.32;color:var(--muted);font-weight:700;word-break:keep-all;}
 .ib-empty b{color:var(--gold2);}
-.ib-item{display:flex;align-items:center;gap:8px;width:100%;min-width:0;}
-.ib-ic{width:46px;height:46px;flex:none;border-radius:10px;background:radial-gradient(circle at 50% 42%, #5a3014, #2a1408);border:1px solid #7a4a24;display:flex;align-items:center;justify-content:center;}
+.ib-item{display:flex;align-items:center;gap:6px;width:100%;min-width:0;}
+.ib-ic{width:40px;height:40px;flex:none;border-radius:10px;background:radial-gradient(circle at 50% 42%, #5a3014, #2a1408);border:1px solid #7a4a24;display:flex;align-items:center;justify-content:center;}
 .ib-ic img{width:94%;height:94%;object-fit:contain;}
 .ib-tx{flex:1;min-width:0;}
-.ib-tx b{display:block;font-size:12px;color:var(--cream);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.ib-tx span{display:block;font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.sell-btn{flex:none;height:34px;padding:0 9px;border-radius:10px;border:1.5px solid #e8b65a;background:linear-gradient(180deg,#f3c56d,#b5762c);color:#2a1204;font-weight:800;font-size:11.5px;display:flex;align-items:center;gap:3px;box-shadow:0 2px 0 #6d4316;cursor:pointer;}
-.sell-btn img{width:14px;height:14px;object-fit:contain;}
+.ib-tx b{display:-webkit-box;font-size:11.2px;color:var(--cream);line-height:1.14;word-break:keep-all;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.ib-tx span{display:block;font-size:9.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sell-btn{flex:none;height:42px;padding:0 7px;border-radius:10px;border:1.5px solid #e8b65a;background:linear-gradient(180deg,#f3c56d,#b5762c);color:#2a1204;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 2px 0 #6d4316;cursor:pointer;line-height:1;}
+.sell-btn .sl-t{font-size:9.5px;}
+.sell-btn .sl-v{display:flex;align-items:center;gap:2px;font-size:11.5px;}
+.sell-btn img{width:12px;height:12px;object-fit:contain;}
 .sell-btn:active{transform:translateY(1px);}
 
 /* ───────── tabbar ───────── */
@@ -281,7 +286,7 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
 .cx-ms-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f3c56d,#ffe9a8);transition:width .3s;}
 .cx-ms-mk{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#2a1408;border:1.5px solid #8a5a2c;}
 .cx-ms-mk.on{background:#ffd76a;border-color:#fff3c4;box-shadow:0 0 6px #ffd15c;}
-.cx-ms-row{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+.cx-ms-row{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;}
 .cx-ms-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:40px;border-radius:10px;border:1.5px solid #5a3418;background:#2e1a0c;color:#8f7658;font-weight:800;font-size:10px;padding:0 2px;cursor:default;line-height:1.15;}
 .cx-ms-btn small{font-size:9px;font-weight:700;}
 .cx-ms-btn .amt{display:inline-flex;align-items:center;gap:2px;font-size:11.5px;color:inherit;}
@@ -356,14 +361,20 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
           <img id="boardBg" src="assets/merge_board_bg_raw.png" alt="">
           <div id="cells"></div>
           <div id="fx"></div>
-          <div id="coach">반짇고리를 탭해 재료를 뽑고, 같은 재료 2개를 겹쳐 합체!</div>
+          <div id="coach">생성기를 탭해 재료를 뽑고, 같은 재료 2개를 겹쳐 합체!</div>
         </div>
       </div>
       <div id="genbar">
-        <button id="genBtn" aria-label="반짇고리 재료 뽑기">
+        <button id="genBtn" class="gen-btn" data-gen="basket" aria-label="반짇고리 재료 뽑기" title="반짇고리 · 단추 보석·인형 키링·티타임 재료">
           <span class="gen-ring"></span>
           <img src="assets/cut/gen_sewing_basket.png" alt="">
           <span class="boost-badge" id="boostBadge">×0</span>
+          <span class="gen-cost"><svg viewBox="0 0 24 24"><path d="M13.2 2 4.8 13.4h5.6L9 22l8.4-11.7h-5.6L13.2 2z" fill="#ffd15c"/></svg>1</span>
+        </button>
+        <button id="genRibbonBtn" class="gen-btn" data-gen="ribbon" aria-label="실크 리본함 재료 뽑기" title="실크 리본함 · 보석 리본 재료">
+          <span class="gen-ring"></span>
+          <img src="assets/cut/gen_ribbon_box.png" alt="">
+          <span class="boost-badge" id="boostBadgeRibbon">×0</span>
           <span class="gen-cost"><svg viewBox="0 0 24 24"><path d="M13.2 2 4.8 13.4h5.6L9 22l8.4-11.7h-5.6L13.2 2z" fill="#ffd15c"/></svg>1</span>
         </button>
         <div id="infobar"></div>
@@ -372,8 +383,8 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
 
     <!-- 도감 뷰 -->
     <section id="view-codex" class="view">
-      <div class="cx-head"><h2>도감</h2><div class="cx-cnt"><b id="cxFound">0</b> / 18 발견</div></div>
-      <div class="cx-sub">3개 체인 · 18종 컬렉션 — 처음 얻는 순간 기록돼요</div>
+      <div class="cx-head"><h2>도감</h2><div class="cx-cnt"><b id="cxFound">0</b> / 24 발견</div></div>
+      <div class="cx-sub">4개 체인 · 24종 컬렉션 — 처음 얻는 순간 기록돼요</div>
       <div class="cx-bar"><i id="cxBar"></i></div>
       <div id="cxMs"></div>
       <div id="cxBody"></div>
@@ -424,7 +435,7 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
     </button>
     <button class="tab" data-tab="codex">
       <svg viewBox="0 0 24 24"><path d="M4 5.2c2.8-.8 5.6-.8 8 .8 2.4-1.6 5.2-1.6 8-.8v13.6c-2.8-.8-5.6-.8-8 .8-2.4-1.6-5.2-1.6-8-.8V5.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 6v13.6" stroke="currentColor" stroke-width="1.6"/></svg>
-      도감 <em id="tabCodexBadge">0/18</em>
+      도감 <em id="tabCodexBadge">0/24</em>
     </button>
     <button class="tab" data-tab="shop">
       <svg viewBox="0 0 24 24"><path d="M4 9.5 5.6 4h12.8L20 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4.5 9.5v10h15v-10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 9.5h16" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 13.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -452,8 +463,19 @@ const CHAINS = {
     '실 조각','버건디 실패','황금 리본 실패','하트 쿠션','반완성 체크 인형','완성 고딕 인형 키링'] },
   tea: { name: '티타임', items: [
     '딸기','찻잔','베리 타르트','2단 마카롱 트레이','버건디 로즈 티셋','황금 2단 케이크'] },
+  // v17: 4번째 재료 체인 — 보석 리본 6단계
+  ribbon: { name: '보석 리본', items: [
+    '크림 면 리본','버건디 새틴 리본','아이보리 레이스 리본','진주 브로치 리본','금실 자수 왕실 리본','루비 보석 티아라 리본'] },
 };
-const CHAIN_KEYS = ['button','doll','tea'];
+const CHAIN_KEYS = ['button','doll','tea','ribbon'];
+// v17: 생성기 2대 — 반짇고리(기존 3체인) · 실크 리본함(보석 리본 1~2단계)
+const BASKET_CHAINS = ['button','doll','tea'];
+const GENERATORS = {
+  basket: { key:'basket', name:'반짇고리',       chains: BASKET_CHAINS, img:'assets/cut/gen_sewing_basket.png' },
+  ribbon: { key:'ribbon', name:'실크 리본함',     chains: ['ribbon'],     img:'assets/cut/gen_ribbon_box.png' },
+};
+const GEN_KEYS = ['basket','ribbon'];
+const TOTAL_CODEX = CHAIN_KEYS.length * 6;   // v17: 4체인 × 6 = 24종
 const CHARS = [
   { id:'odd',  name:'오드', img:'../assets/characters/textures/ch01_front.webp' },
   { id:'bram', name:'브램', img:'../assets/characters/evolutions/bram_s1.webp' },
@@ -487,10 +509,11 @@ const SHOP = [
 const MISSIONS = [
   { key:'merge', stat:'merges', goal:5,  reward:'coin',   amount:60,  title:'재료 합체 5회',       icon:'assets/cut/button_3.png' },
   { key:'order', stat:'orders', goal:2,  reward:'coin',   amount:120, title:'손님 주문 2건 완료',  icon:'assets/cut/shop_ticket.png' },
-  { key:'spawn', stat:'spawns', goal:10, reward:'energy', amount:30,  title:'반짇고리 10회 탭',    icon:'assets/cut/gen_sewing_basket.png' },
+  { key:'spawn', stat:'spawns', goal:10, reward:'energy', amount:30,  title:'생성기 10회 탭',      icon:'assets/cut/gen_sewing_basket.png' },
 ];
 const DAILY_BONUS = 200;
-const CODEX_MILESTONES = [ { at:6, reward:100 }, { at:12, reward:250 }, { at:18, reward:500 } ];
+// v17: 도감 24종 확장 — 24종 +800 마일스톤 추가
+const CODEX_MILESTONES = [ { at:6, reward:100 }, { at:12, reward:250 }, { at:18, reward:500 }, { at:24, reward:800 } ];
 const COMBO_WINDOW_MS = 3000;
 const COMBO_BONUS = { 2:2, 3:4, 4:6 };
 function todayStr(){
@@ -547,11 +570,15 @@ function pickGuestChar(){
 }
 
 let uidSeq = 1;
+function rollOrderLevel(chain){
+  // v17: 보석 리본 주문은 Lv.2~4 만 후보 (1단계·5단계 제외)
+  const r = Math.random();
+  if(chain === 'ribbon') return r < 0.40 ? 2 : r < 0.75 ? 3 : 4;
+  return r<0.38 ? 1 : r<0.68 ? 2 : r<0.86 ? 3 : r<0.96 ? 4 : 5;
+}
 function makeOrder(force){
   const chain = force ? force.chain : pick(CHAIN_KEYS);
-  let level;
-  if (force) level = force.level;
-  else { const r = Math.random(); level = r<0.38 ? 1 : r<0.68 ? 2 : r<0.86 ? 3 : r<0.96 ? 4 : 5; }
+  const level = force ? force.level : rollOrderLevel(chain);
   const buttons = ORDER_BTN[level];
   const stars = level>=4 ? 2 : 1;
   const energy = (level>=3 && Math.random()<0.35) ? 5+level : 0;
@@ -607,7 +634,7 @@ function save(){ try{ state.uidSeq = uidSeq; localStorage.setItem(SAVE_KEY, JSON
 // ───────── DOM refs ─────────
 const $ = (s)=>document.querySelector(s);
 const app = $('#app'), boardEl = $('#board'), cellsEl = $('#cells'), fxEl = $('#fx'), ordersEl = $('#orders');
-const infobarEl = $('#infobar'), genBtn = $('#genBtn'), coachEl = $('#coach');
+const infobarEl = $('#infobar'), genBtn = $('#genBtn'), genRibbonBtn = $('#genRibbonBtn'), coachEl = $('#coach');
 const modalEl = $('#modal'), modalCard = $('#modalCard'), toastsEl = $('#toasts'), dragLayer = $('#dragLayer');
 const cellEls = [];
 const GX0 = 48/928*100, GPX = 167/928*100, GW = 163/928*100;
@@ -867,10 +894,14 @@ function renderHud(){
   $('#hudStars').textContent = state.stars;
   $('#hudOrders').textContent = state.ordersDone;
   const found = Object.keys(state.discovered).length;
-  $('#tabCodexBadge').textContent = `${found}/18`;
-  genBtn.classList.toggle('empty', state.energy < 1);
-  genBtn.classList.toggle('boost', state.boost > 0);
-  $('#boostBadge').textContent = '×' + state.boost;
+  $('#tabCodexBadge').textContent = `${found}/${TOTAL_CODEX}`;
+  GEN_KEYS.forEach(k=>{
+    const b = k === 'ribbon' ? genRibbonBtn : genBtn;
+    b.classList.toggle('empty', state.energy < 1);
+    b.classList.toggle('boost', state.boost > 0);
+    const badge = b.querySelector('.boost-badge');
+    if(badge) badge.textContent = '×' + state.boost;
+  });
 }
 
 let lastRenderedOrdersKey = '';
@@ -929,14 +960,14 @@ function renderInfoBar(){
   const idx = state.selected;
   const c = idx!=null ? state.cells[idx] : null;
   if(!c || c.locked || c.arriving){
-    infobarEl.innerHTML = `<div class="ib-empty"><b>아이템을 탭</b>하면 정보·판매<br>같은 재료를 <b>겹치면 합체!</b></div>`;
+    infobarEl.innerHTML = `<div class="ib-empty"><b>아이템을 탭</b>하면 정보·판매<br>같은 재료 <b>겹치면 합체!</b></div>`;
     return;
   }
   const m = meta(c.id);
   infobarEl.innerHTML = `<div class="ib-item">
     <div class="ib-ic"><img src="assets/cut/${c.id}.png" alt=""></div>
     <div class="ib-tx"><b>${m.name}</b><span>Lv.${m.level} · ${CHAINS[c.chain].name}</span></div>
-    <button class="sell-btn" id="sellBtn" type="button">판매 <img src="assets/cut/button_2.png" alt="">+${SELL_VAL[m.level]}</button>
+    <button class="sell-btn" id="sellBtn" type="button" aria-label="${m.name} 판매"><span class="sl-t">판매</span><span class="sl-v"><img src="assets/cut/button_2.png" alt="">+${SELL_VAL[m.level]}</span></button>
   </div>`;
 }
 function clearSelection(){ if(state.selected!=null){ state.selected = null; renderBoard(); } }
@@ -945,13 +976,13 @@ function clearSelection(){ if(state.selected!=null){ state.selected = null; rend
 function renderCodex(){
   const found = Object.keys(state.discovered).length;
   $('#cxFound').textContent = found;
-  $('#cxBar').style.width = (found/18*100)+'%';
+  $('#cxBar').style.width = (found/TOTAL_CODEX*100)+'%';
   $('#cxMs').innerHTML = codexMilestonesHtml(found);
   let html = '';
   CHAIN_KEYS.forEach((ck, ci)=>{
     const ch = CHAINS[ck];
     const cnt = ch.items.filter((_,i)=> state.discovered[ck+'_'+(i+1)]).length;
-    html += `<div class="cx-chain"><div class="cx-chain-head"><b>${['①','②','③'][ci]} ${ch.name}</b><span>${cnt} / 6</span></div><div class="cx-grid">`;
+    html += `<div class="cx-chain"><div class="cx-chain-head"><b>${['①','②','③','④'][ci]} ${ch.name}</b><span>${cnt} / 6</span></div><div class="cx-grid">`;
     ch.items.forEach((name, i)=>{
       const id = ck+'_'+(i+1); const on = !!state.discovered[id];
       html += `<div class="cx-tile${on?' on':''}"><div class="cx-img"><img src="assets/cut/${id}.png" alt=""></div><b>${on?name:'???'}</b></div>`;
@@ -1206,9 +1237,9 @@ function claimMissionReward(key){
   renderHud(); renderMissions(); save();
 }
 function codexMilestonesHtml(found){
-  let h = `<div class="cx-ms"><div class="cx-ms-head"><b>도감 달성 보상</b><span>${found} / 18 수집</span></div>
-    <div class="cx-ms-track"><i style="width:${Math.min(100, found/18*100)}%"></i>`;
-  CODEX_MILESTONES.forEach(mm=>{ h += `<span class="cx-ms-mk${found >= mm.at ? ' on' : ''}" style="left:${(mm.at/18*100).toFixed(2)}%"></span>`; });
+  let h = `<div class="cx-ms"><div class="cx-ms-head"><b>도감 달성 보상</b><span>${found} / ${TOTAL_CODEX} 수집</span></div>
+    <div class="cx-ms-track"><i style="width:${Math.min(100, found/TOTAL_CODEX*100)}%"></i>`;
+  CODEX_MILESTONES.forEach(mm=>{ h += `<span class="cx-ms-mk${found >= mm.at ? ' on' : ''}" style="left:${(mm.at/TOTAL_CODEX*100).toFixed(2)}%"></span>`; });
   h += `</div><div class="cx-ms-row">`;
   CODEX_MILESTONES.forEach(mm=>{
     const reach = found >= mm.at, got = !!state.codexClaimed[mm.at];
@@ -1507,7 +1538,9 @@ ordersEl.addEventListener('click', (e)=>{
 
 // ───────── 생성기 ─────────
 let flying = 0;
-function spawnFromGenerator(){
+function spawnFromGenerator(kind){
+  const gen = GENERATORS[kind] || GENERATORS.basket;
+  const srcBtn = gen.key === 'ribbon' ? genRibbonBtn : genBtn;
   noteAction();
   if(state.energy < 1){ sfxError(); toast('에너지가 부족해요! 포션을 쓰거나 잠시 기다리세요'); return; }
   const empties = [];
@@ -1517,7 +1550,7 @@ function spawnFromGenerator(){
   let lvl = 1, lucky = false;
   if(state.boost > 0){ lvl = 2; lucky = true; state.boost -= 1; }
   else if(Math.random() < 0.14){ lvl = 2; lucky = true; }
-  const chain = pick(CHAIN_KEYS);
+  const chain = pick(gen.chains);
   const id = chain + '_' + lvl;
   const idx = pick(empties);
   const c = { id, chain, level: lvl, locked: false, arriving: true };
@@ -1529,13 +1562,13 @@ function spawnFromGenerator(){
     if(state.cells[idx] === c) c.arriving = false;
     renderBoard(); doPop(idx); discover(id); save();
     if(lucky){ const p = cellCenter(idx); addFloat(p.x, p.y - 8, '행운!', '#FFE08A'); }
-  });
+  }, srcBtn);
   sfxPop();
   if(!state.tutorialDone){ state.tutorialDone = true; coachEl.classList.add('hidden'); }
   save();
 }
-function flyToCell(idx, id, done){
-  const br = boardEl.getBoundingClientRect(), gr = genBtn.getBoundingClientRect();
+function flyToCell(idx, id, done, srcBtn){
+  const br = boardEl.getBoundingClientRect(), gr = (srcBtn || genBtn).getBoundingClientRect();
   const sx = gr.left + gr.width/2 - br.left, sy = gr.top + gr.height/2 - br.top;
   const ex = cellEls[idx].offsetLeft + cellEls[idx].offsetWidth/2, ey = cellEls[idx].offsetTop + cellEls[idx].offsetHeight/2;
   const img = document.createElement('img'); img.className = 'flyer'; img.src = `assets/cut/${id}.png`; img.alt = '';
@@ -1551,7 +1584,8 @@ function flyToCell(idx, id, done){
   ], { duration: 520, easing:'cubic-bezier(.28,.1,.4,1)' });
   anim.onfinish = ()=>{ img.remove(); done(); };
 }
-genBtn.addEventListener('click', (e)=>{ e.preventDefault(); spawnFromGenerator(); });
+genBtn.addEventListener('click', (e)=>{ e.preventDefault(); spawnFromGenerator('basket'); });
+genRibbonBtn.addEventListener('click', (e)=>{ e.preventDefault(); spawnFromGenerator('ribbon'); });
 
 // ───────── 판매 ─────────
 infobarEl.addEventListener('click', (e)=>{
@@ -1643,7 +1677,8 @@ init();
 
 // 테스트/검수용 핸들러
 window.PA = {
-  get state(){ return state; }, CHAINS, CHARS, SHOP, MAIN_SAVE_KEY,
+  get state(){ return state; }, CHAINS, CHAIN_KEYS, CHARS, SHOP, MAIN_SAVE_KEY,
+  GENERATORS, GEN_KEYS, TOTAL_CODEX, rollOrderLevel,
   MISSIONS, CODEX_MILESTONES, DAILY_BONUS, COMBO_WINDOW_MS,
   spawn: spawnFromGenerator, deliver, shopBuy, drawGacha, switchTab,
   cellCenter, meta, makeOrder, sharedCoin, chgButtons, readMainSave, resetBoard,
