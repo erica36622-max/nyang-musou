@@ -18,7 +18,11 @@ os.makedirs(OUT, exist_ok=True)
 W, H = 720, 1280
 CREAM = (247, 230, 196, 255)
 CREAM_DIM = (215, 189, 144, 255)
+CREAM_BRIGHT = (255, 247, 232, 255)
 GOLD = (232, 194, 122, 255)
+ESPRESSO = (46, 27, 17, 255)
+ESPRESSO_SOFT = (78, 52, 38, 255)
+SEPIA = (110, 80, 62, 255)
 OUTLINE = (26, 11, 5, 235)
 
 _fonts = {}
@@ -40,11 +44,18 @@ def font(name, size):
     key = (name, size)
     if key not in _fonts:
         fp = os.path.join(ROOT, "assets/fonts", name)
-        _fonts[key] = ImageFont.truetype(fp, size)
+        f = ImageFont.truetype(fp, size)
+        if name.endswith(".woff2"):
+            try:
+                f.set_variation_by_name("Bold")
+            except Exception:
+                pass
+        _fonts[key] = f
     return _fonts[key]
 
 
-F_KR = "MaruBuri-Bold.ttf"
+# 2026-12-30: 한글 UI 폰트를 Pretendard(굵기 700~800)로 교체 — Godot 도 같은 폰트를 쓴다
+F_KR = "PretendardVariable.woff2"
 F_SERIF = "PlayfairDisplay.ttf"
 F_TITLE = "CinzelDecorative-Black.ttf"
 F_TITLE_B = "CinzelDecorative-Bold.ttf"
@@ -118,9 +129,9 @@ def bar(cv, y):
     put(cv, "assets/ui/bar_currency_hud.png", 14, y, 692, 102)
     vals = [("coin_brass.png", "200"), ("token_star.png", "50"), ("thread_gold.png", "15"), ("ticket_gacha.png", "2")]
     for i, (ic, v) in enumerate(vals):
-        cx = 86 + i * 162
-        put(cv, "assets/ui/" + ic, cx - 68, y + 20, 54, 54, keep=True)
-        text(cv, v, cx - 12, y + 20, 100, 54, 27, CREAM, F_SERIF, "l", 4)
+        cx = 78 + i * 152
+        put(cv, "assets/ui/" + ic, cx, y + 36, 46, 46, keep=True)
+        text(cv, v, cx + 54, y + 34, 88, 50, 25, CREAM_BRIGHT, F_KR, "l", 4)
 
 
 def bg_grad(cv, y0, alpha_top=0.0, alpha_bot=0.9):
@@ -163,14 +174,25 @@ def screen_lobby():
     bg_grad(cv, 880, 0.0, 0.92)
     bar(cv, 20)
     pill(cv, "assets/ui/btn_wait_leather.png", 566, 132, 140, 57, "소리 ON", 19)
+    # 아이콘 뒤 부드러운 어두운 원형 그림자
+    for gx in (480, 396):
+        g = tex("assets/fx/glow.png")
+        if g:
+            arr = np.asarray(g).astype(np.float32).copy()
+            arr[..., :3] = [13, 6, 4]
+            arr[..., 3] *= 0.68
+            g2 = Image.fromarray(arr.astype(np.uint8)).resize((118, 118), Image.LANCZOS)
+            cv.alpha_composite(g2, (gx + 39 - 59, 124 + 39 - 59))
     put(cv, "assets/ui/btn_extra_mail.png", 480, 124, 78, 78, keep=True)
     put(cv, "assets/ui/btn_settings_gear.png", 396, 124, 78, 78, keep=True)
+    put(cv, "assets/ui/heart_full.png", 480 + 52, 124 - 6, 32, 32, keep=True)
     px, py, pw = 18.0, 142.0, 312.0
     ph = pw * 551 / 1077
     put(cv, "assets/ui/profile_card_frame.png", px, py, pw, ph, keep=True)
     put(cv, "assets/chars/odd.png", px + 22, py + 18, ph * 0.62, ph * 0.62, keep=True)
-    text(cv, "Lv.1 슬기", px + 118, py + 34, pw - 130, 44, 23, CREAM, F_KR, "l", 3)
-    text(cv, "호감 ♥ 3 · 오늘 돌보기 5", px + 118, py + 80, pw - 126, 34, 16, CREAM_DIM, F_KR, "l", 2)
+    text(cv, "Lv.1 슬기", px + 160, py + 28, pw - 172, 34, 21, CREAM_BRIGHT, F_KR, "l", 3)
+    text(cv, "호감 ♥ 3", px + 160, py + 62, pw - 172, 26, 15, GOLD, F_KR, "l", 2)
+    text(cv, "오늘 돌보기 5/5", px + 160, py + 88, pw - 172, 26, 15, CREAM_DIM, F_KR, "l", 2)
     pill(cv, "assets/ui/btn_wait_leather.png", px, py + ph + 12, 176, 71.5, "출석·미션", 21)
     put(cv, "assets/ui/toggle_on.png", px + 176 - 8, py + ph + 4, 26, 26, keep=True)
     # 스테이지
@@ -178,14 +200,13 @@ def screen_lobby():
     bh = aspect_h("assets/ui/btn_start_wide.png", bw)
     bx, by = 360 - bw / 2, 922
     pill(cv, "assets/ui/btn_start_wide.png", bx, by, bw, bh, "스테이지", 42)
-    text(cv, "STAGE", 60, by + bh + 2, 600, 26, 18, (230, 194, 133, 220), F_SERIF, "c", 3)
     # 독
     dock = [("btn_lobby_care.png", "돌보기"), ("btn_extra_gacha.png", "뽑기칸"), ("btn_extra_shop.png", "상점"),
             ("btn_codex_book.png", "진열장·도감"), ("btn_lobby_rank.png", "순위표"), ("btn_lobby_renovation.png", "공방 꾸미기")]
     for i, (ic, lab) in enumerate(dock):
         cx = i * 120 + 60
         put(cv, "assets/ui/" + ic, cx - 47, 1100, 94, 94, keep=True)
-        text(cv, lab, cx - 59, 1196, 118, 32, 18, CREAM, F_KR, "c", 3)
+        text(cv, lab, cx - 64, 1195, 128, 34, 20, CREAM_BRIGHT, F_KR, "c", 4)
     text(cv, "오늘도 아틀리에에 불이 켜졌어요", 60, 1250, 600, 24, 16, (220, 184, 128, 205), F_KR, "c", 2)
     return cv
 
@@ -198,6 +219,8 @@ def round_panel_box(cv, i, col, filled=0):
     dw = bw + 12
     dh = dw / 1.596
     put(cv, "assets/ui/box_%s.png" % col, rx - 6, ry - 6, dw, dh)
+    cname = {"red": "더스티 로즈", "blue": "슬레이트 블루", "green": "세이지 제이드", "amber": "샴페인 앰버", "purple": "뮤트 라벤더", "pink": "크림 펄"}.get(col, col)
+    text(cv, cname, rx, ry + 2, bw, 30, 19, CREAM_BRIGHT, F_KR, "c", 4, (31, 18, 12, 235))
     # 슬롯 3칸
     for k in range(3):
         cx = rx + bw / 2 + (k - 1) * (52 + 12)
@@ -211,7 +234,7 @@ def round_panel_box(cv, i, col, filled=0):
 def screen_puzzle():
     cv = canvas()
     put(cv, "assets/bg/puzzle_bg.jpg", 0, 0, 720, 1280)
-    dimc = Image.new("RGBA", (W, H), (15, 8, 5, 77))
+    dimc = Image.new("RGBA", (W, H), (41, 23, 13, 31))
     cv.alpha_composite(dimc)
     put(cv, "assets/ui/bar_toast_ribbon.png", -10, 4, 740, 132, alpha=0.92)
     put(cv, "assets/ui/dock_walnut.png", -4, 1122, 728, 168)
@@ -277,7 +300,7 @@ def screen_puzzle():
         elif i == 1:
             put(cv, "assets/ui/hole_on.png", cx - 24, 1160 - 24, 48, 48, keep=True)
         elif i == 2:
-            put(cv, "assets/ui/icon_undo.png", cx - 19, 1160 - 22, 38, 44, keep=True)
+            put(cv, "assets/ui/icon_undo_ornate.png", cx - 25, 1160 - 26, 50, 52, keep=True)
         else:
             put(cv, "assets/ui/btn_extra_back.png", cx - 25, 1160 - 25, 50, 50, keep=True)
         text(cv, lab, cx - 88, 1188, 176, 30, 19, CREAM, F_KR, "c", 3)
@@ -291,21 +314,26 @@ def screen_select_modal():
     cv.alpha_composite(sm)
     px, py, pw, ph = 60, 232, 600, 800
     put(cv, "assets/ui/popup_parchment.png", px, py, pw, ph, keep=True)
-    text(cv, "스테이지 선택", px + 60, py + 108, pw - 120, 44, 30, (58, 28, 16, 255), F_KR, "c")
+    # 제목: 금빛 배너 명판 정중앙 — 짙은 에스프레소 + 크림 하이라이트
+    text(cv, "스테이지 선택", px + 130, py + 141 - 26, pw - 260, 52, 26, ESPRESSO, F_KR, "c", 2, (255, 237, 199, 140))
     stages = json.load(open(os.path.join(ROOT, "data/stages.json")))
-    rw = 404.0
+    rw = 372.0
     rx = 360 - rw / 2
     for i, st in enumerate(stages):
-        ry = py + 222 + i * 76
-        put(cv, "assets/ui/panel_card_wide.png", rx, ry, rw, 72, alpha=0.98 if i == 0 else 0.5)
-        text(cv, "STAGE %d · %s" % (st["id"], st["ko"]), rx + 24, ry + 6, 270, 32, 20, CREAM if i == 0 else CREAM_DIM, F_KR, "l", 3)
-        text(cv, ("최고 기록 0" if i == 0 else "아직 잠긴 스테이지예요"), rx + 24, ry + 38, 270, 26, 14, CREAM_DIM, F_SERIF, "l", 2)
+        ry = py + 206 + i * 78
+        unlocked = (i == 0)
+        put(cv, "assets/ui/panel_card_wide.png", rx, ry, rw, 72, alpha=0.98 if unlocked else 0.50)
+        if unlocked:
+            text(cv, "STAGE %d · %s" % (st["id"], st["ko"]), rx + 26, ry + 5, rw - 148, 34, 19, CREAM_BRIGHT, F_KR, "l", 3)
+            text(cv, "최고 기록 0", rx + 26, ry + 37, rw - 148, 28, 14, CREAM_DIM, F_KR, "l", 2)
+        else:
+            text(cv, "STAGE %d · %s" % (st["id"], st["ko"]), rx + 26, ry + 5, rw - 148, 34, 19, ESPRESSO_SOFT, F_KR, "l", 0)
+            text(cv, "아직 잠긴 스테이지예요", rx + 26, ry + 37, rw - 148, 28, 14, SEPIA, F_KR, "l", 0)
         for k in range(3):
-            put(cv, "assets/ui/star_empty.png", rx + rw - 128 + k * 40, ry + 17, 38, 38, keep=True)
-    put(cv, "assets/ui/btn_close_button.png", 360 - 44, py + ph - 146, 88, 88, keep=True)
-    put(cv, "assets/ui/bar_toast_ribbon.png", 40, 1046, 640, 92)
-    text(cv, "· 단추를 탭해 뽑아요 — 같은 색 상자 3칸을 채우면 탁! 닫히고 새 상자 등장", 70, 1052, 580, 36, 15, CREAM, F_KR, "c", 2)
-    text(cv, "· 황금 가위로 실을 싹둑! — 실을 자르면 양끝 단추가 함께 뽑혀 연쇄 추락", 70, 1090, 580, 36, 15, CREAM, F_KR, "c", 2)
+            put(cv, "assets/ui/star_empty.png", rx + rw - 114 + k * 36, ry + 18, 34, 34, keep=True)
+    put(cv, "assets/ui/bar_toast_ribbon.png", 40, 1044, 640, 92)
+    text(cv, "단추를 탭해 뽑아요 — 같은 색 3칸을 채우면 탁! 새 상자 등장", 104, 1051, 512, 36, 15, CREAM_BRIGHT, F_KR, "c", 3)
+    text(cv, "황금 가위로 실을 싹둑! — 양끝 단추가 함께 뽑혀요", 104, 1089, 512, 36, 15, CREAM_BRIGHT, F_KR, "c", 3)
     return cv
 
 
@@ -321,10 +349,10 @@ def screen_shop():
     put(cv, "assets/ui/plate_nameplate.png", 360 - tw / 2, 122, tw, th, keep=True)
     text(cv, "앤틱 상점", 360 - tw / 2, 130, tw, th - 16, 32, CREAM, F_KR, "c", 4)
     text(cv, "ANTIQUE SHOP · 게임 재화 전용", 110, 252, 500, 30, 16, CREAM_DIM, F_KR, "c", 2)
-    items = [("shop_pouch.png", "활동 단추 50개", "스테이지에서도 쌓이고, 상점 교환에 쓰여요", "활동 단추 +50", "별 토큰 1"),
-             ("shop_ticket.png", "가챠 티켓 1장", "인형 상자를 한 번 더 열 수 있어요", "티켓 +1", "단추 120"),
-             ("shop_potion.png", "금실 10개", "인형을 꿰매는 값진 금실 (공방 도구용)", "금실 +10", "단추 80"),
-             ("shop_chest.png", "앤틱 보물 상자", "하루 한 번 무료 개봉! 금실 5 + 가챠 티켓 1장", "금실 +5 · 티켓 +1", "무료 열기")]
+    items = [("shop_pouch.png", "활동 단추 50개", "공방·상점 재화", "활동 단추 +50", "별 토큰 1"),
+             ("shop_ticket.png", "가챠 티켓 1장", "인형 상자 1회 열기", "티켓 +1", "단추 120"),
+             ("shop_potion.png", "금실 10개", "돌보기·꾸미기 재료", "금실 +10", "단추 80"),
+             ("shop_chest.png", "앤틱 보물 상자", "매일 1회 무료!", "금실 +5 · 티켓 +1", "무료 열기")]
     for i, (ic, title, desc, rw, cost) in enumerate(items):
         y = 296 + i * 164
         x, w, h = 16, 688, 150
@@ -336,10 +364,9 @@ def screen_shop():
         bw = 178.0
         bh = bw * 229 / 503
         pill(cv, "assets/ui/btn_burgundy_velvet.png", x + w - bw - 14, y + (h - bh) / 2, bw, bh, cost, 22)
-    text(cv, "게임 재화 전용 상점 — 현금 결제 없음 · 광고 없음", 40, 966, 640, 30, 17, CREAM_DIM, F_KR, "c", 2)
-    put(cv, "assets/ui/panel_dark.png", 60, 1050, 600, 116)
-    text(cv, "스테이지 1 / 5 · 첫 바느질", 80, 1058, 560, 44, 22, CREAM, F_KR, "c", 3)
-    text(cv, "상품은 매일 자정에 무료 보물 상자가 새로고침돼요", 80, 1102, 560, 34, 16, CREAM_DIM, F_KR, "c", 2)
+    text(cv, "현금 결제·광고 없는 게임 재화 전용 상점", 40, 990, 640, 30, 16, CREAM_BRIGHT, F_KR, "c", 3)
+    put(cv, "assets/ui/panel_dark.png", 60, 1042, 600, 116)
+    text(cv, "무료 보물 상자는 매일 자정에 새로고침돼요", 104, 1042, 512, 116, 20, ESPRESSO, F_KR, "c", 0)
     return cv
 
 
@@ -366,8 +393,14 @@ def screen_care():
     clipw = int((gw - 28) * 0.33)
     cv.alpha_composite(fill.crop((0, 0, clipw, fill.height)), (int(gx + 14), int(gy + 8)))
     text(cv, "호감도 Lv.1 · 20/60 XP", gx, gy, gw, gh, 22, CREAM, F_KR, "c", 4)
-    # 캐릭터
-    put(cv, "assets/chars/odd.png", 360 - 230, 372, 460, 460, keep=True)
+    # 캐릭터 (96px 크기 러너와 같은 자리 — CareView._char_node y344 + ct(130,12))
+    g = tex("assets/fx/glow.png")
+    if g:
+        arr = np.asarray(g).astype(np.float32).copy()
+        arr[..., :3] = [255, 189, 107]
+        arr[..., 3] *= 0.22
+        cv.alpha_composite(Image.fromarray(arr.astype(np.uint8)).resize((500, 500), Image.LANCZOS), (110, 344 + 44))
+    put(cv, "assets/chars/odd.png", 130, 344 + 12, 460, 460, keep=True)
     text(cv, "오늘 빗질 3/3 · 오늘 간식 2/2", 60, 832, 600, 30, 17, CREAM_DIM, F_KR, "c", 2)
     acts = [("btn_care_pet.png", "빗질 +10 (3)"), ("btn_care_snack.png", "간식 +25 (2)"), ("btn_care_outfit.png", "진화실")]
     for i, (ic, lab) in enumerate(acts):
@@ -387,10 +420,21 @@ def screen_home():
     put(cv, "assets/bg/myhome_bg.jpg", 0, 0, 720, 1280)
     cv.alpha_composite(Image.new("RGBA", (W, H), (10, 5, 4, 41)))
     bg_grad(cv, 860, 0.0, 0.9)
-    # 켜진 소품 (clock, lights, tea)
-    put(cv, "assets/home/reno_lights.png", 34, 60, 650, None)
-    put(cv, "assets/home/reno_clock.png", 566, 300, 132, None)
-    put(cv, "assets/home/reno_cushion_tea.png", 196, 836, 300, None)
+    # 켜진 소품 (lights, clock, tea) — MyHomeView.PROP_POS 와 동일 좌표 + 접지 그림자
+    def prop(rel, x, y, w, sh=None):
+        im = tex(rel)
+        h = w * im.height / im.width
+        if sh:
+            sw_, shh, al_, dy_ = sh
+            s_im = tex("assets/fx/soft_shadow.png")
+            s2 = s_im.resize((int(w * sw_), int(shh)), Image.LANCZOS)
+            a2 = s2.split()[3].point(lambda v: int(v * al_))
+            s2.putalpha(a2)
+            cv.alpha_composite(s2, (int(x + w * 0.5 - w * sw_ * 0.5), int(y + h - shh * 0.55 + dy_)))
+        put(cv, rel, x, y, w, None)
+    prop("assets/home/reno_lights.png", 30, 286, 660)
+    prop("assets/home/reno_clock.png", 478, 492, 78, (1.5, 26.0, 0.62, -8.0))
+    prop("assets/home/reno_cushion_tea.png", 250, 826, 222, (1.08, 34.0, 0.58, -6.0))
     bar(cv, 14)
     put(cv, "assets/ui/btn_extra_back.png", 14, 124, 72, 72, keep=True)
     text(cv, "로비로", 8, 196, 84, 28, 16, CREAM, F_KR, "c", 3)
@@ -449,32 +493,80 @@ def screen_codex():
 def screen_gacha():
     cv = canvas()
     put(cv, "assets/bg/gacha_bg.jpg", 0, 0, 720, 1280)
-    cv.alpha_composite(Image.new("RGBA", (W, H), (10, 5, 4, 71)))
+    cv.alpha_composite(Image.new("RGBA", (W, H), (36, 20, 13, 61)))
     bar(cv, 14)
     put(cv, "assets/ui/btn_extra_back.png", 14, 124, 72, 72, keep=True)
-    text(cv, "로비로", 8, 196, 84, 28, 16, CREAM, F_KR, "c", 3)
-    text(cv, "인형 상자", 96, 120, 360, 46, 30, CREAM, F_KR, "l", 4)
+    text(cv, "로비로", 8, 196, 84, 28, 16, CREAM_BRIGHT, F_KR, "c", 3)
+    text(cv, "인형 상자", 96, 120, 360, 46, 30, CREAM_BRIGHT, F_KR, "l", 4)
     text(cv, "봉인 열쇠 3개 또는 가챠 티켓으로 열기", 96, 166, 560, 28, 16, CREAM_DIM, F_KR, "l", 2)
     put(cv, "assets/ui/plate_nameplate.png", 60, 204, 600, 78, keep=True)
-    text(cv, "봉인 열쇠 1/3  ·  티켓 2", 60, 204, 600, 78, 22, CREAM, F_KR, "c", 4)
-    put(cv, "assets/ui/box_master_closed.png", 160, 300, 400, 400, keep=True)
-    text(cv, "상자가 흔들리고 있어요…", 60, 716, 600, 34, 20, CREAM_DIM, F_KR, "c", 3)
+    text(cv, "봉인 열쇠 1/3  ·  티켓 2", 60, 204, 600, 78, 22, CREAM_BRIGHT, F_KR, "c", 4)
+    # 상자 무대 (BOX_X 145, BOX_Y 246, 430x410)
+    g = tex("assets/fx/glow.png")
+    if g:
+        arr = np.asarray(g).astype(np.float32).copy()
+        arr[..., :3] = [255, 199, 117]
+        arr[..., 3] *= 0.24
+        cv.alpha_composite(Image.fromarray(arr.astype(np.uint8)).resize((570, 500), Image.LANCZOS), (75, 226))
+    put(cv, "assets/ui/box_master_closed.png", 145, 246 + 14, 430, 410 - 28, keep=True)
+    text(cv, "봉인 열쇠 3개 또는 가챠 티켓으로 열기", 60, 670, 600, 34, 20, CREAM_DIM, F_KR, "c", 3)
     chars = json.load(open(os.path.join(ROOT, "data/chars_meta.json")))
     owned = {"odd"}
-    dot, gap = 34.0, 8.0
+    dot, gap = 36.0, 8.0
     x0 = 360 - (len(chars) * dot + (len(chars) - 1) * gap) / 2
     for i, c in enumerate(chars):
-        put(cv, "assets/ui/chip_round.png", x0 + i * (dot + gap), 764, dot, dot, alpha=1.0 if c["id"] in owned else 0.35)
+        put(cv, "assets/ui/chip_round.png", x0 + i * (dot + gap), 730, dot, dot, alpha=1.0 if c["id"] in owned else 0.35)
         if c["id"] in owned:
-            put(cv, "assets/chars/%s.png" % c["id"], x0 + i * (dot + gap) - 2, 762, dot + 4, dot + 4, keep=True)
-    mw = 380.0
+            put(cv, "assets/chars/%s.png" % c["id"], x0 + i * (dot + gap) - 2, 728, dot + 4, dot + 4, keep=True)
+    mw = 336.0
     mh = mw * 229 / 503
-    pill(cv, "assets/ui/btn_burgundy_velvet.png", 360 - mw / 2, 838, mw, mh, "가챠 티켓으로 열기 · 2장", 27)
-    sw = 190.0
+    pill(cv, "assets/ui/btn_burgundy_velvet.png", 360 - mw / 2, 930, mw, mh, "가챠 티켓으로 열기 · 2장", 25)
+    sw = 168.0
     sh = sw * 198 / 488
-    pill(cv, "assets/ui/btn_wait_leather.png", 360 - sw - 12, 1014, sw, sh, "상점", 22)
-    pill(cv, "assets/ui/btn_wait_leather.png", 360 + 12, 1014, sw, sh, "진열장·도감", 22)
-    text(cv, "봉인 열쇠는 스테이지 클리어마다 1개! 열쇠 3개 = 봉인 상자 1회", 40, 1132, 640, 30, 17, CREAM_DIM, F_KR, "c", 2)
+    pill(cv, "assets/ui/btn_wait_leather.png", 360 - sw - 8, 1096, sw, sh, "상점", 20)
+    pill(cv, "assets/ui/btn_wait_leather.png", 360 + 8, 1096, sw, sh, "진열장·도감", 20)
+    text(cv, "봉인 열쇠는 스테이지 클리어마다 1개! 열쇠 3개 = 봉인 상자 1회", 40, 1188, 640, 28, 15, CREAM_DIM, F_KR, "c", 2)
+    text(cv, "STITCHED NO.0 · Blind Box & Diorama", 40, 1226, 640, 28, 17, (235, 199, 133, 220), F_SERIF, "c", 3)
+    return cv
+
+
+def screen_gacha_reveal():
+    """RARE 등급 결과 공개 화면 — 빈 오픈 상자 + 뽑힌 인형 + 등급 배지."""
+    cv = screen_gacha()
+    # 텍스트/버튼 영역을 지우기 위해 배경·상단만 다시 그린 상태로 재구성
+    cv = canvas()
+    put(cv, "assets/bg/gacha_bg.jpg", 0, 0, 720, 1280)
+    cv.alpha_composite(Image.new("RGBA", (W, H), (36, 20, 13, 61)))
+    bar(cv, 14)
+    put(cv, "assets/ui/btn_extra_back.png", 14, 124, 72, 72, keep=True)
+    text(cv, "로비로", 8, 196, 84, 28, 16, CREAM_BRIGHT, F_KR, "c", 3)
+    text(cv, "인형 상자", 96, 120, 360, 46, 30, CREAM_BRIGHT, F_KR, "l", 4)
+    text(cv, "봉인 열쇠 3개 또는 가챠 티켓으로 열기", 96, 166, 560, 28, 16, CREAM_DIM, F_KR, "l", 2)
+    put(cv, "assets/ui/plate_nameplate.png", 60, 204, 600, 78, keep=True)
+    text(cv, "봉인 열쇠 1/3  ·  티켓 2", 60, 204, 600, 78, 22, CREAM_BRIGHT, F_KR, "c", 4)
+    g = tex("assets/fx/glow.png")
+    if g:
+        arr = np.asarray(g).astype(np.float32).copy()
+        arr[..., :3] = [156, 203, 245]
+        arr[..., 3] *= 0.50
+        cv.alpha_composite(Image.fromarray(arr.astype(np.uint8)).resize((570, 500), Image.LANCZOS), (75, 226))
+    put(cv, "assets/ui/box_empty_open.png", 145 + 35, 246, 360, 410, keep=True)
+    put(cv, "assets/chars/mist.png", 360 - 116, 246 + 84, 232, 232, keep=True)
+    # 등급 배지 (RARE 슬레이트 블루 계열)
+    bw0 = 256.0
+    put(cv, "assets/ui/panel_card_wide.png", 360 - bw0 / 2, 690, bw0, 40)
+    bcol = Image.new("RGBA", (int(bw0), 40), (198 * 1.25, 223 * 1.25, 248 * 1.25, 255)) if False else None
+    text(cv, "RARE · 레어 30%", 360 - bw0 / 2, 690, bw0, 40, 17, (18, 42, 68, 255), F_KR, "c", 3, (255, 255, 255, 90))
+    text(cv, "미스트", 60, 738, 600, 54, 40, CREAM_BRIGHT, F_KR, "c", 5)
+    text(cv, "아이스블루 젤리 헤어와 얼음 수정 외뿔", 70, 796, 580, 44, 16, CREAM, F_KR, "c", 2)
+    text(cv, "새 인형! · STITCHED NO.0 — 도감 등록!", 60, 844, 600, 30, 17, GOLD, F_KR, "c", 3)
+    mw = 336.0
+    mh = mw * 229 / 503
+    pill(cv, "assets/ui/btn_burgundy_velvet.png", 360 - mw / 2, 930, mw, mh, "가챠 티켓으로 열기 · 1장", 25)
+    sw = 168.0
+    sh = sw * 198 / 488
+    pill(cv, "assets/ui/btn_wait_leather.png", 360 - sw - 8, 1096, sw, sh, "상점", 20)
+    pill(cv, "assets/ui/btn_wait_leather.png", 360 + 8, 1096, sw, sh, "진열장·도감", 20)
     return cv
 
 
@@ -485,23 +577,25 @@ def screen_clear_modal():
     ph = pw * 1536 / 1102
     px, py = 360 - pw / 2, 186
     put(cv, "assets/ui/popup_success.png", px, py, pw, ph, keep=True)
-    text(cv, "STAGE CLEAR", px + 60, py + 112, pw - 120, 48, 32, GOLD, F_TITLE, "c", 4)
-    ss, gap = 100.0, 12.0
+    # 금빛 명판 안에 짙은 에스프레소 제목 + 오른쪽 위 닫기
+    text(cv, "STAGE CLEAR", px + 130, py + 174 - 22, pw - 260, 44, 22, ESPRESSO, F_TITLE, "c", 2, (255, 237, 199, 140))
+    put(cv, "assets/ui/btn_close_button.png", px + 500 * pw / 545 - 42, py + 122 * ph / 760 - 42, 84, 84, keep=True)
+    ss, gap = 92.0, 10.0
     sx0 = 360 - (3 * ss + 2 * gap) / 2
     for i in range(3):
-        put(cv, "assets/ui/star_gold.png" if i < 3 else "assets/ui/star_empty.png", sx0 + i * (ss + gap), py + 198 + (0 if i == 1 else 8), ss, ss, keep=True)
-    text(cv, "완벽한 바느질!", px + 60, py + 302, pw - 120, 42, 28, CREAM, F_KR, "c", 4)
-    text(cv, "점수 1,240", px + 60, py + 344, pw - 120, 36, 24, CREAM, F_SERIF, "c", 3)
-    text(cv, "홈 보너스 +24% · +297", px + 60, py + 380, pw - 120, 28, 17, GOLD, F_KR, "c", 2)
-    text(cv, "봉인 열쇠 2/3", px + 60, py + 408, pw - 120, 32, 21, GOLD, F_KR, "c", 3)
-    text(cv, "★★★ = 되돌리기 0번 + 임시 구멍 여유", px + 60, py + 438, pw - 120, 26, 15, CREAM_DIM, F_KR, "c", 2)
-    bw = 276.0
+        put(cv, "assets/ui/star_gold.png" if i < 3 else "assets/ui/star_empty.png", sx0 + i * (ss + gap), py + 194 + (0 if i == 1 else 8), ss, ss, keep=True)
+    text(cv, "완벽한 바느질!", px + 60, py + 288, pw - 120, 38, 26, CREAM_BRIGHT, F_KR, "c", 4)
+    text(cv, "점수 1,240", px + 60, py + 326, pw - 120, 34, 23, CREAM_BRIGHT, F_KR, "c", 3)
+    text(cv, "홈 보너스 +24% · +297", px + 60, py + 358, pw - 120, 26, 16, GOLD, F_KR, "c", 2)
+    text(cv, "봉인 열쇠 2/3", px + 60, py + 384, pw - 120, 30, 20, GOLD, F_KR, "c", 3)
+    text(cv, "★★★ = 되돌리기 0번 + 임시 구멍 여유", px + 50, py + 414, pw - 100, 24, 14, CREAM_DIM, F_KR, "c", 2)
+    bw = 252.0
     bh = bw * 229 / 503
-    pill(cv, "assets/ui/btn_burgundy_velvet.png", 360 - bw / 2, py + 466, bw, bh, "다음 스테이지", 24)
-    sw = 190.0
+    pill(cv, "assets/ui/btn_burgundy_velvet.png", 360 - bw / 2, py + 442, bw, bh, "다음 스테이지", 23)
+    sw = 172.0
     sh = sw * 198 / 488
-    pill(cv, "assets/ui/btn_wait_leather.png", 360 - sw - 8, py + 600, sw, sh, "스테이지 선택", 20)
-    pill(cv, "assets/ui/btn_wait_leather.png", 360 + 8, py + 600, sw, sh, "봉인 상자 열기", 20)
+    pill(cv, "assets/ui/btn_wait_leather.png", 360 - sw - 7, py + 566, sw, sh, "스테이지 선택", 19)
+    pill(cv, "assets/ui/btn_wait_leather.png", 360 + 7, py + 566, sw, sh, "봉인 상자 열기", 19)
     return cv
 
 
@@ -556,6 +650,7 @@ def main():
         "preview_myhome_check.png": screen_home(),
         "preview_codex_check.png": screen_codex(),
         "preview_gacha_check.png": screen_gacha(),
+        "preview_gacha_reveal.png": screen_gacha_reveal(),
     }
     for name, im in screens.items():
         im.convert("RGB").save(os.path.join(OUT, name))

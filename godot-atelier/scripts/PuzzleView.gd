@@ -26,7 +26,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = Vector2(720, 1280)
 	Ui.tex_rect(self, "res://assets/bg/puzzle_bg.jpg", 0, 0, 720, 1280)
-	Ui.dim(self, 0.30)
+	# 2026-12-30: 판 뒤 어둠이 너무 무거워 아늑함과 안 어울린다는 지적 → 옅은 따뜻한 톤만 남긴다
+	Ui.dim(self, 0.12, false, Color(0.16, 0.09, 0.05, 1.0))
 	# 상단 바 어두운 띠 + 하단 도크 띠
 	Ui.tex_rect(self, "res://assets/ui/bar_toast_ribbon.png", -10.0, 4.0, 740.0, 132.0, Color(1, 1, 1, 0.92))
 	Ui.tex_rect(self, "res://assets/ui/dock_walnut.png", -4.0, 1122.0, 728.0, 168.0, Color(1, 1, 1, 1))
@@ -97,7 +98,7 @@ func _build_dock() -> void:
 		elif i == 1:
 			icon = Ui.tex_rect(self, "res://assets/ui/hole_on.png", cx - 24.0, 1160.0 - 24.0, 48.0, 48.0, Color(1, 1, 1, 1), true)
 		elif i == 2:
-			icon = Ui.tex_rect(self, "res://assets/ui/icon_undo.png", cx - 19.0, 1160.0 - 22.0, 38.0, 44.0, Color(1, 1, 1, 1), true)
+			icon = Ui.tex_rect(self, "res://assets/ui/icon_undo_ornate.png", cx - 25.0, 1160.0 - 26.0, 50.0, 52.0, Color(1, 1, 1, 1), true)
 		else:
 			icon = Ui.tex_rect(self, "res://assets/ui/btn_extra_back.png", cx - 25.0, 1160.0 - 25.0, 50.0, 50.0, Color(1, 1, 1, 1), true)
 		_dock_icons.append(icon)
@@ -169,20 +170,26 @@ func show_stage_select() -> void:
 	var px := 360.0 - pw * 0.5
 	var py := 232.0
 	Ui.tex_rect(m, "res://assets/ui/popup_parchment.png", px, py, pw, ph, Color(1, 1, 1, 1), true)
-	Ui.lbl(m, GameData.t("puzzle_select"), px + 60.0, py + 108.0, pw - 120.0, 44.0, 30, Color("#3a1c10"), GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER)
+	# 제목: 금빛 배너 명판 정중앙 — 짙은 에스프레소(#2E1B11) + 크림 하이라이트, 배너 안에 꼭 맞게
+	Ui.banner_title(m, GameData.t("puzzle_select"), px, py, pw, 141.0, 26)
 	var unlocked := int(GameData.save.get("unlocked", 1))
-	var rw := 404.0
+	var rw := 372.0
 	var rx := 360.0 - rw * 0.5
 	for i in range(GameData.stages.size()):
 		var st: Dictionary = GameData.stages[i]
-		var ry := py + 222.0 + float(i) * 76.0
+		var ry := py + 206.0 + float(i) * 78.0
 		var locked := i + 1 > unlocked
-		Ui.tex_rect(m, "res://assets/ui/panel_card_wide.png", rx, ry, rw, 72.0, Color(1, 1, 1, 0.98 if not locked else 0.5))
-		Ui.lbl(m, "STAGE %d · %s" % [int(st["id"]), GameData.stage_name(st)], rx + 24.0, ry + 6.0, 270.0, 32.0, 20, Ui.CREAM if not locked else Ui.CREAM_DIM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_LEFT, 3)
-		var sub_txt := (GameData.t("st_best") + " %d" % int(GameData.save["best"].get(str(int(st["id"])), 0))) if not locked else GameData.t("puzzle_locked")
-		Ui.lbl(m, sub_txt, rx + 24.0, ry + 38.0, 270.0, 26.0, 14, Ui.CREAM_DIM, GameData.font_serif, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		Ui.tex_rect(m, "res://assets/ui/panel_card_wide.png", rx, ry, rw, 72.0, Color(1, 1, 1, 0.98 if not locked else 0.50))
+		if locked:
+			# 잠긴 줄: 옅은 양피지 카드 위 — 짙은 에스프레소/세피아 글씨로 또렷하게
+			Ui.lbl(m, "STAGE %d · %s" % [int(st["id"]), GameData.stage_name(st)], rx + 26.0, ry + 5.0, rw - 26.0 - 122.0, 34.0, 19, Ui.ESPRESSO_SOFT, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_LEFT, 0)
+			Ui.lbl(m, GameData.t("st_locked_sub"), rx + 26.0, ry + 37.0, rw - 26.0 - 122.0, 28.0, 14, Ui.SEPIA, GameData.font_kr, HORIZONTAL_ALIGNMENT_LEFT, 0)
+		else:
+			Ui.lbl(m, "STAGE %d · %s" % [int(st["id"]), GameData.stage_name(st)], rx + 26.0, ry + 5.0, rw - 26.0 - 122.0, 34.0, 19, Ui.CREAM_BRIGHT, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_LEFT, 3)
+			var sub_txt := GameData.t("st_best") + " %d" % int(GameData.save["best"].get(str(int(st["id"])), 0))
+			Ui.lbl(m, sub_txt, rx + 26.0, ry + 37.0, rw - 26.0 - 122.0, 28.0, 14, Ui.CREAM_DIM, GameData.font_kr, HORIZONTAL_ALIGNMENT_LEFT, 2)
 		var got_stars := GameData.best_stars(str(int(st["id"])))
-		Ui.stars_row(m, rx + rw - 128.0, ry + 17.0, got_stars if not locked else 0, 3, 38.0, 2.0)
+		Ui.stars_row(m, rx + rw - 114.0, ry + 18.0, got_stars if not locked else 0, 3, 34.0, 2.0)
 		var hit := TextureButton.new()
 		hit.texture_normal = null
 		hit.ignore_texture_size = true
@@ -193,14 +200,12 @@ func show_stage_select() -> void:
 		hit.size = Vector2(rw, 72.0)
 		var idx: int = i
 		hit.pressed.connect(func(): _on_pick_stage(idx, locked))
-	# 닫기 X
-	Ui.icon_button(m, "res://assets/ui/btn_close_button.png", 360.0 - 44.0, py + ph - 146.0, 88.0, Callable(self, "close_modal"), "click")
-	# 조작 힌트 (팝업 아래 어두운 띠 위에)
-	Ui.tex_rect(m, "res://assets/ui/bar_toast_ribbon.png", 40.0, 1046.0, 640.0, 92.0)
-	var hint_a := "· " + GameData.t("how1") + " — " + GameData.t("how1s")
-	var hint_b := "· " + GameData.t("how3") + " — " + GameData.t("how3s")
-	Ui.lbl(m, hint_a, 70.0, 1052.0, 580.0, 36.0, 15, Ui.CREAM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 2)
-	Ui.lbl(m, hint_b, 70.0, 1090.0, 580.0, 36.0, 15, Ui.CREAM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	# 닫기 X: 양피지 프레임의 오른쪽 위 금빛 X 로제트 위에 투명 터치 영역 (아래 단추·장식과 겹침 0)
+	Ui.popup_close(m, "parchment", px, py, pw, ph, Callable(self, "close_modal"), 84.0)
+	# 조작 힌트 (팝업 아래 어두운 띠 위에) — 띠 안쪽 폭(512px) 안에 꼭 맞춰 넘침 0
+	Ui.tex_rect(m, "res://assets/ui/bar_toast_ribbon.png", 40.0, 1044.0, 640.0, 92.0)
+	Ui.lbl(m, GameData.t("hint1"), 104.0, 1051.0, 512.0, 36.0, 15, Ui.CREAM_BRIGHT, GameData.font_kr, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	Ui.lbl(m, GameData.t("hint2"), 104.0, 1089.0, 512.0, 36.0, 15, Ui.CREAM_BRIGHT, GameData.font_kr, HORIZONTAL_ALIGNMENT_CENTER, 3)
 
 
 func _on_pick_stage(idx: int, locked: bool) -> void:
@@ -223,37 +228,38 @@ func _on_cleared(stars: int) -> void:
 	var px := 360.0 - pw * 0.5
 	var py := 186.0
 	Ui.tex_rect(m, "res://assets/ui/popup_success.png", px, py, pw, ph, Color(1, 1, 1, 1), true)
-	Ui.lbl(m, GameData.t("clear_title"), px + 60.0, py + 112.0, pw - 120.0, 48.0, 32, Ui.GOLD, GameData.font_title, HORIZONTAL_ALIGNMENT_CENTER, 4)
+	Ui.banner_title(m, GameData.t("clear_title"), px, py, pw, 174.0, 22, GameData.font_title)
+	Ui.popup_close(m, "success", px, py, pw, ph, Callable(self, "close_modal"), 84.0)
 	# 별 3개
-	var ss := 100.0
-	var gap := 12.0
+	var ss := 92.0
+	var gap := 10.0
 	var sx0 := 360.0 - (3.0 * ss + 2.0 * gap) * 0.5
 	for i in range(3):
 		var p := "res://assets/ui/star_gold.png" if i < stars else "res://assets/ui/star_empty.png"
-		Ui.tex_rect(m, p, sx0 + float(i) * (ss + gap), py + 198.0 + (0.0 if i == 1 else 8.0), ss, ss, Color(1, 1, 1, 1), true)
+		Ui.tex_rect(m, p, sx0 + float(i) * (ss + gap), py + 194.0 + (0.0 if i == 1 else 8.0), ss, ss, Color(1, 1, 1, 1), true)
 	var comment := GameData.t("star_perfect") if stars >= 3 else (GameData.t("star_clean") if stars == 2 else GameData.t("star_clear"))
-	Ui.lbl(m, comment, px + 60.0, py + 302.0, pw - 120.0, 42.0, 28, Ui.CREAM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 4)
+	Ui.lbl(m, comment, px + 60.0, py + 288.0, pw - 120.0, 38.0, 26, Ui.CREAM_BRIGHT, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 4)
 	var run = field.run
 	var score := int(run.get("score", 0)) if run != null else 0
 	var bonus := int(run.get("clear_bonus", 0)) if run != null else 0
-	Ui.lbl(m, GameData.t("clear_score", {"n": GameData.fmt_num(score)}), px + 60.0, py + 344.0, pw - 120.0, 36.0, 24, Ui.CREAM, GameData.font_serif, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	Ui.lbl(m, GameData.t("clear_score", {"n": GameData.fmt_num(score)}), px + 60.0, py + 326.0, pw - 120.0, 34.0, 23, Ui.CREAM_BRIGHT, GameData.font_serif, HORIZONTAL_ALIGNMENT_CENTER, 3)
 	if bonus > 0:
-		Ui.lbl(m, ("홈 보너스 +%d%% · +%d" if GameData.lang_code() == "ko" else "Home bonus +%d%% · +%d") % [GameData.room_bonus_percent(), bonus], px + 60.0, py + 380.0, pw - 120.0, 28.0, 17, Ui.GOLD, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 2)
-	Ui.lbl(m, GameData.t("clear_keys", {"n": int(GameData.save.get("keys", 0))}), px + 60.0, py + 408.0, pw - 120.0, 32.0, 21, Ui.GOLD, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 3)
-	Ui.lbl(m, GameData.t("star_hint"), px + 60.0, py + 438.0, pw - 120.0, 26.0, 15, Ui.CREAM_DIM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 2)
+		Ui.lbl(m, ("홈 보너스 +%d%% · +%d" if GameData.lang_code() == "ko" else "Home bonus +%d%% · +%d") % [GameData.room_bonus_percent(), bonus], px + 60.0, py + 358.0, pw - 120.0, 26.0, 16, Ui.GOLD, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	Ui.lbl(m, GameData.t("clear_keys", {"n": int(GameData.save.get("keys", 0))}), px + 60.0, py + 384.0, pw - 120.0, 30.0, 20, Ui.GOLD, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	Ui.lbl(m, GameData.t("star_hint"), px + 50.0, py + 414.0, pw - 100.0, 24.0, 14, Ui.CREAM_DIM, GameData.font_kr, HORIZONTAL_ALIGNMENT_CENTER, 2)
 
 	var idx := int(run["idx"]) if run != null else 0
 	var has_next := idx + 1 < GameData.stages.size()
-	var bw := 276.0
+	var bw := 252.0
 	var bh := bw * 229.0 / 503.0
 	if has_next:
-		Ui.pill_button(m, "res://assets/ui/btn_burgundy_velvet.png", 360.0 - bw * 0.5, py + 466.0, bw, bh, GameData.t("clear_go_next"), func(): _on_clear_next(idx + 1), 24, Ui.CREAM)
+		Ui.pill_button(m, "res://assets/ui/btn_burgundy_velvet.png", 360.0 - bw * 0.5, py + 442.0, bw, bh, GameData.t("clear_go_next"), func(): _on_clear_next(idx + 1), 23, Ui.CREAM)
 	else:
-		Ui.pill_button(m, "res://assets/ui/btn_burgundy_velvet.png", 360.0 - bw * 0.5, py + 466.0, bw, bh, GameData.t("clear_go_box"), func(): main.change_view("gacha"), 22, Ui.CREAM)
-	var sw := 190.0
+		Ui.pill_button(m, "res://assets/ui/btn_burgundy_velvet.png", 360.0 - bw * 0.5, py + 442.0, bw, bh, GameData.t("clear_go_box"), func(): main.change_view("gacha"), 21, Ui.CREAM)
+	var sw := 172.0
 	var sh := sw * 198.0 / 488.0
-	Ui.pill_button(m, "res://assets/ui/btn_wait_leather.png", 360.0 - sw - 8.0, py + 600.0, sw, sh, GameData.t("clear_go_menu"), func(): show_stage_select(), 20, Ui.CREAM)
-	Ui.pill_button(m, "res://assets/ui/btn_wait_leather.png", 360.0 + 8.0, py + 600.0, sw, sh, GameData.t("clear_go_box"), func(): main.change_view("gacha"), 20, Ui.CREAM)
+	Ui.pill_button(m, "res://assets/ui/btn_wait_leather.png", 360.0 - sw - 7.0, py + 566.0, sw, sh, GameData.t("clear_go_menu"), func(): show_stage_select(), 19, Ui.CREAM)
+	Ui.pill_button(m, "res://assets/ui/btn_wait_leather.png", 360.0 + 7.0, py + 566.0, sw, sh, GameData.t("clear_go_box"), func(): main.change_view("gacha"), 19, Ui.CREAM)
 
 
 func _on_clear_next(next_idx: int) -> void:
@@ -271,16 +277,17 @@ func _on_failed() -> void:
 	var px := 360.0 - pw * 0.5
 	var py := 210.0
 	Ui.tex_rect(m, "res://assets/ui/popup_fail.png", px, py, pw, ph, Color(1, 1, 1, 1), true)
-	Ui.lbl(m, GameData.t("fail_title"), px + 60.0, py + 140.0, pw - 120.0, 60.0, 30, Ui.GOLD, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 4)
-	Ui.lbl(m, GameData.t("fail_sub"), px + 60.0, py + 204.0, pw - 120.0, 40.0, 23, Ui.CREAM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 3)
-	var bw := 320.0
+	Ui.popup_close(m, "fail", px, py, pw, ph, Callable(self, "close_modal"), 84.0)
+	Ui.lbl(m, GameData.t("fail_title"), px + 70.0, py + 104.0, pw - 140.0, 44.0, 27, Ui.GOLD, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 4)
+	Ui.lbl(m, GameData.t("fail_sub"), px + 70.0, py + 150.0, pw - 140.0, 34.0, 21, Ui.CREAM_BRIGHT, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	var bw := 290.0
 	var bh := bw * 222.0 / 498.0
-	Ui.pill_button(m, "res://assets/ui/btn_burgundy_velvet.png", 360.0 - bw * 0.5, py + 290.0, bw, bh, GameData.t("fail_retry"), func(): _on_retry(), 26, Ui.CREAM)
-	var sw := 210.0
+	Ui.pill_button(m, "res://assets/ui/btn_burgundy_velvet.png", 360.0 - bw * 0.5, py + 196.0, bw, bh, GameData.t("fail_retry"), func(): _on_retry(), 25, Ui.CREAM)
+	var sw := 186.0
 	var sh := sw * 198.0 / 488.0
 	var undo_n := int(GameData.save["items"].get("undo", 0))
-	Ui.pill_button(m, "res://assets/ui/btn_gold_pearl.png" if undo_n > 0 else "res://assets/ui/btn_wait_leather.png", 360.0 - sw - 10.0, py + 424.0, sw, sh * 1.12, GameData.t("fail_undo"), func(): _on_fail_undo(), 19, Ui.CREAM)
-	Ui.pill_button(m, "res://assets/ui/btn_wait_leather.png", 360.0 + 10.0, py + 424.0, sw, sh, GameData.t("clear_go_menu"), func(): show_stage_select(), 20, Ui.CREAM)
+	Ui.pill_button(m, "res://assets/ui/btn_gold_pearl.png" if undo_n > 0 else "res://assets/ui/btn_wait_leather.png", 360.0 - sw - 8.0, py + 336.0, sw, sh * 1.12, GameData.t("fail_undo"), func(): _on_fail_undo(), 18, Ui.CREAM)
+	Ui.pill_button(m, "res://assets/ui/btn_wait_leather.png", 360.0 + 8.0, py + 336.0, sw, sh, GameData.t("clear_go_menu"), func(): show_stage_select(), 19, Ui.CREAM)
 
 
 func _on_retry() -> void:

@@ -133,9 +133,11 @@ func spawn_clear_confetti() -> void:
 	add_child(p)
 	p.emitting = true
 	var tm := get_tree().create_timer(2.8)
+	var wr: WeakRef = weakref(p)
 	tm.timeout.connect(func():
-		if is_instance_valid(p):
-			p.queue_free())
+		var pp: Node = wr.get_ref()
+		if pp != null and is_instance_valid(pp):
+			pp.queue_free())
 
 
 func toast(msg: String, big: bool = false) -> void:
@@ -196,10 +198,12 @@ func _process(_delta: float) -> void:
 
 
 # ───────────────────────── draw helpers ─────────────────────────
-func _txt_shadow(font: Font, pos: Vector2, text: String, fsize: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0) -> void:
+func _txt_shadow(font: Font, pos: Vector2, text: String, fsize: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0, ocol: Color = Color("#1f120c")) -> void:
+	## 2026-12-30: 2px 어긋난 검정 그림자는 얇은 글자를 더 뭉개 보이게 했다 →
+	## 진한 에스프레소 외곽선(3px) + 밝은 크림 글씨로 또렷하게.
 	if font == null:
 		return
-	draw_string(font, pos + Vector2(2.0, 3.0), text, align, width, fsize, Color(0.0, 0.0, 0.0, 0.8))
+	draw_string_outline(font, pos, text, align, width, fsize, 4, Color(ocol.r, ocol.g, ocol.b, 0.92 * col.a))
 	draw_string(font, pos, text, align, width, fsize, col)
 
 
@@ -312,8 +316,10 @@ func _draw_box(i: int, run) -> void:
 		var tex_e := GameData.tex("res://assets/ui/box_empty.png")
 		if tex_e != null:
 			draw_texture_rect(tex_e, Rect2(-w * 0.5, -h * 0.5, w, h), false, Color(1, 1, 1, alpha))
-		if GameData.font_title != null:
-			draw_string(GameData.font_title, Vector2(-w * 0.5, -h * 0.5 + 46.0), GameData.t("box_done"), HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(0.86, 0.75, 0.55, 0.5 * alpha))
+		if GameData.font_kr_bold != null:
+			var dtxt: String = GameData.t("box_done")
+			draw_string_outline(GameData.font_kr_bold, Vector2(-w * 0.5, -h * 0.5 + 42.0), dtxt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, 4, Color(1.0, 0.93, 0.80, 0.55 * alpha))
+			draw_string(GameData.font_kr_bold, Vector2(-w * 0.5, -h * 0.5 + 42.0), dtxt, HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(0.18, 0.106, 0.066, 0.96 * alpha))
 		var slot_tex := GameData.tex("res://assets/ui/slot.png")
 		if slot_tex != null:
 			for k in range(3):
@@ -327,7 +333,7 @@ func _draw_box(i: int, run) -> void:
 	if tex != null:
 		draw_texture_rect(tex, Rect2(-w * 0.5, -h * 0.5, w, h), false, Color(1, 1, 1, alpha))
 	# 색 이름 태그
-	_txt_shadow(GameData.font_kr_bold, Vector2(-w * 0.5, -h * 0.5 + 38.0), GameData.color_name(col), 19, Color(1.0, 0.925, 0.80, alpha), HORIZONTAL_ALIGNMENT_CENTER, w)
+	_txt_shadow(GameData.font_kr_bold, Vector2(-w * 0.5, -h * 0.5 + 37.0), GameData.color_name(col), 19, Color(1.0, 0.969, 0.910, alpha), HORIZONTAL_ALIGNMENT_CENTER, w)
 	# 슬롯 3칸
 	var slot_tex2 := GameData.tex("res://assets/ui/slot.png")
 	var slot_on := GameData.tex("res://assets/ui/slot_on.png")
@@ -388,9 +394,9 @@ func _draw_temp_row(run) -> void:
 	var total := float(cap) * HOLE_SZ + float(cap - 1) * HOLE_GAP
 	var gx := size.x * 0.5 - total * 0.5
 	# 라벨 (왼쪽)
-	_txt_shadow(f_kr_b, Vector2(gx - 10.0 - 128.0, cy + 10.0), GameData.t("temp_lab"), 19, Color("#d8c39d"), HORIZONTAL_ALIGNMENT_RIGHT, 128.0)
+	_txt_shadow(f_kr_b, Vector2(gx - 10.0 - 128.0, cy + 10.0), GameData.t("temp_lab"), 19, Color("#fff2d6"), HORIZONTAL_ALIGNMENT_RIGHT, 128.0)
 	var warn: bool = n >= cap - 1 and n > 0
-	_txt_shadow(GameData.font_serif, Vector2(gx + total + 14.0, cy + 10.0), "%d/%d" % [n, cap], 22, Color("#f0a184") if warn else Color("#e6cf9f"))
+	_txt_shadow(GameData.font_kr_bold, Vector2(gx + total + 14.0, cy + 10.0), "%d/%d" % [n, cap], 20, Color("#ffb59c") if warn else Color("#fbe7bd"))
 	var hole_tex := GameData.tex("res://assets/ui/hole.png")
 	var hole_on := GameData.tex("res://assets/ui/hole_on.png")
 	for k in range(cap):

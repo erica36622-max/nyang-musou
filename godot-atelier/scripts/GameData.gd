@@ -52,6 +52,22 @@ const CARE_ACTIONS := {
 	"outfit": {"ko": "진화실", "en": "Atelier", "xp": 0, "daily": 0, "icon": "res://assets/ui/btn_care_outfit.png"},
 }
 
+# 인형 등급(뽑기 연출 · 실제 확률 가중치) — NORMAL 64% · RARE 30% · SECRET 6%
+const RARITY_INFO := {
+	"normal": {"name": "NORMAL", "ko": "노멀", "rate": 64, "weight": 64.0, "glow": "#ffe2a0", "frame": "#d8b47a", "ink": "#3a2416", "fill": "#f3ddb0", "dark": "#7a5a34"},
+	"rare": {"name": "RARE", "ko": "레어", "rate": 30, "weight": 30.0, "glow": "#9ccbf5", "frame": "#7fb0e0", "ink": "#122a44", "fill": "#c6dff8", "dark": "#2c5580"},
+	"secret": {"name": "SECRET", "ko": "시크릿", "rate": 6, "weight": 6.0, "glow": "#ff6a7c", "frame": "#e0485c", "ink": "#fff1d8", "fill": "#7e1828", "dark": "#4a0c16"},
+}
+const CHAR_RARITY := {
+	"odd": "normal", "bram": "normal", "moss": "normal", "sola": "normal", "rosy": "normal",
+	"mist": "rare", "ruby": "rare", "nox": "rare", "lynx": "rare", "silva": "rare",
+	"zero": "secret",
+}
+# 진화실 — 호감도 레벨에 따라 열리는 진화 단계(스킨 아트가 있는 인형은 실제 스킨으로 바뀐다)
+const EVO_LEVELS := [1, 4, 7]
+const EVO_ART := {"odd": {"2": "res://assets/evo/odd_s2.png", "3": "res://assets/evo/odd_s3.png"}}
+const CARE_STRIP := {"odd": {"pet": "res://assets/care/care_pet_strip.png", "brush": "res://assets/care/care_brush_strip.png", "snack": "res://assets/care/care_snack_strip.png", "love": "res://assets/care/care_love_burst_strip.png"}}
+
 # 나만의 홈 소품 5종
 const ROOM_PROPS := [
 	{"id": "clock", "ko": "태엽 괘종시계", "en": "Wind-up Clock", "icon": "res://assets/home/reno_clock.png"},
@@ -64,10 +80,10 @@ const ROOM_BONUS_PER_PROP := 8
 
 # 앤틱 상점 (게임 재화 전용 — 별 토큰으로 교환)
 const SHOP_ITEMS := [
-	{"id": "buttons50", "ko": "활동 단추 50개", "en": "50 Activity Buttons", "desc_ko": "스테이지에서도 쌓이고, 상점 교환에 쓰여요", "desc_en": "Earned in stages; traded at the shop", "cost_kind": "star_tokens", "cost": 1, "give": {"buttons": 50}, "icon": "res://assets/shop/shop_pouch.png"},
-	{"id": "ticket1", "ko": "가챠 티켓 1장", "en": "1 Gacha Ticket", "desc_ko": "인형 상자를 한 번 더 열 수 있어요", "desc_en": "Open one more plushie box", "cost_kind": "buttons", "cost": 120, "give": {"tickets": 1}, "icon": "res://assets/shop/shop_ticket.png"},
-	{"id": "thread10", "ko": "금실 10개", "en": "10 Gold Thread", "desc_ko": "인형을 꿰매는 값진 금실 (공방 도구용)", "desc_en": "Precious gold thread for atelier tools", "cost_kind": "buttons", "cost": 80, "give": {"gold_thread": 10}, "icon": "res://assets/shop/shop_potion.png"},
-	{"id": "chest", "ko": "앤틱 보물 상자", "en": "Antique Chest", "desc_ko": "하루 한 번 무료 개봉! 금실 5 + 가챠 티켓 1장", "desc_en": "Free once a day! 5 Gold Thread + 1 Ticket", "cost_kind": "free_daily", "cost": 0, "give": {"gold_thread": 5, "tickets": 1}, "icon": "res://assets/shop/shop_chest.png"},
+	{"id": "buttons50", "ko": "활동 단추 50개", "en": "50 Activity Buttons", "desc_ko": "공방·상점 재화", "desc_en": "Atelier & shop currency", "cost_kind": "star_tokens", "cost": 1, "give": {"buttons": 50}, "icon": "res://assets/shop/shop_pouch.png"},
+	{"id": "ticket1", "ko": "가챠 티켓 1장", "en": "1 Gacha Ticket", "desc_ko": "인형 상자 1회 열기", "desc_en": "Open one plushie box", "cost_kind": "buttons", "cost": 120, "give": {"tickets": 1}, "icon": "res://assets/shop/shop_ticket.png"},
+	{"id": "thread10", "ko": "금실 10개", "en": "10 Gold Thread", "desc_ko": "돌보기·꾸미기 재료", "desc_en": "Care & decor material", "cost_kind": "buttons", "cost": 80, "give": {"gold_thread": 10}, "icon": "res://assets/shop/shop_potion.png"},
+	{"id": "chest", "ko": "앤틱 보물 상자", "en": "Antique Chest", "desc_ko": "매일 1회 무료!", "desc_en": "Free once a day!", "cost_kind": "free_daily", "cost": 0, "give": {"gold_thread": 5, "tickets": 1}, "icon": "res://assets/shop/shop_chest.png"},
 ]
 
 var stages: Array = []
@@ -95,7 +111,7 @@ const I18N := {
 		"care_brush": "빗질 +10", "care_snack": "간식 +25", "care_outfit": "진화실", "care_prev": "이전 인형", "care_next": "다음 인형",
 		"care_done": "오늘은 여기까지! 내일 다시 놀아 줘요", "care_levelup": "호감도 Lv.{n} 달성!", "care_xp_get": "{name} +{n} XP",
 		"care_locked": "아직 만나지 못한 인형이에요 — 뽑기칸에서 봉인을 풀어 주세요",
-		"care_evo": "진화 스킨은 다음 업데이트에서 열려요",
+		"care_evo": "진화 스킨은 호감도 Lv.4·7에서 열려요",
 		"home_title": "나만의 홈", "home_sub": "공방을 꾸미면 아늑함이 올라가요",
 		"home_bonus": "아늑함 {n}% · 퍼즐 점수 +{n}%", "home_on": "켜짐", "home_off": "꺼짐", "home_toggled_on": "{name} 켜짐", "home_toggled_off": "{name} 꺼짐",
 		"codex_title": "진열장 · 도감", "codex_sub": "STITCHED NO.0 — {n}/{m} 수집", "codex_keys": "봉인 열쇠 {k}/3",
@@ -137,6 +153,21 @@ const I18N := {
 		"set_reset_done": "저장을 초기화했어요", "set_on": "켜짐", "set_off": "꺼짐",
 		"rank_title": "순위표", "rank_sub": "이번 주 아틀리에 명예의 전당", "rank_soon": "순위표는 다음 업데이트에서 열려요 — 지금 1위는 슬기님!",
 		"toast_saved": "저장했어요", "toast_locked_soon": "다음 업데이트에서 열려요",
+		"lobby_hearts": "호감 ♥ {n}", "lobby_care_today": "오늘 돌보기 {a}/{b}", "lobby_mail": "우편함",
+		"shop_footer": "현금 결제·광고 없는 게임 재화 전용 상점", "shop_banner": "무료 보물 상자는 매일 자정에 새로고침돼요",
+		"cur_btn": "단추 — 기본 재화 (스테이지·상점)", "cur_star": "별 토큰 — 중복 인형 보상",
+		"cur_thread": "금실 — 공방·돌보기 재료", "cur_ticket": "티켓 — 인형 상자 1회 열기",
+		"mail_title": "우편함", "mail_sub": "아틀리에 소식과 선물이 도착해요", "mail_empty": "새 소식이 없어요 — 선물이 오면 여기로!",
+		"mail_gift_title": "오픈 기념 선물", "mail_gift_desc": "가챠 티켓 1장 + 활동 단추 100개", "mail_gift_claim": "받기", "mail_gift_claimed": "받음",
+		"mail_gift_done": "오픈 기념 선물을 받았어요!", "mail_tip_title": "재화 한눈에",
+		"rank_you": "나 · 슬기", "rank_note": "이번 주 아틀리에 명성 — 내 점수는 스테이지 최고 기록의 합이에요", "rank_score": "{n}점",
+		"gacha_thinking": "두근두근…", "gacha_badge_rate": "{n}% 확률",
+		"evo_title": "진화실", "evo_sub": "{name}의 성장 기록", "evo_tier1": "첫 바느질", "evo_tier2": "어엿한 봉제사", "evo_tier3": "아틀리에의 주인",
+		"evo_req": "호감도 Lv.{n} 필요", "evo_ready": "달성!", "evo_current": "지금 모습", "evo_locked": "호감도 Lv.{n}에 열려요",
+		"evo_soon": "이 인형의 2·3단계 스킨은 준비 중이에요", "evo_step": "{n}단계", "evo_hint": "호감도가 오르면 진화 스킨이 돌보기에 저절로 입혀져요",
+		"care_react_pet": "쓰담쓰담!", "care_react_brush": "부드럽게 빗질~", "care_react_snack": "냠냠!",
+		"hint1": "단추를 탭해 뽑아요 — 같은 색 3칸을 채우면 탁! 새 상자 등장", "hint2": "황금 가위로 실을 싹둑! — 양끝 단추가 함께 뽑혀요",
+		"st_locked_sub": "아직 잠긴 스테이지예요",
 	},
 	"en": {
 		"title_play": "PLAY", "title_sub": "시작하기", "lang_toggle": "EN / KO",
@@ -151,7 +182,7 @@ const I18N := {
 		"care_brush": "Brush +10", "care_snack": "Snack +25", "care_outfit": "Atelier", "care_prev": "Prev plushie", "care_next": "Next plushie",
 		"care_done": "That's all for today! Come back tomorrow", "care_levelup": "Affection Lv.{n} reached!", "care_xp_get": "{name} +{n} XP",
 		"care_locked": "You haven't met this plushie yet — unseal it in Gacha",
-		"care_evo": "Evolution skins are coming in a future update",
+		"care_evo": "Evolution skins unlock at Affection Lv.4 and Lv.7",
 		"home_title": "My Home", "home_sub": "Furnish your atelier to raise its coziness",
 		"home_bonus": "Coziness {n}% · Puzzle score +{n}%", "home_on": "ON", "home_off": "OFF", "home_toggled_on": "{name} on", "home_toggled_off": "{name} off",
 		"codex_title": "Showcase · Codex", "codex_sub": "STITCHED NO.0 — {n}/{m} collected", "codex_keys": "Seal Keys {k}/3",
@@ -193,6 +224,21 @@ const I18N := {
 		"set_reset_done": "Save data reset", "set_on": "ON", "set_off": "OFF",
 		"rank_title": "Ranking", "rank_sub": "This week's atelier hall of fame", "rank_soon": "Ranking opens in a future update — Seulgi is #1 for now!",
 		"toast_saved": "Saved", "toast_locked_soon": "Coming in a future update",
+		"lobby_hearts": "Hearts ♥ {n}", "lobby_care_today": "Care today {a}/{b}", "lobby_mail": "Mailbox",
+		"shop_footer": "In-game currency only — no real money, no ads", "shop_banner": "Free chest refreshes daily at midnight",
+		"cur_btn": "Buttons — basic currency (stages, shop)", "cur_star": "Star tokens — duplicate plushie reward",
+		"cur_thread": "Gold thread — care & decor material", "cur_ticket": "Ticket — opens one plushie box",
+		"mail_title": "Mailbox", "mail_sub": "Atelier news and gifts arrive here", "mail_empty": "No news yet — gifts will land here!",
+		"mail_gift_title": "Grand Opening Gift", "mail_gift_desc": "1 Gacha Ticket + 100 Activity Buttons", "mail_gift_claim": "Claim", "mail_gift_claimed": "Claimed",
+		"mail_gift_done": "Welcome gift claimed!", "mail_tip_title": "Currency at a glance",
+		"rank_you": "Me · Seulgi", "rank_note": "This week's atelier renown — your score is the sum of your stage bests", "rank_score": "{n} pts",
+		"gacha_thinking": "Pitter-patter…", "gacha_badge_rate": "{n}% chance",
+		"evo_title": "Evolution Atelier", "evo_sub": "{name}'s growth record", "evo_tier1": "First Stitch", "evo_tier2": "True Plushmaker", "evo_tier3": "Master of the Atelier",
+		"evo_req": "Affection Lv.{n} required", "evo_ready": "Unlocked!", "evo_current": "Current look", "evo_locked": "Opens at Affection Lv.{n}",
+		"evo_soon": "Tier 2·3 skins for this plushie are in the making", "evo_step": "Tier {n}", "evo_hint": "Higher affection unlocks evolved skins in Care automatically",
+		"care_react_pet": "Pat pat!", "care_react_brush": "Soft brushing~", "care_react_snack": "Nom nom!",
+		"hint1": "Tap a button to pluck it — fill 3 of a color: CLACK! a new box slides in", "hint2": "Golden scissors snip the thread — both tied buttons pop out!",
+		"st_locked_sub": "Still a locked stage",
 	},
 }
 
@@ -221,14 +267,45 @@ func _read_json(path: String):
 
 
 func load_fonts() -> void:
-	font_kr = load("res://assets/fonts/MaruBuri-Bold.ttf")
-	font_kr_bold = font_kr
+	# 2026-12-30: 마루부리(얇은 세리프)가 Godot 실기기에서 흐릿·가늘게 보여
+	# 한글 UI 는 Pretendard(가변) 굵기 700/800 으로 교체. 영문 장식 타이틀은 Cinzel 유지.
+	var base: FontFile = null
+	if ResourceLoader.exists("res://assets/fonts/PretendardVariable.woff2"):
+		var r = load("res://assets/fonts/PretendardVariable.woff2")
+		if r is FontFile:
+			base = r as FontFile
+	if base != null:
+		base.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+		base.hinting = TextServer.HINTING_LIGHT
+		base.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
+		base.generate_mipmaps = false
+		base.allow_system_fallback = false
+		font_kr = _var_font(base, 700)
+		font_kr_bold = _var_font(base, 800)
+	else:
+		font_kr = load("res://assets/fonts/MaruBuri-Bold.ttf")
+		font_kr_bold = font_kr
 	font_title = load("res://assets/fonts/CinzelDecorative-Bold.ttf")
 	font_title_black = load("res://assets/fonts/CinzelDecorative-Black.ttf")
 	font_serif = load("res://assets/fonts/PlayfairDisplay.ttf")
 	_add_fallback(font_title, font_kr_bold)
 	_add_fallback(font_title_black, font_kr_bold)
 	_add_fallback(font_serif, font_kr_bold)
+
+
+func _var_font(base: Font, weight: int) -> Font:
+	var fv := FontVariation.new()
+	fv.base_font = base
+	var ts := TextServerManager.get_primary_interface()
+	var tag: int = 0
+	if ts != null:
+		tag = ts.name_to_tag("wght")
+	if tag > 0:
+		fv.variation_opentype = {tag: weight}
+	else:
+		var d := {"wght": weight}
+		fv.variation_opentype = d
+	return fv
 
 
 func _add_fallback(f: Font, fb: Font) -> void:
@@ -345,6 +422,7 @@ func default_save() -> Dictionary:
 		"checkin": {"date": "", "day": 0},
 		"daily": {"date": "", "pluck": 0, "snip": 0, "clear": 0, "claimed": [false, false, false], "bonus": false},
 		"chest_claimed": "",
+		"welcome_gift_claimed": false,
 	}
 
 
@@ -392,6 +470,7 @@ func _sanitize() -> void:
 	save["muted"] = bool(save.get("muted", false))
 	save["haptic"] = bool(save.get("haptic", true))
 	save["lang"] = "en" if str(save.get("lang", "ko")) == "en" else "ko"
+	save["welcome_gift_claimed"] = bool(save.get("welcome_gift_claimed", false))
 	for ik in ["scissors", "hole", "undo"]:
 		save["items"][ik] = maxi(0, int(save["items"].get(ik, 0)))
 	if not (save.get("plushies") is Array):
@@ -424,6 +503,77 @@ func reset_save() -> void:
 	save["lang"] = keep_lang
 	ensure_daily()
 	save_now()
+
+
+# ───────────────────────── 등급 · 진화 · 우편 ─────────────────────────
+func char_rarity(id: String) -> String:
+	return str(CHAR_RARITY.get(id, "normal"))
+
+
+func rarity_info(id: String) -> Dictionary:
+	return RARITY_INFO.get(char_rarity(id), RARITY_INFO["normal"])
+
+
+func _rarity_weight(id: String) -> float:
+	var info: Dictionary = RARITY_INFO.get(char_rarity(id), RARITY_INFO["normal"])
+	return float(info.get("weight", 1.0))
+
+
+func _weighted_pick(ids: Array) -> String:
+	var total := 0.0
+	for cid in ids:
+		total += _rarity_weight(str(cid))
+	if total <= 0.0:
+		return str(ids[randi() % ids.size()])
+	var r := randf() * total
+	for cid in ids:
+		r -= _rarity_weight(str(cid))
+		if r <= 0.0:
+			return str(cid)
+	return str(ids[ids.size() - 1])
+
+
+func evo_stage_for_level(lv: int) -> int:
+	## 호감도 레벨 → 진화 단계(1·2·3)
+	var st := 1
+	for i in range(EVO_LEVELS.size()):
+		if lv >= int(EVO_LEVELS[i]):
+			st = i + 1
+	return st
+
+
+func evo_art_path(id: String, stage: int) -> String:
+	var d: Dictionary = EVO_ART.get(id, {})
+	return str(d.get(str(stage), ""))
+
+
+func char_art(id: String, lv: int = -1) -> Texture2D:
+	## 돌보기·진화실 표시용: 진화 단계 스킨이 있으면 그 아트, 없으면 기본 누끼
+	var level := lv
+	if level < 0:
+		level = int(care_of(id)["level"])
+	var st := evo_stage_for_level(level)
+	while st > 1:
+		var ap := evo_art_path(id, st)
+		if ap != "" and ResourceLoader.exists(ap):
+			var t: Texture2D = tex(ap)
+			if t != null:
+				return t
+		st -= 1
+	return char_tex(id)
+
+
+func has_welcome_gift() -> bool:
+	return not bool(save.get("welcome_gift_claimed", false))
+
+
+func claim_welcome_gift() -> Dictionary:
+	## 오픈 기념 선물 — 1회 한정: 가챠 티켓 1장 + 활동 단추 100개
+	if not has_welcome_gift():
+		return {"ok": false}
+	save["welcome_gift_claimed"] = true
+	grant({"tickets": 1, "buttons": 100})
+	return {"ok": true, "tickets": 1, "buttons": 100}
 
 
 # ───────────────────────── economy ─────────────────────────
@@ -748,16 +898,16 @@ func open_seal_box() -> Dictionary:
 	var is_new := false
 	var pick := "odd"
 	if missing.size() > 0 and (randf() < 0.72 or pool.is_empty()):
-		pick = str(missing[randi() % missing.size()])
+		pick = _weighted_pick(missing)
 		is_new = true
 		save["plushies"].append(pick)
 		if not save["care"].has(pick):
 			save["care"][pick] = {"xp": 0, "level": 1}
 	else:
-		pick = str(pool[randi() % pool.size()])
+		pick = _weighted_pick(pool)
 		save["star_tokens"] = int(save["star_tokens"]) + 3
 	save_now()
-	return {"ok": true, "id": pick, "is_new": is_new}
+	return {"ok": true, "id": pick, "is_new": is_new, "rarity": char_rarity(pick)}
 
 
 func buy_shop(item_id: String) -> Dictionary:

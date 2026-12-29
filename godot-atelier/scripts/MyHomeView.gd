@@ -4,12 +4,24 @@ extends Control
 ## 실제 홈 배경(myhome_bg) + 실제 소품 누끼 5종(괘종시계·요정 전구·벽난로·축음기·방석&찻상)
 ## + 실제 토글 스위치(toggle_on/off). 켜진 소품 수 × 8% = 아늑함 → 퍼즐 점수 보너스.
 
+## 2026-12-30 수정: myhome_bg 실제 방 원근(벽·걸레받이·헤링본 마룻바닥)에 맞춘 배치
+##  · 요정 전구 = 천장 몰딩을 따라 벽 위쪽에 드리움
+##  · 괘종시계 = 스탠드등과 오른쪽 창문 사이 벽면, 바닥에 딛고 섬
+##  · 벽난로 = 왼쪽 마룻바닥(창문 아래 앞쪽), 축음기 = 오른쪽 앞 바닥, 방석&찻상 = 중앙 앞 바닥
+##  [x, y, width]
 const PROP_POS := {
-	"clock": [566.0, 300.0, 132.0],
-	"lights": [34.0, 60.0, 650.0],
-	"fireplace": [58.0, 640.0, 310.0],
-	"gramophone": [486.0, 556.0, 196.0],
-	"tea": [196.0, 836.0, 300.0],
+	"clock": [478.0, 492.0, 78.0],
+	"lights": [30.0, 286.0, 660.0],
+	"fireplace": [44.0, 700.0, 172.0],
+	"gramophone": [558.0, 618.0, 110.0],
+	"tea": [250.0, 826.0, 222.0],
+}
+## 바닥에 닿는 소품의 접지 그림자 [가로 배율, 세로 높이, 알파, y 보정]
+const PROP_SHADOW := {
+	"clock": [1.5, 26.0, 0.62, -8.0],
+	"fireplace": [1.18, 34.0, 0.62, -12.0],
+	"gramophone": [1.5, 32.0, 0.62, -10.0],
+	"tea": [1.08, 34.0, 0.58, -6.0],
 }
 
 var main = null
@@ -48,6 +60,7 @@ func build() -> void:
 	grad.size = Vector2(720, 420)
 
 	# ── 켜진 소품 누끼 (배경 위에 겹침) ──
+	#    바닥 소품은 '접지 그림자 → 소품' 순서로 깔아 공중에 뜬 느낌을 없앤다.
 	for p in GameData.ROOM_PROPS:
 		var pid := str(p["id"])
 		if not bool(GameData.save["room"].get(pid, false)):
@@ -58,11 +71,16 @@ func build() -> void:
 		var h := w
 		if tx != null and tx.get_width() > 0:
 			h = w * float(tx.get_height()) / float(tx.get_width())
-		var r := Ui.tex_rect(self, str(p["icon"]), float(pos[0]), float(pos[1]), w, h, Color(1, 1, 1, 0.96), false)
+		if PROP_SHADOW.has(pid):
+			var sh: Array = PROP_SHADOW[pid]
+			var sw: float = w * float(sh[0])
+			var shh: float = float(sh[1])
+			Ui.tex_rect(self, "res://assets/fx/soft_shadow.png", float(pos[0]) + w * 0.5 - sw * 0.5, float(pos[1]) + h - shh * 0.55 + float(sh[3]), sw, shh, Color(1, 1, 1, float(sh[2])))
+		var r := Ui.tex_rect(self, str(p["icon"]), float(pos[0]), float(pos[1]), w, h, Color(1, 1, 1, 0.98), false)
 		if pid == "lights":
 			r.modulate = Color(1.0, 0.96, 0.86, 0.95)
 			var gl := Ui.tex_rect(self, "res://assets/fx/glow.png", float(pos[0]) - 40.0, float(pos[1]) - 30.0, w + 80.0, h + 120.0, Color(1.0, 0.78, 0.42, 0.14))
-			var tw := create_tween().set_loops()
+			var tw := gl.create_tween().set_loops()
 			tw.tween_property(gl, "modulate:a", 0.30, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			tw.tween_property(gl, "modulate:a", 0.10, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 

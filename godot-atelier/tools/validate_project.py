@@ -72,6 +72,50 @@ def check_data():
         ok("ko" in c.get("tag", {}) and "en" in c.get("tag", {}), "char %s tag missing ko/en" % c["id"])
 
 
+def check_stage_invariants():
+    """2026-12-30 소프트락 방지 불변식:
+    · 스테이지마다 생성되는 단추 수 == 3 × 상자 대기열(queue) 길이 (모든 상자가 정확히 3칸으로 채워짐)
+    · 색별 단추 수 == 3 × 그 색이 대기열에 나오는 횟수
+    · 모든 단추 좌표는 소속 판(board) 사각형 안
+    · 실(thread) 양끝은 실제 존재하는 단추 id, 판 id 고유
+    · 판이 하나라도 모든 핀을 잃으면 추락해야 하므로 모든 판에 단추가 최소 1개"""
+    stages = json.loads(read("data/stages.json"))
+    colors = {"red", "blue", "green", "amber", "purple", "pink"}
+    for st in stages:
+        sid = st["id"]
+        queue = st["queue"]
+        btns = st["buttons"]
+        ok(len(btns) == 3 * len(queue), "stage %d: spawned buttons %d != 3 x queue %d (softlock!)" % (sid, len(btns), len(queue)))
+        qc = {}
+        for c in queue:
+            qc[c] = qc.get(c, 0) + 1
+        bc = {}
+        for b in btns:
+            bc[b["c"]] = bc.get(b["c"], 0) + 1
+        ok(set(qc.keys()) == set(bc.keys()), "stage %d: queue colors %s != button colors %s" % (sid, sorted(qc), sorted(bc)))
+        for c in sorted(set(qc) | set(bc)):
+            ok(bc.get(c, 0) == 3 * qc.get(c, 0), "stage %d color %s: buttons %d != 3 x queue %d" % (sid, c, bc.get(c, 0), 3 * qc.get(c, 0)))
+        board_ids = [b["id"] for b in st["boards"]]
+        ok(len(board_ids) == len(set(board_ids)), "stage %d: duplicate board id %s" % (sid, board_ids))
+        bmap = {b["id"]: b for b in st["boards"]}
+        per_board = {bid: 0 for bid in board_ids}
+        btn_ids = set()
+        for b in btns:
+            ok(b["id"] not in btn_ids, "stage %d: duplicate button id %s" % (sid, b["id"]))
+            btn_ids.add(b["id"])
+            ok(b["b"] in bmap, "stage %d: button %s references unknown board %s" % (sid, b["id"], b["b"]))
+            if b["b"] in bmap:
+                bd = bmap[b["b"]]
+                per_board[bd["id"]] += 1
+                ok(abs(b["x"] - bd["x"]) <= bd["w"] / 2.0 and abs(b["y"] - bd["y"]) <= bd["h"] / 2.0,
+                   "stage %d: button %s (%s,%s) outside board %s rect" % (sid, b["id"], b["x"], b["y"], bd["id"]))
+        for bid in board_ids:
+            ok(per_board[bid] >= 1, "stage %d: board %s has no buttons to pin it (would float forever)" % (sid, bid))
+        for th in st["threads"]:
+            ok(str(th[0]) in btn_ids and str(th[1]) in btn_ids, "stage %d: thread %s references missing button" % (sid, th))
+            ok(str(th[0]) != str(th[1]), "stage %d: thread %s loops on itself" % (sid, th))
+
+
 # ───────────────────────── B. project / scene ─────────────────────────
 def check_project():
     pg = read("project.godot")
@@ -333,6 +377,7 @@ def check_xref():
 
 def main():
     check_data()
+    check_stage_invariants()
     check_project()
     check_paths()
     check_assets()

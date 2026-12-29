@@ -115,40 +115,62 @@ def partial(n, f, att_ms, tau_ms, amp=1.0, glide_to=None, detune=0.0):
 
 
 # ───────────────────────── 효과음 레시피 ─────────────────────────
+def _tok(f0, ms=58.0, tau=14.0, noise_amt=0.08, noise_band=(1800.0, 4200.0), att_ms=2.5, h2=0.22, h3=0.05, peak=0.42, glide_to=None, ms2=None, amp2=0.0):
+    """2026-12-30 새 '톡' 레시피 — 앤틱 오르골/얇은 도자기·나무 톡.
+    · 짧고 또렷(40~85ms) · 깨끗한 기본음(900~1400Hz) + 은은한 2·3배음 · 저역 먼지(먹먹한 쿵) 제거
+    · 아주 짧은 공기감 노이즈(8~12ms)만 살짝 · 피크 <= 0.45"""
+    n = n_of(ms)
+    x = partial(n, f0, att_ms, tau, 1.0, glide_to=glide_to)
+    x += partial(n, f0 * 2.0, att_ms, tau * 0.55, h2)
+    x += partial(n, f0 * 3.0, att_ms, tau * 0.32, h3)
+    if amp2 > 0.0 and ms2 is not None:
+        n2 = min(n, n_of(ms2))
+        x[:n2] += partial(n2, f0 * 1.5, att_ms, tau * 0.5, amp2)
+    if noise_amt > 0.0:
+        x += bp(noise(n) * env(n, 1.5, 5.0), noise_band[0], noise_band[1]) * noise_amt
+    x = hp(lp(x, 5200.0), 560.0)      # 560Hz 아래 먹먹함 제거, 5.2kHz 위 날카로움 제거
+    return finish(x, peak)
+
+
 def s_click():
-    n = n_of(70)
-    x = noise(n) * env(n, 5, 12) * 0.8
-    x = lp(x, 2600) + partial(n, 740, 5, 22, 0.55) * 0.6
-    return finish(lp(x, 3000), 0.30)
+    # 주 버튼 '톡' — 또렷하지만 따뜻한 도자기·오르골 톡 (약 1046Hz + 2배음)
+    return _tok(1046.0, ms=56.0, tau=13.0, noise_amt=0.08, peak=0.42)
+
+
+def s_tap():
+    # 가벼운 탭 — 조금 더 높고 짧게 (탭 전환·작은 버튼)
+    return _tok(1244.0, ms=44.0, tau=10.0, noise_amt=0.06, peak=0.36, h2=0.24)
+
+
+def s_btn():
+    # 나무 결 버튼 — 살짝 낮고 두툼한데 먹먹하지 않게 (932Hz)
+    return _tok(932.0, ms=64.0, tau=16.0, noise_amt=0.07, peak=0.42, h2=0.18)
+
+
+def s_ui():
+    # 얇은 유리·자기 소리 틱 (1397Hz)
+    return _tok(1397.0, ms=48.0, tau=11.0, noise_amt=0.05, peak=0.34, h2=0.26)
 
 
 def s_pluck():
-    n = n_of(140)
-    x = partial(n, 470, 8, 42, 0.9, glide_to=360)
-    x += partial(n, 235, 8, 55, 0.45) * 0.5
-    x += lp(noise(n) * env(n, 6, 16), 1400) * 0.5
-    return finish(lp(x, 2800), 0.42)
+    # 단추 뽑기 — 오르골 실 톡: 988Hz → 880Hz 로 살짝 처지며 '톡-팅'
+    x = _tok(988.0, ms=84.0, tau=19.0, noise_amt=0.10, peak=0.45, glide_to=880.0, h2=0.24, ms2=84.0, amp2=0.18)
+    return x
 
 
 def s_pop():
-    n = n_of(120)
-    x = partial(n, 300, 9, 40, 1.0, glide_to=520)
-    x += lp(noise(n) * env(n, 6, 14), 1500) * 0.25
-    return finish(lp(x, 2800), 0.38)
+    # 반짝 올라가는 팝 (880→1100Hz)
+    return _tok(880.0, ms=70.0, tau=15.0, noise_amt=0.05, peak=0.40, glide_to=1100.0, h2=0.20)
 
 
 def s_clack():
-    n = n_of(110)
-    x = partial(n, 415, 6, 30, 0.9) + partial(n, 618, 6, 22, 0.35)
-    x += bp(noise(n) * env(n, 5, 12), 300, 1800) * 0.55
-    return finish(lp(x, 2900), 0.44)
+    # 상자에 단추 꽂히는 '찰칵' — 1108Hz + 2배음 (먹먹한 소리 없이)
+    return _tok(1108.0, ms=62.0, tau=13.0, noise_amt=0.12, noise_band=(2200.0, 4600.0), peak=0.44, h2=0.28)
 
 
 def s_clack2():
-    n = n_of(95)
-    x = partial(n, 565, 6, 24, 0.85) + partial(n, 790, 6, 18, 0.3)
-    x += bp(noise(n) * env(n, 5, 10), 400, 2200) * 0.45
-    return finish(lp(x, 3000), 0.38)
+    # 임시 구멍에 꽂히는 더 가벼운 '착' — 1318Hz
+    return _tok(1318.0, ms=52.0, tau=11.0, noise_amt=0.10, noise_band=(2400.0, 4800.0), peak=0.40, h2=0.24)
 
 
 def s_box_close():
@@ -306,7 +328,8 @@ def s_chime():
 
 
 SOUNDS = {
-    "click": s_click, "pluck": s_pluck, "pop": s_pop, "clack": s_clack, "clack2": s_clack2,
+    "click": s_click, "tap": s_tap, "btn": s_btn, "ui": s_ui,
+    "pluck": s_pluck, "pop": s_pop, "clack": s_clack, "clack2": s_clack2,
     "box_close": s_box_close, "slide": s_slide, "ting": s_ting, "snip": s_snip, "wobble": s_wobble,
     "fall": s_fall, "thud": s_thud, "fever": s_fever, "key": s_key, "unbox": s_unbox,
     "clear": s_clear, "fail": s_fail, "buy": s_buy, "pat": s_pat, "purr": s_purr,

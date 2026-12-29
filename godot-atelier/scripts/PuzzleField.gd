@@ -94,7 +94,7 @@ func _rescale_run(old_s: float, old_o: Vector2) -> void:
 		bd.pad *= k
 		bd.unit = s
 		bd.fall_accel = FALL_ACCEL_DESIGN * s
-		bd.linear_velocity *= k
+		bd.vel *= k
 		for p in bd.pins:
 			p["local"] = Vector2(p["local"]) * k
 			p["anchor"] = origin + (Vector2(p["anchor"]) - old_o) * k
@@ -172,11 +172,21 @@ func after(ms: float, fn: Callable) -> void:
 	var seq: int = int(run["seq"])
 	run["timers"] = int(run["timers"]) + 1
 	var tm := get_tree().create_timer(ms / 1000.0)
+	# 람다가 self(필드)를 붙잡으면 화면 전환 뒤 타이머가 터질 때 'capture freed' 오류 →
+	# 약한 참조로 살아 있을 때만 실행한다.
+	var wr: WeakRef = weakref(self)
 	tm.timeout.connect(func():
-		if run == null or int(run.get("seq", -1)) != seq:
+		var fld = wr.get_ref()
+		if fld == null:
 			return
-		run["timers"] = maxi(0, int(run["timers"]) - 1)
-		fn.call())
+		fld._after_fire(seq, fn))
+
+
+func _after_fire(seq: int, fn: Callable) -> void:
+	if run == null or int(run.get("seq", -1)) != seq:
+		return
+	run["timers"] = maxi(0, int(run["timers"]) - 1)
+	fn.call()
 
 
 func slot_design(i: int, k: int) -> Vector2:
@@ -378,9 +388,11 @@ func update_fx(delta: float) -> void:
 
 func _release_particle(p: Node, life: float) -> void:
 	var tm := get_tree().create_timer(life + 0.35)
+	var wr: WeakRef = weakref(p)
 	tm.timeout.connect(func():
-		if is_instance_valid(p):
-			p.queue_free())
+		var pp: Node = wr.get_ref()
+		if pp != null and is_instance_valid(pp):
+			pp.queue_free())
 
 
 func spawn_thread_particles(pos: Vector2, col: Color) -> void:
@@ -621,8 +633,7 @@ func do_undo() -> bool:
 			bnode.thud = false
 			bnode.global_position = Vector2(bp["p"])
 			bnode.rotation = float(bp["a"])
-			bnode.linear_velocity = Vector2.ZERO
-			bnode.angular_velocity = 0.0
+			bnode.reset_motion()
 			run["board_state"][bid] = bs
 	# 3) 단추 상태 + 핀 복원
 	for i in range(run["buttons"].size()):

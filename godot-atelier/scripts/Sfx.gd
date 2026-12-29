@@ -1,7 +1,7 @@
 extends Node
 ## Sfx.gd — 부드러운 ASMR WAV 재생 풀 + 아틀리에 왈츠 BGM + 햅틱 가드.
 
-const NAMES := ["click", "pluck", "pop", "clack", "clack2", "box_close", "slide", "ting", "snip",
+const NAMES := ["click", "tap", "btn", "ui", "pluck", "pop", "clack", "clack2", "box_close", "slide", "ting", "snip",
 	"wobble", "fall", "thud", "fever", "key", "unbox", "clear", "fail", "buy", "pat", "purr",
 	"brush", "coin", "page", "chime"]
 const POOL_SIZE := 8

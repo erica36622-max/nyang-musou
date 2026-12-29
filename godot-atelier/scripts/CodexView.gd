@@ -79,7 +79,7 @@ func _on_cell(cid: String) -> void:
 		Sfx.play("wobble")
 		main.toast(GameData.t("codex_locked_t"))
 		return
-	Sfx.play("page")
+	Sfx.play("ui")
 	_sel = cid
 	_show_detail(cid)
 
@@ -98,16 +98,25 @@ func _show_detail(cid: String) -> void:
 	var px := 360.0 - pw * 0.5
 	var py := 250.0
 	Ui.tex_rect(d, "res://assets/ui/popup_gacha.png", px, py, pw, ph, Color(1, 1, 1, 1), true)
-	Ui.lbl(d, GameData.char_name(cid), px + 60.0, py + 92.0, pw - 120.0, 62.0, 36, Ui.CREAM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 4)
-	Ui.tex_rect(d, "res://assets/chars/%s.png" % cid, px + 130.0, py + 160.0, 340.0, 340.0, Color(1, 1, 1, 1), true)
+	# 제목은 금빛 배너 명판 안 정중앙에 — 짙은 에스프레소(#2E1B11)
+	Ui.banner_title(d, GameData.char_name(cid), px, py, pw, 147.0, 30)
+	# 닫기 X 는 오른쪽 위 모서리로 (아래 "돌보기로" 버튼과 겹침 0)
+	Ui.popup_close(d, "gacha", px, py, pw, ph, Callable(self, "_close_detail"), 84.0)
+	# 등급 배지 (NORMAL / RARE / SECRET)
+	var rinfo: Dictionary = GameData.rarity_info(cid)
+	var rr := str(GameData.char_rarity(cid))
+	var badge_txt := "%s · %s" % [str(rinfo["name"]), str(rinfo["ko"])]
+	var bw0 := 168.0
+	Ui.tex_rect(d, "res://assets/ui/panel_card_wide.png", 360.0 - bw0 * 0.5, py + 182.0, bw0, 34.0, Color(1, 1, 1, 1))
+	Ui.lbl(d, badge_txt, 360.0 - bw0 * 0.5, py + 182.0, bw0, 34.0, 15, Ui.GOLD if rr != "secret" else Color("#ffb3a8"), GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	Ui.tex_rect(d, "res://assets/chars/%s.png" % cid, px + 150.0, py + 214.0, 300.0, 280.0, Color(1, 1, 1, 1), true)
 	var care: Dictionary = GameData.care_of(cid)
-	Ui.lbl(d, GameData.t("codex_got", {"name": GameData.char_name(cid), "n": int(care["level"])}), px + 60.0, py + 506.0, pw - 120.0, 36.0, 23, Ui.GOLD, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 3)
-	Ui.lbl_wrap(d, GameData.char_tag(cid), px + 60.0, py + 546.0, pw - 120.0, 96.0, 20, Ui.CREAM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 2)
-	var bw := 300.0
+	Ui.lbl(d, GameData.t("codex_got", {"name": GameData.char_name(cid), "n": int(care["level"])}), px + 60.0, py + 490.0, pw - 120.0, 32.0, 21, Ui.GOLD, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	Ui.lbl_wrap(d, GameData.char_tag(cid), px + 60.0, py + 522.0, pw - 120.0, 56.0, 16, Ui.CREAM_BRIGHT, GameData.font_kr, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	var bw := 228.0
 	var bh := bw * 229.0 / 503.0
-	Ui.pill_button(d, "res://assets/ui/btn_burgundy_velvet.png", 360.0 - bw * 0.5, py + 650.0, bw, bh, GameData.t("codex_care"), func():
-		main.change_view("care", cid), 26, Ui.CREAM)
-	Ui.icon_button(d, "res://assets/ui/btn_close_button.png", 360.0 - 46.0, py + ph - 120.0, 92.0, Callable(self, "_close_detail"), "click")
+	Ui.pill_button(d, "res://assets/ui/btn_burgundy_velvet.png", 360.0 - bw * 0.5, py + 578.0, bw, bh, GameData.t("codex_care"), func():
+		main.change_view("care", cid), 22, Ui.CREAM)
 
 
 func _close_detail() -> void:

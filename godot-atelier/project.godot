@@ -41,6 +41,14 @@ window/energy_saving/keep_screen_on=true
 pointing/emulate_touch_from_mouse=true
 pointing/emulate_mouse_from_touch=false
 
+[gui]
+
+; 2026-12-30: 한글 글씨 또렷하게 — 동적 폰트 오버샘플링(실제 픽셀 밀도에 맞춰 래스터화) + 그레이 AA·라이트 힌팅·서브픽셀
+fonts/dynamic_fonts/use_oversampling=true
+theme/default_font_antialiasing=1
+theme/default_font_hinting=1
+theme/default_font_subpixel_positioning=1
+
 [physics]
 
 common/physics_ticks_per_second=60
@@ -53,3 +61,4 @@ renderer/rendering_method.mobile="gl_compatibility"
 textures/canvas_textures/default_texture_filter=1
 environment/defaults/default_clear_color=Color(0.07, 0.03, 0.02, 1)
 textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_2d=0

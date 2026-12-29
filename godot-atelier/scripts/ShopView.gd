@@ -36,13 +36,12 @@ func build() -> void:
 		var it: Dictionary = GameData.SHOP_ITEMS[i]
 		_build_card(it, 16.0, cy + float(i) * 164.0, 688.0, 150.0)
 
-	# 하단 안내
-	Ui.lbl(self, "게임 재화 전용 상점 — 현금 결제 없음 · 광고 없음" if GameData.lang_code() == "ko" else "In-game currency only — no real-money payment, no ads", 40.0, 966.0, 640.0, 30.0, 17, Ui.CREAM_DIM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 2)
-	Ui.lbl(self, "별 토큰은 뽑기칸에서 인형이 겹치면 +3, 활동 단추는 스테이지 클리어로 쌓여요" if GameData.lang_code() == "ko" else "Star tokens come from duplicate plushies; activity buttons drop in stages", 40.0, 1000.0, 640.0, 30.0, 16, Ui.CREAM_DIM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 2)
-	var last_lv := int(GameData.save.get("lastStage", 0))
-	Ui.tex_rect(self, "res://assets/ui/panel_dark.png", 60.0, 1050.0, 600.0, 116.0)
-	Ui.lbl(self, "%s %d / %d · %s" % [GameData.t("puzzle_title"), last_lv + 1, GameData.stages.size(), GameData.stage_name(GameData.stages[clampi(last_lv, 0, GameData.stages.size() - 1)])], 80.0, 1058.0, 560.0, 44.0, 22, Ui.CREAM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 3)
-	Ui.lbl(self, "상품은 매일 자정에 무료 보물 상자가 새로고침돼요" if GameData.lang_code() == "ko" else "Free chest refreshes daily at midnight", 80.0, 1102.0, 560.0, 34.0, 16, Ui.CREAM_DIM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	# 하단 안내 — 한 줄로 짧고 또렷하게
+	Ui.lbl(self, GameData.t("shop_footer"), 40.0, 990.0, 640.0, 30.0, 16, Ui.CREAM_BRIGHT, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	# 하단 금빛 배너: 밝은 금장 위에는 짙은 에스프레소(#2E1B11) 글씨 한 줄, 좌우 여백 충분히
+	Ui.tex_rect(self, "res://assets/ui/panel_dark.png", 60.0, 1042.0, 600.0, 116.0)
+	var bl := Ui.lbl(self, GameData.t("shop_banner"), 104.0, 1042.0, 512.0, 116.0, 20, Ui.ESPRESSO, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 0)
+	Ui.lbl_shadow(bl, Color(1.0, 0.95, 0.82, 0.45), Vector2(0, 1), 0)
 
 
 func _build_card(it: Dictionary, x: float, y: float, w: float, h: float) -> void:

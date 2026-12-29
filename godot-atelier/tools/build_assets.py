@@ -223,8 +223,10 @@ def build_muted_buttons():
 
 # ───────────────────────── 3. 판(plate) 텍스처 ─────────────────────────
 MAT_STYLE = {
-    "oak":    {"tex": WOOD, "tint": (150, 108, 68), "rim": False, "stitch": False, "bevel": 1.0},
-    "velvet": {"tex": CUSHION, "tint": (104, 28, 44), "rim": False, "stitch": True, "bevel": 1.0},
+    "oak":    {"tex": WOOD, "tint": (140, 100, 64), "rim": False, "stitch": False, "bevel": 1.0},
+    # 2026-12-30 수정: 퀼팅 쿠션(CUSHION) 크롭은 '빨간 소파 방석'처럼 보였음 →
+    # 납작하고 매트한 버건디 펠트/가죽 판재(MAHOG 미세 결) + 금실 박음질 테두리로 교체.
+    "velvet": {"tex": MAHOG, "tint": (98, 32, 46), "rim": False, "stitch": True, "bevel": 0.9},
     "frame":  {"tex": WOOD_DARK, "tint": (92, 64, 42), "rim": True, "stitch": False, "bevel": 0.8},
     "acrylic": {"tex": PEARL_TEX, "tint": (212, 200, 178), "rim": False, "stitch": False, "bevel": 1.3},
 }
@@ -255,14 +257,19 @@ def make_board(w_d, h_d, mat):
     PAD = pad * 2
     bw, bh = int(w_d * 2), int(h_d * 2)
     inner = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
-    if mat in ("oak", "frame"):
+    if mat == "velvet":
+        # 납작한 버건디 매트 원단 판 — 결이 잔잔하고 음영 기복이 없어 '판재'로 읽힌다
+        base_tex = tile_fill(MAHOG, bw, bh, scale=1.55, blur=0.7)
+        mat_img = colorize(base_tex, style["tint"], contrast=0.10, lo=0.86, hi=1.14)
+        mat_img = shade(mat_img, 0.14, 0.30, 0.16)
+    elif mat in ("oak", "frame"):
         sc = 1.7 if mat == "oak" else 1.5
-        tl = (style["tint"][0] / 255.0, style["tint"][1] / 255.0, style["tint"][2] / 255.0)
         base_tex = tile_fill(MAHOG, bw, bh, scale=sc, blur=0.5)
         mat_img = colorize(base_tex, style["tint"], contrast=0.26, lo=0.66, hi=1.3)
+        mat_img = shade(mat_img, 0.20, 0.36, 0.20)
     else:
         mat_img = colorize(cover(style["tex"], bw, bh), style["tint"], contrast=0.30, lo=0.62, hi=1.32)
-    mat_img = shade(mat_img, 0.20, 0.36, 0.20)
+        mat_img = shade(mat_img, 0.20, 0.36, 0.20)
     radius = 34
     mask = rounded_mask(bw, bh, radius)
     body = mat_img.convert("RGBA")
@@ -277,18 +284,21 @@ def make_board(w_d, h_d, mat):
     if style["stitch"]:
         st = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
         sd = ImageDraw.Draw(st)
-        inset = 18
-        # 점선 바느질 (밝은 금실)
-        x = inset + radius
-        while x < bw - inset - radius:
-            sd.line((x, inset, min(x + 22, bw - inset), inset), fill=(228, 190, 120, 150), width=4)
-            sd.line((x, bh - inset, min(x + 22, bw - inset), bh - inset), fill=(228, 190, 120, 110), width=4)
-            x += 42
-        y = inset + radius
-        while y < bh - inset - radius:
-            sd.line((inset, y, inset, min(y + 22, bh - inset - radius)), fill=(228, 190, 120, 130), width=4)
-            sd.line((bw - inset, y, bw - inset, min(y + 22, bh - inset - radius)), fill=(228, 190, 120, 110), width=4)
-            y += 42
+        inset = 16
+        # 안쪽 얇은 재봉선(어두운 홈) + 바깥 점선 박음질(밝은 금실) — 납작한 원단 판 느낌
+        sd.rounded_rectangle((inset + 8, inset + 8, bw - inset - 9, bh - inset - 9), radius=max(4, radius - 12), outline=(24, 8, 12, 150), width=3)
+        dash = 20
+        step = 40
+        x = inset + radius * 0.5
+        while x < bw - inset - radius * 0.5:
+            sd.line((x, inset, min(x + dash, bw - inset), inset), fill=(236, 200, 132, 150), width=4)
+            sd.line((x, bh - inset, min(x + dash, bw - inset), bh - inset), fill=(236, 200, 132, 120), width=4)
+            x += step
+        y = inset + radius * 0.5
+        while y < bh - inset - radius * 0.5:
+            sd.line((inset, y, inset, min(y + dash, bh - inset)), fill=(236, 200, 132, 140), width=4)
+            sd.line((bw - inset, y, bw - inset, min(y + dash, bh - inset)), fill=(236, 200, 132, 115), width=4)
+            y += step
         st.putalpha(Image.fromarray(np.minimum(np.asarray(st.split()[3]), np.asarray(mask))))
         body.alpha_composite(st)
     inner.alpha_composite(body)
@@ -538,6 +548,141 @@ def cutout_white(src_path, out_name, max_side=560):
     out.save(P("assets/ui", out_name), optimize=True)
 
 
+# ───────────────────────── 6b. 2026-12-30 신규 누끼(빈 오픈 상자 · 장식 되돌리기 아이콘) ─────────────────────────
+def cutout_pure_white(src_path, out_path, max_side=560, pad=2):
+    """순백 배경 생성 이미지 → 테두리 플러드필로 배경 제거 + 가장자리 색 번짐, RGBA 저장."""
+    from scipy import ndimage
+    im = Image.open(src_path).convert("RGB")
+    a = np.asarray(im).astype(np.float32)
+    lum = a.mean(axis=2)
+    sat = a.max(axis=2) - a.min(axis=2)
+    # AI 생성 원본에 물체 안쪽 틈이 순백으로 그려진 경우(상자 뚜껑–몸통 사이) → 위·아래 색으로 세로 보간해 틈 그림자로
+    wh0 = (lum > 234.0) & (sat < 17.0)
+    l0, n0 = ndimage.label(wh0)
+    b0 = set(int(v) for v in np.unique(np.concatenate([l0[0], l0[-1], l0[:, 0], l0[:, -1]])))
+    for wi in range(1, n0 + 1):
+        if wi in b0:
+            continue
+        m = l0 == wi
+        sz = int(m.sum())
+        if sz < 12 or sz > 4000:
+            continue
+        ys, xs = np.where(m)
+        for x in np.unique(xs):
+            cy = np.where(m[:, x])[0]
+            y_top, y_bot = int(cy.min()), int(cy.max())
+            c_top = a[max(0, y_top - 3), x].copy()
+            c_bot = a[min(a.shape[0] - 1, y_bot + 3), x].copy()
+            for k, y in enumerate(range(y_top, y_bot + 1)):
+                t = (k + 1) / (len(cy) + 1)
+                a[y, x] = c_top * (1.0 - t) + c_bot * t
+    lum = a.mean(axis=2)
+    sat = a.max(axis=2) - a.min(axis=2)
+    seed = (lum > 232.0) & (sat < 26.0)
+    lab, _ = ndimage.label(seed)
+    border = set(int(v) for v in np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    outer = np.isin(lab, list(border))
+    fg = ~outer
+    lab2, n2 = ndimage.label(fg)
+    if n2 > 1:
+        sizes2 = ndimage.sum(fg, lab2, range(1, n2 + 1))
+        fg = lab2 == (int(np.argmax(sizes2)) + 1)
+    fg = ndimage.binary_opening(fg, iterations=1)
+    # 순백 슬릿(뚜껑–몸통 사이 틈 등)은 배경과 색으로 이어져 있어도 배경으로 본다 (크림색 티슈는 순백이 아님).
+    # 닫힘(closing) 연산은 좁은 틈을 다시 메워 흰 줄을 만들므로 쓰지 않는다.
+    wh = (lum > 240.0) & (sat < 15.0)
+    fg = fg & ~wh
+    alpha = ndimage.gaussian_filter(fg.astype(np.float32), 0.9)
+    alpha = np.clip((alpha - 0.12) / 0.70, 0, 1)
+    # 반투명 가장자리 색 번짐(흰 테두리 제거): 불투명 픽셀 색을 가장자리로 전파
+    solid = alpha >= 0.97
+    if solid.any():
+        ind = ndimage.distance_transform_edt(~solid, return_distances=False, return_indices=True)
+        rgb_fill = a[ind[0], ind[1]]
+        w = np.clip((0.97 - alpha) / 0.97, 0, 1)[..., None]
+        a = a * (1.0 - w) + rgb_fill * w
+    out = Image.fromarray(np.dstack([np.clip(a, 0, 255), alpha * 255.0]).astype(np.uint8), "RGBA")
+    bb = out.getbbox()
+    if bb:
+        out = out.crop(bb)
+    w0, h0 = out.size
+    k = min(1.0, max_side / max(w0, h0))
+    out = out.resize((max(1, int(round(w0 * k))), max(1, int(round(h0 * k)))), Image.LANCZOS)
+    if pad > 0:
+        canvas = Image.new("RGBA", (out.width + pad * 2, out.height + pad * 2), (0, 0, 0, 0))
+        canvas.alpha_composite(out, (pad, pad))
+        out = canvas
+    out.save(out_path, optimize=True)
+    return out.size
+
+
+def build_generated_cutouts():
+    ui = P("assets/ui")
+    # 빈 오픈 상자(인형 없음) — 뽑기 결과 연출용. 인형은 빈 상자 안에 따로 얹는다.
+    raw_box = os.path.join(ui, "box_empty_open_raw.png")
+    if os.path.exists(raw_box):
+        sz = cutout_pure_white(raw_box, os.path.join(ui, "box_empty_open.png"), 560)
+        print("box_empty_open", sz)
+    # 장식 되돌리기 아이콘 — 하단 독의 다른 아이콘들과 같은 앤틱 금장 메달리온 스타일
+    raw_undo = os.path.join(ui, "icon_undo_ornate_raw.png")
+    if os.path.exists(raw_undo):
+        tmp = os.path.join(ui, "_undo_tmp.png")
+        cutout_pure_white(raw_undo, tmp, 256, pad=0)
+        im = Image.open(tmp).convert("RGBA")
+        fit(im, 256, 256).save(os.path.join(ui, "icon_undo_ornate.png"), optimize=True)
+        os.remove(tmp)
+        print("icon_undo_ornate 256")
+
+
+# ───────────────────────── 6c. 나만의 홈 소품 누끼 정리(헤일로·잔여 픽셀 제거) ─────────────────────────
+HOME_PROPS = ["reno_clock", "reno_lights", "reno_fireplace", "reno_gramophone", "reno_cushion_tea"]
+
+
+def clean_prop(im, floor=0.06, min_blob=40):
+    """소품 누끼 정리: 반투명 가장자리 색 번짐(흰 헤일로) + 미세 잔여 픽셀(스펙) 제거 + 타이트 크롭."""
+    from scipy import ndimage
+    a = np.asarray(im.convert("RGBA")).astype(np.float32) / 255.0
+    rgb = a[..., :3].copy()
+    al = a[..., 3].copy()
+    solid = al >= 0.94
+    if solid.any():
+        ind = ndimage.distance_transform_edt(~solid, return_distances=False, return_indices=True)
+        fill = rgb[ind[0], ind[1]]
+        w = np.clip((0.94 - al) / 0.94, 0.0, 1.0)[..., None]
+        rgb = rgb * (1.0 - w) + fill * w
+    # 아주 옅은 안개(al < floor) 제거
+    al = np.where(al < floor, 0.0, al)
+    # 고립 스펙(작은 연결요소) 제거
+    mask = al > 0.10
+    lab, n = ndimage.label(mask)
+    if n > 1:
+        sizes = ndimage.sum(mask, lab, range(1, n + 1))
+        keep = np.zeros(n + 1, bool)
+        keep[1:] = sizes >= min_blob
+        al = np.where(keep[lab], al, 0.0)
+    out = Image.fromarray(np.dstack([np.clip(rgb * 255.0, 0, 255), np.clip(al * 255.0, 0, 255)]).astype(np.uint8), "RGBA")
+    bb = out.getbbox()
+    if bb:
+        out = out.crop(bb)
+    return out
+
+
+def build_home_props():
+    d = P("assets/home")
+    for n in HOME_PROPS:
+        fp = os.path.join(d, n + ".png")
+        if not os.path.exists(fp):
+            continue
+        im = Image.open(fp).convert("RGBA")
+        before = im.size
+        out = clean_prop(im)
+        if max(out.size) > 640:
+            k = 640 / max(out.size)
+            out = out.resize((int(out.width * k), int(out.height * k)), Image.LANCZOS)
+        out.save(fp, optimize=True)
+        print("home prop", n, before, "->", out.size)
+
+
 # ───────────────────────── 7. 대용량 PNG 최적화 ─────────────────────────
 OPT_RULES = [
     ("assets/ui/btn_start_wide.png", 900),
@@ -637,6 +782,8 @@ def main():
     build_panels_and_bgs()
     cutout_white(SRC + "/src_box_closed.jpg", "box_master_closed.png", 560)
     cutout_white(SRC + "/src_zero_box.jpg", "box_zero_open.png", 560)
+    build_generated_cutouts()
+    build_home_props()
     optimize_all()
     print("ALL DONE", ROOT)
 

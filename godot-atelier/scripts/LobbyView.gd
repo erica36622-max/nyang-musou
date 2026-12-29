@@ -54,9 +54,15 @@ func build() -> void:
 	var sound_txt := "소리 ON" if not bool(GameData.save.get("muted", false)) else "소리 OFF"
 	if GameData.lang_code() == "en":
 		sound_txt = "Sound ON" if not bool(GameData.save.get("muted", false)) else "Sound OFF"
-	Ui.pill_button(self, "res://assets/ui/btn_wait_leather.png", 566.0, 132.0, 140.0, 57.0, sound_txt, Callable(self, "_on_sound"), 19, Ui.CREAM)
+	Ui.pill_button(self, "res://assets/ui/btn_wait_leather.png", 566.0, 132.0, 140.0, 57.0, sound_txt, Callable(self, "_on_sound"), 19, Ui.CREAM, null, "ui")
+	# 밝은 레이스·전구 위에서도 또렷하게: 아이콘 뒤 부드러운 어두운 원형 그림자
+	Ui.soft_backing(self, 480.0 + 39.0, 124.0 + 39.0, 118.0, 0.68)
+	Ui.soft_backing(self, 396.0 + 39.0, 124.0 + 39.0, 118.0, 0.68)
 	Ui.icon_button(self, "res://assets/ui/btn_extra_mail.png", 480.0, 124.0, 78.0, Callable(self, "_on_mail"))
 	Ui.icon_button(self, "res://assets/ui/btn_settings_gear.png", 396.0, 124.0, 78.0, Callable(self, "_on_settings"))
+	if GameData.has_welcome_gift():
+		# 오픈 기념 선물 미수령 표시 (빨간 하트 점)
+		Ui.tex_rect(self, "res://assets/ui/heart_full.png", 480.0 + 52.0, 124.0 - 6.0, 32.0, 32.0, Color(1.0, 0.42, 0.42, 1.0), true)
 
 	# ── 좌측 프로필 카드 ──
 	var px := 18.0
@@ -66,9 +72,13 @@ func build() -> void:
 	Ui.tex_rect(self, "res://assets/ui/profile_card_frame.png", px, py, pw, ph, Color(1, 1, 1, 1), true)
 	# 원형 아바타 자리(프레임 왼쪽 원) — 오드 컷아웃
 	Ui.tex_rect(self, "res://assets/chars/odd.png", px + 22.0, py + 18.0, ph * 0.62, ph * 0.62, Color(1, 1, 1, 1), true)
-	Ui.lbl(self, GameData.t("lobby_lv", {"n": int(GameData.save.get("level", 1)), "name": str(GameData.save.get("nick", "슬기"))}), px + 118.0, py + 34.0, pw - 130.0, 44.0, 23, Ui.CREAM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_LEFT, 3)
+	# 글자 블록은 아바타 원(오른쪽 테두리) 바깥, 카드 오른쪽 벨벳 안쪽(px+160..px+298)에만 들어가게 3줄로 나눈다
+	var tx0 := px + 160.0
+	var tw0 := pw - 172.0
+	Ui.lbl(self, GameData.t("lobby_lv", {"n": int(GameData.save.get("level", 1)), "name": str(GameData.save.get("nick", "슬기"))}), tx0, py + 28.0, tw0, 34.0, 21, Ui.CREAM_BRIGHT, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_LEFT, 3)
 	var odd_care: Dictionary = GameData.care_of("odd")
-	Ui.lbl(self, GameData.t("lobby_status", {"n": GameData.hearts_for_level(int(odd_care["level"])), "a": GameData.care_actions_left("odd", "brush") + GameData.care_actions_left("odd", "snack"), "b": 5}), px + 118.0, py + 80.0, pw - 126.0, 34.0, 16, Ui.CREAM_DIM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	Ui.lbl(self, GameData.t("lobby_hearts", {"n": GameData.hearts_for_level(int(odd_care["level"]))}), tx0, py + 62.0, tw0, 26.0, 15, Ui.GOLD, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	Ui.lbl(self, GameData.t("lobby_care_today", {"a": GameData.care_actions_left("odd", "brush") + GameData.care_actions_left("odd", "snack"), "b": 5}), tx0, py + 88.0, tw0, 26.0, 15, Ui.CREAM_DIM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_LEFT, 2)
 
 	# ── 출석·미션 버튼 (프로필 아래) ──
 	Ui.pill_button(self, "res://assets/ui/btn_wait_leather.png", px, py + ph + 12.0, 176.0, 71.5, GameData.t("btn_daily"), Callable(self, "_on_daily"), 21, Ui.CREAM)
@@ -81,15 +91,14 @@ func build() -> void:
 	var bx := 360.0 - bw * 0.5
 	var by := 922.0
 	var glow := Ui.tex_rect(self, "res://assets/fx/glow.png", bx - 70.0, by - 40.0, bw + 140.0, bh + 100.0, Color(1.0, 0.72, 0.40, 0.20))
-	var tw := create_tween().set_loops()
+	var tw := glow.create_tween().set_loops()
 	tw.tween_property(glow, "modulate:a", 0.38, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(glow, "modulate:a", 0.14, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_stage_btn = Ui.pill_button(self, "res://assets/ui/btn_start_wide.png", bx, by, bw, bh, GameData.t("lobby_stage"), Callable(self, "_on_stage"), 42, Ui.CREAM)
 	_stage_btn.pivot_offset = Vector2(bw * 0.5, bh * 0.5)
-	var tw2 := create_tween().set_loops()
+	var tw2 := _stage_btn.create_tween().set_loops()
 	tw2.tween_property(_stage_btn, "scale", Vector2(1.025, 1.025), 1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw2.tween_property(_stage_btn, "scale", Vector2(1.0, 1.0), 1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	Ui.lbl(self, "STAGE", 60.0, by + bh + 2.0, 600.0, 26.0, 18, Color(0.90, 0.76, 0.52, 0.85), GameData.font_serif, HORIZONTAL_ALIGNMENT_CENTER, 3)
 
 	# ── 하단 독 6종 ──
 	var dock := [
@@ -104,7 +113,8 @@ func build() -> void:
 		var cx := float(i) * 120.0 + 60.0
 		var iy := 1100.0
 		Ui.icon_button(self, str(dock[i][0]), cx - 47.0, iy, 94.0, dock[i][2], "click")
-		Ui.lbl(self, str(dock[i][1]), cx - 59.0, iy + 96.0, 118.0, 32.0, 18, Ui.CREAM, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 3)
+		var dl := Ui.lbl(self, str(dock[i][1]), cx - 64.0, iy + 95.0, 128.0, 34.0, 20, Ui.CREAM_BRIGHT, GameData.font_kr_bold, HORIZONTAL_ALIGNMENT_CENTER, 4, Color(0.08, 0.035, 0.015, 0.96))
+		Ui.lbl_shadow(dl, Color(0, 0, 0, 0.6), Vector2(0, 2), 0)
 	# 뽑기칸 알림 점(열쇠 3개 모임 → 반짝)
 	if int(GameData.save.get("keys", 0)) >= 3:
 		Ui.tex_rect(self, "res://assets/ui/toggle_on.png", 60.0 + 70.0, 1096.0, 24.0, 24.0)
@@ -123,7 +133,7 @@ func _on_sound() -> void:
 
 
 func _on_mail() -> void:
-	main.toast("우편함은 아직 비어 있어요 — 협찬·선물 소식이 오면 여기로!" if GameData.lang_code() == "ko" else "Mailbox is empty for now")
+	main.open_mail()
 
 
 func _on_settings() -> void:
@@ -156,7 +166,7 @@ func _on_codex() -> void:
 
 
 func _on_rank() -> void:
-	main.toast(GameData.t("rank_soon"), true)
+	main.open_rank()
 
 
 func _on_home() -> void:
