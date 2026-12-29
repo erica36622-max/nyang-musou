@@ -1698,8 +1698,9 @@ function drawNotifyDot(cx, cy, n){
 function drawAlcoveCover(cell){
   const im = IMG.alcove_velvet_cover; if (!im) return;
   ctx.save();
-  rrPath(cell.x + 4, cell.y + 4, cell.w - 8, cell.h - 8, 24); ctx.clip();
-  ctx.drawImage(im, cell.x, cell.y, cell.w, cell.h);
+  rrPath(cell.x + 2, cell.y + 2, cell.w - 4, cell.h - 4, 22); ctx.clip();
+  // 페더 가장자리가 셀 바깥으로 나가도록 셀보다 16px 크게 그린다 → 알코부 가장자리에도 잔상 0
+  ctx.drawImage(im, cell.x - 16, cell.y - 12, cell.w + 32, cell.h + 24);
   ctx.restore();
 }
 /* 2시간 한정 타이머 (데모) — offerEnd 없으면 지금부터 2시간 */
@@ -3325,15 +3326,16 @@ function carePet(p, kind){
 function drawCareOverlay(){
   ctx.save(); ctx.fillStyle = '#120b09'; ctx.fillRect(-OFF_X, -OFF_Y, VIEW_W, VIEW_H); ctx.restore();
   drawMediaCoverLogical('tamagotchi', 'tamagotchi_poster', 0);
-  // v4: 원본 MP4 우하단 ✦ 워터마크 은폐 — 부드러운 우하단 코너 비네트
+  // v4: 원본 MP4 우하단 ✦ 워터마크 은폐 — 부드러운 우하단 코너 비네트 (뷰 가장자리까지 부드럽게 이어짐)
   ctx.save();
-  { const wx = 1080 - 62, wy = 1920 - 30;
-    const cg = ctx.createRadialGradient(wx, wy, 24, wx, wy, 340);
-    cg.addColorStop(0, 'rgba(10,6,5,0.98)'); cg.addColorStop(0.5, 'rgba(10,6,5,0.86)'); cg.addColorStop(1, 'rgba(10,6,5,0)');
-    ctx.fillStyle = cg; ctx.fillRect(wx - 360, wy - 360, 460, 460);
-    const lg = ctx.createLinearGradient(0, 1920 - 150, 0, 1920);
+  { const vx1 = -OFF_X + VIEW_W, vy1 = -OFF_Y + VIEW_H;
+    const wx = 1080 - 62, wy = 1920 - 24;
+    const cg = ctx.createRadialGradient(wx, wy, 24, wx, wy, 330);
+    cg.addColorStop(0, 'rgba(10,6,5,0.98)'); cg.addColorStop(0.55, 'rgba(10,6,5,0.88)'); cg.addColorStop(1, 'rgba(10,6,5,0)');
+    ctx.fillStyle = cg; ctx.fillRect(wx - 340, wy - 340, (vx1 - (wx - 340)) + 30, (vy1 - (wy - 340)) + 30);
+    const lg = ctx.createLinearGradient(0, 1920 - 130, 0, 1920 + 10);
     lg.addColorStop(0, 'rgba(10,6,5,0)'); lg.addColorStop(1, 'rgba(10,6,5,0.92)');
-    ctx.fillStyle = lg; ctx.fillRect(640, 1920 - 150, 460, 150);
+    ctx.fillStyle = lg; ctx.fillRect(620, 1920 - 130, vx1 - 620 + 30, (vy1 - (1920 - 130)) + 30);
   }
   ctx.restore();
   const botY = VIEW_H - OFF_Y;
