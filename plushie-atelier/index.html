@@ -766,9 +766,12 @@ function audio(){
   if (AUDIO.ctx && AUDIO.ctx.state === 'suspended') AUDIO.ctx.resume();
   return AUDIO.ctx;
 }
+/* v13: 황동 뿔 축음기 LP 모드 — BGM 저역통과 필터(2200Hz) + 약간 부드러운 템포(0.95x) */
+const GRAM_LS_KEY = 'gramophoneMode';
+const GRAM_LP_FREQ = 2200, GRAM_LP_Q = 0.9, GRAM_LP_RATE = 0.95, GRAM_CLASSIC_FREQ = 22000;
 const AUDIO = {
-  ctx: null, master: null, comp: null, bgmGain: null, sfxGain: null,
-  buf: {}, buf2: {}, bgm: null, titleBgm: null, bgmSrc: null, titleSrc: null,
+  ctx: null, master: null, comp: null, bgmGain: null, sfxGain: null, bgmFilter: null,
+  buf: {}, buf2: {}, bgm: null, titleBgm: null, bgmSrc: null, titleSrc: null, gramMode: false,
   loading: false, loaded: 0, failed: [], lastPlay: {}, BGM_GAIN: 0.42,
   SFX: {
     btn_wood: ['sfx_btn_wood.wav', 0.65, true], btn_brass: ['sfx_btn_brass.wav', 0.65, true],
@@ -797,6 +800,12 @@ const AUDIO = {
       this.comp.attack.value = 0.003; this.comp.release.value = 0.22;
       this.master.connect(this.comp); this.comp.connect(this.ctx.destination);
       this.bgmGain = this.ctx.createGain(); this.bgmGain.gain.value = 0; this.bgmGain.connect(this.master);
+      // v13: BGM 전용 저역통과 필터 — LP 모드 2200Hz · 기본 22000Hz(사실상 원음)
+      this.bgmFilter = this.ctx.createBiquadFilter();
+      this.bgmFilter.type = 'lowpass';
+      this.bgmFilter.frequency.value = this.gramMode ? GRAM_LP_FREQ : GRAM_CLASSIC_FREQ;
+      this.bgmFilter.Q.value = this.gramMode ? GRAM_LP_Q : 0.0001;
+      this.bgmFilter.connect(this.bgmGain);
       this.sfxGain = this.ctx.createGain(); this.sfxGain.gain.value = 1; this.sfxGain.connect(this.master);
       this.applySettings();
     } catch (e) { this.ctx = null; }
@@ -843,7 +852,8 @@ const AUDIO = {
     if (!this.ctx || !this.titleBgm || this.titleSrc) return;
     if (this.bgmSrc) { try { this.bgmSrc.stop(); } catch (e) {} this.bgmSrc = null; }
     const src = this.ctx.createBufferSource(); src.buffer = this.titleBgm; src.loop = true;
-    src.connect(this.bgmGain); src.start();
+    src.playbackRate.value = this.gramRate();
+    src.connect(this.bgmFilter || this.bgmGain); src.start();
     const t = this.ctx.currentTime;
     this.bgmGain.gain.cancelScheduledValues(t);
     this.bgmGain.gain.setValueAtTime(0.0001, t);
@@ -854,7 +864,8 @@ const AUDIO = {
     if (!this.ctx || !this.bgm || this.bgmSrc) return;
     if (this.titleSrc) { try { this.titleSrc.stop(); } catch (e) {} this.titleSrc = null; }
     const src = this.ctx.createBufferSource(); src.buffer = this.bgm; src.loop = true;
-    src.connect(this.bgmGain); src.start();
+    src.playbackRate.value = this.gramRate();
+    src.connect(this.bgmFilter || this.bgmGain); src.start();
     this.bgmGain.gain.cancelScheduledValues(this.ctx.currentTime);
     this.bgmGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
     this.bgmGain.gain.linearRampToValueAtTime(Math.max(0.0001, this.bgmLevel()), this.ctx.currentTime + 0.6);
@@ -872,6 +883,40 @@ const AUDIO = {
     this.duck(true);
     clearTimeout(this._duckT);
     this._duckT = setTimeout(() => this.duck(false), ms || 480);   // −6dB → 0.5초 복귀
+  },
+  /* v13: 축음기 LP 모드 — 현재 재생 중인 BGM 소스(본편 왈츠·타이틀)의 필터/템포를 부드럽게 전환 */
+  gramRate(){ return this.gramMode ? GRAM_LP_RATE : 1; },
+  applyGramMode(smooth){
+    const on = !!this.gramMode;
+    if (this.ctx && this.bgmFilter) {
+      const t = this.ctx.currentTime;
+      const dur = smooth === false ? 0.02 : 0.35;
+      const f = this.bgmFilter.frequency;
+      try {
+        f.cancelScheduledValues(t);
+        f.setValueAtTime(Math.max(20, f.value), t);
+        f.exponentialRampToValueAtTime(on ? GRAM_LP_FREQ : GRAM_CLASSIC_FREQ, t + dur);
+      } catch (e) { try { f.value = on ? GRAM_LP_FREQ : GRAM_CLASSIC_FREQ; } catch (e2) {} }
+      try { this.bgmFilter.Q.value = on ? GRAM_LP_Q : 0.0001; } catch (e) {}
+      [this.bgmSrc, this.titleSrc].forEach((src) => {
+        if (!src) return;
+        try {
+          const p = src.playbackRate;
+          p.cancelScheduledValues(t);
+          p.setValueAtTime(p.value, t);
+          p.linearRampToValueAtTime(on ? GRAM_LP_RATE : 1, t + dur);
+        } catch (e) {}
+      });
+    }
+    try { if (htmlTitle) htmlTitle.playbackRate = on ? GRAM_LP_RATE : 1; } catch (e) {}
+  },
+  setGramMode(on){
+    this.gramMode = !!on;
+    try { localStorage.setItem(GRAM_LS_KEY, this.gramMode ? 'lp' : 'classic'); } catch (e) {}
+    if (!this.ctx) this.initCtx();
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    this.applyGramMode(true);
+    return this.gramMode;
   },
   play(name, gainMul, when, rate, force, lpHz){
     if (!this.ctx || !G.settings.sfxOn || G.settings.muted) return false;
@@ -896,6 +941,7 @@ const AUDIO = {
     return true;
   }
 };
+try { AUDIO.gramMode = (localStorage.getItem(GRAM_LS_KEY) === 'lp'); } catch (e) {}
 
 /* ----- procedural synth fallback (used only if an audio buffer is unavailable) ----- */
 function tone(freq, dur, type, vol, when, slideTo, detune){
@@ -1026,7 +1072,7 @@ function startBgm(){
 const SAVE_KEY = 'plushie_atelier_v2';
 function defaultSave(){
   return {
-    cur: { coin: 200, star: 50, thread: 15, ticket: 2 },   // 데모 초기 재화: 티켓 2 · 황동 단추 200 · 별 토큰 50 · 금실 15
+    cur: { coin: 200, star: 50, thread: 15, ticket: 2 },   // 체험판 초기 재화: 티켓 2 · 황동 단추 200 · 별 토큰 50 · 금실 15
     owned: ['CH_01'],                                       // 기본 지급은 오드(CH_01) 뿐! 제로·브램은 뽑기로
     stage: 1,
     cleared: [],                                            // 클리어한 스테이지 번호 배열
@@ -1038,7 +1084,7 @@ function defaultSave(){
     winStreak: 0,                                           // 연승 보너스
     pity: 0,                                                // 천장 카운터 (10회 내 시크릿 확정)
     vault: 0,                                               // 아틀리에 금고(돼지저금통) 잔액
-    vaultOpened: 0,                                         // 데모로 연 횟수
+    vaultOpened: 0,                                         // 체험으로 연 횟수
     achClaimed: [],                                         // 수령한 업적 id
     passFree: [], passGold: [], passGoldOwned: false,       // 시즌 패스(무료/골드 VIP)
     tenFree: true,                                          // 10연ぶ 1회 무료
@@ -1048,7 +1094,7 @@ function defaultSave(){
     stats: { matches: 0, maxCombo: 0, pulls: 0 },
     // ── v5 ──
     dollAff: { CH_01: 0, CH_02: 0, CH_03: 0, CH_04: 0, CH_05: 0, CH_06: 0, CH_07: 0, CH_08: 0, CH_09: 0, CH_10: 0, CH_11: 0 },   // v11: 인형별 호감도 XP 11종 — 하트 Lv.1~10 (플레이어 계정 레벨과 완전 별개!)
-    evoOwned: { CH_01: [], CH_02: [], CH_03: [] },          // 진화 스킨 데모 보유 단계 (2 · 3)
+    evoOwned: { CH_01: [], CH_02: [], CH_03: [] },          // 진화 스킨 체험 보유 단계 (2 · 3)
     evoEquip: { CH_01: 0, CH_02: 0, CH_03: 0 },             // 착용 중인 진화 단계 (0=1단 기본)
     evoCoupon: { CH_01: 0, CH_02: 0, CH_03: 0 },            // Lv.5 10% 쿠폰 만료 시각(ms)
     attendance: { last: '', day: 0, total: 0 },             // 7일 출석 도장판
@@ -1061,7 +1107,7 @@ function defaultSave(){
     // ── v8 ──
     onboardingDone: false,                                  // 첫 오프닝(빈 공방 상자 뽑기) 완료
     seenGuides: [],                                         // 첫 등장 가이드 팝업 본 목록 (중복 방지)
-    shopChest: false                                        // v10: 상점 스타터 무료 보물상자 개봉 여부 (데모 1회)
+    shopChest: false                                        // v10: 상점 스타터 무료 보물상자 개봉 여부 (1회 한정)
   };
 }
 function saveState(){
@@ -1178,7 +1224,7 @@ const G = {
   press: {},
   box: { phase: 'ready', t: 0, fired: {}, owner: 'CH_01', returnTo: 'workshop', counted: false, dupThread: 0 },
   showcase: { lockI: -1, lockT0: -9, toast: '', toastT0: -9, detail: null, page: 0 },
-  shopChest: false,                 // v10: 상점 스타터 무료 보물상자 개봉 여부 (데모 1회)
+  shopChest: false,                 // v10: 상점 스타터 무료 보물상자 개봉 여부 (1회 한정)
   profileAvPage: 0,                 // v10: 프로필 사진 선택 페이지 (6종씩 2페이지)
   codexFrom: 'showcase',
   particles: [], floats: [],
@@ -2193,6 +2239,26 @@ function drawParticles(){
       ctx.shadowColor = 'rgba(' + p.col + ',0.9)'; ctx.shadowBlur = 18;
       ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2); ctx.stroke();
       ctx.restore(); continue;
+    }
+    if (p.k === 'note') {   // v13: 축음기 금빛 음표 (♪·♫) — LP 모드 토글 파티클
+      const a = Math.sin(Math.PI * clamp(k, 0, 1));
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha *= a;
+      ctx.translate(p.x + G.par.x * 5, p.y + G.par.y * 3.5);
+      ctx.rotate(p.rot);
+      const sz = p.size;
+      ctx.shadowColor = 'rgba(255,206,104,0.95)'; ctx.shadowBlur = sz * 0.55;
+      ctx.fillStyle = '#FFE39A'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.ellipse(-sz * 0.18, sz * 0.24, sz * 0.22, sz * 0.16, -0.45, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,232,164,0.95)'; ctx.lineWidth = Math.max(2.4, sz * 0.085);
+      ctx.beginPath(); ctx.moveTo(sz * 0.01, sz * 0.20); ctx.lineTo(sz * 0.01, -sz * 0.42);
+      if (p.ch) ctx.quadraticCurveTo(sz * 0.22, -sz * 0.40, sz * 0.34, -sz * 0.14);
+      else ctx.quadraticCurveTo(sz * 0.24, -sz * 0.36, sz * 0.12, -sz * 0.48);
+      ctx.stroke();
+      if (p.ch) { ctx.beginPath(); ctx.ellipse(sz * 0.36, sz * 0.10, sz * 0.22, sz * 0.16, -0.45, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+      continue;
     }
     const key = p.k === 'star' ? 'fx_stardust' : (p.k === 'thread' ? 'fx_gold_thread' : 'fx_dust_mote');
     const a = p.k === 'mote' ? p.a * Math.sin(Math.PI * clamp(k, 0, 1)) : Math.sin(Math.PI * clamp(k, 0, 1)) * 1.0;
@@ -3216,7 +3282,7 @@ function drawAlcoveCover(cell){
   ctx.drawImage(im, cell.x - 16, cell.y - 12, cell.w + 32, cell.h + 24);
   ctx.restore();
 }
-/* 2시간 한정 타이머 (데모) — offerEnd 없으면 지금부터 2시간 */
+/* 2시간 한정 타이머 (체험판) — offerEnd 없으면 지금부터 2시간 */
 function offerRemainMs(){
   const t = Date.now();
   if (!G.offerEnd || G.offerEnd <= t) { G.offerEnd = t + 2 * 3600 * 1000; }
@@ -3227,7 +3293,7 @@ function offerRemainText(){
   const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
   return hh + ':' + String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
 }
-/* 2시간 한정 이벤트 리본 배너 (데모 · 실결제 없음) — bar_toast_ribbon + icon_timer_hourglass */
+/* 2시간 한정 이벤트 리본 배너 (이벤트 · 실결제 없음) — bar_toast_ribbon + icon_timer_hourglass */
 function drawEventBanner(cx, cy, w, onClick, o){
   o = o || {};
   const h = w / 5.5618;
@@ -3244,7 +3310,7 @@ function drawEventBanner(cx, cy, w, onClick, o){
   while (ctx.measureText(msg).width > w * 0.38 && size > 12) { size--; ctx.font = '700 ' + size + 'px ' + F_SANS; }
   ctx.restore();
   txt(msg, cx + w * 0.005, cy + 1, { size: size, color: '#FFE9C0', font: F_SANS, weight: '700', stroke: 'rgba(24,6,8,0.78)', sw: 5, shadow: false });
-  txt(o.tag || '데모', cx + w * 0.255, cy - h * 0.02, { size: Math.round(h * 0.185), color: '#FFD9A0', font: F_SANS, weight: '700', stroke: 'rgba(24,6,8,0.82)', sw: 4, shadow: false });
+  txt(o.tag || '이벤트', cx + w * 0.255, cy - h * 0.02, { size: Math.round(h * 0.185), color: '#FFD9A0', font: F_SANS, weight: '700', stroke: 'rgba(24,6,8,0.82)', sw: 4, shadow: false });
   if (onClick) UI_hot('event_banner_hot', cx - w / 2, cy - h * 0.42, w, h * 0.84, onClick);
 }
 /* v4: 업적 / 일일 미션 목록 (실제 재화 지급 · localStorage 영구 저장) */
@@ -3358,7 +3424,7 @@ function addAff(xp, dollId){
   saveState();
   return after;
 }
-/* ---------- v5: 인형 진화실 데이터 (3단 진화 · 유료 스킨 데모) ---------- */
+/* ---------- v5: 인형 진화실 데이터 (3단 진화 · 프리미엄 스킨) ---------- */
 const EVO_PRICE = { 2: 4900, 3: 12900 };
 const EVO_INFO = {
   CH_01: { ko: '오드', rar: 'common',
@@ -3484,7 +3550,7 @@ const CHAR_NAME = { CH_01: '오드', CH_02: '제로', CH_03: '브램' };
    아트가 아직 없는 칸은 texturePath/boxPath = null → 기본 상자/실루엣 폴백. 나중에 파일만 폴더에 넣으면
    자동으로 뽑기(rollGachaRegistry)·진열장·도감·프로필 사진에 올라오게 설계. */
 /* v9: 확률 단일 상수 — 모든 화면(오프닝 첫 상자·뽑기칸·확률 안내·결과 헤더)이 이 값만 읽는다.
-   POOL_RATE = 현재 데모 3종 풀의 실제 추첨 확률(오드 80 · 브램 18 · 제로 2)
+   POOL_RATE = 현재 체험 3종 풀의 실제 추첨 확률(오드 80 · 브램 18 · 제로 2)
    GRADE_RATE_PCT = 수집형 41종 공식 등급 확률표(일반 60 · 고급 20 · 희귀 12 · 에픽 6 · 시크릿 2) */
 /* v10: STITCHED NO.0 11종 풀 — 오드 72 · 브램 18 · 제로 2 · 신규 시크릿 8종 각 1 = 100 */
 const POOL_RATE = (function () { const o = { CH_01: 72, CH_02: 2, CH_03: 18 }; for (let i = 4; i <= 11; i++) o['CH_' + String(i).padStart(2, '0')] = 1; return o; })();
@@ -3849,6 +3915,8 @@ function openStages(){
   G.stageChapter = stageChapterOf(G.stage);   // v9: 현재 진행 중인 챕터부터 열림
   G.screen = 'stages'; G.overlay = null; syncVideos(); sfxPress('cloth');
 }
+/* v13: 본편 ↔ Stitch & Merge(/merge-demo/) 양방향 이동 */
+function goMergeDemo(){ try { window.location.href = './merge-demo/'; } catch (e) {} }
 function drawProfileCard(x, y, w){
   const h = w / 1.9546;
   const im = IMG.profile_card_frame;
@@ -3956,8 +4024,15 @@ function drawLobby(){
     label: G.passGoldOwned ? '패스 VIP' : '패스', labelSize: 20, labelDy: 6,
     onClick: function () { press('dock_pass'); sfxTap(); openOverlay('pass'); }
   });
-  // ---- 2시간 한정 이벤트 리본 배너 (데모) ----
-  if (!G.lobbyStory) drawEventBanner(790, 472, 520, function () { press('event_banner'); openGacha('ticket'); });   // v9: 스토리 말풍선과 겹치지 않게 숨김
+  // ---- 2시간 한정 이벤트 리본 배너 + 머지 공방 이동 (v13) ----
+  if (!G.lobbyStory) {
+    // v13: '머지 공방' 버튼 — 리본(530~1050) 왼쪽 같은 줄 · 프로필 카드(하단 397)·리본과 겹침 0px
+    drawActionPill('lobby_merge', 168, 472, 268, '머지 공방', {
+      labelSize: 32,
+      onClick: function () { press('lobby_merge'); sfxTap(); goMergeDemo(); }
+    });
+    drawEventBanner(790, 472, 520, function () { press('event_banner'); openGacha('ticket'); });   // v9: 스토리 말풍선과 겹치지 않게 숨김
+  }
   // ---- 대표 인형 말풍선 (꼬리 끝 → 머리) ----
   if (!G.lobbyStory) {
     const lg = bubbleGeo(592, seat.headX, seat.headTop + 18 * r.cs);
@@ -4110,7 +4185,7 @@ function drawRankingOverlay(){
   ctx.save(); ctx.globalAlpha = a.k; ctx.drawImage(im, x, y, w, h); ctx.restore();
   ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
   txt('시즌 랭킹', 450, 224, { size: 40, color: '#241106', shadow: false, font: F_SERIF, weight: '700' });
-  txt('ATELIER SEASON 1  ·  데모 랭킹 (예시 점수)', 450, 330, { size: 21, color: '#4a2510', shadow: false, font: F_SANS, weight: '700' });
+  txt('ATELIER SEASON 1  ·  시즌 랭킹 (예시 점수)', 450, 330, { size: 21, color: '#4a2510', shadow: false, font: F_SANS, weight: '700' });
   const rows = RANK_DEMO.slice();
   const mine = { name: (G.profile.name || '슬기') + ' (나)', score: myRankScore(), stage: highestCleared(), count: G.owned.length, me: true };
   const all = rows.concat([mine]).sort(function (a, b) { return b.score - a.score; });
@@ -4130,7 +4205,7 @@ function drawRankingOverlay(){
     txt('STAGE ' + (r.stage || '—') + ' · 수집 ' + r.count + '종', 258, ry + 18, { align: 'left', size: 19, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
     txt(String(r.score), 726, ry, { align: 'right', size: 30, color: r.me ? '#2a1206' : '#2e1508', shadow: false, font: F_SANS, weight: '700' });
   });
-  txt('예시 점수로 만든 데모 순위표 예요 · 실제 시즌 랭킹은 다음 업데이트에 열려요', 450, 992, { size: 17, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
+  txt('예시 점수로 만든 순위표 미리보기예요 · 실제 시즌 랭킹은 다음 업데이트에 열려요', 450, 992, { size: 17, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
   ctx.restore();
   drawParchmentClose('rank_close', x, y, w, function () { press('rank_close'); sfxTap(); closeOverlay(); });
 }
@@ -5385,7 +5460,7 @@ function drawPopupFail(){
     txt('x' + left, gx, 762, { size: 30, color: '#ffe7b4', stroke: 'rgba(10,6,8,0.9)', sw: 7 });
   });
   ctx.restore();
-  // v4: 포기하면 연승 보너스 소멸 경고 + +5회 이어하기(990원 데모 · 실결제 없음)
+  // v4: 포기하면 연승 보너스 소멸 경고 + +5회 이어하기(990원 체험 · 실결제 없음)
   if (G.winStreak >= 3) {
     const blink = 0.78 + 0.22 * Math.sin(G.now * 5.5);
     txt('지금 포기하면 연승 보너스 소멸!', x + 435 * fs, y + 812 * fs, { size: 25, color: '#FFD39A', stroke: 'rgba(66,14,8,0.95)', sw: 8, font: F_SANS, weight: '700', alpha: blink });
@@ -5403,10 +5478,10 @@ function drawPopupFail(){
       G.movesLeft += 5; saveState();
       if (!AUDIO.play('mail_claim', 0.8, 0, null, false, 1800)) marimba(523.25, 0.24, 0, 0.2);
       closeOverlay();
-      toast('데모: 이동 +5회 충전! (990원 데모 · 실결제 없음)');
+      toast('이동 +5회 충전! (990원 체험 · 실결제 없음)');
     }
   });
-  txt('990원 데모 · 실결제 없음', x + 665 * fs, y + 986 * fs, { size: 23, color: '#F7E0B5', stroke: 'rgba(20,10,8,0.9)', sw: 5, font: F_SANS, weight: '700' });
+  txt('990원 체험 · 실결제 없음', x + 665 * fs, y + 986 * fs, { size: 23, color: '#F7E0B5', stroke: 'rgba(20,10,8,0.9)', sw: 5, font: F_SANS, weight: '700' });
 }
 
 /* ------------------------------ settings overlay --------------------------- */
@@ -5554,13 +5629,13 @@ function drawMailboxOverlay(){
 
 
 /* ========================= v10: 앤틱 상점 (SHOP) =========================
-   로비 하단 [상점] → 상점 화면. 단추 주머니 · 가챠 티켓 상자 · 금실 엘릭서 · 스타터 무료 보물상자(데모 1회).
-   모두 게임 내 재화로만 교환 · 실결제 없음 (데모 상점 안내 문구 유지). */
+   로비 하단 [상점] → 상점 화면. 단추 주머니 · 가챠 티켓 상자 · 금실 엘릭서 · 스타터 무료 보물상자(1회 한정).
+   모두 게임 내 재화로만 교환 · 실결제 없음 (게임 재화 전용 상점 안내 문구 유지). */
 const SHOP_ITEMS = [
   { key: 'pouch', img: 'shop_pouch', tag: '교환', title: '단추 주머니', desc: '남는 별 토큰 1개를 황동 단추 50개로 바꿔 줘요', eff: '별 토큰 −1  →  황동 단추 +50', pay: { star: 1 }, get: { coin: 50 }, btn: '별 토큰 1개', okMsg: '단추 주머니 개봉! 황동 단추 +50' },
   { key: 'ticket', img: 'shop_ticket', tag: '가챠', title: '가챠 티켓 상자', desc: '가챠 티켓 1장이 들어 있어요 · 뽑기칸에서 1회 뽑기', eff: '황동 단추 −120  →  가챠 티켓 +1', pay: { coin: 120 }, get: { ticket: 1 }, btn: '단추 120개', okMsg: '가챠 티켓 상자 개봉! 가챠 티켓 +1' },
   { key: 'potion', img: 'shop_potion', tag: '금실', title: '금실 엘릭서', desc: '반짝이는 금실 한 병 · 진화실 스킨 재화로 써요', eff: '황동 단추 −80  →  금실 +10', pay: { coin: 80 }, get: { thread: 10 }, btn: '단추 80개', okMsg: '금실 엘릭서 개봉! 금실 +10' },
-  { key: 'chest', img: 'shop_chest', tag: '데모', title: '스타터 보물상자', desc: '데모 1회 무료! 단추 · 티켓 · 금실이 한 번에 쏟아져요', eff: '무료 1회  →  황동 단추 +80 · 가챠 티켓 +1 · 금실 +10', pay: null, get: { coin: 80, ticket: 1, thread: 10 }, btn: '무료 열기', okMsg: '스타터 보물상자 개봉! 황동 단추 +80 · 가챠 티켓 +1 · 금실 +10' },
+  { key: 'chest', img: 'shop_chest', tag: '이벤트', title: '스타터 보물상자', desc: '첫 개봉 1회 무료! 단추 · 티켓 · 금실이 한 번에 쏟아져요', eff: '무료 1회  →  황동 단추 +80 · 가챠 티켓 +1 · 금실 +10', pay: null, get: { coin: 80, ticket: 1, thread: 10 }, btn: '무료 열기', okMsg: '스타터 보물상자 개봉! 황동 단추 +80 · 가챠 티켓 +1 · 금실 +10' },
 ];
 function shopItem(key){ for (let i = 0; i < SHOP_ITEMS.length; i++) if (SHOP_ITEMS[i].key === key) return SHOP_ITEMS[i]; return null; }
 function shopCanPay(it){
@@ -5570,7 +5645,7 @@ function shopCanPay(it){
 }
 function shopBuy(key){
   const it = shopItem(key); if (!it) return false;
-  if (it.key === 'chest' && G.shopChest) { sfxBad(); toast('스타터 보물상자는 이미 개봉했어요 (데모 1회)'); return false; }
+  if (it.key === 'chest' && G.shopChest) { sfxBad(); toast('스타터 보물상자는 이미 개봉했어요 (1회 한정)'); return false; }
   if (it.pay && !shopCanPay(it)) {
     sfxBad();
     const need = Object.keys(it.pay).filter(function (k) { return G.cur[k] < it.pay[k]; })[0];
@@ -5583,7 +5658,7 @@ function shopBuy(key){
   grantCurrency(it.get);
   saveState();
   if (!AUDIO.play('mail_claim', 1.0, 0, null, false, 1800)) marimba(523.25, 0.24, 0, 0.22);
-  toast(it.okMsg + '  ·  데모 상점 · 실결제 없음');
+  toast(it.okMsg + '  ·  게임 재화 전용 · 실결제 없음');
   return true;
 }
 function openShop(){
@@ -5617,7 +5692,7 @@ function drawShopCard(it, x, y, w, h){
   const dls = wrapText(it.desc, w - 244 - 268, 21, F_SANS, '700');
   dls.slice(0, 2).forEach(function (ln, i) { txt(ln, tx, y + 100 + i * 30, { align: 'left', size: 21, color: '#D6BD97', font: F_SANS, weight: '700', shadow: false }); });
   txtFit(it.eff, tx, y + 176, w - 244 - 300, { align: 'left', size: 23, color: done ? '#9c8a70' : '#BFE9C9', font: F_SANS, weight: '700', shadow: false });
-  const stateTxt = it.key === 'chest' ? (done ? '데모 1회 개봉 완료' : '데모 1회 무료 개봉') : ('보유 ' + (CUR_META[Object.keys(it.pay)[0]] || { ko: '' }).ko + ' ' + G.cur[Object.keys(it.pay)[0]] + '개');
+  const stateTxt = it.key === 'chest' ? (done ? '1회 개봉 완료' : '1회 무료 개봉') : ('보유 ' + (CUR_META[Object.keys(it.pay)[0]] || { ko: '' }).ko + ' ' + G.cur[Object.keys(it.pay)[0]] + '개');
   txt(stateTxt, tx, y + 214, { align: 'left', size: 20, color: '#E9D2A8', font: F_SANS, weight: '700', shadow: false });
   // 구매 버튼
   const bx = x + w - 142, by = y + h / 2;
@@ -5645,7 +5720,7 @@ function drawShop(){
   drawCurrencyBar({ w: 700 });
   drawExtraOrVector('shop_back', 'btn_extra_back', 'back', 944, 62, 96, { label: '로비로', labelSize: 20, labelDy: -2, onClick: function () { press('shop_back'); sfxTap(); goLobby(); } });
   txt('앤틱 상점', 540, 198, { size: 54, color: '#f6d996', stroke: 'rgba(18,10,12,0.94)', sw: 10, font: F_SERIF, weight: '700' });
-  txt('ANTIQUE SHOP  ·  데모 상점 · 실결제 없음', 540, 248, { size: 21, color: '#E3BE7E', stroke: 'rgba(18,10,12,0.92)', sw: 6, font: F_SANS, weight: '700' });
+  txt('ANTIQUE SHOP  ·  게임 재화 전용 상점', 540, 248, { size: 21, color: '#E3BE7E', stroke: 'rgba(18,10,12,0.92)', sw: 6, font: F_SANS, weight: '700' });
 
   // 상품 카드 4종
   const cx0 = 48, cw = 984, chh = 252, gap = 22, y0 = 292;
@@ -5662,7 +5737,7 @@ function drawShop(){
     '· 황동 단추 80개  →  금실 10개   (진화실 스킨 · 장식 해금 재화)',
   ];
   notes.forEach(function (s, i) { txt(s, px + 34, iy + 92 + i * 44, { align: 'left', size: 22, color: '#EAD6B4', stroke: 'rgba(18,10,12,0.9)', sw: 5, font: F_SANS, weight: '700' }); });
-  txt('데모 상점 · 실제 결제 없음 — 게임에서 모은 재화로만 교환해요', 540, iy + ph - 32, { size: 21, color: '#C9B48E', stroke: 'rgba(18,10,12,0.9)', sw: 5, font: F_SANS, weight: '700' });
+  txt('실결제 없이 게임 재화로 체험해요 — 게임에서 모은 재화로만 교환', 540, iy + ph - 32, { size: 21, color: '#C9B48E', stroke: 'rgba(18,10,12,0.9)', sw: 5, font: F_SANS, weight: '700' });
 
   drawToast(1790);
 }
@@ -5717,7 +5792,7 @@ function doGacha(pay){
   saveState();
   startUnboxing(owner, 'gacha');
 }
-/* v4: 10연뽑 — 1회 무료(데모) · 시크릿 1마리 확정 · 결과 요약 모달 */
+/* v4: 10연뽑 — 1회 무료(첫 개봉) · 시크릿 1마리 확정 · 결과 요약 모달 */
 function doTenPull(){
   if (G.overlay) return;
   let paid = '';
@@ -5756,7 +5831,7 @@ function drawGacha(){
     label: '로비로', labelSize: 20, labelDy: -2,
     onClick: function () { press('gacha_back'); sfxTap(); goLobby(); }
   });
-  // v4: 2시간 한정 이벤트 배너 (데모)
+  // v4: 2시간 한정 이벤트 배너 (이벤트)
   drawEventBanner(540, 185, 520, function () { press('gacha_event'); openOverlay('rates'); });
   // 전용 버건디 벨벳 팝업 프레임 popup_gacha.png (900×1200, 비율 100% 고정)
   const w = 720, h = w * 1200 / 900, x = (VW - w) / 2, y = 240;
@@ -5780,10 +5855,10 @@ function drawGacha(){
     txt(rt[2], cxr, 760, { size: 21, color: '#FFE7B4', shadow: false, font: F_SANS, weight: '700' });
   });
   txt('등급 확률 (수집형 41종 기준)', 450, 792, { size: 18, color: '#E8C9A0', shadow: false, font: F_SANS, weight: '700' });
-  // 현재 데모 풀 + 첫 뽑기 확정 안내
+  // 현재 뽑기 풀 + 첫 뽑기 확정 안내
   const ownedZero = G.owned.includes('CH_02'), ownedBram = G.owned.includes('CH_03');
   const stOwnedN = STITCHED_IDS.filter(function (id) { return G.owned.indexOf(id) >= 0; }).length;
-  txt('현재 데모 풀 11종  ·  오드(일반) ' + POOL_RATE.CH_01 + '%  ·  브램(에픽) ' + POOL_RATE.CH_03 + '%', 450, 848, { size: 20, color: '#FFE7C0', shadow: false, font: F_SANS, weight: '700' });
+  txt('현재 뽑기 풀 11종  ·  오드(일반) ' + POOL_RATE.CH_01 + '%  ·  브램(에픽) ' + POOL_RATE.CH_03 + '%', 450, 848, { size: 20, color: '#FFE7C0', shadow: false, font: F_SANS, weight: '700' });
   txt('시크릿 9종  ·  제로 ' + POOL_RATE.CH_02 + '%  ·  실비·로지·린스·녹스·쏠라·모스·루비·미스트  각 ' + POOL_RATE.CH_04 + '%', 450, 876, { size: 17, color: '#FFE7C0', shadow: false, font: F_SANS, weight: '700' });
   const line2 = !ownedZero ? '첫 뽑기 확정: 시크릿 제로(CH_02)!' : ('STITCHED NO.0 보유 ' + stOwnedN + ' / 11  ·  중복은 금실로 교환');
   txt(line2, 450, 904, { size: 18, color: '#EAC7A0', shadow: false, font: F_SANS, weight: '700' });
@@ -5810,7 +5885,7 @@ function drawGacha(){
   const remain = Math.max(0, 10 - (G.pity || 0));
   drawGauge(540, 1712, 520, (G.pity || 0) / 10, remain > 0 ? ('시크릿까지 ' + remain + '회') : '다음 뽑기 시크릿 확정!', { size: 25 });
 
-  // 하단: 확률 안내 · 금고 · 패스 (데모)
+  // 하단: 확률 안내 · 금고 · 패스 (체험판)
   drawActionPill('gacha_rates', 186, 1836, 250, '확률 안내', { labelSize: 28, onClick: function () { press('gacha_rates'); openOverlay('rates'); } });
   drawButtonPng('gacha_vault', 'icon_vault_piggy', 782, 1832, 108, {
     label: '금고 ' + (G.vault || 0), labelSize: 19, labelDy: -2,
@@ -6741,7 +6816,7 @@ function drawAffTreeOverlay(){
   drawParchmentClose('affTree_close', x, y, w, function () { press('affTree_close'); sfxTap(); closeOverlay(); });
 }
 
-/* ========================= v5: 인형 진화실 (3단 진화 · 유료 스킨 데모 · evolution_room.png) ========================= */
+/* ========================= v5: 인형 진화실 (3단 진화 · 프리미엄 스킨 · evolution_room.png) ========================= */
 function evoArtForStage(id, st){
   const info = EVO_INFO[id]; if (!info) return null;
   if (st === 1) return info.base;
@@ -6767,7 +6842,7 @@ function evoBuy(id, st){
   saveState();
   if (!AUDIO.play('reward_fanfare', 0.85, 0, null, false, 1600)) marimba(523.25, 0.3, 0, 0.3);
   AUDIO.duckPulse(500);
-  toast('데모 결제 완료! ' + info.ko + ' ' + st + '단 · ₩' + price.toLocaleString() + ' (유료 스킨 데모 · 실결제 없음)');
+  toast('프리미엄 스킨 적용! ' + info.ko + ' ' + st + '단 · ₩' + price.toLocaleString() + ' (체험 · 실결제 없음)');
 }
 function evoEquipToggle(id, st){
   if (!evoOwnedStage(id, st)) { sfxBad(); return; }
@@ -6809,7 +6884,7 @@ function drawEvolutionOverlay(){
 
   // 헤더
   txt('인형 진화실', 540, topY + 82, { size: 52, color: '#F6D996', stroke: 'rgba(18,10,12,0.95)', sw: 10, font: F_SERIF, weight: '700' });
-  txt('EVOLUTION SANCTUARY  ·  3단 진화  ·  유료 스킨 데모', 540, topY + 140, { size: 22, color: '#E3BE7E', stroke: 'rgba(18,10,12,0.92)', sw: 6, font: F_SANS, weight: '700' });
+  txt('EVOLUTION SANCTUARY  ·  3단 진화  ·  프리미엄 스킨', 540, topY + 140, { size: 22, color: '#E3BE7E', stroke: 'rgba(18,10,12,0.92)', sw: 6, font: F_SANS, weight: '700' });
   drawCloseButton('evo_close', 992, topY + 86, 104, function () { press('evo_close'); sfxTap(); closeOverlay(); });
 
   // 인형 선택 (오드 / 제로 / 브램)
@@ -6885,9 +6960,9 @@ function drawEvolutionOverlay(){
   if (st === 1) { status = (evoEquipped(id) !== 0) ? ('지금은 ' + evoEquipped(id) + '단 착용 중 · 기본 모습은 무료') : '✓ 기본 모습 · 무료'; }
   else if (noArt) { status = '2단 일러스트 준비 중 · 다음 업데이트'; statusCol = '#E3BE7E'; }
   else if (locked) { status = '호감도 Lv.' + info.req[st] + ' 달성 시 해금 (현재 Lv.' + lv + ')'; statusCol = '#FFB3A6'; }
-  else if (owned) { status = '유료 스킨 · 데모  ·  보유 중' + (eq ? ' · 착용 중 ✓' : ''); }
-  else if (st === 2 && dollEvoCoupon(id)) { status = '유료 스킨 · 데모  ·  ₩' + evoPriceNow(id, 2).toLocaleString() + ' (Lv.5 10% 쿠폰 적용 · 원래 ₩4,900)'; }
-  else { status = '유료 스킨 · 데모  ·  ₩' + evoPriceNow(id, st).toLocaleString(); }
+  else if (owned) { status = '프리미엄 스킨  ·  보유 중' + (eq ? ' · 착용 중 ✓' : ''); }
+  else if (st === 2 && dollEvoCoupon(id)) { status = '프리미엄 스킨  ·  ₩' + evoPriceNow(id, 2).toLocaleString() + ' (Lv.5 10% 쿠폰 적용 · 원래 ₩4,900)'; }
+  else { status = '프리미엄 스킨  ·  ₩' + evoPriceNow(id, st).toLocaleString(); }
   txt(status, cx, descY + 58, { size: 27, color: statusCol, stroke: 'rgba(14,8,10,0.94)', sw: 8, font: F_SANS, weight: '700' });
 
   // 버튼: 메인(구매/착용/기본) + 3D 홀로그램 카드
@@ -6901,7 +6976,7 @@ function drawEvolutionOverlay(){
     drawActionPill('evo_primary', 330, by, 470, '호감도 Lv.' + info.req[st] + ' 해금', { labelSize: 34, alpha: 0.62, onClick: function () { press('evo_primary'); sfxBad(); toast(CHAR_NAME[id] + ' 호감도 Lv.' + info.req[st] + '를 먼저 달성해요!'); } });
   } else if (!owned) {
     const pr = evoPriceNow(id, st);
-    drawActionPill('evo_primary', 330, by, 470, st + '단 구매  ₩' + pr.toLocaleString() + ' 데모', { labelSize: 32, onClick: function () { press('evo_primary'); evoBuy(id, st); } });
+    drawActionPill('evo_primary', 330, by, 470, st + '단 구매  ₩' + pr.toLocaleString() + ' 체험', { labelSize: 32, onClick: function () { press('evo_primary'); evoBuy(id, st); } });
   } else if (!eq) {
     drawActionPill('evo_primary', 330, by, 470, '착용하기', { labelSize: 38, onClick: function () { press('evo_primary'); evoEquipToggle(id, st); } });
   } else {
@@ -6918,8 +6993,9 @@ function drawEvolutionOverlay(){
 /* ========================= v6: 공방 꾸미기 (별 토큰 업그레이드 4단계) ========================= */
 function openReno(){ closeOverlay(); G.screen = 'myhome'; G.overlay = null; G.homeInT0 = G.now; ensureHome(); syncVideos(); sfxPress('cloth'); }
 function ensureHome(){
-  if (!G.home) G.home = { lights: true, clockT0: -9, fireT0: -9, gramT0: -9, teaT0: -9, cabT0: -9, treasure: null, lastTreasureT: -999, lastPick: -1, cozy: 0, gramOn: true };
+  if (!G.home) G.home = { lights: true, clockT0: -9, fireT0: -9, gramT0: -9, teaT0: -9, cabT0: -9, treasure: null, lastTreasureT: -999, lastPick: -1, cozy: 0, gramOn: !!AUDIO.gramMode };
   if (typeof G.home.clockT0 !== 'number') G.home.clockT0 = -9;   // v11: 커튼 → 괘종시계 (기존 세이브 호환)
+  G.home.gramOn = !!AUDIO.gramMode;   // v13: 축음기 상태 = localStorage gramophoneMode 와 항상 동기
 }
 function cozyBonusPct(){ ensureHome(); let n = 0; RENO_ITEMS.forEach(function (it, i) { if (renoOn(i)) n++; }); return Math.min(0.20, n * 0.05); }   // 아늑함: 켜둠 소품 1개당 +5% (최대 +20%)
 function buyReno(i){
@@ -6994,6 +7070,23 @@ function drawMyHomeBg(pbx, pby){
   const w = 1080 * cs, h = 1920 * cs;
   ctx.drawImage(im, (VIEW_W - w) / 2 + (pbx || 0), (VIEW_H - h) / 2 + (pby || 0), w, h);
 }
+/* v13: 황동 뿔 축음기 — 원음(클래식) ↔ 따뜻한 LP 바이닐 모드(저역통과 2200Hz + 0.95x 템포) */
+function setGramMode(on){
+  on = !!on;
+  ensureHome(); const H = G.home;
+  H.gramT0 = G.now; H.gramOn = on;
+  AUDIO.setGramMode(on);
+  // 금빛 음표 파티클 — 축음기 황동 뿔 위로 피어오름 (ON 16개 · OFF 9개)
+  const n = on ? 16 : 9;
+  for (let i = 0; i < n; i++) {
+    G.particles.push({ k: 'note', x: 850 + rnd(-92, 92), y: 1150 + rnd(-70, 40), vx: rnd(-30, 30), vy: on ? rnd(-150, -64) : rnd(-92, -40), g: on ? -18 : 8,
+      rot: rnd(-0.3, 0.3), vr: rnd(-1.4, 1.4), life: on ? rnd(1.0, 1.9) : rnd(0.6, 1.0), max: on ? 1.9 : 1.0, size: on ? rnd(36, 60) : rnd(28, 44), add: true, ch: i % 2 });
+  }
+  sfxTap();
+  if (on) musicBox(784, 0.5, 0.06); else musicBox(523.25, 0.35, 0.05);
+  toast(on ? '축음기 LP 모드 ON — 따뜻한 아날로그 선율' : '기본 오르골 모드로 돌아왔어요');
+  saveState();
+}
 function homeTap(kind){
   ensureHome(); const H = G.home;
   if (kind === 'clock') {
@@ -7004,9 +7097,9 @@ function homeTap(kind){
   }
   else if (kind === 'lights') { H.lights = !H.lights; sfxTap(); toast(H.lights ? '요정 전구 ON — 방이 따뜻해졌어요!' : '요정 전구 OFF — 은은한 밤 분위기'); }
   else if (kind === 'fire') { H.fireT0 = G.now; sfxPress('cloth'); microShake(1.5); for (let i = 0; i < 6; i++) G.particles.push({ k: 'star', x: 360 + rnd(-90, 90), y: 800 + rnd(-40, 40), vx: rnd(-30, 30), vy: rnd(-120, -50), g: -20, rot: rnd(-1, 1), vr: rnd(-2, 2), life: rnd(0.5, 1.0), max: 1.0, size: rnd(26, 60), add: true }); toast('장작이 타닥타닥! 아늑함이 올라가요'); }
-  else if (kind === 'gram') { H.gramT0 = G.now; H.gramOn = !H.gramOn; sfxTap(); if (H.gramOn) musicBox(784, 0.5, 0.06); toast(H.gramOn ? '축음기 ON — 오르골 왈츠가 흘러나와요' : '축음기 OFF — 고요한 공방'); }
+  else if (kind === 'gram') { setGramMode(!AUDIO.gramMode); }
   else if (kind === 'tea') { H.teaT0 = G.now; G.charBounceT0 = G.now; for (let i = 0; i < 5; i++) G.particles.push({ k: 'star', x: 560 + rnd(-70, 70), y: 1200 + rnd(-30, 30), vx: rnd(-20, 20), vy: rnd(-90, -40), g: -10, rot: rnd(-1, 1), vr: rnd(-2, 2), life: rnd(0.7, 1.2), max: 1.2, size: rnd(26, 56), add: true }); say('touch', '냠냠! 따뜻한 찻잔이 최고야~', 2.2); toast('오드가 한 입 냠냠!'); }
-  sfxTap && (kind === 'lights' || kind === 'gram' || kind === 'tea') && sfxTap();
+  sfxTap && (kind === 'lights' || kind === 'tea') && sfxTap();
   saveState();
 }
 function homePickTreasure(){
@@ -7268,7 +7361,7 @@ function drawBackupOverlay(){
   txtFit('② 다른 기기에서 코드 붙여넣고 [코드로 복구] → 그대로 이어서!', 450, 360, 600, { size: 20, color: '#2e1508', shadow: false, font: F_SANS, weight: '700' });
   txtFit('③ 보유 인형 · 재화 · 호감도 · 진화 스킨 전체가 코드에 담겨요', 450, 390, 600, { size: 19, color: '#4a2510', shadow: false, font: F_SANS, weight: '700' });
   if (G.backupMsg) txtFit(G.backupMsg, 450, 752, 600, { size: 22, color: '#2a1206', shadow: false, font: F_SERIF, weight: '700' });
-  txtFit('데모 · 코드는 직접 보관·전달하세요 (서버 전송 없음)', 450, 978, 600, { size: 18, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
+  txtFit('체험판 · 코드는 직접 보관하세요 (서버 전송 없음)', 450, 978, 600, { size: 18, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
   ctx.restore();
   drawActionPill('backup_exp', x + 292 * fs, y + 850 * fs, 270 * fs, '내 세이브 코드 만들기', { labelSize: 24, onClick: function () {
     press('backup_exp');
@@ -7456,7 +7549,7 @@ function drawAchvOverlay(){
       drawButtonPng('ach_l_' + ach.id, 'btn_extra_lock', 708, ry, 54, { noHit: true, alpha: 0.9 });
     }
   });
-  txt('데모 · 보상은 게임 내 재화로만 지급돼요', 450, 982, { size: 19, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
+  txt('보상은 게임 내 재화로만 지급돼요', 450, 982, { size: 19, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
   ctx.restore();
   drawParchmentClose('achv_close', x, y, w, function () { press('achv_close'); sfxTap(); closeOverlay(); });
 }
@@ -7471,17 +7564,17 @@ function drawVaultOverlay(){
   ctx.save(); ctx.globalAlpha = a.k; ctx.drawImage(im, x, y, w, h); ctx.restore();
   ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
   txt('아틀리에 금고', 450, 222, { size: 42, color: '#241106', shadow: false, font: F_SERIF, weight: '700' });
-  txt('ATELIER VAULT  ·  데모 · 실결제 없음', 450, 316, { size: 20, color: '#4a2510', shadow: false, font: F_SANS, weight: '700' });
+  txt('ATELIER VAULT  ·  게임 재화 전용', 450, 316, { size: 20, color: '#4a2510', shadow: false, font: F_SANS, weight: '700' });
   drawImg('icon_vault_piggy', 450, 436, 192, 192, {});
   txt('스테이지를 클리어할 때마다 보너스 황동 단추 +20이', 450, 566, { size: 25, color: '#2e1508', shadow: false, font: F_SANS, weight: '700' });
   txt('금고에 차곡차곡 쌓여요! (최대 300)', 450, 600, { size: 25, color: '#2e1508', shadow: false, font: F_SANS, weight: '700' });
   drawImg('coin_brass', 330, 652, 52, 52, {});
   txtTnum('금고 잔액  ' + (G.vault || 0) + ' / 300', 368, 652, { align: 'left', size: 31, color: '#2a1206', shadow: false });
   drawGauge(450, 722, 520, (G.vault || 0) / 300, (G.vault >= 300 ? '가득 찼어요!' : (G.vault || 0) + ' / 300'), { size: 26 });
-  txt('데모 · 실제 결제가 이루어지지 않아요', 450, 964, { size: 19, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
-  txt('금고에 쌓인 단추는 데모로 꺼내 쓸 수 있어요', 450, 990, { size: 19, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
+  txt('실결제 없이 게임 재화로 체험해요', 450, 964, { size: 19, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
+  txt('금고에 쌓인 단추는 게임 재화로 꺼내 쓸 수 있어요', 450, 990, { size: 19, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
   ctx.restore();
-  drawActionPill('vault_open', x + 450 * fs, y + 838 * fs, 340 * fs, '3,900원 데모로 열기', {
+  drawActionPill('vault_open', x + 450 * fs, y + 838 * fs, 340 * fs, '3,900원 체험으로 열기', {
     labelSize: 28,
     onClick: function () {
       press('vault_open');
@@ -7490,7 +7583,7 @@ function drawVaultOverlay(){
       G.cur.coin += amt; saveState();
       if (!AUDIO.play('mail_claim', 0.9, 0, null, false, 1800)) marimba(523.25, 0.24, 0, 0.2);
       AUDIO.duckPulse(500);
-      toast('데모 결제: 금고에서 황동 단추 +' + amt + '개를 꺼냈어요 (실결제 없음)');
+      toast('금고 열림: 황동 단추 +' + amt + '개를 꺼냈어요 (실결제 없음)');
     }
   });
   drawParchmentClose('vault_close', x, y, w, function () { press('vault_close'); sfxTap(); closeOverlay(); });
@@ -7507,7 +7600,7 @@ function drawPassOverlay(){
   ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
   plaqueTitle('아틀리에 패스', 450, 210, 36);
   txt('시즌 1 · 아틀리에의 서막', 450, 300, { size: 31, color: '#FFEACB', stroke: 'rgba(30,8,8,0.9)', sw: 6, font: F_SERIF, weight: '700' });
-  txt('ATELIER SEASON PASS  ·  데모 · 실결제 없음', 450, 334, { size: 20, color: '#F7DDB0', stroke: 'rgba(30,8,8,0.85)', sw: 4, font: F_SANS, weight: '700' });
+  txt('ATELIER SEASON PASS  ·  시즌 패스', 450, 334, { size: 20, color: '#F7DDB0', stroke: 'rgba(30,8,8,0.85)', sw: 4, font: F_SANS, weight: '700' });
   drawImg('icon_pass_emblem', 150, 420, 104, 104, {});
   txtFit('스테이지 클리어로 패스 단계가 열려요!', 224, 392, 590, { align: 'left', size: 24, color: '#FFF0D4', stroke: 'rgba(30,8,8,0.9)', sw: 5, font: F_SANS, weight: '700' });
   txtFit('무료 보상 + 골드 VIP 보상  ·  최대 10단계 (50스테이지)', 224, 424, 600, { align: 'left', size: 21, color: '#FFE6BE', stroke: 'rgba(30,8,8,0.9)', sw: 4, font: F_SANS, weight: '700' });
@@ -7559,17 +7652,17 @@ function drawPassOverlay(){
     });
   }
   ctx.restore();
-  const l1 = G.passGoldOwned ? '골드 VIP 패스 보유 중' : '골드 VIP 패스 열기 · 9,900원 데모';
+  const l1 = G.passGoldOwned ? '골드 VIP 패스 보유 중' : '골드 VIP 패스 열기 · 9,900원 체험';
   const l2 = G.passGoldOwned ? '골드 줄 보상을 받아 보세요!' : '무료 줄과 별도로 골드 보상 한 번 더!';
   drawWideTwo('pass_gold', 'btn_start_wide', x + 450 * fs, y + 956 * fs, 480 * fs, l1, l2, {
     size1: 31, size2: 19,
     onClick: function () {
       press('pass_gold');
-      if (G.passGoldOwned) { toast('골드 VIP 패스를 이미 보유 중이에요 (데모)'); return; }
+      if (G.passGoldOwned) { toast('골드 VIP 패스를 이미 보유 중이에요'); return; }
       G.passGoldOwned = true; saveState();
       if (!AUDIO.play('mail_claim', 0.95, 0, null, false, 1800)) marimba(523.25, 0.24, 0, 0.2);
       AUDIO.duckPulse(500);
-      toast('데모 결제: 골드 VIP 패스 열림! (9,900원 데모 · 실결제 없음)');
+      toast('골드 VIP 패스 열림! (9,900원 체험 · 실결제 없음)');
     }
   });
   // 닫기 ✕ — 팝업 프레임 우상단 모서리에 도킹
@@ -7586,7 +7679,7 @@ function drawRatesOverlay(){
   ctx.save(); ctx.globalAlpha = a.k; ctx.drawImage(im, x, y, w, h); ctx.restore();
   ctx.save(); ctx.translate(x, y); ctx.scale(fs, fs); ctx.globalAlpha = a.k;
   txt('뽑기 확률 안내', 450, 224, { size: 38, color: '#241106', shadow: false, font: F_SERIF, weight: '700' });
-  txt('RATES  ·  데모 · 실결제 없음', 450, 322, { size: 18, color: '#4a2510', shadow: false, font: F_SANS, weight: '700' });
+  txt('RATES  ·  획득 확률', 450, 322, { size: 18, color: '#4a2510', shadow: false, font: F_SANS, weight: '700' });
   const rows = [['CH_01', '오드 CH_01', 'common', POOL_RATE.CH_01 + '%'], ['CH_03', '브램 CH_03', 'epic', POOL_RATE.CH_03 + '%'], ['CH_02', '제로 CH_02', 'secret', POOL_RATE.CH_02 + '%']];   // v9: POOL_RATE 단일 상수
   rows.forEach(function (r, i) {
     const ry = 392 + i * 74;
@@ -7597,11 +7690,11 @@ function drawRatesOverlay(){
   });
   const notes = [
     '· 첫 뽑기 1회는 시크릿 제로(CH_02) 확정이에요.',
-    '· 10연뽑은 시크릿 1마리 확정! (1회 무료 · 데모)',
+    '· 10연뽑은 시크릿 1마리 확정! (첫 1회 무료)',
     '· 천장: 10회 안에 시크릿 1마리 확정  (현재 ' + (G.pity || 0) + ' / 10)',
     '· 등급 확률(수집형 41종 기준): 일반 ' + GRADE_RATE_PCT.common + '% · 고급 ' + GRADE_RATE_PCT.uncommon + '%',
     '   희귀 ' + GRADE_RATE_PCT.rare + '% · 에픽 ' + GRADE_RATE_PCT.epic + '% · 시크릿 ' + GRADE_RATE_PCT.secret + '%',
-    '· 데모 풀 11종(STITCHED NO.0): 오드 ' + POOL_RATE.CH_01 + '% · 브램 ' + POOL_RATE.CH_03 + '% · 제로 ' + POOL_RATE.CH_02 + '%',
+    '· 뽑기 풀 11종(STITCHED NO.0): 오드 ' + POOL_RATE.CH_01 + '% · 브램 ' + POOL_RATE.CH_03 + '% · 제로 ' + POOL_RATE.CH_02 + '%',
     '   실비·로지·린스·녹스·쏠라·모스·루비·미스트 각 ' + POOL_RATE.CH_04 + '%',
     '· 중복은 금실로 교환돼요 (오드 +5 · 브램 +10 · 시크릿 +15)',
     '· 위 확률은 실제 추첨 로직과 동일하며 실결제는 없어요.',
@@ -7609,7 +7702,7 @@ function drawRatesOverlay(){
   notes.forEach(function (s, i) {
     txt(s, 172, 622 + i * 37, { align: 'left', size: i === 5 || i === 6 ? 19 : 20, color: i === 8 ? '#8f2420' : '#3A1C0A', shadow: false, font: F_SANS, weight: '700' });
   });
-  txt('데모 · 실결제 없음', 450, 966, { size: 20, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
+  txt('실결제 없이 게임 재화로 체험해요', 450, 966, { size: 20, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
   ctx.restore();
   drawParchmentClose('rates_close', x, y, w, function () { press('rates_close'); sfxTap(); closeOverlay(); });
 }
@@ -7636,7 +7729,7 @@ function drawTenPullOverlay(){
   });
   txtFit(G.tenGains.length ? ('신규 획득: ' + G.tenGains.join(', ')) : '신규 획득 없음', 450, 776, 600, { size: 26, color: '#2a1206', shadow: false, font: F_SERIF, weight: '700' });
   if (G.tenThread > 0) txt('중복 → 금실 +' + G.tenThread, 450, 808, { size: 22, color: '#3d1f0c', shadow: false, font: F_SANS, weight: '700' });
-  txtFit('데모 · 실결제 없음 · 보상은 게임 내 재화로만 지급돼요', 450, 842, 600, { size: 19, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
+  txtFit('실결제 없이 게임 재화로 체험해요 · 보상은 게임 내 재화로만 지급돼요', 450, 842, 600, { size: 19, color: '#5a3016', shadow: false, font: F_SANS, weight: '700' });
   ctx.restore();
   drawActionPill('ten_ok', x + 450 * fs, y + 912 * fs, 250 * fs, '확인', { labelSize: 32, onClick: function () { press('ten_ok'); sfxTap(); closeOverlay(); } });
   drawParchmentClose('ten_close', x, y, w, function () { press('ten_close'); sfxTap(); closeOverlay(); });
@@ -7807,7 +7900,7 @@ function update(dt){
   if (G.miniTalk && G.now - G.miniTalk.t0 > 13) G.miniTalk = null;
   // v6: 마지막 접속 시각 (오래 비웠을 때 인사)
   if (!G._seenT || G.now - G._seenT > 20) { G._seenT = G.now; G.lastSeen = Date.now(); }
-  // v4: 2시간 한정 데모 타이머 — 만료되면 다음 2시간 주기로 재시작
+  // v4: 2시간 한정 이벤트 타이머 — 만료되면 다음 2시간 주기로 재시작
   if (G.offerEnd && Date.now() > G.offerEnd) { G.offerEnd = Date.now() + 2 * 3600 * 1000; saveState(); }
 }
 /* v4: 아틀리에 로딩 화면 — loading_bg(9:16) + title_logo + 실제 게이지 바(gauge_track/fill) */
@@ -7944,7 +8037,7 @@ createVideo('tamagotchi', 'assets/videos/ch01_odd_tamagotchi.mp4');
 lobbyBufInit(); lobbyBufLoad(0, 'lobbyodd'); LOBBY_AB.active = 0; LOBBY_AB.curKey = 'lobbyodd'; LOBBY_AB.qi = 0;
 try { const d0 = new Date(); const td = d0.getFullYear() + '-' + (d0.getMonth() + 1) + '-' + d0.getDate(); lobbyPendingMood = (localStorage.getItem('plushie_atelier_visit_day') !== td) ? 'miss' : null; } catch (e) {}
 // 타이틀 BGM 은 HTMLAudioElement 로 미리 로드 → 첫 탭 즉시 재생 (제스처 콜백 안에서 바로 play)
-try { htmlTitle = new Audio('assets/audio/bgm_title_musicbox.mp3'); htmlTitle.loop = true; htmlTitle.preload = 'auto'; htmlTitle.volume = 0; } catch (e) {}
+try { htmlTitle = new Audio('assets/audio/bgm_title_musicbox.mp3'); htmlTitle.loop = true; htmlTitle.preload = 'auto'; htmlTitle.volume = 0; try { htmlTitle.playbackRate = AUDIO.gramRate(); } catch (e2) {} } catch (e) {}
 loadAssets(function () {
   assetsReady = true;
   buildTonedChar();
@@ -8176,6 +8269,27 @@ window.__plushie = {
       rates: { RATE_PCT: RATE_PCT, STAGES: STAGES.map(function (s) { return s.reward.coin; }), ATTEND: ATTEND_REWARDS, DAILY: DAILY_MISSIONS.map(function (m) { return m.reward; }) },
     };
   },
+  /* ===== v13 검증 훅 ===== */
+  v13: function () {
+    let ls = null;
+    try { ls = localStorage.getItem(GRAM_LS_KEY); } catch (e) {}
+    const ml = G.UI.hot.filter(function (h) { return h.id === 'lobby_merge'; })[0];
+    return {
+      gram: {
+        mode: AUDIO.gramMode ? 'lp' : 'classic', ls: ls,
+        filter: AUDIO.bgmFilter ? { type: AUDIO.bgmFilter.type, freq: Math.round(AUDIO.bgmFilter.frequency.value), q: +AUDIO.bgmFilter.Q.value.toFixed(3) } : null,
+        bgmRate: AUDIO.bgmSrc ? +AUDIO.bgmSrc.playbackRate.value.toFixed(3) : null,
+        titleRate: AUDIO.titleSrc ? +AUDIO.titleSrc.playbackRate.value.toFixed(3) : null,
+        htmlTitleRate: htmlTitle ? +(htmlTitle.playbackRate || 1).toFixed(3) : null,
+        homeOn: G.home ? !!G.home.gramOn : null, hasBgm: !!AUDIO.bgm, hasBgmSrc: !!AUDIO.bgmSrc,
+        toast: G.toast, noteParticles: G.particles.filter(function (p) { return p.k === 'note'; }).length,
+        bgmGain: AUDIO.bgmGain ? +AUDIO.bgmGain.gain.value.toFixed(4) : null,
+        muted: !!G.settings.muted, bgmOn: !!G.settings.bgmOn,
+      },
+      merge: ml ? { id: ml.id, x: ml.x, y: ml.y, w: ml.w, h: ml.h } : null,
+    };
+  },
+  gramToggle: function (on) { setGramMode(on == null ? !AUDIO.gramMode : !!on); return AUDIO.gramMode; },
   pressScaleOf: function (id) { return +(1 - V8.PRESS * pressVal(id)).toFixed(3); },
   startClearTest: function (cells) { startClear(cells); return { combo: G.combo, score: G.score, state: G.boardState }; },
   guideNow: function (k) { return openGuide(k); },

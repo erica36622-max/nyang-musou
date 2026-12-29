@@ -31,6 +31,13 @@ button{font-family:inherit;color:inherit;}
 .icon-btn{flex:none;width:28px;height:26px;border-radius:8px;border:1px solid #7a4a24;background:#2e1608;display:flex;align-items:center;justify-content:center;padding:0;}
 .icon-btn svg{width:16px;height:16px;}
 .icon-btn.off{opacity:.5;}
+/* v13: 본편으로 돌아가기 앤틱 필 */
+.top-actions{display:flex;align-items:center;gap:5px;flex:none;}
+.to-main-btn{flex:none;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 10px 0 6px;border-radius:99px;border:1px solid #b07a3a;
+  background:linear-gradient(180deg,#4a2510,#2a1408);color:var(--gold2);font-size:11px;font-weight:800;text-decoration:none;letter-spacing:.1px;
+  box-shadow:0 1px 0 #0d0603, inset 0 1px 0 #ffd9a02e;white-space:nowrap;}
+.to-main-btn svg{width:12px;height:12px;flex:none;}
+.to-main-btn:active{transform:scale(.95);filter:brightness(1.1);}
 
 /* ───────── HUD ───────── */
 #hud{flex:none;display:flex;gap:5px;margin:3px 8px 0;height:32px;}
@@ -243,7 +250,13 @@ body.hitstop #board *, body.hitstop #orders *{animation-play-state:paused !impor
       <img class="brand-ic" src="assets/cut/button_6.png" alt="">
       <div class="brand-tx"><b>Plushie Atelier</b><span>Stitch &amp; Merge · 봉제 인형 머지 공방</span></div>
     </div>
-    <button id="soundBtn" class="icon-btn" aria-label="소리 켜기/끄기"></button>
+    <div class="top-actions">
+      <a id="toMainBtn" class="to-main-btn" href="../" aria-label="Plushie Atelier 본편으로 돌아가기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>본편으로</span>
+      </a>
+      <button id="soundBtn" class="icon-btn" aria-label="소리 켜기/끄기"></button>
+    </div>
   </header>
 
   <div id="hud">
