@@ -139,11 +139,11 @@
     background: linear-gradient(160deg, var(--edge-hi), var(--edge) 45%, #2c1c08);
     pointer-events: none;
   }
-  .slab.s1 { transform: translateZ(-2px); }
-  .slab.s2 { transform: translateZ(-4px); }
-  .slab.s3 { transform: translateZ(-6px); }
-  .slab.s4 { transform: translateZ(-8px); filter: brightness(0.8); }
-  .slab.s5 { transform: translateZ(-10px); filter: brightness(0.65); box-shadow: 0 32px 62px rgba(0,0,0,0.85); }
+  .slab.s1 { transform: translateZ(-1px); }
+  .slab.s2 { transform: translateZ(-2px); }
+  .slab.s3 { transform: translateZ(-3px); }
+  .slab.s4 { transform: translateZ(-4px); filter: brightness(0.75); }
+  .slab.s5 { transform: translateZ(-5px); filter: brightness(0.55); box-shadow: 0 28px 54px rgba(0,0,0,0.85); }
 
   .face {
     position: absolute; inset: 0; border-radius: 17px;
@@ -155,7 +155,7 @@
     box-shadow: 0 0 34px var(--glow), inset 0 0 0 2px var(--rim);
   }
   .face.back {
-    transform: rotateY(180deg) translateZ(10px);
+    transform: rotateY(180deg) translateZ(5px);
     overflow: hidden; background: #2b080f;
     box-shadow: 0 0 34px var(--glow), inset 0 0 0 2px var(--rim);
   }
@@ -204,7 +204,7 @@
     position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
     border-radius: 17px;
     filter: var(--filter-skin) var(--filter-doll) drop-shadow(0 0 12px rgba(0,0,0,0.85)) drop-shadow(0 12px 18px rgba(0,0,0,0.7));
-    transform: translateZ(20px) translate(calc(var(--ry-raw) * 5px), calc(var(--rx-raw) * -4px));
+    transform: translateZ(6px) translate(calc(var(--ry-raw) * 2.5px), calc(var(--rx-raw) * -2px));
     pointer-events: none;
   }
 
@@ -238,7 +238,7 @@
   .char-pop {
     position: absolute; left: 50%; top: 53%;
     width: 78%; height: 54%;
-    transform: translate(-50%, -50%) translateZ(46px) translate(calc(var(--ry-raw) * 14px), calc(var(--rx-raw) * -10px));
+    transform: translate(-50%, -50%) translateZ(20px) translate(calc(var(--ry-raw) * 7px), calc(var(--rx-raw) * -5px));
     display: flex; align-items: center; justify-content: center;
     pointer-events: none;
   }
@@ -247,11 +247,32 @@
     filter: contrast(1.03) saturate(1.05) drop-shadow(0 12px 14px rgba(10,1,3,0.62)) drop-shadow(0 0 12px var(--char-glow));
   }
 
+  /* ================= 오드(CH_01) 5각도 턴테이블 =================
+     rotateY -28°~+28° → angle_0(좌35°) ↔ 1(좌18°) ↔ 2(정면) ↔ 3(우18°) ↔ 4(우35°)
+     - 5장 모두 512×512 · feet_y=488 · 머리 축 x=256 으로 정렬돼 있어 크기 출렁임 없음
+     - 새 각도는 맨 위 z-index로 0.09s 크로스디졸브(아래 이전 각도는 불투명 유지 = 배경 비침/잔상 0)
+     - 각도 스냅에 맞춰 좌우 패럴랙스 깊이 슬라이드만 완만하게 보정 */
+  .char-turn { position: absolute; inset: 0; display: none; pointer-events: none; }
+  .char-pop.turn-on .char-turn { display: block; }
+  .char-pop.turn-on #charImg { display: none; }
+  .char-turn .turn-img {
+    position: absolute; inset: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+    object-fit: contain; object-position: 50% 50%;
+    opacity: 0; z-index: 1;
+    transition: opacity 0.09s linear;
+    filter: contrast(1.03) saturate(1.05) drop-shadow(0 12px 14px rgba(10,1,3,0.62)) drop-shadow(0 0 12px var(--char-glow));
+    will-change: opacity;
+    pointer-events: none; -webkit-user-drag: none;
+  }
+  .char-pop.turn-on {
+    transform: translate(-50%, -50%) translateZ(20px) translate(calc(var(--ry-raw) * 4px), calc(var(--rx-raw) * -3px));
+  }
+
   /* Engraved text cleanly centered inside the artwork's bottom brass nameplate (ABOVE raised frame!) */
   .plate-text {
     position: absolute; left: 32%; right: 32%; bottom: 8.6%; height: 6.4%;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    transform: translateZ(34px) translate(calc(var(--ry-raw) * 5px), calc(var(--rx-raw) * -4px));
+    transform: translateZ(10px) translate(calc(var(--ry-raw) * 2.5px), calc(var(--rx-raw) * -2px));
     pointer-events: none; text-align: center;
   }
   .plate-text .ko {
@@ -269,7 +290,7 @@
 
   /* Serial stamp cleanly framed on dark arch top (ABOVE raised frame!) */
   .serial-top {
-    position: absolute; top: 3.1%; left: 50%; transform: translateX(-50%) translateZ(34px) translate(calc(var(--ry-raw) * 5px), calc(var(--rx-raw) * -4px));
+    position: absolute; top: 3.1%; left: 50%; transform: translateX(-50%) translateZ(10px) translate(calc(var(--ry-raw) * 2.5px), calc(var(--rx-raw) * -2px));
     padding: 2px 10px; border-radius: 999px;
     background: var(--chip-bg);
     border: 1px solid var(--chip-line);
@@ -464,7 +485,15 @@
           </div>
           <!-- Raised gold embossed border frame creating deep recessed window box! -->
           <img class="frame-cutout" src="./card_front_frame_cutout.png" alt="Raised Gold Frame" />
-          <div class="char-pop"><img id="charImg" src="./char_odd.png" alt="오드" /></div>
+          <div class="char-pop" id="charPop"><img id="charImg" src="./char_odd.png" alt="오드" />
+            <div class="char-turn" id="charTurn" aria-hidden="true">
+              <img class="turn-img" data-angle="0" src="../assets/characters/card3d/ch01_angle_0.png" alt="오드 좌 35도" draggable="false" />
+              <img class="turn-img" data-angle="1" src="../assets/characters/card3d/ch01_angle_1.png" alt="오드 좌 18도" draggable="false" />
+              <img class="turn-img" data-angle="2" src="../assets/characters/card3d/ch01_angle_2.png" alt="오드 정면" draggable="false" />
+              <img class="turn-img" data-angle="3" src="../assets/characters/card3d/ch01_angle_3.png" alt="오드 우 18도" draggable="false" />
+              <img class="turn-img" data-angle="4" src="../assets/characters/card3d/ch01_angle_4.png" alt="오드 우 35도" draggable="false" />
+            </div>
+          </div>
           <div class="spark-front" id="sparks">
             <i style="left:28%;top:32%"></i>
             <i style="left:72%;top:29%"></i>
@@ -562,8 +591,49 @@ const $ = (id) => document.getElementById(id);
 let dragging = false, moved = false, startX = 0, startY = 0;
 let curDoll = 'CH_01';
 
+/* ---- 오드(CH_01) 5각도 턴테이블 상태 ---- */
+const RY_MAX = 28;                 // rotateY 기울기 ±28°
+const ANGLE_HYST = 0.06;           // 각도 경계 히스테리시스(떨림 방지)
+const charPop = $('charPop');
+const turnImgs = Array.from(document.querySelectorAll('.char-turn .turn-img'));
+let turnOn = false;
+let curAngle = -1;                 // 현재 표시 각도 인덱스 0..4
+let turnTopZ = 0;
+let curNX = 0, curRY = 0;
+
+function showAngle(idx, instant) {
+  if (idx === curAngle) return;
+  curAngle = idx;
+  turnImgs.forEach((el, i) => {
+    if (i !== idx) return;
+    el.style.zIndex = String(++turnTopZ);   // 새 각도는 항상 맨 위(아래 이전 각도는 불투명 유지 → 비침 없음)
+    if (instant) {
+      el.style.transition = 'none';
+      el.style.opacity = '1';
+      void el.offsetWidth;
+      el.style.transition = '';
+    } else {
+      el.style.transition = 'none';
+      el.style.opacity = '0';
+      void el.offsetWidth;
+      el.style.transition = '';               // CSS: opacity 0.09s linear
+      el.style.opacity = '1';
+    }
+  });
+}
+
+function updateAngle(nx) {
+  const p = 2 + nx * 2;               // nx -1..+1 → 0..4
+  let idx = curAngle < 0 ? 2 : curAngle;
+  while (idx < 4 && p > idx + 0.5 + ANGLE_HYST) idx++;
+  while (idx > 0 && p < idx - 0.5 - ANGLE_HYST) idx--;
+  if (idx !== curAngle) showAngle(idx, false);
+}
+
 function setTilt(nx, ny) {
-  root.style.setProperty('--ry', (nx * 20).toFixed(2) + 'deg');
+  curNX = nx;
+  curRY = nx * RY_MAX;
+  root.style.setProperty('--ry', curRY.toFixed(2) + 'deg');
   root.style.setProperty('--rx', (-ny * 14).toFixed(2) + 'deg');
   root.style.setProperty('--ry-raw', nx.toFixed(3));
   root.style.setProperty('--rx-raw', ny.toFixed(3));
@@ -571,6 +641,7 @@ function setTilt(nx, ny) {
   root.style.setProperty('--my', (50 + ny * 44).toFixed(1) + '%');
   root.style.setProperty('--hx', (50 + nx * 50).toFixed(1) + '%');
   root.style.setProperty('--hy', (50 + ny * 50).toFixed(1) + '%');
+  if (turnOn) updateAngle(nx);
 }
 
 let idleT = 0, lastInteract = 0;
@@ -621,6 +692,10 @@ function setDoll(id, opts) {
   $('hint').textContent = D.hint;
   document.title = 'Plushie Atelier · ' + D.alt + ' 3D Collector Card';
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.doll === D.key));
+  // 오드(CH_01)만 5각도 턴테이블, 제로·브램은 기존 v7 단일 캐논 이미지 그대로
+  turnOn = (D.key === 'CH_01');
+  charPop.classList.toggle('turn-on', turnOn);
+  if (turnOn && curAngle < 0) showAngle(2, true);
   if (!opts.silent) {
     try {
       const qs = new URLSearchParams(location.search);
@@ -667,10 +742,12 @@ if (qs.get('flip') === '1') toggleFlip(true);
 /* 테스트/검증용 읽기 전용 훅 */
 window.__card = {
   state: function () {
-    return { doll: curDoll, flipped: flipWrap.classList.contains('flipped'), skin: document.body.className, title: document.title };
+    return { doll: curDoll, flipped: flipWrap.classList.contains('flipped'), skin: document.body.className, title: document.title,
+      turnOn: turnOn, angle: turnOn ? curAngle : null, ry: Number(curRY.toFixed(2)), nx: Number(curNX.toFixed(3)) };
   },
   setDoll: function (id) { setDoll(id); return curDoll; },
-  flip: function (v) { toggleFlip(v); return flipWrap.classList.contains('flipped'); }
+  flip: function (v) { toggleFlip(v); return flipWrap.classList.contains('flipped'); },
+  setTilt: function (nx, ny) { lastInteract = performance.now() + 999999; setTilt(nx, ny || 0); return turnOn ? curAngle : null; }
 };
 </script>
 </body>
